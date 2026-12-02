@@ -4,7 +4,7 @@ Accepted: Flutter with native extensions where needed; offline-first with no bac
 
 Proposed: native read-only calendar integration, encrypted local persistence with platform-protected keys, rolling bounded notification scheduling, discreet notification content and localization separating calendar recurrence from display.
 
-Still deferred: encryption library, sync and backup strategy, final name and language, license (MIT and Apache 2.0 to be evaluated), platform minimum versions, reminder defaults and KPI targets. Visual tokens, typography and shell navigation were initially deferred, then approved and implemented in Stage 1/2 as documented in `docs/design/DESIGN_SYSTEM.md` and `docs/design/DESIGN_APPROVALS.md`.
+Still deferred: encryption library selection beyond the Stage 3.1 candidate order, backup and recovery details, final name and language, product license, Android release minimum policy, reminder defaults and KPI targets. Visual tokens, typography and shell navigation were initially deferred, then approved and implemented in Stage 1/2 as documented in `docs/design/DESIGN_SYSTEM.md` and `docs/design/DESIGN_APPROVALS.md`.
 
 Rejected: cloud synchronization without an explicit decision, tracking, automated external actions and remote CI/deployment infrastructure.
 
@@ -23,6 +23,21 @@ These ten architecture decisions are approved as direction, not as authorization
 9. **Preserve the accepted UI and shell:** data-layer work must retain the approved application shell, navigation and accepted screen designs unless separately approved.
 10. **Defer advanced Insights:** additional Insights pages and advanced analytics remain deferred while production data foundations are prioritized.
 
-Riverpod, Drift, encrypted SQLite and Android/iOS secure-storage packages are candidates only. Their maintenance, compatibility, licenses, privacy/security properties and offline behavior require Stage 3.1 review before adoption. Encrypted persistence and secure key management are not implemented.
+## Stage 3.1 technology decisions — approved
+
+1. **Riverpod:** use `flutter_riverpod` with manually declared providers; do not add Riverpod code generation for the current scope.
+2. **Drift:** conditionally approved for relational persistence, pending successful encryption and native compatibility verification.
+3. **Encryption candidate:** evaluate SQLCipher first; retain SQLite3MultipleCiphers as the alternative. The engine is not yet selected for production.
+4. **Database key:** use a cryptographically random database key protected by Android platform secure storage, subject to the Stage 3.4 proof and recovery tests.
+5. **Appearance:** persist only non-sensitive appearance settings separately through `shared_preferences`.
+6. **Backups:** disable automatic backups of personal data. A separately approved backup design would be required to change this.
+7. **Key portability:** use device-bound encryption keys; do not silently migrate them to another device.
+8. **Application access:** biometric application access control is a separate future control, not a feature supplied by database encryption or secure key storage.
+9. **Deletion and recovery:** require explicit personal-data deletion and non-destructive recovery; missing or inaccessible keys must never trigger database deletion or reset.
+10. **Delivery:** implement incrementally behind security gates; sensitive personal data cannot be persisted before the encryption, key lifecycle, backup and deletion gates pass.
+
+The product is now **Android-only**. Flutter remains the application framework, with Kotlin for future Android-specific integrations. The existing iOS scaffold is retained but inactive and is not part of active development, release requirements or verification gates.
+
+Riverpod and separate appearance storage are approved for Stage 3.2. Drift, SQLCipher/SQLite3MultipleCiphers and Android secure key storage remain gated by Stage 3.4 verification; encrypted persistence and secure key management are not implemented.
 
 Current implementation is intentionally earlier than this target: features still own in-memory sessions; `CareActivitySession` is not yet a general activity repository; Care preferences are not yet exposed through a shared preferences repository; Today/Calendar/Agenda do not use one production scheduling query service; and Insights has no production action logger/source. These are Stage 3 integration goals, not delivered Stage 2 capabilities.

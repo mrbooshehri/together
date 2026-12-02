@@ -1,10 +1,10 @@
 # Local setup
 
-Install a compatible stable Flutter SDK, Android SDK for Android builds, or macOS and Xcode for iOS builds. From `apps/mobile`: `flutter pub get`, `flutter run`, `flutter test`, `flutter analyze`. Use `flutter pub get --offline` when the registry is unavailable and packages are already cached. Build Android manually with `flutter build apk --debug`; install with `flutter install` on a connected device. On macOS, use `flutter build ios --simulator` for an iOS simulator build; configure signing separately for physical devices.
+Together is an Android-only Flutter application. Install a compatible stable Flutter SDK, Android SDK, Java and Android build tools. From `apps/mobile`: `flutter pub get`, `flutter run`, `flutter test`, `flutter analyze`. Use `flutter pub get --offline` when the registry is unavailable and packages are already cached. Build Android manually with `flutter build apk --debug`; install with `flutter install` on a connected device. The retained iOS scaffold is inactive; no macOS, Xcode, CocoaPods or iOS build is required.
 
-Initialization environment: Ubuntu 26.04.1, Flutter 3.47.7, Dart 3.13.5, Java 17, Android SDK 36.0.0, Android platform 37 and build tools 36.0.0. Flutter doctor detects Linux and Chrome; no Android device was connected. iOS requires macOS/Xcode. Pub.dev returned an authorization failure; cached offline resolution worked. The earlier read-only SDK and Git mount blockers were cleared; Git was initialized without a commit.
+The environment versions recorded here are historical initialization notes and must be rechecked before a build. Android SDK/build-tool compatibility and 16KB native-library behavior are active verification requirements. iOS scaffold settings are not evidence of supported or verified iOS builds.
 
-The generated Android application ID and iOS bundle ID are provisional development identifiers; select release identifiers and signing only in a separate release decision. The default platform configuration is scaffolding and must not be assumed to protect production backups.
+The generated Android application ID is a provisional development identifier; select a release identifier and signing only in a separate release decision. The retained iOS bundle identifier is inactive scaffold. The default Android platform configuration is scaffolding and must not be assumed to protect production backups.
 
 ## Persistent Android development session
 

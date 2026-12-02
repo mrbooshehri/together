@@ -1,6 +1,6 @@
 # Roadmap
 
-Stage 2 is complete and ready for closure. Stage 3 begins with production data foundations, not further UI redesign. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
+Stage 2 is complete and ready for closure. Together is Android-only; Flutter remains the app framework and Kotlin is used for future Android-specific integrations. The iOS scaffold is retained but inactive and is excluded from active release and validation requirements. Stage 3 begins with production data foundations, not further UI redesign. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
 
 ## Stage 2 — completed
 
@@ -10,15 +10,15 @@ The latest executed full Flutter suite is 405 passing tests from the Stage 2.4.G
 
 ## Stage 3 — Production Data Foundation (proposed sequence)
 
-Security decisions and validation must precede persistence of sensitive personal information. The Stage 2.2 architecture principles remain approved, but technologies and implementations remain subject to Stage 3.1 verification and dedicated approval.
+Security decisions and validation must precede persistence of sensitive personal information. The Stage 2.2 and Stage 3.1 decisions are recorded in `docs/adr/DECISIONS.md`. Riverpod and separate appearance storage are approved; Drift remains conditional on encryption verification. Android is the only active platform, and 16KB native-library verification remains a release gate.
 
-1. **3.1 — Technology and dependency verification:** verify candidate state, database, encryption, secure-key, migration, and platform options for maintenance, compatibility, license, privacy, and offline behavior. Riverpod, Drift, encrypted SQLite, and platform secure storage are proposals, not finalized dependencies.
-2. **3.2 — Shared application state and dependency injection:** define shared ownership and construction boundaries for application state and repositories.
+1. **3.1 — Technology and dependency verification:** completed as an evaluation; Riverpod is approved, Drift is conditional, SQLCipher is first candidate and SQLite3MultipleCiphers the alternative, and Android is the only active platform.
+2. **3.2 — Shared application state and dependency injection:** establish manual Riverpod providers and persist only non-sensitive appearance with `shared_preferences`.
 3. **3.3 — Persistent data model and migration strategy:** define versioned schemas, identifiers, relationships, date semantics, migrations, retention, export, and deletion behavior.
-4. **3.4 — Encrypted local database and secure key management:** implement only after security and lifecycle decisions, including key generation, storage, rotation/recovery policy, backup exclusion, and failure handling.
+4. **3.4 — Encrypted local database and secure key management:** implement only after Android security/lifecycle decisions and the disposable encryption proof, including random key generation, Android secure storage, device-bound behavior, backup exclusion, 16KB alignment and failure handling.
 5. **3.5 — Repository contracts and implementations:** connect domain/application interfaces to approved local storage while preserving offline behavior.
 6. **3.6 — Incremental migration of existing session-backed features:** migrate feature-by-feature with compatibility and rollback boundaries; preserve the approved UI and shell.
-7. **3.7 — Persistence, privacy, integrity and lifecycle verification:** test migrations, transactions, deletion, consent lifecycle, backup boundaries, privacy, and recovery on supported platforms.
+7. **3.7 — Persistence, privacy, integrity and lifecycle verification:** test migrations, transactions, deletion, consent lifecycle, Android backup boundaries, privacy, key recovery and 16KB-page compatibility.
 8. **3.8 — Documentation and acceptance:** update architecture, security, operations, test evidence, and handover; close only against explicit acceptance criteria.
 
 ### Stage 3 deferred requirements

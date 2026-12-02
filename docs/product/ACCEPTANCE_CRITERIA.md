@@ -10,7 +10,7 @@ Fresh Stage 2.4.G.2 Calendar and Profile screenshots are in `artifacts/stage-2.4
 
 Stage 2 screens and controls are accepted at UI and current session-functionality scope. This does not imply production persistence, native integration, notification scheduling, encryption, or compiled profile/release demo-flag verification. Known limitation: the floating dock wraps to two rows at 320 dp / 2×, but no clipping was seen. Earlier startup renderer-width-zero and skipped-frame notices were historical; they were not reproduced as Flutter exceptions in the latest managed-session review. Repository files remain untracked, limiting diff-based validation.
 
-Stage 3.1 is the next proposed work: verify technologies, dependencies, security and platform constraints. No technology selection or implementation is authorized by this closeout.
+Stage 3.1 technology evaluation and the Android-only platform decision are recorded as approved. Stage 3.2 is authorized separately; Stage 3.3+ database and encryption implementation remain deferred to their approved security gates. The iOS scaffold is retained but inactive, and iOS builds are not release or acceptance requirements.
 
 Phase 0: temporary shell identifies itself as scaffolding; English strings use localization resources; domain types do not import Flutter; tests and local checks report actual results. No production screens or integrations.
 

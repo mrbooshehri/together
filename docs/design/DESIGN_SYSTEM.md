@@ -14,7 +14,7 @@ ThemeData provides light/dark ColorScheme, typography and common component defau
 
 ## Remaining work and decisions
 
-The custom font remains undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. Theme variants for every Material control and exhaustive accessibility/contrast coverage remain follow-up work. The original image was unavailable; implementation follows the supplied written concept. The Android emulator showcase was visually inspected in light and dark mode; physical-device, iOS and assistive-technology review remain. See screenshots/preview-light.png and screenshots/preview-dark.png.
+The custom font remains undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. Theme variants for every Material control and exhaustive accessibility/contrast coverage remain follow-up work. The original image was unavailable; implementation follows the supplied written concept. The Android emulator showcase was visually inspected in light and dark mode; physical-device and assistive-technology review remain. Together is Android-only; the retained iOS scaffold is not an active target. See screenshots/preview-light.png and screenshots/preview-dark.png.
 
 ## Responsive width
 
@@ -66,7 +66,7 @@ The current quick-actions sheet still inherits an X from its shared frame; updat
 - Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
 - Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the selector and 16 dp bottom padding above the safe area.
 
-This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device/iOS behavior, or assistive-technology combinations have been exhaustively reviewed.
+This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device behavior, or assistive-technology combinations have been exhaustively reviewed.
 
 ## Stage 2.4 accepted shared-control baseline
 
@@ -79,4 +79,4 @@ This accepted component behavior is the baseline for subsequent UI work. It does
 - Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
 - Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the segmented control and 16 dp bottom padding above the safe area.
 
-This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device/iOS behavior, or assistive-technology combinations have been exhaustively reviewed.
+This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device behavior, or assistive-technology combinations have been exhaustively reviewed.

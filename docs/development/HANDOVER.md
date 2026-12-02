@@ -1,5 +1,9 @@
 # Together Calendar Handover
 
+## Stage 3 platform decision
+
+Together is Android-only. Flutter remains the framework; Kotlin is reserved for Android integrations. The iOS scaffold is retained but inactive, with no iOS support, build, release or verification commitments. No remote push has occurred.
+
 ## Current status — Stage 2.5 final consolidation (2026-12-02)
 
 Stage 2 is complete and ready for closure. The current accepted application includes Today, Calendar, Daily Agenda, Care and Insights Overview in the approved shell, plus their secondary Care and Cycle pages. These are UI and session-backed features; the app has no storage-backed production repository or durable personal-data store. A domain `ActivityRepository` contract exists without a production implementation. See `docs/design/SCREEN_INVENTORY.md` for implemented destinations and placeholders, `docs/architecture/SYSTEM_ARCHITECTURE.md` for state ownership, and `docs/product/ROADMAP.md` for the proposed Stage 3 sequence.

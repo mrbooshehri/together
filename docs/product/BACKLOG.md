@@ -33,4 +33,4 @@ Cycle legacy fields `typicalCycleLength` and `typicalPeriodDuration` remain in t
 
 ## Open product decisions
 
-Final name and language/locales; license (MIT versus Apache 2.0; none selected); supported Android/iOS minimums; single-device versus multi-device/sync strategy; backup policy; watch scope; reminder defaults and any KPI targets; optional analytics index; and feature-specific designs. Roadmap entries do not authorize implementation.
+Final name and language/locales; product license; supported Android minimum; single-device versus multi-device/sync strategy; device-bound key recovery and backup policy details; watch scope; reminder defaults and any KPI targets; optional analytics index; and feature-specific designs. Together is Android-only. Automatic personal-data backups are disabled; changing that requires a separately approved encrypted backup/recovery design. Roadmap entries do not authorize implementation.

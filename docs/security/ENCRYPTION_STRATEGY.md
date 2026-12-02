@@ -1,6 +1,6 @@
 # Encryption strategy — proposed
 
-Before production records, evaluate a maintained encrypted SQLite solution and secure random key lifecycle backed by Android Keystore and iOS Keychain. Define migrations, key rotation, recovery, deletion, backup and extension access; test failure modes. No custom cryptography. No encryption, key management, app lock or backup exclusion is implemented.
+Before production records, evaluate the approved Drift candidate with SQLCipher first and SQLite3MultipleCiphers as an alternative. Protect a cryptographically random database key using Android platform secure storage/Keystore with device-bound semantics. Define migrations, key rotation, non-destructive recovery, explicit deletion and backup exclusion; test failure modes. No custom cryptography. No encryption, key management, biometric app access control or backup exclusion is implemented. Automatic personal-data backups are approved to remain disabled. The retained iOS scaffold is not in the active platform scope.
 
 ## Cycle data boundary
 
