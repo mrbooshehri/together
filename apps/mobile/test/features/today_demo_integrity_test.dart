@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/demo_configuration.dart';
+import 'package:together/design_system/design_system.dart';
+import 'package:together/features/calendar_page.dart';
+import 'package:together/features/agenda/agenda_page.dart';
+import 'package:together/features/today/today_page.dart';
+import 'package:together/l10n/app_localizations.dart';
+import 'package:together/main.dart';
+
+void main() {
+  testWidgets('normal Today has an honest empty reminder card', (tester) async {
+    if (DemoConfiguration.today) return;
+    await tester.pumpWidget(
+      _app(
+        const TodayPage(
+          onProfile: _noop,
+          onCalendar: _noop,
+          onInsights: _noop,
+          bottomPadding: 160,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nothing urgent.'), findsOneWidget);
+    expect(find.byType(TogetherPill), findsNothing);
+    expect(
+      find.text('Nothing needs your attention right now.'),
+      findsNWidgets(2),
+    );
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+    expect(find.textContaining('chocolate'), findsNothing);
+    expect(find.textContaining('example schedule'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('debug Today explanation identifies fictional information', (
+    tester,
+  ) async {
+    if (!DemoConfiguration.today) return;
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Example information'), findsOneWidget);
+    expect(find.textContaining('fictional'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('normal Calendar sources only list the Together source', (
+    tester,
+  ) async {
+    if (DemoConfiguration.calendar) return;
+    await tester.pumpWidget(
+      _app(CalendarPage(onProfile: _noop, bottomPadding: 160)),
+    );
+    await tester.pumpAndSettle();
+    final calendarScroll = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    calendarScroll.jumpTo(calendarScroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar sources'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Together activities'), findsOneWidget);
+    expect(find.text('Personal calendar — Example'), findsNothing);
+    expect(find.text('Work calendar — Example'), findsNothing);
+    expect(
+      find.text('Device calendar integration is not yet available.'),
+      findsOneWidget,
+    );
+    expect(find.text('1 of 1 calendars visible'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Today-only demo opens its corresponding Agenda schedule', (
+    tester,
+  ) async {
+    if (!DemoConfiguration.today || DemoConfiguration.calendar) return;
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    final todayScroll = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    todayScroll.jumpTo(todayScroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final completeDinner = find.byTooltip('Complete Dinner together');
+    await tester.tap(completeDinner);
+    await tester.pumpAndSettle();
+    expect(find.text('Give her a call'), findsOneWidget);
+    expect(find.byTooltip('Mark Dinner together incomplete'), findsOneWidget);
+    todayScroll.jumpTo(
+      (todayScroll.maxScrollExtent - 160).clamp(0, todayScroll.maxScrollExtent),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('View agenda'), findsOneWidget);
+    await tester.tap(find.text('View agenda'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AgendaPage), findsOneWidget);
+    expect(find.text('3 activities'), findsOneWidget);
+    expect(find.text('A little breathing room.'), findsNothing);
+    final agendaScroll = tester
+        .state<ScrollableState>(
+          find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              )
+              .last,
+        )
+        .position;
+    agendaScroll.jumpTo(agendaScroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.text('Give her a call'), findsOneWidget);
+    expect(find.text('Dinner together'), findsOneWidget);
+    expect(find.text('Personal appointment'), findsOneWidget);
+    expect(find.text('Work focus block'), findsNothing);
+    expect(find.byTooltip('Mark Dinner together incomplete'), findsOneWidget);
+    agendaScroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Back'));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mark Dinner together incomplete'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Widget _app(Widget home) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: TogetherTheme.light(),
+  home: home,
+);
+
+void _noop() {}

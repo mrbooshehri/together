@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/insights_goals.dart';
+import 'package:together/domain/insights_models.dart';
+import 'package:together/features/insights/insights_page.dart';
+import 'package:together/l10n/app_localizations.dart';
+
+void main() {
+  final now = DateTime(2026, 12, 9, 15);
+
+  PersonalGoal goal({
+    required String id,
+    required String title,
+    int target = 2,
+    InsightsGoalFrequency frequency = InsightsGoalFrequency.weekly,
+    InsightsCategory? category = InsightsCategory.care,
+    PersonalGoalStatus status = PersonalGoalStatus.active,
+  }) => PersonalGoal(
+    id: id,
+    title: title,
+    targetCount: target,
+    frequency: frequency,
+    category: category,
+    createdAt: DateTime(2026, 1, 1),
+    status: status,
+  );
+
+  List<InsightActionRecord> twoCareActions() => [
+    InsightActionRecord(
+      id: 'care-1',
+      occurredAt: DateTime(2026, 12, 1),
+      category: InsightsCategory.care,
+    ),
+    InsightActionRecord(
+      id: 'care-2',
+      occurredAt: DateTime(2026, 12, 8),
+      category: InsightsCategory.care,
+    ),
+  ];
+
+  testWidgets(
+    'goal preview shows at most three active goals and actual counts',
+    (tester) async {
+      final goals = PersonalGoalSession(
+        goals: [
+          goal(id: 'one', title: 'Make time for care', target: 1),
+          goal(
+            id: 'two',
+            title: 'Check in together',
+            target: 3,
+            frequency: InsightsGoalFrequency.monthly,
+          ),
+          goal(id: 'three', title: 'Create a quiet moment', target: 3),
+          goal(id: 'four', title: 'Keep another habit'),
+          goal(
+            id: 'paused',
+            title: 'A paused goal',
+            status: PersonalGoalStatus.paused,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          InsightsPage(
+            onProfile: _noop,
+            bottomPadding: 160,
+            clock: () => now,
+            actionHistory: twoCareActions(),
+            reminderHistory: const [],
+            goalSession: goals,
+          ),
+        ),
+      );
+      await _reveal(tester, find.byKey(const ValueKey('insights-goal-one')));
+      expect(find.text('Make time for care'), findsOneWidget);
+      expect(find.text('1 of 1 action'), findsOneWidget);
+      expect(find.text('Target reached'), findsOneWidget);
+      expect(find.text('Check in together'), findsOneWidget);
+      expect(find.text('Create a quiet moment'), findsOneWidget);
+      expect(find.text('Keep another habit'), findsNothing);
+      expect(find.text('A paused goal'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('insights-goal-progress-one')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('empty goals show the approved starter message', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        InsightsPage(
+          onProfile: _noop,
+          bottomPadding: 160,
+          clock: () => now,
+          goalSession: PersonalGoalSession(),
+        ),
+      ),
+    );
+    await _reveal(tester, find.text('Start small.'));
+    expect(
+      find.text(
+        'Choose a thoughtful habit you would like to make more room for.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Your goals are paused.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('all-paused goals are distinct from an empty list', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        InsightsPage(
+          onProfile: _noop,
+          bottomPadding: 160,
+          clock: () => now,
+          goalSession: PersonalGoalSession(
+            goals: [
+              goal(
+                id: 'paused-only',
+                title: 'An intentional pause',
+                status: PersonalGoalStatus.paused,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await _reveal(tester, find.text('Your goals are paused.'));
+    expect(find.text('Start small.'), findsNothing);
+    expect(find.text('An intentional pause'), findsOneWidget);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('0 of 2 actions'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unavailable history keeps goal visible without a fake bar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        InsightsPage(
+          onProfile: _noop,
+          bottomPadding: 160,
+          clock: () => now,
+          goalSession: PersonalGoalSession(
+            goals: [goal(id: 'unavailable', title: 'Keep making room')],
+          ),
+        ),
+      ),
+    );
+    await _reveal(
+      tester,
+      find.byKey(const ValueKey('insights-goal-unavailable')),
+    );
+    expect(find.text('Keep making room'), findsOneWidget);
+    expect(find.text('— of 2'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('insights-goal-progress-unavailable')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goal window is independent of selected dashboard period', (
+    tester,
+  ) async {
+    final actions = twoCareActions();
+    final pageScrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('insights-page-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.pumpWidget(
+      _app(
+        InsightsPage(
+          onProfile: _noop,
+          bottomPadding: 160,
+          clock: () => now,
+          actionHistory: actions,
+          reminderHistory: const [],
+          goalSession: PersonalGoalSession(
+            goals: [
+              goal(
+                id: 'monthly',
+                title: 'Make time together',
+                target: 3,
+                frequency: InsightsGoalFrequency.monthly,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await _reveal(tester, find.byKey(const ValueKey('insights-goal-monthly')));
+    expect(find.text('2 of 3 actions'), findsOneWidget);
+    tester.state<ScrollableState>(pageScrollable).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('insights-period-week')));
+    await tester.pumpAndSettle();
+    await _reveal(tester, find.byKey(const ValueKey('insights-goal-monthly')));
+    expect(find.text('2 of 3 actions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goal card adapts in dark RTL at narrow width and 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      _app(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 1200),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: InsightsPage(
+              onProfile: _noop,
+              bottomPadding: 180,
+              clock: () => now,
+              actionHistory: twoCareActions(),
+              reminderHistory: const [],
+              goalSession: PersonalGoalSession(
+                goals: [goal(id: 'rtl', title: 'Make a thoughtful habit')],
+              ),
+            ),
+          ),
+        ),
+        dark: true,
+      ),
+    );
+    await _reveal(tester, find.text('At your own pace.'));
+    expect(find.text('At your own pace.'), findsOneWidget);
+    await _reveal(tester, find.byKey(const ValueKey('insights-goal-rtl')));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    finder,
+    350,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const ValueKey('insights-page-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
+
+Widget _app(Widget child, {bool dark = false}) => MaterialApp(
+  theme: TogetherTheme.light(),
+  darkTheme: TogetherTheme.dark(),
+  themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: child,
+);
+
+void _noop() {}

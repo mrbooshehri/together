@@ -1,0 +1,131 @@
+# Together Calendar Handover
+
+## Current status — Stage 2.5 final consolidation (2026-12-02)
+
+Stage 2 is complete and ready for closure. The current accepted application includes Today, Calendar, Daily Agenda, Care and Insights Overview in the approved shell, plus their secondary Care and Cycle pages. These are UI and session-backed features; the app has no storage-backed production repository or durable personal-data store. A domain `ActivityRepository` contract exists without a production implementation. See `docs/design/SCREEN_INVENTORY.md` for implemented destinations and placeholders, `docs/architecture/SYSTEM_ARCHITECTURE.md` for state ownership, and `docs/product/ROADMAP.md` for the proposed Stage 3 sequence.
+
+The latest executed full suite is **405 passing Flutter tests**, from the Stage 2.4.G.2 implementation/validation session on 2026-12-02 (not a new Stage 2.5 test run). The associated focused Calendar/navigator/Insights/Profile suite passed 51 tests; analyzer, formatting, diff and direct whitespace checks were clean. Managed reload succeeded. Light/dark Calendar navigation and the Profile Appearance sheet at 320 dp / 2× were visually reviewed. Emulator was restored to 1080×2400, density 420, font scale 1.0, light mode, Today. Runtime review did not find a reproducible Flutter exception or overflow.
+
+Final design baseline: adaptive shared `TogetherSegmentedControl` and `TogetherFilterPill`; anchored full-width dropdown menus; shared native date picker/date fields with sage selected-day styling and balanced actions; overlays update with live theme; dark-mode dock contrast and sage FAB; compact animated shared Calendar/Insights period navigation with conditional calendar-check shortcuts; Insights abbreviated localized ranges; independent Care kit quantity controls; and the final Profile Appearance spacing (24 dp before heading, 12 dp before selector, 16 dp above safe area). Details are in `docs/design/DESIGN_SYSTEM.md` and `DESIGN_APPROVALS.md`.
+
+Architecture principles approved in Stage 2.2 are recorded in `docs/adr/DECISIONS.md`. Riverpod, Drift, encrypted SQLite and platform secure storage are still proposals pending Stage 3.1. Stage 3.1–3.8 are planned in `docs/product/ROADMAP.md`; security and key lifecycle work must precede persisting sensitive personal information.
+
+Outstanding: no production database/repositories, persistent personal data, encryption/key lifecycle, native Calendar integration, or production notification scheduling. Some profile workflow destinations, full action logging, personal goal management, advanced Insights pages and planning behaviors remain placeholders/deferred. Helper-level debug isolation tests do not replace compiled profile/release verification. At 320 dp / 2× text, the navigation dock wraps into two rows and reduces vertical content space, though it did not clip in the latest visual check. Renderer-width-zero/skipped-frame notices were reported in earlier startup logs, not reproduced as Flutter exceptions in the latest review. All repository files currently appear untracked, limiting Git diff checks.
+
+## Stage 2.3 final acceptance — historical record
+
+Stage 2.3 is complete and accepted, including documentation-only Stage 2.3.C. D01–D05 corrections cover Today reminder integrity, shared debug-only demo gating, normal-mode Calendar source isolation, consistent Today/Agenda demo session data, and generic Care suggestion semantics. D06–D07 corrected `ANALYTICS_ENGINE.md` and `DATA_MODEL.md`. The latest Stage 2.3.B validation results are historical context, not newly executed Stage 2.3.C checks: default suite 366 passed; Care Overview 45 passed; Cycle settings 22 passed; Upcoming and Ongoing Care demo suites 46 passed each; analyzer reported no issues; formatting verification left 82 files unchanged. See `docs/product/ACCEPTANCE_CRITERIA.md` for the acceptance record.
+
+At the Stage 2.3 boundary, profile/release demo isolation had helper-level tests but no compiled-application verification; files were untracked; startup renderer-width-zero/skipped-frame notices had been seen; and Care segmented labels wrapped at 320 dp / 2×. Stage 2.4.A resolved the label wrapping; the other limitations are reviewed in the current Stage 2.5 status above. Production persistence, encryption, shared production repositories, native calendar integration and notification scheduling were not implemented by Stage 2.3.C and remain deferred.
+
+The immediately preceding Phase 3.5.1 Insights acceptance is recorded below as historical context. Its acceptance remains at the documented UI/session-calculation scope; no new tests or screenshots were produced for Stage 2.3.C.
+
+Insights milestones A–F are complete at current UI and session-calculation scope. `InsightsPage` is the existing `/insights` IndexedStack destination. It owns selected reporting/chart/heatmap state and an in-memory goal session while mounted. Pure-Dart calculators consume explicit action/reminder records; the shell has no production history source. `SHOW_INSIGHTS_DEMO` gates fictional debug data, and `INSIGHTS_DEMO_GOAL_STATE` selects goal display states only under that gate. Week, Month, Quarter, Year and custom domain periods use local calendar days; trend buckets and heatmap coverage semantics are described in `docs/architecture/DATA_MODEL.md`.
+
+Final acceptance validation: 358 default Flutter tests passed; 58 focused Insights/domain/widget/shell tests passed; `flutter analyze`, format verification and `git diff --check` passed. Managed emulator review covered all reporting periods, historical navigation, goal scenarios, dark mode and 320 dp / 2× text. Startup logs included renderer-width-zero notices and skipped frames, with no reproducible application exception or overflow. Normal mode has no action/reminder history source and begins with no synthetic goals. No logging, persistence, full goal management, authentication, consent/data lifecycle integration, notification or scheduling is implemented.
+
+Fresh Insights review screenshots are under `screenshots/insights-final/` and `screenshots/`. This status supersedes the older handover note below that says Phase 3.5 has not started; earlier Calendar and Care diagnostics remain historical.
+
+Date: 2026-11-30
+
+> **Superseded status note — 2026-12-01:** This handover is a historical Calendar diagnostic snapshot. Its runtime flags, incomplete-component list, and test-count statements below are not current. Phase 3.2 Calendar and Phase 3.3 Daily Agenda have since advanced, and Phase 3.4.4 Cycle details/settings is complete at session/UI scope. The current managed Care demo was verified with `flutter run -d emulator-5554 --dart-define=SHOW_CARE_DEMO=true --dart-define=CARE_DEMO_STATE=upcoming`. See `docs/design/SCREEN_INVENTORY.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, and `docs/product/ACCEPTANCE_CRITERIA.md` for current status. Historical root-cause notes below are retained for diagnostic context, not as descriptions of current defects.
+
+> **Care status — 2026-12-01 snapshot:** Phase 3.4 Care Manager, including Phase 3.4.5 Care activity library Milestone F, was complete at UI and session-functionality scope. `CarePage` owns one `CareActivitySession`; the Overview summary and secondary library route share it, and the shell preserves it while the app process remains alive. Normal mode starts with an empty activity library. `SHOW_CARE_DEMO` uses fictional examples. No persistence, planner, scheduling, reminders, or activity history is implemented. At the time of this snapshot, Phase 3.5.1 Insights had not started. Final Care suite at that point: 303 passing tests; focused activity/library/Overview tests: 77 passed; Care/Cycle regression tests: 126 passed; debug demo-mode integration: 1 passed. Analysis and formatting were clean. A simulated keyboard inset leaked from an existing widget test into its next test; teardown now resets it, and the shell-level session-preservation test passes in suite order. The Care screenshots are under `screenshots/care-activities/`.
+
+## Current runtime
+
+The active repository is `/home/mhmd/Repos/github.com/mrbooshehri/together`. The managed session is `together-flutter`, running:
+
+```text
+flutter run -d emulator-5554
+```
+
+The connected device is `emulator-5554` (`ourpot_api36`, Android 16/API 36). The Android application package is `dev.together.together`. The current session has no Dart defines, so `SHOW_CALENDAR_DEMO` and `SHOW_TODAY_DEMO` are false. The normal application entry point is `apps/mobile/lib/main.dart`.
+
+## Verified widget architecture
+
+```text
+TogetherApp
+└── TogetherAppShell
+    ├── IndexedStack of destination Navigators
+    │   └── CalendarPage (apps/mobile/lib/features/calendar_page.dart)
+    │       └── SafeArea → ListView
+    │           ├── TogetherShellHeader
+    │           ├── Calendar heading and period selector
+    │           ├── Month: TogetherCard → _Month → TableCalendar
+    │           ├── Year: _Year → GridView.builder → _YearMonthTile
+    │           ├── _YearLegend
+    │           ├── occasion TogetherGradientCard
+    │           └── Calendar sources action
+    └── TogetherNavigationDock
+```
+
+Shell routing is in `apps/mobile/lib/app/app_shell.dart:118-160`. The Calendar route is selected at `app_shell.dart:138-142`. Calendar state, Month/Year presentation, TableCalendar integration, Year tiles, legend, occasion card, source sheet, and event card are currently concentrated in `apps/mobile/lib/features/calendar_page.dart`.
+
+## Verified root causes
+
+The repeated Year overflow is caused by the Year `GridView.builder` using an indirect fixed geometry:
+
+```dart
+gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+  crossAxisCount: columns,
+  crossAxisSpacing: 10,
+  mainAxisSpacing: 10,
+  childAspectRatio: 1.65,
+)
+```
+
+Location: `calendar_page.dart:392-400`.
+
+Each `_YearMonthTile` also contains TogetherCard padding, a scaled month label, an 8 dp gap, and an indicator row (`calendar_page.dart:416-472`). At larger text scales, the aspect-ratio-derived height is not content-driven and produces bottom overflow. The correct direction is content-driven Rows/Columns or another adaptive delegate; no code change was made in this handover.
+
+The earlier TableCalendar runtime failure was caused by `lastDay: DateTime(2035)`, which means January 1, 2035 rather than the end of the year. The current source uses `DateTime(2035, 12, 31)` and bounds Month/Year navigation to 2020–2035. TableCalendar is wrapped in a keyed subtree to avoid stale internal page-controller state. Historical logs still contain earlier exceptions; a fresh cleared-log reproduction is still desirable.
+
+The occasion card is rendered by the parent page after mode-specific content (`calendar_page.dart:205-212`). Its current source alignment is the page’s 24 dp ListView padding, but earlier screenshots reflected inconsistent placement caused by Year-specific content and prior implementations.
+
+`TogetherEventCard` exists at `calendar_page.dart:490 onward`, but it is only used by the temporary Year “Coming up” list. Month mode no longer renders an event-card collection, so the shared event-card architecture is incomplete.
+
+## Current implementation status
+
+Implemented and retained:
+
+- TableCalendar Month mode.
+- Compact Year month tiles.
+- Shared Calendar state: current date, focused period, selected date, mode, filters, and demo flag.
+- Month/Year switching and navigation.
+- Category indicators and legend.
+- Calendar source sheet.
+- Root-navigator modal presentation.
+- Floating navigation and bottom clearance calculation.
+- TogetherEventCard component, partially connected.
+
+Incomplete or structurally inconsistent:
+
+- Month and Year do not yet share a fully unified page hierarchy.
+- Year still has a mode-specific “Coming up” event section.
+- Month has no shared event-card list.
+- Occasion/event ordering and shared card presentation require a coordinated presentation refactor.
+- Dedicated Calendar geometry and visual regression coverage is missing.
+
+The approved design is the Unified Calendar: Month and Year are modes of one page. Changing mode changes information granularity, not page identity or shared structure. Both modes should share the header, calendar surface treatment, legend/filter access, event-card language, and next-occasion placement.
+
+## Test coverage gap
+
+The reported 46 passing tests are primarily domain, design-system, shell, showcase, and responsive-shell tests. They do not assert Calendar tile dimensions, section ordering, occasion-card width or placement, event-card geometry, Year-specific content, or visual spacing.
+
+The previous responsive tests had `tester.takeException()` assertions removed during earlier overflow debugging. Those assertions must be restored before relying on the responsive suite as a rendering-error guard. No application tests were changed during this diagnostic or handover task.
+
+## Recommended next approach
+
+Use a targeted Calendar presentation-layer refactor while retaining the current state and data logic (option B from the diagnostic report):
+
+- Keep `_CalendarPageState`, TableCalendar, filters, sources, date bounds, modal helper, and synthetic provider behavior.
+- Split shared page structure from Month and Year surfaces.
+- Replace the aspect-ratio Year grid with content-driven adaptive month tiles.
+- Connect one shared event-card collection component where event lists are approved.
+- Place one shared occasion card after the shared event section.
+- Add focused Calendar widget and geometry tests before further visual tuning.
+
+Do not replace TableCalendar, add native calendar integration, implement Daily Agenda, or introduce new backend or automation infrastructure.
+
+The historical Calendar notes above are retained for context. For Care activity behavior and deferred production requirements, use `docs/architecture/DATA_MODEL.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/design/SCREEN_INVENTORY.md`, and the Phase 3.4.5 entry in `docs/design/DESIGN_APPROVALS.md`.

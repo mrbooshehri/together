@@ -1,0 +1,163 @@
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
+import 'package:together/app/app_shell.dart';
+import 'package:together/app/shell_widgets.dart';
+import 'package:together/design_system/design_system.dart';
+import 'package:together/l10n/app_localizations.dart';
+import "package:together/main.dart";
+
+void main() {
+  testWidgets("starts on Today and switches destinations", (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    expect(find.text("Make the little things count."), findsOneWidget);
+    await tester.tap(find.text("Calendar").last);
+    await tester.pumpAndSettle();
+    expect(find.text("Make time for what matters."), findsOneWidget);
+    await tester.tap(find.text("Care").last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Thoughtfulness starts with the little things."),
+      findsOneWidget,
+    );
+    await tester.tap(find.text("Insights").last);
+    await tester.pumpAndSettle();
+    expect(find.text("The little things add up."), findsOneWidget);
+  });
+  testWidgets("quick actions and appearance work", (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip("Quick actions"));
+    await tester.pumpAndSettle();
+    expect(find.text("Log a gesture"), findsOneWidget);
+    expect(find.text("Save an idea"), findsOneWidget);
+    await tester.tap(find.byTooltip("Close"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip("Profile and settings"));
+    await tester.pumpAndSettle();
+    expect(find.text("Your space."), findsOneWidget);
+    await tester.ensureVisible(find.text("Dark"));
+    await tester.tap(find.text("Dark"));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text("Your space."))).brightness,
+      Brightness.dark,
+    );
+  });
+
+  testWidgets('profile entries and all appearance choices', (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Preferences',
+      'Gift ideas',
+      'Activity library',
+      'History',
+      'Working hours',
+      'Settings & privacy',
+      'Appearance',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text('Light'));
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Your space.'))).brightness,
+      Brightness.light,
+    );
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.system);
+  });
+
+  testWidgets('Profile appearance spacing adapts and remains theme-aware', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final appearance = ValueNotifier(ThemeMode.light);
+    addTearDown(appearance.dispose);
+
+    Widget app() => ValueListenableBuilder<ThemeMode>(
+      valueListenable: appearance,
+      builder: (context, mode, _) => MaterialApp(
+        theme: TogetherTheme.light(),
+        darkTheme: TogetherTheme.dark(),
+        themeMode: mode,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: TextButton(
+                onPressed: () => showTogetherModal<void>(
+                  context,
+                  (_) => ProfileSheet(appearance: appearance),
+                ),
+                child: const Text('Open profile'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(app());
+    await tester.tap(find.text('Open profile'));
+    await tester.pumpAndSettle();
+    final appearanceHeading = find.text('Appearance');
+    final appearanceControl = find.byType(TogetherSegmentedControl<ThemeMode>);
+    final settingsRow = find.ancestor(
+      of: find.text('Settings & privacy'),
+      matching: find.byType(ListTile),
+    );
+    await tester.ensureVisible(appearanceHeading);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(appearanceHeading).dy -
+          tester.getBottomLeft(settingsRow.first).dy,
+      24,
+    );
+    expect(
+      tester.getTopLeft(appearanceControl).dy -
+          tester.getBottomLeft(appearanceHeading).dy,
+      12,
+    );
+    final scroll = find
+        .ancestor(
+          of: appearanceHeading,
+          matching: find.byType(SingleChildScrollView),
+        )
+        .first;
+    expect(
+      tester
+          .widget<SingleChildScrollView>(scroll)
+          .padding!
+          .resolve(TextDirection.ltr)
+          .bottom,
+      16,
+    );
+    expect(
+      Theme.of(tester.element(appearanceHeading)).brightness,
+      Brightness.light,
+    );
+
+    appearance.value = ThemeMode.dark;
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(appearanceHeading)).brightness,
+      Brightness.dark,
+    );
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

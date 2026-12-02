@@ -1,0 +1,82 @@
+# Shared design system
+
+The owner approved the Phase 1 shared design concept and implementation scope. Source: `apps/mobile/lib/design_system/`; use `design_system.dart` as its public entry point. The debug-only showcase is development scaffolding, not a production page. The shell/navigation and feature screens are approved individually through their scoped design and implementation prompts; approval of this shared system alone does not approve additional screens.
+
+## Tokens
+
+Light: canvas #F3F3F0, surface #FFFFFF, ink #202320, muted #747972, border #DEDFD9, blue #BCD3E9, sage #C5DECB, cream #EBE6D2. Dark: canvas #202421, surface #303630, text #F4F4ED, muted #B3BCB3, border #495149. Light secondary text uses #626860 for contrast; approved muted #747972 remains available as a raw palette value. Supplementary semantic status colors: success #315B3B, warning #70510D, error #8C3434, information #315A78; pale error pill #F3DBD7.
+
+Connection gradient #C3D9EF → #E4EDF2; care #C4DBC6 → #E5EBD9; moments #E9DFC7 → #F5EFE4. All use the same diagonal and dark ink on pastel backgrounds in both themes.
+
+Platform-default sans serif: display 44/700; page 32/700; section 24/700; card 18/600; body 15/400; caption 12/400. Spacing 4, 8, 12, 16, 24, 32, 48; card padding 20. Radii 12, 18, 24, 32, and pill 999. Shadows: subtle #202320 at 4% opacity, blur 12 and offset (0,3); floating at 10%, blur 24 and offset (0,8). Durations 180, 220, 250 ms. Rounded Material icons, visible sizes 16/24/32 and 48 dp target.
+
+ThemeData provides light/dark ColorScheme, typography and common component defaults; TogetherPalette extends it for supplemental semantic colors and supports interpolation. Components: card, gradient card, button, icon button, pill, section header, page header, date tile, text field, empty, loading and error states. Components are presentation-only. Prefer directional layout, labels, keyboard/semantic behavior and 48 dp targets; do not clamp text scaling or rely on color alone. Static reduced-motion loading is used when platform animations are disabled.
+
+## Remaining work and decisions
+
+The custom font remains undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. Theme variants for every Material control and exhaustive accessibility/contrast coverage remain follow-up work. The original image was unavailable; implementation follows the supplied written concept. The Android emulator showcase was visually inspected in light and dark mode; physical-device, iOS and assistive-technology review remain. See screenshots/preview-light.png and screenshots/preview-dark.png.
+
+## Responsive width
+
+Production screens and showcases should use the available safe-area width with symmetrical 24 dp horizontal page margins. Avoid fixed content or card widths on phones and avoid duplicated horizontal padding. Stretch section headers, cards, and gradient surfaces to their parent's available width when they are content sections; preserve intrinsic sizing for intentionally compact controls. Distribute two-column grids equally from the available width with a 12 dp gap, and allow labels to wrap. Validate widths and larger text sizes without clipping or horizontal overflow; adapt deliberately for other form factors.
+
+## Phase 2 application shell
+
+The approved Phase 2 Option A shell adds a near-black 64 dp capsule, four equally distributed destination controls, a separate 60 dp blue-to-sage action, 8 dp gap and 16 dp dock margins above safe insets. Page content retains symmetrical 24 dp safe-area margins. At text scales above 1.4 the capsule uses two rows (120 dp) instead of clipping labels. Floating dock controls and sheets reuse Phase 1 colors, shadows, typography and motion. Preserve existing outstanding accessibility and platform validation.
+
+## Global modal overlays
+
+Application-level sheets are presented through the root navigator so their barrier and content cover the entire application shell, including the floating navigation dock and global quick-action button. Shared presentation uses safe areas, scrolling, and keyboard insets.
+
+## Responsive text scaling
+
+Scalable-text components must adapt vertical sizing. Calendar grids preserve seven semantic columns while allowing row heights to grow; accessibility scaling is never disabled to preserve appearance.
+
+Calendar visual-density rule: normal-scale date rows remain compact and adaptive growth is reserved for measured accessibility needs. Passing overflow tests alone does not establish visual acceptance.
+
+Calendar uses the maintained TableCalendar component with Together styling. Related standalone cards use a parent-owned 12 dp gap; scalable calendar rows remain compact at normal scale and adapt only for accessibility needs.
+
+Year View Concept A uses lightweight, read-only miniature month calendars with shared seven-column arithmetic, 12 dp card spacing, current-month/date semantics, and shared Calendar event visibility.
+
+Year overview uses compact month tiles with category indicators and no miniature date grids. The annual planning overview preserves normal-scale density and shares Calendar event data.
+
+Calendar Month and Year are coordinated modes of one page. Shared surfaces, event cards, and occasion summaries retain consistent widths, ordering, and spacing; mode changes only information granularity.
+
+## Insights visual semantics — Phase 3.5.1
+
+Insights follows the same 24 dp page margins, editorial headings, rounded surfaces, soft category colors, theme-aware neutral surfaces and floating-dock clearance. Chart bars distinguish elapsed recorded buckets from upcoming dates; upcoming markers are not zero-valued measurements. Heatmap cells distinguish measured zero, activity intensity and unknown coverage. Goal progress uses actual counts and a capped visual indicator without capping the displayed count. Ratios show their eligible numerator/denominator and use an em dash where no denominator is available. The visuals communicate recorded activity, not relationship quality or goal performance scores.
+
+
+### Modal dismissal and content
+
+Choose controls by purpose: read-only event details and daily schedules use a close X and drag handle; calendar sources use Done and a drag handle; quick actions use a drag handle; create and edit forms use Cancel and Save; confirmation dialogs use Cancel and Confirm. System back remains available. Non-destructive read-only sheets also allow outside taps and downward swipes. Forms with unsaved changes must not silently discard input. Do not impose a single control set in the shared modal helper.
+
+Close controls use a neutral theme-aware surface rather than the primary sage accent and provide localized labels and at least 48 dp touch targets. Avoid duplicate dismissal actions and unnecessary repetition of information. Sheets are content-driven with viewport-aware limits and scrolling, preserve full accessible information, adapt to text scaling, and clear system safe areas.
+
+The current quick-actions sheet still inherits an X from its shared frame; updating that unrelated presentation is separate work.
+
+## Stage 2.4 accepted shared-control baseline
+
+- `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.
+- `TogetherFilterPill` supplies compact rounded single- or multi-select filters; feature owners retain their category colors, selection behavior and scrolling/wrapping policy.
+- `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
+- `TogetherDateField` and `showTogetherDatePicker` retain Flutter's accessible native calendar, year/date-input modes, feature-specific bounds and locale-driven weekday order. The selected date uses a readable sage surface in both themes; action buttons have safe margins and accessible targets. A custom Monday-first calendar is intentionally not introduced.
+- Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.
+- The floating navigation keeps the approved capsule and separate create FAB; dark mode raises dock/background separation and inactive-label contrast. At 320 dp and 2× text, the dock wraps into two rows to keep labels readable, which reduces vertical content space.
+- Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
+- Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the selector and 16 dp bottom padding above the safe area.
+
+This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device/iOS behavior, or assistive-technology combinations have been exhaustively reviewed.
+
+## Stage 2.4 accepted shared-control baseline
+
+- `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.
+- `TogetherFilterPill` supplies compact rounded single- or multi-select filters; feature owners retain their category colors, selection behavior and scrolling/wrapping policy.
+- `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
+- `TogetherDateField` and `showTogetherDatePicker` retain Flutter's accessible native calendar, year/date-input modes, feature-specific bounds and locale-driven weekday order. The selected date uses a readable sage surface in both themes; action buttons have safe margins and accessible targets. A custom Monday-first calendar is intentionally not introduced.
+- Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.
+- The floating navigation keeps the approved capsule and separate create FAB; dark mode raises dock/background separation and inactive-label contrast. At 320 dp and 2× text, the dock wraps into two rows to keep labels readable, which reduces vertical content space.
+- Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
+- Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the segmented control and 16 dp bottom padding above the safe area.
+
+This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device/iOS behavior, or assistive-technology combinations have been exhaustively reviewed.

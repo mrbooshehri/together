@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+app_dir="$root_dir/apps/mobile"
+session="together-flutter"
+device="emulator-5554"
+
+has_session() { tmux has-session -t "${session}:" 2>/dev/null; }
+require_session() {
+  if ! has_session; then
+    printf 'No Together Flutter session. Run scripts/flutter-dev start.\n' >&2
+    exit 1
+  fi
+}
+existing_flutter() {
+  local pid process_dir
+  while IFS= read -r pid; do
+    process_dir=$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)
+    if [[ "$process_dir" == "$app_dir" ]]; then
+      printf '%s\n' "$pid"
+      return 0
+    fi
+  done < <(pgrep -f '[f]lutter_tools.snapshot run' || true)
+  return 1
+}
+case "${1:-status}" in
+  start)
+    if has_session; then
+      printf 'Reusing tmux session %s.\n' "$session"
+    elif pid=$(existing_flutter); then
+      printf 'Flutter is already running for this project (PID %s), outside the managed session. Reuse its terminal; stop it before starting a managed session.\n' "$pid" >&2
+      exit 1
+    else
+      tmux new-session -d -s "$session" -c "$app_dir" "flutter run -d emulator-5554 ${TOGETHER_RUN_FLAGS:-}"
+      printf 'Started %s on %s. Use logs to follow startup.\n' "$session" "$device"
+    fi
+    ;;
+  reload|restart)
+    require_session
+    if [[ "$1" == reload ]]; then key=r; else key=R; fi
+    tmux send-keys -t "${session}:" -l "$key"
+    printf 'Sent %s to %s. Check logs for the result.\n' "$1" "$session"
+    ;;
+  status)
+    if has_session; then
+      printf 'Session %s is running.\n' "$session"
+      tmux display-message -p -t "${session}:" 'Pane command: #{pane_current_command}'
+    else
+      printf 'Session %s is not running.\n' "$session"
+      exit 1
+    fi
+    ;;
+  logs)
+    require_session
+    tmux capture-pane -p -J -S -1000 -t "${session}:"
+    ;;
+  attach)
+    require_session
+    exec tmux attach-session -t "${session}:"
+    ;;
+  screenshot)
+    output=${2:-/tmp/together-emulator.png}
+    if command -v adb >/dev/null 2>&1; then adb_bin=$(command -v adb)
+    elif [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/platform-tools/adb" ]]; then adb_bin="$ANDROID_HOME/platform-tools/adb"
+    elif [[ -x "$HOME/.local/share/android-sdk/platform-tools/adb" ]]; then adb_bin="$HOME/.local/share/android-sdk/platform-tools/adb"
+    else printf 'adb not found; put it on PATH or set ANDROID_HOME.\n' >&2; exit 1
+    fi
+    "$adb_bin" -s "$device" exec-out screencap -p > "$output"
+    printf 'Screenshot saved to %s\n' "$output"
+    ;;
+  stop)
+    require_session
+    tmux send-keys -t "${session}:" -l q
+    printf 'Sent quit to Flutter. The emulator remains running.\n'
+    ;;
+  *)
+    printf 'Usage: %s {start|status|reload|restart|logs|attach|screenshot [file]|stop}\n' "$0" >&2
+    exit 2
+    ;;
+esac

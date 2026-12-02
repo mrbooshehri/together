@@ -1,0 +1,370 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/demo_configuration.dart';
+import 'package:together/main.dart';
+import 'package:together/l10n/app_localizations.dart';
+import 'package:together/features/agenda/agenda_data.dart';
+import 'package:together/features/calendar/calendar_fixtures.dart';
+import 'package:together/features/calendar/calendar_category.dart';
+import 'package:together/features/calendar/calendar_event_details.dart';
+import 'package:together/design_system/design_system.dart';
+import 'package:together/features/agenda/agenda_page.dart';
+
+void main() {
+  testWidgets('Today opens agenda and back returns to Today', (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('View agenda'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('View agenda'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AgendaPage), findsOneWidget);
+    expect(find.text('Your day.'), findsOneWidget);
+    if (DemoConfiguration.today) {
+      expect(find.text('Personal appointment'), findsOneWidget);
+      expect(find.text('Nothing scheduled for this day.'), findsNothing);
+    } else {
+      expect(find.text('Personal appointment'), findsNothing);
+      expect(find.text('Nothing scheduled for this day.'), findsOneWidget);
+    }
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AgendaPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'rolling strip starts at selected date outside today window and Today resets it',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: AgendaPage(
+            initialDate: DateTime(2026, 12, 30),
+            clock: () => DateTime(2026, 11, 30),
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 100,
+          ),
+        ),
+      );
+      expect(find.text('Wednesday'), findsOneWidget);
+      expect(find.text('December 30, 2026'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agenda-date-2027-01-05')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Previous week'), findsNothing);
+      await tester.tap(find.text('Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('Monday'), findsOneWidget);
+      expect(find.text('November 30, 2026'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agenda-date-2026-12-06')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'date selection keeps the rolling window and empty days hide progress',
+    (tester) async {
+      final today = DateTime(2026, 11, 30);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AgendaPage(
+            initialDate: DateTime(2026, 12, 1),
+            clock: () => today,
+            items: demoAgenda(today),
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 100,
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('agenda-date-2026-11-30')),
+        findsOneWidget,
+      );
+      expect(find.text('December 1, 2026'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agenda-completion-progress')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('agenda-date-2026-12-02')));
+      await tester.pumpAndSettle();
+      expect(find.text('December 2, 2026'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agenda-date-2026-11-30')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  for (final use24 in [false, true]) {
+    testWidgets('system time format and equal strip tiles, 24h=$use24', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final date = DateTime(2026, 11, 30);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: use24),
+            child: child!,
+          ),
+          home: AgendaPage(
+            initialDate: date,
+            clock: () => date,
+            items: demoAgenda(date),
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 100,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(use24 ? 'Before 12:00' : 'Before 12 PM'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(use24 ? '12:00 – 18:00' : '12 PM – 6 PM'),
+        findsOneWidget,
+      );
+      expect(find.text(use24 ? 'After 18:00' : 'After 6 PM'), findsOneWidget);
+      expect(find.text(use24 ? '19:00' : '7:00 PM'), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('agenda-today-pill'))).height,
+        32,
+      );
+      final sizes = [
+        for (var i = 0; i < 7; i++)
+          tester.getSize(
+            find.byKey(
+              ValueKey(
+                'agenda-date-2026-12-0$i'.replaceFirst(
+                  '2026-12-00',
+                  '2026-11-30',
+                ),
+              ),
+            ),
+          ),
+      ];
+      expect(sizes.toSet().length, 1);
+      expect(find.byTooltip('Previous week'), findsNothing);
+      expect(find.byTooltip('Next week'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'groups chronological activities and completes only actionable items',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final date = DateTime(2026, 11, 30);
+      AgendaItem item(
+        String title,
+        TimeOfDay? time, {
+        bool external = false,
+        bool flexible = false,
+      }) => AgendaItem(
+        CalendarEvent(
+          title: title,
+          date: date,
+          category: CalendarCategory.plan,
+          source: external ? 'Example external' : 'Together activities',
+          time: time,
+        ),
+        flexible: flexible,
+      );
+      final items = [
+        item('Evening event', const TimeOfDay(hour: 18, minute: 0)),
+        item('Noon', const TimeOfDay(hour: 12, minute: 0)),
+        item(
+          'Morning event',
+          const TimeOfDay(hour: 11, minute: 59),
+          external: true,
+        ),
+        item('All day example', null),
+        item('Flexible example', null, flexible: true),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AgendaPage(
+            initialDate: date,
+            items: items,
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 100,
+          ),
+        ),
+      );
+      expect(agendaForDay(items, date).map((x) => x.event.title).toList(), [
+        'All day example',
+        'Morning event',
+        'Noon',
+        'Evening event',
+        'Flexible example',
+      ]);
+      expect(find.text('5 activities'), findsOneWidget);
+      expect(find.text('0 of 4 completed'), findsOneWidget);
+      expect(find.byTooltip('Complete Morning event'), findsNothing);
+      await tester.tap(find.byTooltip('Complete All day example'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 of 4 completed'), findsOneWidget);
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const ValueKey('agenda-completion-progress')),
+            )
+            .value,
+        .25,
+      );
+      expect(find.byType(CalendarEventDetails), findsNothing);
+      await tester.tap(find.byTooltip('Mark All day example incomplete'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 4 completed'), findsOneWidget);
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const ValueKey('agenda-completion-progress')),
+            )
+            .value,
+        0,
+      );
+      await tester.tap(find.text('All day example'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarEventDetails), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Flexible example'));
+      await tester.tap(find.text('Flexible example'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(CalendarEventDetails),
+          matching: find.text('Flexible'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(CalendarEventDetails),
+          matching: find.text('All day'),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  if (const bool.fromEnvironment('SHOW_CALENDAR_DEMO')) {
+    testWidgets(
+      'Calendar daily sheet opens agenda and back preserves Calendar',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 1200);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(const TogetherApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Calendar').last);
+        await tester.pumpAndSettle();
+        final now = DateTime.now();
+        await tester.tap(
+          find.byKey(
+            ValueKey('CellContent-${now.year}-${now.month}-${now.day}'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open agenda'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AgendaPage), findsOneWidget);
+        expect(
+          tester.widget<AgendaPage>(find.byType(AgendaPage)).initialDate.day,
+          now.day,
+        );
+        await tester.ensureVisible(find.text('Personal appointment'));
+        await tester.tap(find.text('Personal appointment'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CalendarEventDetails), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(CalendarEventDetails), findsNothing);
+        expect(find.byType(AgendaPage), findsOneWidget);
+        tester
+            .state<ScrollableState>(
+              find
+                  .descendant(
+                    of: find.byType(AgendaPage),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            )
+            .position
+            .jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AgendaPage), findsNothing);
+        expect(find.text('Month'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final width in [320.0, 375.0, 390.0, 430.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      for (final dark in [false, true]) {
+        testWidgets('agenda layout $width at $scale dark=$dark', (
+          tester,
+        ) async {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final date = DateTime(2026, 11, 30);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: AgendaPage(
+                initialDate: date,
+                items: demoAgenda(date),
+                onBack: () {},
+                onProfile: () {},
+                bottomPadding: 170,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Your day.'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+}

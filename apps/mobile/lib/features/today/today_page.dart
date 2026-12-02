@@ -1,0 +1,461 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../app/demo_configuration.dart';
+import '../../app/shell_widgets.dart';
+import '../../design_system/design_system.dart';
+import '../../l10n/app_localizations.dart';
+import '../agenda/agenda_data.dart';
+import '../calendar/calendar_category.dart';
+import 'today_strings.dart';
+
+class TodayPage extends StatefulWidget {
+  const TodayPage({
+    super.key,
+    required this.onProfile,
+    required this.bottomPadding,
+    required this.onCalendar,
+    required this.onInsights,
+    this.onAgenda,
+    this.clock,
+  });
+  final VoidCallback onProfile, onCalendar, onInsights;
+  final void Function(DateTime, AgendaSession?)? onAgenda;
+  final double bottomPadding;
+  final DateTime Function()? clock;
+  @override
+  State<TodayPage> createState() => _TodayPageState();
+}
+
+class _TodayPageState extends State<TodayPage> {
+  late final DateTime now = (widget.clock ?? DateTime.now)();
+  static const demo = DemoConfiguration.today;
+  late final AgendaSession _demoAgenda = AgendaSession(
+    items: demo ? agendaForDay(demoAgenda(now), now) : const [],
+  );
+  bool completed = false;
+  bool snoozed = false;
+  int count = 5;
+  int alternative = 0;
+  final suggestions = const [
+    'Bring her favorite chocolate.',
+    'Send her a thoughtful message.',
+    'Make her favorite tea.',
+    'Buy flowers.',
+  ];
+  void complete() {
+    if (completed) return;
+    setState(() {
+      completed = true;
+      count++;
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('A little moment recorded.')));
+  }
+
+  void undo() {
+    if (!completed) return;
+    setState(() {
+      completed = false;
+      count--;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    final children = <Widget>[
+      TogetherShellHeader(onProfile: widget.onProfile),
+      const SizedBox(height: 24),
+      _TodayHeading(date: now, onCalendar: widget.onCalendar),
+      const SizedBox(height: 32),
+      _Header(title: s.featuredGesture),
+      const SizedBox(height: 12),
+      _Featured(
+        completed: completed,
+        snoozed: snoozed,
+        demo: demo,
+        suggestion: suggestions[alternative],
+        onDone: complete,
+        onUndo: undo,
+        onLater: _snooze,
+        onAnother: demo
+            ? () => setState(
+                () => alternative = (alternative + 1) % suggestions.length,
+              )
+            : null,
+        onWhy: demo && alternative == 0 ? _why : null,
+      ),
+    ];
+    if (demo) {
+      children.addAll([
+        const SizedBox(height: 32),
+        _Header(
+          title: s.comingUp,
+          trailing: s.viewCalendar,
+          onTrailing: widget.onCalendar,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _Info(
+                gradient: TogetherGradient.moments,
+                title: 'Special occasion',
+                body: '12 days\nAnniversary\nStart preparing',
+                onTap: widget.onCalendar,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: _Info(
+                gradient: TogetherGradient.care,
+                title: 'Care & comfort',
+                body: 'Check supplies.\nCare kit\n2 items to review',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        _Header(
+          title: s.yourDay,
+          trailing: 'View agenda',
+          onTrailing: () => widget.onAgenda?.call(now, _demoAgenda),
+        ),
+        const SizedBox(height: 12),
+        TogetherCard(
+          child: Column(
+            children: [
+              for (
+                var index = 0;
+                index < _demoAgenda.items.length;
+                index++
+              ) ...[
+                if (index > 0) const Divider(),
+                _todayAgendaTile(_demoAgenda.items[index]),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
+        _Header(
+          title: s.littleThings,
+          trailing: s.insights,
+          onTrailing: widget.onInsights,
+        ),
+        const SizedBox(height: 12),
+        TogetherGradientCard(
+          gradient: TogetherGradient.connection,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('This week · Your activity'),
+              Text(
+                '$count gestures',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const Text('Small moments, thoughtfully made.'),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(value: count / 8),
+            ],
+          ),
+        ),
+      ]);
+    } else {
+      children.addAll([
+        const SizedBox(height: 32),
+        TextButton(
+          onPressed: () => widget.onAgenda?.call(now, _demoAgenda),
+          child: const Text('View agenda'),
+        ),
+        TogetherEmptyState(
+          icon: Icons.auto_awesome_outlined,
+          title: s.emptyTodayTitle,
+          description: s.emptyTodayDescription,
+        ),
+      ]);
+    }
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          key: const PageStorageKey('today'),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            widget.bottomPadding,
+          ),
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _snooze() async {
+    final result = await showTogetherModal<bool>(
+      context,
+      (_) => const _Snooze(),
+    );
+    if (result == true && mounted) setState(() => snoozed = true);
+  }
+
+  Widget _todayAgendaTile(AgendaItem item) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(
+      item.event.category == CalendarCategory.plan
+          ? Icons.favorite_border
+          : item.event.category == CalendarCategory.care
+          ? Icons.spa_outlined
+          : Icons.calendar_today_outlined,
+    ),
+    title: Text(item.event.title),
+    subtitle: Text(
+      '${item.event.timeLabel(context)} · ${item.event.category.label}',
+    ),
+    trailing: item.actionable
+        ? IconButton(
+            tooltip: _demoAgenda.isCompleted(item.id)
+                ? 'Mark ${item.event.title} incomplete'
+                : 'Complete ${item.event.title}',
+            onPressed: () => setState(() => _demoAgenda.toggle(item.id)),
+            icon: Icon(
+              _demoAgenda.isCompleted(item.id)
+                  ? Icons.check_circle
+                  : Icons.check_circle_outline,
+            ),
+          )
+        : null,
+  );
+
+  void _why() => showTogetherModal<void>(
+    context,
+    (_) => const Padding(
+      padding: EdgeInsets.all(24),
+      child: Text(
+        'Example information: this fictional suggestion assumes chocolate is a favorite and that the example schedule has time available later today.',
+      ),
+    ),
+  );
+}
+
+class _DateTile extends StatelessWidget {
+  const _DateTile({required this.date, required this.onTap});
+  final DateTime date;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext c) => Semantics(
+    button: true,
+    label: DateFormat.yMMMMd().format(date),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        width: 64,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Theme.of(c).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          children: [
+            Text(DateFormat('EEE').format(date).toUpperCase()),
+            Text(date.day.toString(), style: Theme.of(c).textTheme.titleLarge),
+            Text(DateFormat('MMM').format(date).toUpperCase()),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _TodayHeading extends StatelessWidget {
+  const _TodayHeading({required this.date, required this.onCalendar});
+  final DateTime date;
+  final VoidCallback onCalendar;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final stacked =
+          MediaQuery.textScalerOf(context).scale(44) > 68 ||
+          constraints.maxWidth < 280;
+      final copy = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocalizations.of(context)!.todayTitle,
+            style: Theme.of(context).textTheme.displayLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(AppLocalizations.of(context)!.todayDescription),
+        ],
+      );
+      return stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                copy,
+                const SizedBox(height: 12),
+                _DateTile(date: date, onTap: onCalendar),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: copy),
+                const SizedBox(width: 12),
+                _DateTile(date: date, onTap: onCalendar),
+              ],
+            );
+    },
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.title, this.trailing, this.onTrailing});
+  final String title;
+  final String? trailing;
+  final VoidCallback? onTrailing;
+  @override
+  Widget build(BuildContext c) => Row(
+    children: [
+      Expanded(child: Text(title, style: Theme.of(c).textTheme.headlineSmall)),
+      if (trailing != null)
+        TextButton(onPressed: onTrailing, child: Text(trailing!)),
+    ],
+  );
+}
+
+class _Featured extends StatelessWidget {
+  const _Featured({
+    required this.completed,
+    required this.snoozed,
+    required this.demo,
+    required this.suggestion,
+    required this.onDone,
+    required this.onUndo,
+    required this.onLater,
+    required this.onAnother,
+    this.onWhy,
+  });
+  final bool completed, snoozed, demo;
+  final String suggestion;
+  final VoidCallback onDone, onUndo, onLater;
+  final VoidCallback? onWhy;
+  final VoidCallback? onAnother;
+  @override
+  Widget build(BuildContext c) {
+    final s = AppLocalizations.of(c)!;
+    return TogetherCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (demo || completed)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TogetherPill(
+                  label: completed ? s.completed : s.featuredGesture,
+                ),
+                if (onWhy != null)
+                  IconButton(
+                    tooltip: s.whySuggestion,
+                    onPressed: onWhy,
+                    icon: const Icon(Icons.info_outline),
+                  ),
+              ],
+            ),
+          Text(
+            completed
+                ? s.completedGesture
+                : demo
+                ? s.featuredHeading
+                : 'Nothing urgent.',
+            style: Theme.of(c).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            snoozed
+                ? s.snoozedDescription
+                : demo
+                ? suggestion
+                : s.emptyTodayDescription,
+          ),
+          const SizedBox(height: 16),
+          if (completed)
+            TogetherButton(
+              label: s.undo,
+              onPressed: onUndo,
+              variant: TogetherButtonVariant.secondary,
+            )
+          else if (snoozed)
+            Text(s.remindedLater)
+          else if (demo)
+            Wrap(
+              spacing: 8,
+              children: [
+                TogetherButton(label: s.done, onPressed: onDone),
+                TogetherButton(
+                  label: s.later,
+                  onPressed: onLater,
+                  variant: TogetherButtonVariant.secondary,
+                ),
+                TogetherButton(
+                  label: s.another,
+                  onPressed: onAnother,
+                  variant: TogetherButtonVariant.text,
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Info extends StatelessWidget {
+  const _Info({
+    required this.gradient,
+    required this.title,
+    required this.body,
+    this.onTap,
+  });
+  final TogetherGradient gradient;
+  final String title, body;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext c) => TogetherGradientCard(
+    gradient: gradient,
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [Text(title), const SizedBox(height: 8), Text(body)],
+    ),
+  );
+}
+
+class _Snooze extends StatelessWidget {
+  const _Snooze();
+  @override
+  Widget build(BuildContext c) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Remind me later.', style: Theme.of(c).textTheme.headlineSmall),
+        const Text('Choose a better moment.'),
+        for (final x in [
+          '30 minutes from now',
+          '2 hours from now',
+          'This evening',
+          'Tomorrow',
+        ])
+          ListTile(title: Text(x), onTap: () => Navigator.pop(c, true)),
+      ],
+    ),
+  );
+}

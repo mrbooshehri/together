@@ -1,0 +1,64 @@
+# System architecture
+
+Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Local encrypted storage and native integrations are future work, not implemented. No server is planned.
+
+```mermaid
+flowchart LR
+ UI[Presentation] --> App[Application]
+ App --> Domain[Pure Dart domain]
+ Data[Local data adapter] --> Domain
+ Platform[Platform adapters] --> App
+```
+
+## Proposed event flow
+
+```mermaid
+flowchart LR
+ Action[User action or OS event] --> App[Application service]
+ App --> Domain[Pure Dart policy]
+ Domain --> Result[Recommendation or plan]
+ Result --> Store[Encrypted local repository]
+ Result --> Reconcile[Notification reconciliation]
+```
+
+The application shell and several feature UIs and in-memory domain/session models are implemented. A domain `ActivityRepository` contract exists; no storage-backed production repository, durable data storage, or event-handling pipeline is implemented.
+
+## Stage 2 completion boundary and Stage 3 direction
+
+Stage 2 closes with the approved Today, Calendar, Daily Agenda, Care and Insights UI plus feature-owned in-memory state. The shell's `IndexedStack` preserves destination branches while the process runs; it is not persistence. Care owns and shares its cycle, inventory, preference and activity sessions with the corresponding secondary pages. Insights calculates from explicitly supplied action/reminder records and session-only goals. Today and Daily Agenda share their demo schedule session; there is no production schedule query. These are functioning UI/session flows, not a production data architecture.
+
+The ten Stage 2.2 architecture principles are recorded in `docs/adr/DECISIONS.md`: shared app-level state/repository contracts; one general activity library with contextual Care views; separate activity definitions and historical action records; shared partner preferences; one scheduling query service; derived analytics; encrypted personal database; incremental migration; preservation of the accepted UI/shell; and deferral of advanced Insights. They guide Stage 3 but do not indicate these capabilities already exist.
+
+Riverpod, Drift, encrypted SQLite and Android/iOS secure storage remain candidate technologies. Stage 3.1 must verify them before selection. No database, storage-backed repository implementation, encryption or key lifecycle is currently present. Before sensitive data is persisted, define secure key management, backup exclusion, consent/data lifecycle, authentication policy and verifiable deletion. The Stage 3.1–3.8 proposal is in `docs/product/ROADMAP.md`.
+
+Native calendar integration, production notification scheduling, action/reminder logging, rule-based planning and persistent analytics remain absent. Debug fixtures are gated by the shared build-mode-aware configuration; profile/release rejection has helper-level tests but no compiled-application verification. Stage 2.4 implementation/test results are recorded in `docs/product/ACCEPTANCE_CRITERIA.md` and are not production architecture acceptance.
+
+## Cycle session integration — Phase 3.4.4
+
+`CarePage` creates and owns one `CycleSession`. It passes that same instance to the dedicated `CycleDetailsPage` and `CycleSettingsPage`; the details page also passes it to its settings route. The Cycle History is a destination within Cycle details rather than a separate shell route. Care Overview, Cycle calendar, History, and settings therefore observe the same in-memory records and settings while the Care page remains alive in the shell. History deletion clears cycle records only; consent/tracking state, privacy preference, estimate preference, preparation setting, and unrelated Care inventory/preferences are separate and retained.
+
+Normal mode creates a default empty `CycleSession` (tracking disabled and consent false). Synthetic records are created only by the debug-only `SHOW_CARE_DEMO`/`CARE_DEMO_STATE` fixture path. There is no persistent cycle repository and a process restart discards records, settings, and consent authorization.
+
+Lightweight integration review (2026-12-01): the two settings entry points (Care Overview and Cycle details) intentionally push the same settings page with the same session; Cycle History is not duplicated as a top-level destination. No Care-feature TODO/FIXME/HACK markers were found. `typicalCycleLength` and `typicalPeriodDuration` remain declared as legacy fields and are not read by active estimate calculations. The current limitation is session-only ownership and lifecycle, not duplicated session state.
+
+## Care activity library integration — Phase 3.4.5
+
+`CarePage` constructs one `CareActivitySession` and owns its lifetime. In debug Care demo mode it initializes from the fictional activity fixtures; normal mode initializes empty. The Care Overview summary reads counts from that instance. Its action pushes `CareActivitiesPage` with the same instance; the secondary page does not create another session or permanent shell destination. The application shell keeps the Care branch alive in its `IndexedStack`, so activity definitions survive Care-internal navigation and switches between the permanent shell destinations for the lifetime of the app process. The library route hides the floating dock and returns to the previous Care scroll position.
+
+Creation, edit, availability, duplication, and deletion mutate this shared in-memory session. The Overview rebuilds after the library route returns. Duplicate drafts remain detached until Save. Cancelled duplicate and delete-confirmation flows do not mutate saved entries. “Available for planning” is not a planning decision: there is no eligibility evaluator, recommendation engine, schedule, reminder, or historical activity log in this architecture.
+
+Milestone F source review found no Care activity TODO/FIXME/HACK markers, second session owner, or duplicate library route. Activity notes and period-specific names are omitted from the Overview summary; demo examples are debug-only; normal-mode activities start empty.
+
+### Deferred Care activity production capabilities
+
+Activities are not persisted. Persistent encrypted storage, authentication/security integration, production data lifecycle and secure deletion, actual planning eligibility evaluation, reminder and schedule integration, and activity history are future work requiring separate decisions. Demo fixtures are debug-only; normal mode creates no fictional personal activities.
+
+## Phase 2 application shell
+
+Phase 2 uses Flutter Navigator instances inside an IndexedStack: each destination owns an independent branch and inactive branches have tickers disabled. The four route identifiers are /today, /calendar, /care and /insights. Typed quick-action and profile identifiers lead only to placeholders. A root modal sheet precedes branch pop; otherwise back returns through tab history and exits normally at the Today root. Repeated selected-tab taps do nothing. Flutter built-ins avoid a new routing package; notification and external deep-link dispatch remain future work. Appearance is in-memory and defaults to system.
+
+## Insights analytics — Phase 3.5.1
+
+The Insights shell destination hosts one `InsightsPage` in its existing IndexedStack branch. Its local selected reporting period, chart/heatmap selection and session-only `PersonalGoalSession` remain alive while that branch stays mounted; switching tabs does not introduce another Insights route or store. The page accepts action/reminder history, coverage and clock inputs, then calls the pure-Dart `InsightsAnalyticsCalculator`; goal previews use `InsightsGoalCalculator` over the same explicit action records and each goal's own frequency window. Presentation owns period selection and visual state; analytics calculations do not import Flutter.
+
+The shell currently supplies no production action or reminder source. In normal mode, unavailable history is represented as unavailable rather than an invented empty dataset, and the goal list starts empty. `SHOW_INSIGHTS_DEMO` is a debug-only gate for isolated fictional action/reminder fixtures and goals. Nothing is persisted or automatically logged. No planning, reminder scheduler, consent/data lifecycle integration, or production analytics repository is part of this milestone.

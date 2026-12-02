@@ -1,0 +1,31 @@
+# Local secrets and signing material
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+key.properties
+*.pem
+*.key
+.DS_Store
+
+# Local development state and generated review artifacts
+/.serena/
+/artifacts/
+/screenshots/
+/graphify-out/
+**/local.properties
+**/flutter_native_integration.env
+
+# Personal-data databases and SQLite sidecars
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

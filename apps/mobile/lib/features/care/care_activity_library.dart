@@ -1,0 +1,151 @@
+import '../../domain/activity_definition.dart';
+
+/// Mutable in-memory activity library owned by the Care page session.
+///
+/// Library availability is only one input to future planning eligibility;
+/// this class does not make consent, boundary, context, or availability
+/// decisions on behalf of a planning engine.
+class CareActivitySession {
+  CareActivitySession({Iterable<ActivityDefinition> activities = const []})
+    : _activities = List.of(activities) {
+    final ids = <String>{};
+    for (final activity in _activities) {
+      if (!ids.add(activity.id)) {
+        throw ArgumentError('Activity identifiers must be unique.');
+      }
+    }
+  }
+
+  final List<ActivityDefinition> _activities;
+
+  List<ActivityDefinition> get activities => List.unmodifiable(_activities);
+  int get totalCount => _activities.length;
+  int get planningAvailableCount =>
+      _activities.where((activity) => activity.planningAvailable).length;
+
+  /// Adds an activity if its stable identifier is not already in the library.
+  /// Returns a validation message when the identifier is already present.
+  String? create(ActivityDefinition activity, {required DateTime now}) {
+    if (_activities.any((existing) => existing.id == activity.id)) {
+      return 'An activity with this identifier already exists.';
+    }
+    _activities.add(activity.copyWith(createdAt: now, lastModifiedAt: now));
+    return null;
+  }
+
+  /// Updates a previously saved activity without changing its identity or
+  /// creation timestamp. Returns a message if the activity does not exist.
+  String? update(ActivityDefinition activity, {required DateTime now}) {
+    final index = _activities.indexWhere((item) => item.id == activity.id);
+    if (index < 0) return 'This activity is no longer in the library.';
+    final existing = _activities[index];
+    _activities[index] = activity.copyWith(
+      id: existing.id,
+      createdAt: existing.createdAt,
+      lastModifiedAt: now,
+    );
+    return null;
+  }
+
+  bool remove(String id) {
+    final index = _activities.indexWhere((item) => item.id == id);
+    if (index < 0) return false;
+    _activities.removeAt(index);
+    return true;
+  }
+
+  /// Pauses or resumes planning availability without changing other fields.
+  bool setPlanningAvailable(
+    String id,
+    bool available, {
+    required DateTime now,
+  }) {
+    final index = _activities.indexWhere((item) => item.id == id);
+    if (index < 0) return false;
+    final existing = _activities[index];
+    _activities[index] = existing.copyWith(
+      planningAvailable: available,
+      lastModifiedAt: now,
+    );
+    return true;
+  }
+
+  /// Returns an unsaved copy with its own identifier and timestamps.
+  /// The original remains untouched until the returned draft is explicitly
+  /// passed to [create].
+  ActivityDefinition? duplicateDraft(
+    String id, {
+    required String newId,
+    required DateTime now,
+  }) {
+    final existing = _activities.where((item) => item.id == id).firstOrNull;
+    if (existing == null) return null;
+    if (newId.trim().isEmpty ||
+        _activities.any((activity) => activity.id == newId)) {
+      throw ArgumentError('The duplicate must have a new unique identifier.');
+    }
+    return existing.copyWith(id: newId, createdAt: now, lastModifiedAt: now);
+  }
+
+  List<ActivityDefinition> filterByCategory(ActivityCategory? category) =>
+      List.unmodifiable(
+        category == null
+            ? _activities
+            : _activities.where((activity) => activity.category == category),
+      );
+}
+
+/// Fictional date-relative examples for the existing debug-only Care demo.
+List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
+  final date = DateTime(now.year, now.month, now.day);
+  return [
+    ActivityDefinition(
+      id: 'demo-care-activity-tea',
+      name: 'Make her favorite tea',
+      category: ActivityCategory.comfort,
+      context: CareContext.anyTime,
+      estimatedDurationMinutes: 10,
+      personalNotes: 'Fictional demo note: use the blue mug.',
+      createdAt: date,
+      lastModifiedAt: date,
+    ),
+    ActivityDefinition(
+      id: 'demo-care-activity-dinner',
+      name: 'Take care of dinner',
+      category: ActivityCategory.practicalHelp,
+      context: CareContext.everydayCare,
+      estimatedDurationMinutes: 45,
+      requiresPreparation: true,
+      preparationNotes: 'Fictional demo note: gather ingredients.',
+      createdAt: date,
+      lastModifiedAt: date,
+    ),
+    ActivityDefinition(
+      id: 'demo-care-activity-essentials',
+      name: 'Prepare her essentials',
+      category: ActivityCategory.preparation,
+      context: CareContext.periodPreparation,
+      requiresPreparation: true,
+      createdAt: date,
+      lastModifiedAt: date,
+    ),
+    ActivityDefinition(
+      id: 'demo-care-activity-ask',
+      name: 'Ask what would help',
+      category: ActivityCategory.personalGestures,
+      context: CareContext.duringRecordedPeriod,
+      planningAvailable: false,
+      createdAt: date,
+      lastModifiedAt: date,
+    ),
+    ActivityDefinition(
+      id: 'demo-care-activity-quiet-evening',
+      name: 'Plan a quiet evening',
+      category: ActivityCategory.qualityTime,
+      context: CareContext.everydayCare,
+      estimatedDurationMinutes: 90,
+      createdAt: date,
+      lastModifiedAt: date,
+    ),
+  ];
+}

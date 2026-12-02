@@ -1,0 +1,163 @@
+/// Session-only inventory data and calculations, independent of Flutter.
+enum InventoryCategory { period, comfort, food, medication, other }
+
+enum StockStatus { sufficient, low, out, unknown }
+
+enum ExpiryStatus { none, valid, soon, expired }
+
+extension InventoryCategoryLabel on InventoryCategory {
+  String get label => switch (this) {
+    InventoryCategory.period => 'Period supplies',
+    InventoryCategory.comfort => 'Comfort supplies',
+    InventoryCategory.food => 'Food and snacks',
+    InventoryCategory.medication => 'Medication',
+    InventoryCategory.other => 'Other',
+  };
+}
+
+class InventoryItem {
+  const InventoryItem({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.quantity,
+    required this.minimum,
+    required this.unit,
+    this.brand,
+    this.expiry,
+    this.checked,
+    this.notes,
+  });
+  final String id, name, unit;
+  final InventoryCategory category;
+  final int? quantity;
+  final int minimum;
+  final String? brand, notes;
+  final DateTime? expiry, checked;
+
+  InventoryItem copyWith({
+    String? name,
+    InventoryCategory? category,
+    int? quantity,
+    bool clearQuantity = false,
+    int? minimum,
+    String? unit,
+    String? brand,
+    DateTime? expiry,
+    bool clearExpiry = false,
+    DateTime? checked,
+    String? notes,
+  }) => InventoryItem(
+    id: id,
+    name: name ?? this.name,
+    category: category ?? this.category,
+    quantity: clearQuantity ? null : quantity ?? this.quantity,
+    minimum: minimum ?? this.minimum,
+    unit: unit ?? this.unit,
+    brand: brand ?? this.brand,
+    expiry: clearExpiry ? null : expiry ?? this.expiry,
+    checked: checked ?? this.checked,
+    notes: notes ?? this.notes,
+  );
+
+  StockStatus get stock => quantity == null
+      ? StockStatus.unknown
+      : quantity == 0
+      ? StockStatus.out
+      : quantity! < minimum
+      ? StockStatus.low
+      : StockStatus.sufficient;
+  ExpiryStatus expiryStatus(DateTime now, {int soonDays = 30}) {
+    if (expiry == null) return ExpiryStatus.none;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final date = DateTime.utc(expiry!.year, expiry!.month, expiry!.day);
+    final days = date.difference(today).inDays;
+    return days < 0
+        ? ExpiryStatus.expired
+        : days <= soonDays
+        ? ExpiryStatus.soon
+        : ExpiryStatus.valid;
+  }
+
+  bool usable(DateTime now) =>
+      stock == StockStatus.sufficient &&
+      expiryStatus(now) != ExpiryStatus.expired;
+}
+
+class InventorySummary {
+  InventorySummary(List<InventoryItem> items, DateTime now)
+    : total = items.length,
+      restock = items
+          .where(
+            (i) => i.stock == StockStatus.low || i.stock == StockStatus.out,
+          )
+          .length,
+      sufficient = items.where((i) => i.usable(now)).length;
+  final int total, restock, sufficient;
+  String get headline => total == 0
+      ? 'Ready when needed.'
+      : restock == 1
+      ? '1 item to restock'
+      : restock > 1
+      ? '$restock items to restock'
+      : sufficient == total
+      ? 'All stocked up.'
+      : 'Some items need checking.';
+}
+
+List<InventoryItem> exampleInventory(DateTime now) {
+  final date = DateTime(now.year, now.month, now.day);
+  return [
+    const InventoryItem(
+      id: 'demo-pads',
+      name: 'Period supplies',
+      category: InventoryCategory.period,
+      quantity: 8,
+      minimum: 4,
+      unit: 'items',
+      brand: 'Example brand',
+    ),
+    const InventoryItem(
+      id: 'demo-tea',
+      name: 'Favorite tea',
+      category: InventoryCategory.food,
+      quantity: 1,
+      minimum: 3,
+      unit: 'packs',
+    ),
+    const InventoryItem(
+      id: 'demo-comfort',
+      name: 'Comfort supplies',
+      category: InventoryCategory.comfort,
+      quantity: 0,
+      minimum: 1,
+      unit: 'items',
+    ),
+    const InventoryItem(
+      id: 'demo-other',
+      name: 'Extra essentials',
+      category: InventoryCategory.other,
+      quantity: null,
+      minimum: 1,
+      unit: 'items',
+    ),
+    InventoryItem(
+      id: 'demo-soon',
+      name: 'Example snack',
+      category: InventoryCategory.food,
+      quantity: 2,
+      minimum: 1,
+      unit: 'packs',
+      expiry: date.add(const Duration(days: 10)),
+    ),
+    InventoryItem(
+      id: 'demo-expired',
+      name: 'Example medication',
+      category: InventoryCategory.medication,
+      quantity: 1,
+      minimum: 1,
+      unit: 'items',
+      expiry: date.subtract(const Duration(days: 1)),
+    ),
+  ];
+}

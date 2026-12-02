@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/app_destinations.dart';
+import 'package:together/app/shell_widgets.dart';
+import 'package:together/l10n/app_localizations.dart';
+import 'package:together/main.dart';
+
+void main() {
+  testWidgets('navigation announces selected state and handles repeated taps', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('Today').last),
+      matchesSemantics(
+        label: 'Today',
+        isButton: true,
+        isSelected: true,
+        hasSelectedState: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(find.text('Today').last);
+    await tester.tap(find.text('Today').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Today.'), findsOneWidget);
+    handle.dispose();
+  });
+  testWidgets('dock supports RTL and large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 800),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TogetherNavigationDock(
+                    selected: AppDestination.today,
+                    onSelect: (_) {},
+                    onQuickActions: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(find.byTooltip('Quick actions')).dx, 16);
+    expect(
+      tester.getSize(find.byTooltip('Quick actions')).height,
+      greaterThanOrEqualTo(48),
+    );
+  });
+  testWidgets('quick actions lead only to placeholders', (tester) async {
+    for (final label in [
+      'Log a gesture',
+      'Create a reminder',
+      'Plan a moment',
+      'Save an idea',
+    ]) {
+      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Quick actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(
+        find.text('This feature is awaiting design and implementation.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+}

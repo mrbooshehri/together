@@ -1,0 +1,3 @@
+# Threat model — initial assessment
+
+Sensitive relationship, menstrual and medication records require explicit consent and data minimization. Threats include device access, insecure backups, notification previews, shared widget containers, logs and lost encryption keys. Current Cycle records/settings/consent exist only in process memory; the consent workflow and visual concealment do not protect durable data because none is currently written. Encryption, secure key management, backup exclusion, verified deletion and lock behavior must be designed and tested before storing sensitive production data. These production protections are not implemented.

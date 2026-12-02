@@ -1,0 +1,301 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/domain/activity_definition.dart';
+import 'package:together/features/care/care_activity_library.dart';
+import 'package:together/features/care/care_fixtures.dart';
+import 'package:together/features/care/care_inventory.dart';
+import 'package:together/features/care/care_preferences_model.dart';
+
+void main() {
+  final now = DateTime(2026, 12, 1, 10);
+
+  test('uses the approved defaults and normalizes optional text', () {
+    final activity = ActivityDefinition(
+      id: 'tea',
+      name: '  Make her favorite tea  ',
+      personalNotes: '   ',
+      preparationNotes: 'Should not be active',
+    );
+
+    expect(activity.name, 'Make her favorite tea');
+    expect(activity.category, ActivityCategory.comfort);
+    expect(activity.context, CareContext.anyTime);
+    expect(activity.estimatedDurationMinutes, isNull);
+    expect(activity.personalNotes, isNull);
+    expect(activity.requiresPreparation, isFalse);
+    expect(activity.preparationNotes, isNull);
+    expect(activity.planningAvailable, isTrue);
+    expect(activity.createdAt, isA<DateTime>());
+    expect(activity.lastModifiedAt, activity.createdAt);
+  });
+
+  test('rejects blank identity, blank names and invalid durations', () {
+    expect(() => ActivityDefinition(id: ' ', name: 'Tea'), throwsArgumentError);
+    expect(
+      () => ActivityDefinition(id: 'tea', name: '  '),
+      throwsArgumentError,
+    );
+    expect(
+      () => ActivityDefinition(
+        id: 'tea',
+        name: 'Tea',
+        estimatedDurationMinutes: 0,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => ActivityDefinition(
+        id: 'tea',
+        name: 'Tea',
+        estimatedDurationMinutes: -1,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test(
+    'creation, editing and deletion preserve identity and creation time',
+    () {
+      final session = CareActivitySession();
+      final createdAt = DateTime(2026, 11, 1);
+      final activity = ActivityDefinition(
+        id: 'dinner',
+        name: 'Take care of dinner',
+        createdAt: createdAt,
+        lastModifiedAt: createdAt,
+      );
+
+      expect(session.create(activity, now: now), isNull);
+      expect(session.totalCount, 1);
+      expect(session.activities.single.createdAt, now);
+
+      final editedAt = now.add(const Duration(hours: 2));
+      final edited = ActivityDefinition(
+        id: 'dinner',
+        name: 'Take care of dinner together',
+        category: ActivityCategory.qualityTime,
+        createdAt: DateTime(2000),
+      );
+      expect(session.update(edited, now: editedAt), isNull);
+      expect(session.activities.single.id, 'dinner');
+      expect(session.activities.single.createdAt, now);
+      expect(session.activities.single.lastModifiedAt, editedAt);
+      expect(session.activities.single.name, 'Take care of dinner together');
+
+      expect(session.remove('dinner'), isTrue);
+      expect(session.remove('missing'), isFalse);
+      expect(session.totalCount, 0);
+    },
+  );
+
+  test(
+    'create rejects duplicate identifiers and update rejects missing items',
+    () {
+      final session = CareActivitySession(
+        activities: [ActivityDefinition(id: 'tea', name: 'Make tea')],
+      );
+
+      expect(
+        session.create(
+          ActivityDefinition(id: 'tea', name: 'Another tea'),
+          now: now,
+        ),
+        isNotNull,
+      );
+      expect(
+        session.update(
+          ActivityDefinition(id: 'missing', name: 'Missing'),
+          now: now,
+        ),
+        isNotNull,
+      );
+      expect(session.totalCount, 1);
+    },
+  );
+
+  test('pause and resume only change planning availability', () {
+    final session = CareActivitySession(
+      activities: [
+        ActivityDefinition(
+          id: 'prepare',
+          name: 'Prepare essentials',
+          category: ActivityCategory.preparation,
+          context: CareContext.periodPreparation,
+          estimatedDurationMinutes: 20,
+          personalNotes: 'Fictional note',
+          requiresPreparation: true,
+          preparationNotes: 'Gather supplies',
+          createdAt: DateTime(2026, 11, 1),
+        ),
+      ],
+    );
+    final before = session.activities.single;
+
+    expect(session.setPlanningAvailable('prepare', false, now: now), isTrue);
+    final paused = session.activities.single;
+    expect(paused.planningAvailable, isFalse);
+    expect(paused.id, before.id);
+    expect(paused.name, before.name);
+    expect(paused.category, before.category);
+    expect(paused.context, before.context);
+    expect(paused.estimatedDurationMinutes, before.estimatedDurationMinutes);
+    expect(paused.personalNotes, before.personalNotes);
+    expect(paused.requiresPreparation, before.requiresPreparation);
+    expect(paused.preparationNotes, before.preparationNotes);
+    expect(paused.createdAt, before.createdAt);
+    expect(paused.lastModifiedAt, now);
+
+    expect(
+      session.setPlanningAvailable(
+        'prepare',
+        true,
+        now: now.add(const Duration(days: 1)),
+      ),
+      isTrue,
+    );
+    expect(session.activities.single.planningAvailable, isTrue);
+    expect(session.setPlanningAvailable('missing', false, now: now), isFalse);
+  });
+
+  test('duplicate draft has an independent id and is not inserted', () {
+    final session = CareActivitySession(
+      activities: [
+        ActivityDefinition(
+          id: 'quiet',
+          name: 'Plan a quiet evening',
+          category: ActivityCategory.qualityTime,
+          createdAt: DateTime(2026, 10, 1),
+        ),
+      ],
+    );
+    final original = session.activities.single;
+
+    final draft = session.duplicateDraft(
+      'quiet',
+      newId: 'quiet-copy',
+      now: now,
+    )!;
+    expect(session.totalCount, 1);
+    expect(draft.id, 'quiet-copy');
+    expect(draft.name, original.name);
+    expect(draft.category, original.category);
+    expect(draft.createdAt, now);
+
+    final editedDraft = draft.copyWith(name: 'A new quiet evening');
+    expect(original.name, 'Plan a quiet evening');
+    expect(session.create(editedDraft, now: now), isNull);
+    expect(session.totalCount, 2);
+    expect(session.activities.first.name, original.name);
+  });
+
+  test('filters by category and reports total and available counts', () {
+    final session = CareActivitySession(
+      activities: [
+        ActivityDefinition(id: 'tea', name: 'Make tea'),
+        ActivityDefinition(
+          id: 'dinner',
+          name: 'Take care of dinner',
+          category: ActivityCategory.practicalHelp,
+        ),
+        ActivityDefinition(
+          id: 'quiet',
+          name: 'Plan a quiet evening',
+          category: ActivityCategory.qualityTime,
+          planningAvailable: false,
+        ),
+      ],
+    );
+
+    expect(
+      session.filterByCategory(ActivityCategory.comfort).map((a) => a.id),
+      ['tea'],
+    );
+    expect(session.filterByCategory(null), hasLength(3));
+    expect(session.totalCount, 3);
+    expect(session.planningAvailableCount, 2);
+  });
+
+  test(
+    'normal session is empty and demo fixtures stay in their own session',
+    () {
+      final normal = CareActivitySession();
+      final demo = CareActivitySession(
+        activities: careActivityDemoFixtures(now),
+      );
+      final cycleRecord = CycleRecord(
+        id: 'cycle-record',
+        start: DateTime(2026, 11, 1),
+        end: DateTime(2026, 11, 4),
+        createdAt: DateTime(2026, 11, 1),
+        updatedAt: DateTime(2026, 11, 4),
+        notes: 'Separate cycle note',
+      );
+      final cycle = CycleSession(
+        enabled: true,
+        consent: true,
+        records: [cycleRecord],
+      );
+      final inventory = <InventoryItem>[
+        const InventoryItem(
+          id: 'inventory-item',
+          name: 'Tea',
+          category: InventoryCategory.food,
+          quantity: 2,
+          minimum: 1,
+          unit: 'items',
+        ),
+      ];
+      final preferences = <CarePreference>[
+        CarePreference(
+          id: 'preference',
+          title: 'Favorite tea',
+          category: PreferenceCategory.food,
+          type: PreferenceType.like,
+          context: PreferenceContext.anyTime,
+          duration: PreferenceDuration.untilChanged,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      expect(normal.activities, isEmpty);
+      expect(demo.activities, hasLength(5));
+      expect(
+        demo.activities.map((activity) => activity.category).toSet(),
+        containsAll(ActivityCategory.values),
+      );
+      expect(
+        demo.activities.map((activity) => activity.context).toSet(),
+        containsAll(CareContext.values),
+      );
+      expect(
+        demo.activities.map((activity) => activity.name),
+        contains('Make her favorite tea'),
+      );
+      expect(
+        demo.activities.map((activity) => activity.name),
+        contains('Take care of dinner'),
+      );
+      expect(
+        demo.activities.map((activity) => activity.name),
+        contains('Prepare her essentials'),
+      );
+      expect(
+        demo.activities.map((activity) => activity.name),
+        contains('Ask what would help'),
+      );
+      expect(
+        demo.activities.map((activity) => activity.name),
+        contains('Plan a quiet evening'),
+      );
+
+      expect(demo.remove('demo-care-activity-tea'), isTrue);
+      expect(demo.totalCount, 4);
+      expect(cycle.records, [cycleRecord]);
+      expect(cycle.records.single.notes, 'Separate cycle note');
+      expect(cycle.enabled, isTrue);
+      expect(inventory, hasLength(1));
+      expect(preferences, hasLength(1));
+      expect(normal.activities, isEmpty);
+    },
+  );
+}

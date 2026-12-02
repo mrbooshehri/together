@@ -1,0 +1,65 @@
+# Design approvals
+
+Later scoped approvals and implementation notes supersede earlier “pending” or placeholder status text for the same feature. The Phase 3.4.4 entry below records the current Cycle completion boundary.
+
+The owner explicitly approved the shared design system concept and authorized Phase 1 implementation on 2026-11-29. This approval does not extend to the illustrative showcase preview or any production feature screen. For each production page or significant new component, define requirements, review an interactive concept outside the repository, refine and obtain explicit approval, then await a dedicated implementation prompt. Preserve approved designs.
+
+The owner explicitly approved Phase 2 Option A — separate quick action — on 2026-11-29. This covers the application shell and navigation, not the individual feature pages.
+
+The owner initially approved Year View Concept A — individual miniature calendars — for Phase 3.2. This was superseded by the annual overview below.
+
+The owner superseded miniature-calendar Concept A with the minimalistic “The year ahead” annual overview. It is the implemented annual mode included in the Stage 2 accepted Calendar.
+
+
+The owner approved compact event-details Concept B and purpose-based modal dismissal: event details and daily schedules use X and a drag handle; calendar sources use Done and a drag handle; quick actions use a drag handle; create/edit forms use Cancel and Save; confirmation dialogs use Cancel and Confirm. Close styling is neutral, modal heights are content-driven, repeated information and redundant dismissal actions are avoided, and accessible labels, safe areas, system back, and unsaved form data are preserved. The existing quick-actions X remains pending separate scoped work.
+
+
+The owner approved the Phase 3.3 Daily Agenda design and dedicated implementation prompt. It is entered from Today and Calendar, groups activities by local time and keeps completion temporary and reversible. It is implemented and included in Stage 2 closure. Production scheduling, native calendar integration, persistence and reminder engines remain deferred.
+
+
+The owner approved Phase 3.3 Agenda refinements: a two-line date header with compact Today control, a rolling seven-day strip, a compact activity and completion summary with progress ring, top-aligned activity controls, and system-preferred 12/24-hour time presentation. The Calendar entry date anchors the strip when outside the current rolling window. Existing Agenda sections, navigation, event details, and temporary completion behavior remain unchanged. These refinements are included in the Stage 2 accepted Agenda.
+
+
+The owner approved Phase 3.4.1 Care Overview: upcoming, confirmed ongoing, everyday and optional-tracking states; visual concealment of cycle information; temporary reversible completion; and links to Care kit and Preferences destinations. Synthetic fixtures are restricted to debug demo use. Production health data, prediction, persistence and automated reminders remain deferred. Later phases implemented Care kit, Preferences and Cycle consent flows.
+
+Approved Care refinements include a unified segmented selector, an optional-tracking information action, shared completion progress, meaningful pastel activity icons, and a welcoming unconfigured care kit summary. These retain temporary completion and the approved Care destinations.
+
+The owner approved Phase 3.4.2 Care kit as a session-only inventory within Care, with quantity and expiry shown independently, protected forms, confirmation before deletion, and no medication advice or scheduling. Normal mode starts empty; fictional demo items are debug-only. Production storage and reminders remain deferred.
+
+Approved Care kit corrections include separate summary metrics, compact quantity controls, prioritized expiry warnings, an editorial form, and clearer cycle visualization and action alignment. The earlier Cycle details placeholder was replaced by the Phase 3.4.4 implementation below.
+
+The owner approved Phase 3.4.3 Care preferences: session-only, explicitly shared details with contextual scope and inclusive temporary expiration. Likes may increase future suggestion relevance; dislikes may exclude unwanted suggestions; boundaries are hard constraints within their context; expired preferences must not influence suggestions. The rule engine, learning, and production persistence remain deferred.
+
+Approved Care preferences refinements use a unified preference-type selector and an editorial details sheet with category and type pills, structured metadata, and clear edit and delete actions. These refinements are included in the Stage 2 accepted Care UI.
+
+## Phase 3.4.4 — Cycle details and settings
+
+The approved Cycle details and history design is implemented through Milestones A–F, with F.5 final regression and visual validation complete. It includes a dedicated secondary page with Overview and History, recorded-history calendar ranges, cycle statistics, record creation/editing/completion/details/deletion, and synchronized Cycle settings. The approved settings work includes explicit tracking consent, enable/disable confirmation, recorded-history estimates, configurable preparation windows, independent privacy concealment, and confirmed history deletion. The state and records are session-only. This milestone is complete at the approved UI and session-functionality scope; persistent health-data storage and the other production safeguards below remain deferred.
+
+Final F.5 validation on 2026-12-01: 262 default tests passed, including 162 Cycle/Care regression tests and 22 Cycle settings tests; `flutter analyze` reported no issues; formatting verification found no changes; managed-emulator reload and fresh runtime-log review succeeded without reported Flutter exceptions. These results validate the current implementation scope and do not imply production persistence, encryption, or authentication.
+
+## Phase 3.4.5 — Care activity library
+
+The approved activity library and Care Overview integration are complete through Milestone F at UI and session-functionality scope. `ActivityDefinition` holds typed activity/category/context data and user-entered metadata. One `CareActivitySession`, owned by `CarePage`, backs the Overview summary and the secondary library page. The library supports category filtering, add/edit, details, pause/resume, independent duplication drafts, and confirmed deletion. Overview counts describe saved and planning-available library entries only; they do not imply eligibility or schedule activities.
+
+Milestone F acceptance review on 2026-12-01 verified creation, editing, pause/resume, duplicate cancellation and save, delete cancellation and confirmation, Overview synchronization, empty and all-paused states, and session preservation across permanent destinations. The default suite passed 303 tests; focused activity/library/Overview tests passed 77, Care/Cycle regressions passed 126, and one debug demo-mode integration test passed. `flutter analyze` reported no issues and formatting verification found no changes. The managed emulator screenshots and runtime-log review found no visible form issue or new Flutter exception. Earlier Android `FrameTracker` input-animation warnings were present in historical keyboard logs; they were not present in the final post-reload log.
+
+Deferred: persistent encrypted activity storage and its data lifecycle; authentication/security integration; actual planning eligibility evaluation using consent, context, personal boundaries and availability; reminder/scheduling integration; historical activity logs; and production retention/export/deletion policy. No planning engine, persistence, or scheduling is implemented.
+
+## Phase 3.5.1 — Insights Overview (accepted scope)
+
+Milestones A–F are complete at the analytics foundation, dashboard, chart, consistency, secondary-metric, and personal-goal summary scope. The approved editorial page presents a neutral summary, six category cards, an elapsed-data trend chart with future-bucket markers, a coverage-aware rolling consistency heatmap, denominator-explicit self-initiated/reminder ratios, and up to three goal previews. Personal goals are session-only. No management action is shown because goal-management UI is deferred. This acceptance does not approve data persistence or production logging.
+
+Final acceptance on 2026-12-02: the 358-test default suite and focused Insights/domain/widget/shell suite (58 tests), analyzer, formatting, and diff checks passed. Managed emulator review covered reporting periods, historical navigation, empty/unavailable/paused/completed goal states, dark mode and 320 dp at 2× text. Runtime review found startup renderer-width-zero notices and skipped frames only; no reproducible Flutter exception or overflow was observed. Production history and reminder logging remain unavailable.
+
+## Stage 2.4 — shared control and interaction refinements (accepted)
+
+Stages 2.4.A–G.2 are implemented as the baseline for future screens. The shared segmented control adapts between horizontal and vertical layouts, retains full labels and selected-state semantics, and supports the Care-specific selection animation with reduced-motion behavior. Shared filter pills preserve each feature's filter state. Dropdowns are anchored and match their field width; date fields use the shared native accessible date picker with Together sage selection, bounded dates, and balanced Cancel/Select actions. Open overlays respond to live theme changes. The floating dock has improved dark contrast, the sage FAB remains prominent, and Calendar's merged period control keeps its capsule/divider styling.
+
+The compact animated period navigator is shared by Calendar Month/Year and Insights. A calendar-check shortcut appears outside the current date/period and returns the view to today/current period; the arrows remain stationary and the capsule animates without a vertical jump. Insights range labels use localized abbreviated months. Care kit incrementing an unknown quantity initializes it to one and updates shared inventory state. Profile Appearance spacing is 24 dp from the Settings & privacy row to its heading, 12 dp from heading to selector, and 16 dp above the safe area.
+
+Stage 2.4.G.2/current follow-up validation on 2026-12-02: 405 default tests passed, including 51 focused Calendar/navigator/Insights/Profile tests; analysis, formatting and whitespace checks passed; managed reload and light/dark/narrow visual checks completed. The dock adapts to two rows at 320 dp / 2× text. The 320 dp Profile sheet remained scrollable and its selector stayed above the safe area. No reproducible runtime exception was found. Stage 2.5 documentation-only closeout did not rerun tests.
+
+## Stage 2.5 — final consolidation
+
+Stage 2 is closed at the approved shell, UI, and current session-functionality scope. This acceptance does not imply persistent storage, production logging, encryption, key management, native Calendar integration, production reminders, or secure lifecycle behavior. Stage 3 begins with technology and security verification.

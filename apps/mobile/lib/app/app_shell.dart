@@ -1,0 +1,469 @@
+import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+
+import "../design_system/design_system.dart";
+import "../l10n/app_localizations.dart";
+import "app_destinations.dart";
+import "shell_widgets.dart";
+import "../features/today/today_page.dart";
+import "../features/calendar_page.dart";
+import "../features/care/care_page.dart";
+import "../features/agenda/agenda_page.dart";
+import "../features/agenda/agenda_data.dart";
+import "../features/insights/insights_page.dart";
+
+class TogetherAppShell extends StatefulWidget {
+  const TogetherAppShell({super.key, required this.appearance});
+  final ValueNotifier<ThemeMode> appearance;
+  @override
+  State<TogetherAppShell> createState() => _TogetherAppShellState();
+}
+
+class _TogetherAppShellState extends State<TogetherAppShell> {
+  AppDestination selected = AppDestination.today;
+  final history = <AppDestination>[];
+  final navigators = {
+    for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
+  };
+  bool modalOpen = false;
+  bool nested = false;
+
+  void select(AppDestination destination) {
+    if (selected == destination) return;
+    setState(() {
+      history.add(selected);
+      selected = destination;
+      nested = navigators[selected]!.currentState?.canPop() ?? false;
+    });
+  }
+
+  Future<void> back() async {
+    final navigator = navigators[selected]!.currentState!;
+    if (navigator.canPop()) {
+      navigator.pop();
+      setState(() => nested = navigator.canPop());
+    } else if (history.isNotEmpty) {
+      setState(() {
+        selected = history.removeLast();
+        nested = navigators[selected]!.currentState?.canPop() ?? false;
+      });
+    }
+  }
+
+  Future<T?> sheet<T>(WidgetBuilder builder) async {
+    if (modalOpen) return null;
+    modalOpen = true;
+    try {
+      return await showTogetherModal<T>(context, builder);
+    } finally {
+      modalOpen = false;
+    }
+  }
+
+  void openPlaceholder(String title) {
+    final navigator = navigators[selected]!.currentState!;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: "/placeholder/$title"),
+        builder: (_) =>
+            PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
+  void openAgenda(DateTime date, AgendaSession? session) {
+    final navigator = navigators[selected]!.currentState!;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AgendaPage(
+          initialDate: date,
+          session: session ?? AgendaSession(),
+          onBack: back,
+          onProfile: showProfile,
+          bottomPadding: bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
+  Future<void> showQuickActions() async {
+    final result = await sheet<QuickAction>(
+      (context) => const QuickActionsSheet(),
+    );
+    if (!mounted || result == null) return;
+    final s = AppLocalizations.of(context)!;
+    openPlaceholder(switch (result) {
+      QuickAction.logGesture => s.logGesture,
+      QuickAction.createReminder => s.createReminder,
+      QuickAction.planMoment => s.planMoment,
+      QuickAction.saveIdea => s.saveIdea,
+    });
+  }
+
+  Future<void> showProfile() async {
+    final result = await sheet<ProfileDestination>(
+      (context) => ProfileSheet(appearance: widget.appearance),
+    );
+    if (!mounted || result == null) return;
+    final s = AppLocalizations.of(context)!;
+    openPlaceholder(switch (result) {
+      ProfileDestination.preferences => s.preferences,
+      ProfileDestination.giftIdeas => s.giftIdeas,
+      ProfileDestination.activityLibrary => s.activityLibrary,
+      ProfileDestination.history => s.history,
+      ProfileDestination.workingHours => s.workingHours,
+      ProfileDestination.settingsPrivacy => s.settingsPrivacy,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final dockHeight = scaled ? 120.0 : ShellTokens.dockHeight;
+    final safePadding = MediaQuery.paddingOf(context);
+    final bottom = safePadding.bottom;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: PopScope<Object?>(
+        canPop: history.isEmpty && selected == AppDestination.today && !nested,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) back();
+        },
+        child: Scaffold(
+          body: Stack(
+            children: [
+              IndexedStack(
+                index: selected.index,
+                children: [
+                  for (final destination in AppDestination.values)
+                    TickerMode(
+                      enabled: selected == destination,
+                      child: Navigator(
+                        key: navigators[destination],
+                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          settings: RouteSettings(name: destination.path),
+                          builder: (_) => destination == AppDestination.today
+                              ? TodayPage(
+                                  onProfile: showProfile,
+                                  bottomPadding: bottom + dockHeight + 48,
+                                  onAgenda: openAgenda,
+                                  onCalendar: () =>
+                                      select(AppDestination.calendar),
+                                  onInsights: () =>
+                                      select(AppDestination.insights),
+                                )
+                              : destination == AppDestination.calendar
+                              ? CalendarPage(
+                                  onAgenda: openAgenda,
+                                  onProfile: showProfile,
+                                  bottomPadding: bottom + dockHeight + 48,
+                                )
+                              : destination == AppDestination.care
+                              ? CarePage(
+                                  onProfile: showProfile,
+                                  bottomPadding: bottom + dockHeight + 48,
+                                )
+                              : destination == AppDestination.insights
+                              ? InsightsPage(
+                                  onProfile: showProfile,
+                                  bottomPadding: bottom + dockHeight + 48,
+                                )
+                              : DestinationPage(
+                                  destination: destination,
+                                  onProfile: showProfile,
+                                  bottomPadding: bottom + dockHeight + 48,
+                                ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (!keyboard)
+                Positioned(
+                  left: 16 + safePadding.left,
+                  right: 16 + safePadding.right,
+                  bottom: bottom + 12,
+                  child: TogetherNavigationDock(
+                    selected: selected,
+                    onSelect: select,
+                    onQuickActions: showQuickActions,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DestinationPage extends StatelessWidget {
+  const DestinationPage({
+    super.key,
+    required this.destination,
+    required this.onProfile,
+    required this.bottomPadding,
+  });
+  final AppDestination destination;
+  final VoidCallback onProfile;
+  final double bottomPadding;
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          key: PageStorageKey(destination.path),
+          padding: EdgeInsetsDirectional.fromSTEB(24, 12, 24, bottomPadding),
+          children: [
+            TogetherShellHeader(onProfile: onProfile),
+            const SizedBox(height: 32),
+            Text(
+              destination.title(s),
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              destination.description(s),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 32),
+            TogetherCard(
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.placeholderTitle,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(s.placeholderDescription),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PlaceholderPage extends StatelessWidget {
+  const PlaceholderPage({
+    super.key,
+    required this.title,
+    required this.onProfile,
+    required this.onBack,
+  });
+  final String title;
+  final VoidCallback onProfile, onBack;
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            MediaQuery.paddingOf(context).bottom +
+                (MediaQuery.textScalerOf(context).scale(10) > 14 ? 168 : 112),
+          ),
+          children: [
+            TogetherShellHeader(onProfile: onProfile),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back),
+                label: Text(s.back),
+              ),
+            ),
+            Text(title, style: Theme.of(context).textTheme.headlineLarge),
+            const SizedBox(height: 32),
+            TogetherCard(
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(s.placeholderDescription),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SheetFrame extends StatelessWidget {
+  const SheetFrame({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.children,
+    this.bottomPadding = 24,
+  });
+  final String title, description;
+  final List<Widget> children;
+  final double bottomPadding;
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * .85,
+    ),
+    child: SingleChildScrollView(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        24,
+        0,
+        24,
+        bottomPadding + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: AppLocalizations.of(context)!.close,
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          Text(description),
+          const SizedBox(height: 16),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+class QuickActionsSheet extends StatelessWidget {
+  const QuickActionsSheet({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    return SheetFrame(
+      title: s.quickTitle,
+      description: s.quickDescription,
+      children: [
+        TogetherActionRow(
+          title: s.logGesture,
+          description: s.logGestureDescription,
+          icon: Icons.edit_outlined,
+          onTap: () => Navigator.pop(context, QuickAction.logGesture),
+        ),
+        TogetherActionRow(
+          title: s.createReminder,
+          description: s.createReminderDescription,
+          icon: Icons.notifications_none_rounded,
+          onTap: () => Navigator.pop(context, QuickAction.createReminder),
+        ),
+        TogetherActionRow(
+          title: s.planMoment,
+          description: s.planMomentDescription,
+          icon: Icons.event_outlined,
+          onTap: () => Navigator.pop(context, QuickAction.planMoment),
+        ),
+        TogetherActionRow(
+          title: s.saveIdea,
+          description: s.saveIdeaDescription,
+          icon: Icons.lightbulb_outline_rounded,
+          onTap: () => Navigator.pop(context, QuickAction.saveIdea),
+        ),
+      ],
+    );
+  }
+}
+
+class ProfileSheet extends StatelessWidget {
+  const ProfileSheet({super.key, required this.appearance});
+  final ValueNotifier<ThemeMode> appearance;
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context)!;
+    return SheetFrame(
+      title: s.profileTitle,
+      description: s.profileDescription,
+      bottomPadding: 16,
+      children: [
+        TogetherActionRow(
+          title: s.preferences,
+          icon: Icons.tune_rounded,
+          onTap: () => Navigator.pop(context, ProfileDestination.preferences),
+        ),
+        TogetherActionRow(
+          title: s.giftIdeas,
+          icon: Icons.card_giftcard_rounded,
+          onTap: () => Navigator.pop(context, ProfileDestination.giftIdeas),
+        ),
+        TogetherActionRow(
+          title: s.activityLibrary,
+          icon: Icons.auto_stories_outlined,
+          onTap: () =>
+              Navigator.pop(context, ProfileDestination.activityLibrary),
+        ),
+        TogetherActionRow(
+          title: s.history,
+          icon: Icons.history_rounded,
+          onTap: () => Navigator.pop(context, ProfileDestination.history),
+        ),
+        TogetherActionRow(
+          title: s.workingHours,
+          icon: Icons.schedule_rounded,
+          onTap: () => Navigator.pop(context, ProfileDestination.workingHours),
+        ),
+        TogetherActionRow(
+          title: s.settingsPrivacy,
+          icon: Icons.shield_outlined,
+          onTap: () =>
+              Navigator.pop(context, ProfileDestination.settingsPrivacy),
+        ),
+        const SizedBox(height: 24),
+        Text(s.appearance, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        ValueListenableBuilder<ThemeMode>(
+          valueListenable: appearance,
+          builder: (context, mode, _) => TogetherSegmentedControl<ThemeMode>(
+            semanticLabel: s.appearance,
+            selected: mode,
+            segments: [
+              TogetherSegmentOption(
+                value: ThemeMode.system,
+                label: s.appearanceSystem,
+              ),
+              TogetherSegmentOption(
+                value: ThemeMode.light,
+                label: s.appearanceLight,
+              ),
+              TogetherSegmentOption(
+                value: ThemeMode.dark,
+                label: s.appearanceDark,
+              ),
+            ],
+            onSelected: (value) => appearance.value = value,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,664 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/design_system/design_system.dart';
+
+Widget app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
+    MaterialApp(
+      theme: TogetherTheme.light(),
+      home: Directionality(
+        textDirection: direction,
+        child: Scaffold(body: SingleChildScrollView(child: child)),
+      ),
+    );
+void main() {
+  testWidgets('button invokes callback; disabled and loading do not', (
+    tester,
+  ) async {
+    var count = 0;
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            TogetherButton(label: 'Active', onPressed: () => count++),
+            const TogetherButton(label: 'Disabled'),
+            TogetherButton(
+              label: 'Busy',
+              loading: true,
+              onPressed: () => count++,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('Active'));
+    await tester.pump();
+    expect(count, 1);
+    await tester.tap(find.text('Disabled'));
+    await tester.tap(find.text('Busy'));
+    expect(count, 1);
+  });
+  testWidgets('cards, icons, inputs and recoverable states render', (
+    tester,
+  ) async {
+    var retries = 0;
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            const TogetherCard(child: Text('Standard')),
+            const TogetherGradientCard(
+              gradient: TogetherGradient.care,
+              child: Text('Gradient'),
+            ),
+            TogetherIconButton(icon: Icons.add, label: 'Add', onPressed: () {}),
+            const TogetherTextField(label: 'Name', error: 'Required'),
+            const TogetherEmptyState(
+              title: 'Empty',
+              description: 'Nothing yet',
+            ),
+            TogetherErrorState(
+              title: 'Error',
+              message: 'Try again',
+              onRetry: () => retries++,
+            ),
+            const TogetherDateTile(
+              dayOfWeek: 'Mon',
+              day: '12',
+              month: 'Jun',
+              fullDateLabel: 'Monday June 12',
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Standard'), findsOneWidget);
+    expect(find.text('Gradient'), findsOneWidget);
+    expect(find.byTooltip('Add'), findsOneWidget);
+    expect(find.text('Required'), findsOneWidget);
+    expect(find.text('Empty'), findsOneWidget);
+    await tester.ensureVisible(find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    expect(retries, 1);
+    expect(find.bySemanticsLabel('Monday June 12'), findsOneWidget);
+  });
+  testWidgets('selectable pill reports selection', (tester) async {
+    bool? selected;
+    await tester.pumpWidget(
+      app(
+        TogetherPill(label: 'Choice', onSelected: (value) => selected = value),
+      ),
+    );
+    await tester.tap(find.text('Choice'));
+    expect(selected, true);
+  });
+
+  testWidgets('dropdown opens an anchored menu and updates its selection', (
+    tester,
+  ) async {
+    String? selected = 'tea';
+    var changed = 0;
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      app(
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              TogetherDropdownField<String>(
+                label: 'Preferred drink',
+                value: selected,
+                options: const [
+                  TogetherDropdownOption(value: 'tea', label: 'Tea'),
+                  TogetherDropdownOption(value: 'water', label: 'Water'),
+                ],
+                onChanged: (value) {
+                  changed++;
+                  setState(() => selected = value);
+                },
+              ),
+              const Text('Form remains mounted'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Tea').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Water'), findsOneWidget);
+    expect(find.text('Form remains mounted'), findsOneWidget);
+    expect(
+      tester
+          .getSemantics(find.byKey(const ValueKey('together-dropdown-tea')))
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
+    );
+    await tester.tap(find.text('Water').last);
+    await tester.pumpAndSettle();
+
+    expect(selected, 'water');
+    expect(changed, 1);
+    expect(find.text('Water'), findsOneWidget);
+    semantics.dispose();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dropdown menu rows fill and align within the field width', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        TogetherDropdownField<String>(
+          key: const ValueKey('dropdown-width-field'),
+          label: 'Unit',
+          value: 'items',
+          options: const [
+            TogetherDropdownOption(value: 'items', label: 'Items'),
+            TogetherDropdownOption(value: 'boxes', label: 'Boxes'),
+          ],
+          onChanged: (_) {},
+        ),
+      ),
+    );
+
+    final fieldFinder = find.descendant(
+      of: find.byKey(const ValueKey('dropdown-width-field')),
+      matching: find.byType(InputDecorator),
+    );
+    final fieldRect = tester.getRect(fieldFinder);
+    await tester.tap(find.text('Items').first);
+    await tester.pumpAndSettle();
+
+    final rowRect = tester.getRect(find.byType(MenuItemButton).first);
+    expect(rowRect.left, closeTo(fieldRect.left + 8, 0.1));
+    expect(rowRect.width, closeTo(fieldRect.width - 16, 0.1));
+    expect(rowRect.top, greaterThanOrEqualTo(fieldRect.bottom + 4));
+    final selectedRow = tester.widget<MenuItemButton>(
+      find.byType(MenuItemButton).first,
+    );
+    expect(
+      selectedRow.style!.backgroundColor!.resolve(const {}),
+      TogetherColors.sage,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dropdown dismissal and disabled state do not change value', (
+    tester,
+  ) async {
+    var changed = 0;
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            TogetherDropdownField<String>(
+              label: 'Category',
+              value: 'care',
+              options: const [
+                TogetherDropdownOption(value: 'care', label: 'Care'),
+                TogetherDropdownOption(value: 'time', label: 'Quality time'),
+              ],
+              onChanged: (_) => changed++,
+            ),
+            const TogetherDropdownField<String>(
+              label: 'Disabled field',
+              value: 'fixed',
+              options: [TogetherDropdownOption(value: 'fixed', label: 'Fixed')],
+              onChanged: null,
+              enabled: false,
+              required: true,
+            ),
+            const Text('Outside target'),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Care').first);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 550));
+    await tester.pumpAndSettle();
+    expect(changed, 0);
+    expect(find.text('Quality time'), findsNothing);
+
+    await tester.tap(find.text('Fixed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Required'), findsNothing);
+    expect(changed, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('system back closes an open dropdown before leaving its form', (
+    tester,
+  ) async {
+    var changed = 0;
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            TogetherDropdownField<String>(
+              label: 'Category',
+              value: 'care',
+              options: const [
+                TogetherDropdownOption(value: 'care', label: 'Care'),
+                TogetherDropdownOption(value: 'time', label: 'Quality time'),
+              ],
+              onChanged: (_) => changed++,
+            ),
+            const Text('Form remains mounted'),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Care').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Quality time'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quality time'), findsNothing);
+    expect(find.text('Form remains mounted'), findsOneWidget);
+    expect(changed, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dropdown menu scrolls within keyboard-adjusted viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 720),
+            viewInsets: EdgeInsets.only(bottom: 240),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: TogetherDropdownField<int>(
+                label: 'A very long localized field label',
+                value: 0,
+                options: [
+                  for (var i = 0; i < 20; i++)
+                    TogetherDropdownOption(
+                      value: i,
+                      label: 'Option $i with a longer description',
+                    ),
+                ],
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Option 0 with a longer description'));
+    await tester.pumpAndSettle();
+    expect(find.text('Option 19 with a longer description'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dropdown adapts to narrow RTL and 2x dark presentation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 800),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(24),
+                child: TogetherDropdownField<String>(
+                  label: 'Preferred context',
+                  value: 'time',
+                  options: const [
+                    TogetherDropdownOption(
+                      value: 'time',
+                      label: 'During a recorded period',
+                    ),
+                    TogetherDropdownOption(
+                      value: 'everyday',
+                      label: 'Everyday care',
+                    ),
+                  ],
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('During a recorded period'));
+    await tester.pumpAndSettle();
+    expect(find.text('Everyday care'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Everyday care')).style?.color,
+      TogetherTheme.dark().colorScheme.onSurface,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker confirms a changed day and exposes year selection', (
+    tester,
+  ) async {
+    DateTime? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2024, 2, 28),
+                  firstDate: DateTime(2024, 2, 27),
+                  lastDate: DateTime(2024, 3, 2),
+                  currentDate: DateTime(2024, 2, 28),
+                  purposeLabel: 'Select a date',
+                );
+              },
+              child: const Text('Open picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select a date'), findsOneWidget);
+    await tester.tap(find.textContaining('2024').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(YearPicker), findsOneWidget);
+    await tester.tap(find.textContaining('2024').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('29').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+
+    expect(result, DateTime(2024, 2, 29));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker cancellation leaves the value uncommitted', (
+    tester,
+  ) async {
+    DateTime? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 12, 2),
+                  firstDate: DateTime(2026, 12, 1),
+                  lastDate: DateTime(2026, 12, 3),
+                  currentDate: DateTime(2026, 12, 2),
+                  purposeLabel: 'Select expiry date',
+                );
+              },
+              child: const Text('Open picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(result, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker selected today and other days stay readable', (
+    tester,
+  ) async {
+    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+      for (final selectedDay in [2, 3]) {
+        DateTime? result;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    result = await showTogetherDatePicker(
+                      context: context,
+                      initialDate: DateTime(2026, 12, selectedDay),
+                      firstDate: DateTime(2026, 12, 1),
+                      lastDate: DateTime(2026, 12, 31),
+                      currentDate: DateTime(2026, 12, 2),
+                    );
+                  },
+                  child: const Text('Open picker'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open picker'));
+        await tester.pumpAndSettle();
+
+        final dayFinder = find.text('$selectedDay').last;
+        final pickerThemeFinder = find.ancestor(
+          of: dayFinder,
+          matching: find.byType(Theme),
+        );
+        final datePickerTheme = tester
+            .widget<Theme>(pickerThemeFinder.first)
+            .data
+            .datePickerTheme;
+        final selected = <WidgetState>{
+          WidgetState.selected,
+          WidgetState.focused,
+          WidgetState.hovered,
+          WidgetState.pressed,
+          WidgetState.disabled,
+        };
+
+        expect(
+          datePickerTheme.dayBackgroundColor!.resolve(selected),
+          TogetherColors.sage,
+        );
+        expect(
+          datePickerTheme.dayForegroundColor!.resolve(selected),
+          TogetherColors.ink,
+        );
+        expect(
+          datePickerTheme.todayBackgroundColor!.resolve(selected),
+          TogetherColors.sage,
+        );
+        expect(
+          datePickerTheme.todayForegroundColor!.resolve(selected),
+          TogetherColors.ink,
+        );
+        expect(tester.widget<Text>(dayFinder).style?.color, TogetherColors.ink);
+        final dayInk = tester.widget<Ink>(
+          find.ancestor(of: dayFinder, matching: find.byType(Ink)).first,
+        );
+        expect(
+          (dayInk.decoration! as ShapeDecoration).color,
+          TogetherColors.sage,
+        );
+        expect(
+          datePickerTheme.dayShape!.resolve(selected),
+          isA<RoundedRectangleBorder>(),
+        );
+        if (selectedDay == 3) {
+          final todayFinder = find.text('2').last;
+          final todayInk = tester.widget<Ink>(
+            find.ancestor(of: todayFinder, matching: find.byType(Ink)).first,
+          );
+          expect(
+            (todayInk.decoration! as ShapeDecoration).color,
+            Colors.transparent,
+          );
+          expect(
+            tester.widget<Text>(todayFinder).style?.color,
+            theme.colorScheme.onSurface,
+          );
+          expect(datePickerTheme.todayBorder?.color, TogetherColors.sage);
+        }
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(result, isNull);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('disabled date stays muted and cannot be selected', (
+    tester,
+  ) async {
+    DateTime? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 12, 3),
+                  firstDate: DateTime(2026, 12, 3),
+                  lastDate: DateTime(2026, 12, 31),
+                  currentDate: DateTime(2026, 12, 2),
+                );
+              },
+              child: const Text('Open picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.text('2').last).style?.color,
+      TogetherTheme.light().extension<TogetherPalette>()!.secondaryText,
+    );
+    await tester.tap(find.text('2').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+
+    expect(result, DateTime(2026, 12, 3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker action labels are inset from dialog edges', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showTogetherDatePicker(
+                context: context,
+                initialDate: DateTime(2026, 12, 2),
+                firstDate: DateTime(2026, 12, 1),
+                lastDate: DateTime(2026, 12, 31),
+                currentDate: DateTime(2026, 12, 2),
+              ),
+              child: const Text('Open picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    final dialogRect = tester.getRect(find.byType(Dialog));
+    final selectButton = tester.widget<TextButton>(
+      find
+          .ancestor(of: find.text('Select'), matching: find.byType(TextButton))
+          .first,
+    );
+    final selectStyle = selectButton.style!;
+    expect(
+      selectStyle.minimumSize!.resolve({})!.height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(selectStyle.shape!.resolve({}), isA<StadiumBorder>());
+    final selectPill = find.byKey(const ValueKey('date-picker-select-pill'));
+    final selectPillRect = tester.getRect(selectPill);
+    expect(selectPillRect.right, lessThanOrEqualTo(dialogRect.right - 16));
+    expect(selectPillRect.bottom, lessThanOrEqualTo(dialogRect.bottom - 12));
+    final cancelButton = tester.widget<TextButton>(
+      find
+          .ancestor(of: find.text('Cancel'), matching: find.byType(TextButton))
+          .first,
+    );
+    expect(
+      cancelButton.style!.minimumSize!.resolve({})!.height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+  for (final width in [320.0, 375.0, 430.0]) {
+    for (final scale in [1.5, 2.0]) {
+      testWidgets('responsive header at $width and $scale', (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          app(
+            MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 800),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const TogetherPageHeader(
+                title: 'A thoughtful page',
+                description: 'An accessible description',
+                trailing: Icon(Icons.add),
+              ),
+            ),
+            direction: TextDirection.rtl,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}
