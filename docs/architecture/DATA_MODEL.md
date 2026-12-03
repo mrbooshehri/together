@@ -42,7 +42,7 @@ The legacy `typicalCycleLength` and `typicalPeriodDuration` fields remain on `Cy
 
 `CareActivitySession` remains the only mutable in-memory activity library. It rejects duplicate UUIDs, updates a saved activity without changing identity or creation timestamp, changes planning availability without erasing other fields, filters by the Care adapter category, reports total and available counts, and creates an unsaved duplicate draft with a new UUID and timestamps. The draft is added only after the user saves it. Deletion is initiated through a confirmation flow in the UI. The session remains owned by `CarePage` and shared with its Overview summary and secondary activity-library route. Normal mode creates an empty session. Fictional examples use valid fixed synthetic UUIDv4 values and remain isolated behind the existing debug Care demo fixture mechanism.
 
-`ActivitySnapshot` is an immutable version-1 value object that copies only activity name, category code, applicable contexts, estimated duration, and preparation-required state. It excludes personal notes, description and preparation notes. Explicit action notes belong to the deferred `RecordedAction` model, not to the reusable-definition snapshot. Unsupported snapshot versions raise `UnsupportedActivitySnapshotVersion` with the original payload retained for recovery; callers must not silently discard it. Snapshot creation/serialization exists as a domain foundation only: there is no recorded action history or persisted snapshot storage yet.
+`ActivitySnapshot` is an immutable version-1 value object that copies only activity name, category code, applicable contexts, estimated duration, and preparation-required state. It excludes personal notes, description and preparation notes. Explicit action notes belong to `RecordedAction`, not to the reusable-definition snapshot. Unsupported snapshot versions raise `UnsupportedActivitySnapshotVersion` with the original payload retained for recovery; callers must not silently discard it. C.2 adds in-memory action records and correction validation, but there is still no production action logger or persisted snapshot/history storage.
 
 Stage 3.3.C.1 also introduces Flutter-independent value types: `UuidV4`, microsecond `UtcInstant`, Gregorian `LocalDate`, wall-clock `LocalTime`, structurally validated `TimeZoneId`, and stable namespaced activity category/context codes. `TimeZoneId` does not validate against installed IANA rules and provides no daylight-saving resolution. These types have explicit string/integer JSON contracts and deterministic validation. UUID creation defaults to `Random.secure()` and permits an injected random source only for deterministic tests.
 
@@ -68,8 +68,72 @@ Future durable models require stable IDs, explicit timestamps, referential integ
 
 ```mermaid
 erDiagram
- ACTIVITY_DEFINITION ||--o{ ACTIVITY_LOG : categorizes
- PLAN ||--o{ PLAN_STEP : contains
- REMINDER ||--o{ REMINDER_INTERACTION : records
+ ACTIVITY_DEFINITION o|--o{ RECORDED_ACTION : snapshots_source
+ RECORDED_ACTION ||--o{ RECORDED_ACTION : correction_chain
+ MOMENT_PLAN ||--o{ PLAN_STEP : contains
+ OCCASION o|--o{ MOMENT_PLAN : anchors
+ PLAN_STEP ||--o{ PLAN_STEP_DEPENDENCY : prerequisite_or_dependent
+ REMINDER_DEFINITION ||--o{ REMINDER_OCCURRENCE : generates_later
+ REMINDER_OCCURRENCE ||--o{ REMINDER_OUTCOME_REVISION : corrects
+ RECORDED_ACTION o|--o| PLAN_STEP : may_log_completion
+ PARTNER_PREFERENCE {
+   uuid id PK
+ }
+ CYCLE_RECORD {
+   uuid id PK
+ }
+ CYCLE_CONSENT_EVENT {
+   uuid id PK
+ }
+ CYCLE_TRACKING_SETTINGS {
+   string scope PK
+ }
+ INVENTORY_ITEM {
+   uuid id PK
+ }
+ AVAILABILITY_RULE {
+   uuid id PK
+ }
+ CALENDAR_SOURCE_CONFIGURATION {
+   uuid id PK
+ }
+ SAVED_IDEA {
+   uuid id PK
+ }
+ PERSONAL_GOAL {
+   uuid id PK
+ }
 ```
-This diagram is conceptual; no persistent schema is implemented.
+This diagram is conceptual. External calendar projections are transient and are not entities in the persistent model. No persistent schema is implemented.
+
+## Stage 3.3.C.2 — canonical domain contracts (implemented in memory)
+
+The following pure-Dart domain contracts are now implemented under `apps/mobile/lib/domain/`. They validate values and in-memory relationships; they are not repositories, persistent stores, or a migrated source of truth. Existing feature sessions remain the owners used by the UI until the separately approved C.3 migration.
+
+| Domain | Implemented contract | Boundary |
+| --- | --- | --- |
+| Activities/history | `RecordedAction`, `RecordedActionHistory` | Versioned immutable `ActivitySnapshot`; action notes are explicit; corrections append, cannot branch/cycle, and only leaf/effective versions count. Removing any version removes its whole correction chain in the pure in-memory contract. |
+| Planning | `Occasion`, external occurrence reference, `MomentPlan`, sequenced `PlanStep`, dependency graph, schedule revisions, complete-and-log command/port | Approval and lifecycle transitions are validated; required steps gate completion; graph checks reject duplicate/self/cross-plan/cyclic edges. The port describes future atomic/idempotent behavior but performs neither. |
+| Reminders | Definition, recurrence, four trigger strategies, stages/conditions, scheduling decision, occurrence, delivery state, outcome revisions | Recurrence and scheduling decisions are distinct; monthly anchor day is retained and clamped. Occurrence identity and signed 32-bit notification-ID bounds are validated, but allocation, scheduling, persistence and delivery are absent. An outcome history permits one effective correction chain; unknown/pending do not count as failures. |
+| Preferences | `PartnerPreference` | One canonical shared value type supports type, stable category/context codes, author/provenance, expiration and timestamps. The existing Care preferences session/UI has not been migrated. Unknown legacy provenance stays unknown and no behavior inference occurs. |
+| Care | Canonical `CycleRecord`, ordered `CycleConsentEvent` history, tracking settings, deletion scopes, canonical `InventoryItem` | Consent ties use timestamp, sequence, then UUID; unknown legacy consent does not authorize processing. Withdrawal, history deletion and all-Cycle-data deletion are separate pure state transitions. Unknown inventory quantity remains distinct from known zero. Existing Care session models remain in use. |
+| Availability | Recurring rules, exceptions, known commitments, resolver | Ownership and provenance are typed. Overnight local intervals are supported. Commitments remain busy; exceptions override recurring rules; unresolved unavailability wins; no evidence is uncertain. Partner availability is never guaranteed. No actual timezone-rule/DST resolution exists. |
+| Calendar sources | Source configuration and transient external event projection | Source identity is provider/account/calendar scoped and independent of display name; sources default disabled and rediscovery requires review. Projection supports all-day and timed events, and is not stored. No Android Calendar Provider integration exists. |
+| Ideas | `SavedIdea` | Saving an idea does not create a plan, reminder, or recorded action. |
+| Goals | Existing `PersonalGoal` now has UUID identity, UTC creation/completion instants, stable category codes and explicit JSON; `PersonalGoalSession` remains session-only | Progress is derived from effective actions at/after goal creation and the goal's own week/month; unavailable history remains distinct from measured zero. Completion counts are not stored as authoritative values. |
+
+Serialization is explicit for shared foundation values, `ActivitySnapshot`, `RecordedAction`, and `PersonalGoal`; enum ordinals are not used. Other C.2 entity values currently define typed in-memory contracts but do not yet define a complete persistence serialization format. A storage/schema contract belongs to the later repository/schema increments and must be versioned before persistence. No field in this section is durable today.
+
+The existing-to-canonical boundary is deliberate: `ActivityDefinition` is shared by the current Care activity library through its adapter; `CareActivitySession`, current `CarePreference`, feature `InventoryItem`, `CycleSession`/fixture `CycleRecord`, `AgendaItem`/`AgendaSession`, `CalendarEvent`, Insights demo action/outcome records, and `PersonalGoalSession` remain their current session/presentation owners. The canonical `InventoryItem` is in `domain/inventory_item.dart`; it has not replaced the feature model. No session migration adapter or competing application store was added.
+
+`RecordedActionHistory` is the canonical in-memory history validator, not a production action logger. Analytics' canonical goal calculator consumes its effective records only. Definition snapshots exclude descriptions, personal notes and preparation notes; explicitly entered action notes live on the recorded action. Atomic correction/deletion, uniqueness across persisted records, transaction guarantees and secure deletion require a future repository and database boundary.
+
+Reminder recurrence defines weekly empty weekdays as the anchor weekday. Context conditions with an expiration require a supplied evaluation instant; an omitted instant cannot make an expiring context valid. A context that depends on Cycle consent becomes invalid after withdrawal. The contracts do not generate occurrences or invoke notifications.
+
+For plans anchored to an external Occasion, an event date/time change is material: an approved or active plan must move to review-required before any schedule is changed. If the source event disappears or access is revoked, retain the Together plan and action snapshots, mark the plan for review, and do not silently delete or reschedule it. Pending event-triggered notifications must be invalidated by a future scheduler adapter; this behavior is specified but not implemented. Completed steps and recorded actions remain untouched by rescheduling; callers append revisions only to incomplete steps.
+
+Date/time values retain date-only values, local wall-clock values, UTC instants and timezone identifiers as distinct types. `TimeZoneId` checks structure only. The approved DST policy (first valid time for gaps, earlier instant for repeated times), device timezone-change behavior and local-time resolution remain deferred until a timezone rules source is approved and tested on Android.
+
+### Canonical entities still deferred from physical storage
+
+No C.2 entity is persisted. Activity repositories, plans, reminder definitions/occurrences/outcomes, shared preferences, cycle consent history, inventory, availability, CalendarSource configuration, ideas, actions and goals require the encrypted database and lifecycle gates before production personal data is stored. Conceptual entities are introduced physically only as their feature needs them, with related records migrated transactionally together; there is no requirement to create every approved table in one initial schema. Database migrations must be non-destructive and recoverable. SQLCipher verification, Android secure key lifecycle, backup exclusion, consent lifecycle, export/deletion policy and 16KB native compatibility remain blockers before sensitive persistence.
