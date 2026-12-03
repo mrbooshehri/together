@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "application_state.dart";
 import "../design_system/design_system.dart";
 import "../l10n/app_localizations.dart";
 import "app_destinations.dart";
@@ -12,14 +14,13 @@ import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
 
-class TogetherAppShell extends StatefulWidget {
-  const TogetherAppShell({super.key, required this.appearance});
-  final ValueNotifier<ThemeMode> appearance;
+class TogetherAppShell extends ConsumerStatefulWidget {
+  const TogetherAppShell({super.key});
   @override
-  State<TogetherAppShell> createState() => _TogetherAppShellState();
+  ConsumerState<TogetherAppShell> createState() => _TogetherAppShellState();
 }
 
-class _TogetherAppShellState extends State<TogetherAppShell> {
+class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   AppDestination selected = AppDestination.today;
   final history = <AppDestination>[];
   final navigators = {
@@ -27,6 +28,10 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
   };
   bool modalOpen = false;
   bool nested = false;
+  late ApplicationSessions sessions;
+
+  void sessionChanged() =>
+      ref.read(applicationSessionsProvider.notifier).refresh();
 
   void select(AppDestination destination) {
     if (selected == destination) return;
@@ -80,7 +85,8 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
       MaterialPageRoute<void>(
         builder: (_) => AgendaPage(
           initialDate: date,
-          session: session ?? AgendaSession(),
+          session: session ?? sessions.agenda,
+          onSessionChanged: sessionChanged,
           onBack: back,
           onProfile: showProfile,
           bottomPadding: bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
@@ -106,7 +112,7 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
 
   Future<void> showProfile() async {
     final result = await sheet<ProfileDestination>(
-      (context) => ProfileSheet(appearance: widget.appearance),
+      (context) => const ProfileSheet(),
     );
     if (!mounted || result == null) return;
     final s = AppLocalizations.of(context)!;
@@ -122,6 +128,8 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final sessionSnapshot = ref.watch(applicationSessionsProvider);
+    sessions = sessionSnapshot.sessions;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     final dockHeight = scaled ? 120.0 : ShellTokens.dockHeight;
@@ -153,6 +161,10 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
                                   onAgenda: openAgenda,
+                                  agendaSession: sessions.agenda,
+                                  onSessionChanged: sessionChanged,
+                                  demoSettings: sessions.demoSettings,
+                                  clock: sessions.clock,
                                   onCalendar: () =>
                                       select(AppDestination.calendar),
                                   onInsights: () =>
@@ -163,16 +175,24 @@ class _TogetherAppShellState extends State<TogetherAppShell> {
                                   onAgenda: openAgenda,
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
+                                  clock: sessions.clock,
+                                  demoSettings: sessions.demoSettings,
                                 )
                               : destination == AppDestination.care
                               ? CarePage(
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
+                                  clock: sessions.clock,
+                                  sessions: sessions.care,
+                                  onSessionChanged: sessionChanged,
                                 )
                               : destination == AppDestination.insights
                               ? InsightsPage(
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
+                                  clock: sessions.clock,
+                                  demoFixture: sessions.insightsDemo,
+                                  goalSession: sessions.goals,
                                 )
                               : DestinationPage(
                                   destination: destination,
@@ -395,12 +415,13 @@ class QuickActionsSheet extends StatelessWidget {
   }
 }
 
-class ProfileSheet extends StatelessWidget {
-  const ProfileSheet({super.key, required this.appearance});
-  final ValueNotifier<ThemeMode> appearance;
+class ProfileSheet extends ConsumerWidget {
+  const ProfileSheet({super.key});
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context)!;
+    final mode = ref.watch(appearanceControllerProvider);
     return SheetFrame(
       title: s.profileTitle,
       description: s.profileDescription,
@@ -441,27 +462,25 @@ class ProfileSheet extends StatelessWidget {
         const SizedBox(height: 24),
         Text(s.appearance, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
-        ValueListenableBuilder<ThemeMode>(
-          valueListenable: appearance,
-          builder: (context, mode, _) => TogetherSegmentedControl<ThemeMode>(
-            semanticLabel: s.appearance,
-            selected: mode,
-            segments: [
-              TogetherSegmentOption(
-                value: ThemeMode.system,
-                label: s.appearanceSystem,
-              ),
-              TogetherSegmentOption(
-                value: ThemeMode.light,
-                label: s.appearanceLight,
-              ),
-              TogetherSegmentOption(
-                value: ThemeMode.dark,
-                label: s.appearanceDark,
-              ),
-            ],
-            onSelected: (value) => appearance.value = value,
-          ),
+        TogetherSegmentedControl<ThemeMode>(
+          semanticLabel: s.appearance,
+          selected: mode,
+          segments: [
+            TogetherSegmentOption(
+              value: ThemeMode.system,
+              label: s.appearanceSystem,
+            ),
+            TogetherSegmentOption(
+              value: ThemeMode.light,
+              label: s.appearanceLight,
+            ),
+            TogetherSegmentOption(
+              value: ThemeMode.dark,
+              label: s.appearanceDark,
+            ),
+          ],
+          onSelected: (value) =>
+              ref.read(appearanceControllerProvider.notifier).setMode(value),
         ),
       ],
     );

@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:together/app/app_shell.dart';
+import 'package:together/app/application_state.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/l10n/app_localizations.dart';
@@ -81,28 +83,31 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final appearance = ValueNotifier(ThemeMode.light);
-    addTearDown(appearance.dispose);
-
-    Widget app() => ValueListenableBuilder<ThemeMode>(
-      valueListenable: appearance,
-      builder: (context, mode, _) => MaterialApp(
-        theme: TogetherTheme.light(),
-        darkTheme: TogetherTheme.dark(),
-        themeMode: mode,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(2)),
-            child: Scaffold(
-              body: TextButton(
-                onPressed: () => showTogetherModal<void>(
-                  context,
-                  (_) => ProfileSheet(appearance: appearance),
+    Widget app() => ProviderScope(
+      overrides: [
+        appearanceSettingsStorageProvider.overrideWithValue(
+          _TestAppearanceStorage(),
+        ),
+      ],
+      child: Consumer(
+        builder: (context, ref, _) => MaterialApp(
+          theme: TogetherTheme.light(),
+          darkTheme: TogetherTheme.dark(),
+          themeMode: ref.watch(appearanceControllerProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(2)),
+              child: Scaffold(
+                body: TextButton(
+                  onPressed: () => showTogetherModal<void>(
+                    context,
+                    (_) => const ProfileSheet(),
+                  ),
+                  child: const Text('Open profile'),
                 ),
-                child: const Text('Open profile'),
               ),
             ),
           ),
@@ -150,7 +155,8 @@ void main() {
       Brightness.light,
     );
 
-    appearance.value = ThemeMode.dark;
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(appearanceHeading)).brightness,
@@ -160,4 +166,12 @@ void main() {
     expect(find.text('Dark'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _TestAppearanceStorage implements AppearanceSettingsStorage {
+  @override
+  Future<String?> readAppearance() async => null;
+
+  @override
+  Future<void> writeAppearance(String value) async {}
 }

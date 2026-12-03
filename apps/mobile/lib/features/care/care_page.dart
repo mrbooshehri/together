@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../app/shell_widgets.dart';
+import '../../app/application_state.dart';
 import '../../app/demo_configuration.dart';
 import '../../design_system/design_system.dart';
 import '../../l10n/app_localizations.dart';
@@ -13,7 +14,6 @@ import 'care_activity_library.dart';
 import 'care_inventory.dart';
 import 'care_kit.dart';
 import 'care_preferences.dart';
-import 'care_preferences_fixtures.dart';
 import 'care_preferences_model.dart';
 
 enum CareDestination { overview, kit, preferences }
@@ -26,61 +26,44 @@ class CarePage extends StatefulWidget {
     this.clock,
     this.fixture,
     this.activitySession,
+    this.sessions,
+    this.onSessionChanged,
   });
   final VoidCallback onProfile;
   final double bottomPadding;
   final DateTime Function()? clock;
   final CareFixture? fixture;
   final CareActivitySession? activitySession;
+  final CareApplicationSession? sessions;
+  final VoidCallback? onSessionChanged;
   @override
   State<CarePage> createState() => _CarePageState();
 }
 
 class _CarePageState extends State<CarePage> {
-  static const demo = DemoConfiguration.care;
-  static const requested = String.fromEnvironment(
-    'CARE_DEMO_STATE',
-    defaultValue: 'upcoming',
-  );
-  late CareFixture fixture =
-      widget.fixture ??
-      (demo
-          ? CareFixture.example(
-              CareScenario.values
-                      .where((s) => s.name == requested)
-                      .firstOrNull ??
-                  CareScenario.upcoming,
-              (widget.clock ?? DateTime.now)(),
-            )
-          : const CareFixture(scenario: CareScenario.disabled));
+  late final CareApplicationSession _sessions;
   CareDestination destination = CareDestination.overview;
-  late final CycleSession cycleSession = _createCycleSession();
-  late final CareActivitySession activityLibrary;
+  CareFixture get fixture => _sessions.fixture;
+  CycleSession get cycleSession => _sessions.cycle;
+  CareActivitySession get activityLibrary => _sessions.activities;
+  Set<int> get completed => _sessions.completedSuggestionIds;
+  List<InventoryItem> get inventory => _sessions.inventory;
+  List<CarePreference> get preferences => _sessions.preferences;
 
   @override
   void initState() {
     super.initState();
-    final now = (widget.clock ?? DateTime.now)();
-    activityLibrary =
-        widget.activitySession ??
-        CareActivitySession(
-          activities: demo ? careActivityDemoFixtures(now) : const [],
+    _sessions =
+        widget.sessions ??
+        createCareApplicationSession(
+          clock: widget.clock ?? DateTime.now,
+          demo: DemoConfiguration.current,
+          fixtureOverride: widget.fixture,
+          activitySessionOverride: widget.activitySession,
         );
   }
 
-  CycleSession _createCycleSession() {
-    final now = (widget.clock ?? DateTime.now)();
-    if (widget.fixture != null) {
-      // An injected CareFixture is synthetic test/demo data. Keep its cycle
-      // session consistent with the production demo-state history so
-      // history-only estimates are exercised instead of legacy typical values.
-      return exampleCycleSession(fixture.scenario, now);
-    }
-    if (demo) {
-      return exampleCycleSession(fixture.scenario, now);
-    }
-    return CycleSession();
-  }
+  void _notifySessionChanged() => widget.onSessionChanged?.call();
 
   CareFixture _cycleDisplay(DateTime now) {
     if (!cycleSession.enabled || !cycleSession.consent) {
@@ -129,6 +112,7 @@ class _CarePageState extends State<CarePage> {
           session: cycleSession,
           onChange: () {
             if (mounted) setState(() {});
+            _notifySessionChanged();
           },
         ),
       ),
@@ -143,6 +127,7 @@ class _CarePageState extends State<CarePage> {
           clock: widget.clock,
           onChange: () {
             if (mounted) setState(() {});
+            _notifySessionChanged();
           },
           summary: (onVisibility) => _CycleCard(
             now: (widget.clock ?? DateTime.now)(),
@@ -165,21 +150,14 @@ class _CarePageState extends State<CarePage> {
       ),
     );
     if (mounted) setState(() {});
+    _notifySessionChanged();
   }
 
-  final completed = <int>{};
-  late final List<InventoryItem> inventory =
-      (widget.fixture == null ? demo : fixture.restockCount != null)
-      ? exampleInventory((widget.clock ?? DateTime.now)())
-      : [];
-  late final List<CarePreference> preferences =
-      (widget.fixture == null ? demo : fixture.restockCount != null)
-      ? examplePreferences((widget.clock ?? DateTime.now)())
-      : [];
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = (widget.clock ?? DateTime.now)();
+    final demo = _sessions.demoSettings.care;
     final displayScenario = _cycleDisplay(now).scenario;
     final actionableDemo =
         demo &&
@@ -220,8 +198,10 @@ class _CarePageState extends State<CarePage> {
                 now: (widget.clock ?? DateTime.now)(),
                 fixture: _cycleDisplay((widget.clock ?? DateTime.now)()),
                 visible: !cycleSession.hidden,
-                onVisibility: () =>
-                    setState(() => cycleSession.hidden = !cycleSession.hidden),
+                onVisibility: () {
+                  setState(() => cycleSession.hidden = !cycleSession.hidden);
+                  _notifySessionChanged();
+                },
                 onDetails: cycleSession.enabled && cycleSession.consent
                     ? _openCycleDetails
                     : _openCycleSettings,
@@ -282,9 +262,12 @@ class _CarePageState extends State<CarePage> {
                   completed: actionableDemo && completed.contains(i),
                   actionable: actionableDemo,
                   onToggle: actionableDemo
-                      ? () => setState(() {
-                          if (!completed.add(i)) completed.remove(i);
-                        })
+                      ? () {
+                          setState(() {
+                            if (!completed.add(i)) completed.remove(i);
+                          });
+                          _notifySessionChanged();
+                        }
                       : null,
                 ),
               ],
@@ -391,37 +374,49 @@ class _CarePageState extends State<CarePage> {
               CareKit(
                 items: inventory,
                 now: (widget.clock ?? DateTime.now)(),
-                onSave: (item) => setState(() {
-                  final index = inventory.indexWhere(
-                    (value) => value.id == item.id,
+                onSave: (item) {
+                  setState(() {
+                    final index = inventory.indexWhere(
+                      (value) => value.id == item.id,
+                    );
+                    if (index < 0) {
+                      inventory.add(item);
+                    } else {
+                      inventory[index] = item;
+                    }
+                  });
+                  _notifySessionChanged();
+                },
+                onDelete: (id) {
+                  setState(
+                    () => inventory.removeWhere((item) => item.id == id),
                   );
-                  if (index < 0) {
-                    inventory.add(item);
-                  } else {
-                    inventory[index] = item;
-                  }
-                }),
-                onDelete: (id) => setState(
-                  () => inventory.removeWhere((item) => item.id == id),
-                ),
+                  _notifySessionChanged();
+                },
               )
             else
               CarePreferences(
                 items: preferences,
                 now: (widget.clock ?? DateTime.now)(),
-                onSave: (item) => setState(() {
-                  final index = preferences.indexWhere(
-                    (value) => value.id == item.id,
+                onSave: (item) {
+                  setState(() {
+                    final index = preferences.indexWhere(
+                      (value) => value.id == item.id,
+                    );
+                    if (index < 0) {
+                      preferences.add(item);
+                    } else {
+                      preferences[index] = item;
+                    }
+                  });
+                  _notifySessionChanged();
+                },
+                onDelete: (id) {
+                  setState(
+                    () => preferences.removeWhere((item) => item.id == id),
                   );
-                  if (index < 0) {
-                    preferences.add(item);
-                  } else {
-                    preferences[index] = item;
-                  }
-                }),
-                onDelete: (id) => setState(
-                  () => preferences.removeWhere((item) => item.id == id),
-                ),
+                  _notifySessionChanged();
+                },
               ),
           ],
         ),

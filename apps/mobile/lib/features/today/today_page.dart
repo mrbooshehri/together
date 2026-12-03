@@ -18,21 +18,28 @@ class TodayPage extends StatefulWidget {
     required this.onInsights,
     this.onAgenda,
     this.clock,
+    this.agendaSession,
+    this.onSessionChanged,
+    this.demoSettings,
   });
   final VoidCallback onProfile, onCalendar, onInsights;
   final void Function(DateTime, AgendaSession?)? onAgenda;
   final double bottomPadding;
   final DateTime Function()? clock;
+  final AgendaSession? agendaSession;
+  final VoidCallback? onSessionChanged;
+  final DemoSettings? demoSettings;
   @override
   State<TodayPage> createState() => _TodayPageState();
 }
 
 class _TodayPageState extends State<TodayPage> {
   late final DateTime now = (widget.clock ?? DateTime.now)();
-  static const demo = DemoConfiguration.today;
-  late final AgendaSession _demoAgenda = AgendaSession(
-    items: demo ? agendaForDay(demoAgenda(now), now) : const [],
-  );
+  bool get demo => (widget.demoSettings ?? DemoConfiguration.current).today;
+  late final AgendaSession _demoAgenda =
+      widget.agendaSession ??
+      AgendaSession(items: demo ? demoAgenda(now) : const []);
+  List<AgendaItem> get _todayItems => agendaForDay(_demoAgenda.items, now);
   bool completed = false;
   bool snoozed = false;
   int count = 5;
@@ -49,6 +56,7 @@ class _TodayPageState extends State<TodayPage> {
       completed = true;
       count++;
     });
+    widget.onSessionChanged?.call();
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('A little moment recorded.')));
@@ -128,13 +136,9 @@ class _TodayPageState extends State<TodayPage> {
         TogetherCard(
           child: Column(
             children: [
-              for (
-                var index = 0;
-                index < _demoAgenda.items.length;
-                index++
-              ) ...[
+              for (var index = 0; index < _todayItems.length; index++) ...[
                 if (index > 0) const Divider(),
-                _todayAgendaTile(_demoAgenda.items[index]),
+                _todayAgendaTile(_todayItems[index]),
               ],
             ],
           ),
@@ -220,7 +224,10 @@ class _TodayPageState extends State<TodayPage> {
             tooltip: _demoAgenda.isCompleted(item.id)
                 ? 'Mark ${item.event.title} incomplete'
                 : 'Complete ${item.event.title}',
-            onPressed: () => setState(() => _demoAgenda.toggle(item.id)),
+            onPressed: () {
+              setState(() => _demoAgenda.toggle(item.id));
+              widget.onSessionChanged?.call();
+            },
             icon: Icon(
               _demoAgenda.isCompleted(item.id)
                   ? Icons.check_circle

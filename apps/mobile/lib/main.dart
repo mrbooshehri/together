@@ -1,7 +1,9 @@
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "app/app_shell.dart";
+import "app/application_state.dart";
 import "app/demo_configuration.dart";
 import "design_system/design_system.dart";
 import "design_system/showcase/design_system_showcase.dart";
@@ -14,39 +16,87 @@ class TogetherApp extends StatefulWidget {
   const TogetherApp({
     super.key,
     this.showShowcase = DemoConfiguration.designSystem,
+    this.appearanceStorage,
+    this.clock,
+    this.demoSettings,
   });
   final bool showShowcase;
+  final AppearanceSettingsStorage? appearanceStorage;
+  final AppClock? clock;
+  final DemoSettings? demoSettings;
   @override
   State<TogetherApp> createState() => _TogetherAppState();
 }
 
 class _TogetherAppState extends State<TogetherApp> {
-  final appearance = ValueNotifier<ThemeMode>(ThemeMode.system);
   @override
-  void dispose() {
-    appearance.dispose();
-    super.dispose();
+  Widget build(BuildContext context) => ProviderScope(
+    overrides: [
+      if (widget.appearanceStorage != null)
+        appearanceSettingsStorageProvider.overrideWithValue(
+          widget.appearanceStorage!,
+        ),
+      if (widget.clock != null)
+        appClockProvider.overrideWithValue(widget.clock!),
+      if (widget.demoSettings != null)
+        demoSettingsProvider.overrideWithValue(widget.demoSettings!),
+    ],
+    child: _AppearanceBootstrap(showShowcase: widget.showShowcase),
+  );
+}
+
+class _AppearanceBootstrap extends ConsumerStatefulWidget {
+  const _AppearanceBootstrap({required this.showShowcase});
+  final bool showShowcase;
+
+  @override
+  ConsumerState<_AppearanceBootstrap> createState() =>
+      _AppearanceBootstrapState();
+}
+
+class _AppearanceBootstrapState extends ConsumerState<_AppearanceBootstrap> {
+  late final Future<void> _restore;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore = ref.read(appearanceControllerProvider.notifier).restore();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
-    valueListenable: appearance,
-    builder: (context, mode, _) => MaterialApp(
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: _restore,
+    builder: (context, snapshot) =>
+        snapshot.connectionState == ConnectionState.done
+        ? _TogetherMaterialApp(showShowcase: widget.showShowcase)
+        : const ColoredBox(color: TogetherColors.canvas),
+  );
+}
+
+class _TogetherMaterialApp extends ConsumerWidget {
+  const _TogetherMaterialApp({required this.showShowcase});
+  final bool showShowcase;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(appearanceControllerProvider);
+    return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: TogetherTheme.light(),
       darkTheme: TogetherTheme.dark(),
       themeMode: mode,
-      home: widget.showShowcase && kDebugMode
+      home: showShowcase && kDebugMode
           ? Builder(
               builder: (context) => DesignSystemShowcase(
                 isDark: Theme.of(context).brightness == Brightness.dark,
-                onThemeChanged: (dark) =>
-                    appearance.value = dark ? ThemeMode.dark : ThemeMode.light,
+                onThemeChanged: (dark) => ref
+                    .read(appearanceControllerProvider.notifier)
+                    .setMode(dark ? ThemeMode.dark : ThemeMode.light),
               ),
             )
-          : TogetherAppShell(appearance: appearance),
-    ),
-  );
+          : const TogetherAppShell(),
+    );
+  }
 }

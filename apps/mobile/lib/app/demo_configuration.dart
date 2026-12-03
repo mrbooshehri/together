@@ -16,6 +16,20 @@ abstract final class DemoConfiguration {
   static const bool designSystem =
       debugBuild && bool.fromEnvironment('SHOW_DESIGN_SYSTEM');
 
+  static const String careState = String.fromEnvironment(
+    'CARE_DEMO_STATE',
+    defaultValue: 'upcoming',
+  );
+
+  static const DemoSettings current = DemoSettings(
+    today: today,
+    calendar: calendar,
+    care: care,
+    insights: insights,
+    designSystem: designSystem,
+    careStateName: careState,
+  );
+
   /// Daily Agenda can reuse either of its explicitly enabled schedule demos.
   static const bool agenda = today || calendar;
 
@@ -23,4 +37,26 @@ abstract final class DemoConfiguration {
   /// test process with different Dart environment constants.
   static bool permits({required bool debugBuild, required bool requested}) =>
       debugBuild && requested;
+}
+
+/// Immutable snapshot of the already approved compile-time demo switches.
+/// Features receive one shared snapshot from the application boundary.
+final class DemoSettings {
+  const DemoSettings({
+    this.today = false,
+    this.calendar = false,
+    this.care = false,
+    this.insights = false,
+    this.designSystem = false,
+    this.careStateName = 'upcoming',
+  });
+
+  final bool today;
+  final bool calendar;
+  final bool care;
+  final bool insights;
+  final bool designSystem;
+  final String careStateName;
+
+  bool get agenda => today || calendar;
 }

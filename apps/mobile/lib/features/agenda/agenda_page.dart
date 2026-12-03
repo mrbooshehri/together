@@ -20,6 +20,7 @@ class AgendaPage extends StatefulWidget {
     this.clock,
     this.items,
     this.session,
+    this.onSessionChanged,
   });
   final DateTime initialDate;
   final VoidCallback onBack, onProfile;
@@ -27,6 +28,7 @@ class AgendaPage extends StatefulWidget {
   final DateTime Function()? clock;
   final List<AgendaItem>? items;
   final AgendaSession? session;
+  final VoidCallback? onSessionChanged;
   @override
   State<AgendaPage> createState() => _AgendaPageState();
 }
@@ -360,8 +362,10 @@ class _AgendaPageState extends State<AgendaPage> {
                         .where((item) => agendaGroup(item) == group)
                         .toList(),
                     completedIds: _session,
-                    onToggle: (item) =>
-                        setState(() => _session.toggle(item.id)),
+                    onToggle: (item) {
+                      setState(() => _session.toggle(item.id));
+                      widget.onSessionChanged?.call();
+                    },
                   ),
                   const SizedBox(height: 20),
                 ],

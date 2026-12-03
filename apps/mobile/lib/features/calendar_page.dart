@@ -20,11 +20,13 @@ class CalendarPage extends StatefulWidget {
     required this.bottomPadding,
     this.onAgenda,
     this.clock,
+    this.demoSettings,
   });
   final VoidCallback onProfile;
   final void Function(DateTime, AgendaSession)? onAgenda;
   final double bottomPadding;
   final DateTime Function()? clock;
+  final DemoSettings? demoSettings;
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
@@ -36,7 +38,7 @@ class _CalendarPageState extends State<CalendarPage> {
   bool yearView = false;
   String filter = 'All';
   bool showAll = false;
-  static const demo = DemoConfiguration.calendar;
+  bool get demo => (widget.demoSettings ?? DemoConfiguration.current).calendar;
   late final List<String> availableSources = demo
       ? const [
           'Together activities',
