@@ -202,16 +202,15 @@ final class MomentPlan {
 
   MomentPlan complete({
     required UtcInstant at,
-    required Iterable<PlanStep> steps,
+    required PlanDependencyGraph stepGraph,
   }) {
     if (status != MomentPlanStatus.active) {
       throw StateError('Only active plans can complete.');
     }
-    final planSteps = steps.toList(growable: false);
-    if (planSteps.any((step) => step.planId != id)) {
-      throw ArgumentError('Plan completion received a step from another plan.');
+    if (stepGraph.planId != id) {
+      throw ArgumentError('Plan completion received another plan graph.');
     }
-    if (planSteps.any(
+    if (stepGraph.steps.any(
       (step) => step.isRequired && step.status != PlanStepStatus.completed,
     )) {
       throw StateError('All required steps must be completed first.');
@@ -397,6 +396,9 @@ final class PlanDependencyGraph {
     required Iterable<PlanStep> steps,
   }) : dependencies = List.unmodifiable(dependencies),
        steps = List.unmodifiable(steps) {
+    if (this.steps.isEmpty) {
+      throw ArgumentError('A plan must contain at least one step.');
+    }
     final unique = <PlanStepDependency>{};
     final adjacency = <UuidV4, List<UuidV4>>{};
     final stepById = <UuidV4, PlanStep>{};

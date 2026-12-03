@@ -141,27 +141,32 @@ void main() {
       title: 'Prepare essentials',
       isRequired: true,
     );
-    expect(
-      () => activePlan.complete(at: now, steps: [required]),
-      throwsStateError,
+    final incompleteGraph = PlanDependencyGraph(
+      planId,
+      const [],
+      steps: [required],
     );
     expect(
-      activePlan.complete(at: now, steps: [required.complete()]).status,
+      () => activePlan.complete(at: now, stepGraph: incompleteGraph),
+      throwsStateError,
+    );
+    final completedGraph = PlanDependencyGraph(
+      planId,
+      const [],
+      steps: [required.complete()],
+    );
+    expect(
+      activePlan.complete(at: now, stepGraph: completedGraph).status,
       MomentPlanStatus.completed,
     );
     expect(
       () => activePlan.complete(
         at: now,
-        steps: [
-          required.complete(),
-          PlanStep(
-            id: ids.next(),
-            planId: ids.next(),
-            title: 'Foreign',
-            isRequired: false,
-            status: PlanStepStatus.skipped,
-          ),
-        ],
+        stepGraph: PlanDependencyGraph(
+          ids.next(),
+          const [],
+          steps: [required.complete()],
+        ),
       ),
       throwsArgumentError,
     );
