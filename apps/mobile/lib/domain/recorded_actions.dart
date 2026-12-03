@@ -1,5 +1,6 @@
 import 'activity_snapshot.dart';
 import 'value_types.dart';
+import 'serialization_contract.dart';
 
 /// How the action came to be recorded. Stable string codes are used for
 /// serialization; enum ordinals are never persisted.
@@ -119,6 +120,7 @@ final class RecordedAction {
   );
 
   Map<String, Object?> toJson() => {
+    'schemaVersion': SerializationContract.currentVersion,
     'id': id.toJson(),
     'occurredAtMicros': occurredAt.toJson(),
     'originalLocalDate': originalLocalDate.toJson(),
@@ -133,22 +135,29 @@ final class RecordedAction {
     'correctionOfId': correctionOfId?.toJson(),
   };
 
-  factory RecordedAction.fromJson(Map<String, Object?> json) => RecordedAction(
-    id: UuidV4.fromJson(json['id']),
-    occurredAt: UtcInstant.fromJson(json['occurredAtMicros']),
-    originalLocalDate: LocalDate.fromJson(json['originalLocalDate']),
-    timeZoneId: TimeZoneId.fromJson(json['timeZoneId']),
-    snapshot: ActivitySnapshot.fromJson(
-      _objectMap(json['snapshot'], 'snapshot'),
-    ),
-    categoryCode: ActivityCategoryCode.fromJson(json['categoryCode']),
-    origin: RecordedActionOrigin.fromCode(json['origin']),
-    actionNotes: _nullableString(json['actionNotes'], 'actionNotes'),
-    activityDefinitionId: _nullableUuid(json['activityDefinitionId']),
-    planStepId: _nullableUuid(json['planStepId']),
-    reminderOccurrenceId: _nullableUuid(json['reminderOccurrenceId']),
-    correctionOfId: _nullableUuid(json['correctionOfId']),
-  );
+  factory RecordedAction.fromJson(Map<String, Object?> json) {
+    SerializationContract.requireVersion(
+      json,
+      entity: 'RecordedAction',
+      supportedVersion: SerializationContract.currentVersion,
+    );
+    return RecordedAction(
+      id: UuidV4.fromJson(json['id']),
+      occurredAt: UtcInstant.fromJson(json['occurredAtMicros']),
+      originalLocalDate: LocalDate.fromJson(json['originalLocalDate']),
+      timeZoneId: TimeZoneId.fromJson(json['timeZoneId']),
+      snapshot: ActivitySnapshot.fromJson(
+        _objectMap(json['snapshot'], 'snapshot'),
+      ),
+      categoryCode: ActivityCategoryCode.fromJson(json['categoryCode']),
+      origin: RecordedActionOrigin.fromCode(json['origin']),
+      actionNotes: _nullableString(json['actionNotes'], 'actionNotes'),
+      activityDefinitionId: _nullableUuid(json['activityDefinitionId']),
+      planStepId: _nullableUuid(json['planStepId']),
+      reminderOccurrenceId: _nullableUuid(json['reminderOccurrenceId']),
+      correctionOfId: _nullableUuid(json['correctionOfId']),
+    );
+  }
 }
 
 /// An immutable in-memory correction-chain validator, not a history store.
@@ -184,6 +193,33 @@ final class RecordedActionHistory {
   final List<RecordedAction> actions;
   late final Map<UuidV4, RecordedAction> _byId;
   late final Map<UuidV4, UuidV4> _childByParent;
+
+  Map<String, Object?> toJson() => {
+    'schemaVersion': SerializationContract.currentVersion,
+    'actions': actions.map((action) => action.toJson()).toList(),
+  };
+
+  factory RecordedActionHistory.fromJson(Map<String, Object?> json) {
+    SerializationContract.requireVersion(
+      json,
+      entity: 'RecordedActionHistory',
+      supportedVersion: SerializationContract.currentVersion,
+    );
+    final values = json['actions'];
+    if (values is! List) {
+      throw const FormatException(
+        'RecordedActionHistory actions must be a list.',
+      );
+    }
+    return RecordedActionHistory(
+      values.map((value) {
+        if (value is! Map) {
+          throw const FormatException('Recorded action must be an object.');
+        }
+        return RecordedAction.fromJson(_objectMap(value, 'action'));
+      }),
+    );
+  }
 
   List<RecordedAction> get effectiveActions => List.unmodifiable(
     actions.where((action) => !_childByParent.containsKey(action.id)),

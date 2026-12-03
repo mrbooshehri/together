@@ -159,6 +159,15 @@ void main() {
       activePlan.complete(at: now, stepGraph: completedGraph).status,
       MomentPlanStatus.completed,
     );
+    final approvedSkipGraph = PlanDependencyGraph(
+      planId,
+      const [],
+      steps: [required.skip(explicitlyApproved: true)],
+    );
+    expect(
+      activePlan.complete(at: now, stepGraph: approvedSkipGraph).status,
+      MomentPlanStatus.completed,
+    );
     expect(
       () => activePlan.complete(
         at: now,
@@ -335,6 +344,28 @@ void main() {
     );
     expect(graph.canStart(dinnerId, [preparation]), isFalse);
     expect(() => preparation.skip(), throwsStateError);
+    final approvedSkip = preparation.skip(explicitlyApproved: true);
+    expect(approvedSkip.status, PlanStepStatus.skipped);
+    expect(approvedSkip.requiredSkipApproved, isTrue);
+    final dinner = PlanStep(
+      id: dinnerId,
+      planId: planId,
+      title: 'Dinner',
+      isRequired: true,
+    );
+    expect(graph.canStart(dinnerId, [approvedSkip, dinner]), isTrue);
+    expect(
+      graph.canStart(dinnerId, [
+        approvedSkip,
+        PlanStep(
+          id: ids.next(),
+          planId: planId,
+          title: 'Foreign substitute',
+          isRequired: true,
+        ),
+      ]),
+      isFalse,
+    );
     expect(
       () => PlanStep(
         id: preparationId,
@@ -344,6 +375,21 @@ void main() {
         status: PlanStepStatus.skipped,
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('terminal plans reject material revisions', () {
+    final plan = MomentPlan(
+      id: ids.next(),
+      title: 'Cancelled plan',
+      scheduleAnchor: PlanScheduleAnchor.standalone(date: today),
+      status: MomentPlanStatus.cancelled,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    expect(
+      () => plan.reviseMaterially(title: 'Changed', modifiedAt: now),
+      throwsStateError,
     );
   });
 

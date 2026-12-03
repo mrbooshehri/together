@@ -1,10 +1,31 @@
 import 'insights_models.dart';
 import 'recorded_actions.dart';
 import 'value_types.dart';
+import 'serialization_contract.dart';
 
-enum InsightsGoalFrequency { weekly, monthly }
+enum InsightsGoalFrequency {
+  weekly('weekly'),
+  monthly('monthly');
 
-enum PersonalGoalStatus { active, paused }
+  const InsightsGoalFrequency(this.code);
+  final String code;
+  static InsightsGoalFrequency fromCode(Object? code) => values.firstWhere(
+    (value) => value.code == code,
+    orElse: () => throw FormatException('Unknown goal frequency code: $code.'),
+  );
+}
+
+enum PersonalGoalStatus {
+  active('active'),
+  paused('paused');
+
+  const PersonalGoalStatus(this.code);
+  final String code;
+  static PersonalGoalStatus fromCode(Object? code) => values.firstWhere(
+    (value) => value.code == code,
+    orElse: () => throw FormatException('Unknown goal status code: $code.'),
+  );
+}
 
 /// Optional record of a goal's explicit completion, separate from its live
 /// progress and from recorded action history.
@@ -48,14 +69,15 @@ final class PersonalGoal {
   final PersonalGoalCompletionMetadata? completionMetadata;
 
   Map<String, Object?> toJson() => {
+    'schemaVersion': SerializationContract.currentVersion,
     'id': id.toJson(),
     'title': title,
     'description': description,
     'category': category?.code,
     'targetCount': targetCount,
-    'frequency': frequency.name,
+    'frequency': frequency.code,
     'createdAtMicros': createdAt.toJson(),
-    'status': status.name,
+    'status': status.code,
     'completion': completionMetadata == null
         ? null
         : {
@@ -65,6 +87,11 @@ final class PersonalGoal {
   };
 
   factory PersonalGoal.fromJson(Map<String, Object?> json) {
+    SerializationContract.requireVersion(
+      json,
+      entity: 'PersonalGoal',
+      supportedVersion: SerializationContract.currentVersion,
+    );
     final title = json['title'];
     final description = json['description'];
     final targetCount = json['targetCount'];
@@ -73,15 +100,8 @@ final class PersonalGoal {
         targetCount is! int) {
       throw const FormatException('Invalid personal goal fields.');
     }
-    final frequency = InsightsGoalFrequency.values
-        .where((value) => value.name == json['frequency'])
-        .firstOrNull;
-    final status = PersonalGoalStatus.values
-        .where((value) => value.name == json['status'])
-        .firstOrNull;
-    if (frequency == null || status == null) {
-      throw const FormatException('Invalid personal goal state.');
-    }
+    final frequency = InsightsGoalFrequency.fromCode(json['frequency']);
+    final status = PersonalGoalStatus.fromCode(json['status']);
     final categoryCode = json['category'];
     final completionValue = json['completion'];
     PersonalGoalCompletionMetadata? completion;
@@ -286,8 +306,4 @@ String? _optionalText(String? value) {
 DateTime _dateOnly(DateTime value) {
   final local = value.isUtc ? value.toLocal() : value;
   return DateTime(local.year, local.month, local.day);
-}
-
-extension _FirstOrNull<T> on Iterable<T> {
-  T? get firstOrNull => isEmpty ? null : first;
 }

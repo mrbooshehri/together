@@ -185,20 +185,27 @@ final class MomentPlan {
     bool clearDescription = false,
     PlanScheduleAnchor? scheduleAnchor,
     required UtcInstant modifiedAt,
-  }) => MomentPlan(
-    id: id,
-    title: _required(title ?? this.title, 'title'),
-    description: clearDescription ? null : description ?? this.description,
-    scheduleAnchor: scheduleAnchor ?? this.scheduleAnchor,
-    status:
-        status == MomentPlanStatus.approved || status == MomentPlanStatus.active
-        ? MomentPlanStatus.reviewRequired
-        : status,
-    createdAt: createdAt,
-    modifiedAt: modifiedAt,
-    approvedAt: approvedAt,
-    completedAt: completedAt,
-  );
+  }) {
+    if (status == MomentPlanStatus.completed ||
+        status == MomentPlanStatus.cancelled) {
+      throw StateError('A terminal plan cannot be materially revised.');
+    }
+    return MomentPlan(
+      id: id,
+      title: _required(title ?? this.title, 'title'),
+      description: clearDescription ? null : description ?? this.description,
+      scheduleAnchor: scheduleAnchor ?? this.scheduleAnchor,
+      status:
+          status == MomentPlanStatus.approved ||
+              status == MomentPlanStatus.active
+          ? MomentPlanStatus.reviewRequired
+          : status,
+      createdAt: createdAt,
+      modifiedAt: modifiedAt,
+      approvedAt: approvedAt,
+      completedAt: completedAt,
+    );
+  }
 
   MomentPlan complete({
     required UtcInstant at,
@@ -211,7 +218,10 @@ final class MomentPlan {
       throw ArgumentError('Plan completion received another plan graph.');
     }
     if (stepGraph.steps.any(
-      (step) => step.isRequired && step.status != PlanStepStatus.completed,
+      (step) =>
+          step.isRequired &&
+          step.status != PlanStepStatus.completed &&
+          !(step.status == PlanStepStatus.skipped && step.requiredSkipApproved),
     )) {
       throw StateError('All required steps must be completed first.');
     }
@@ -258,14 +268,23 @@ final class PlanStep {
     required this.isRequired,
     this.sequence = 0,
     this.status = PlanStepStatus.pending,
+    this.requiredSkipApproved = false,
     this.relativeOffsetMinutes,
     Iterable<PlanStepScheduleRevision> scheduleRevisions = const [],
     this.recordedActionId,
   }) : title = _required(title, 'title'),
        scheduleRevisions = List.unmodifiable(scheduleRevisions) {
     if (sequence < 0) throw ArgumentError.value(sequence, 'sequence');
-    if (isRequired && status == PlanStepStatus.skipped) {
-      throw ArgumentError('Required plan steps cannot be skipped.');
+    if (isRequired &&
+        status == PlanStepStatus.skipped &&
+        !requiredSkipApproved) {
+      throw ArgumentError('Required skipped steps need explicit approval.');
+    }
+    if (requiredSkipApproved &&
+        (!isRequired || status != PlanStepStatus.skipped)) {
+      throw ArgumentError(
+        'Required-skip approval applies only to a skipped required step.',
+      );
     }
     if (status == PlanStepStatus.completed && recordedActionId == null) {
       // Completion and logging are distinct; completion can have no action.
@@ -288,6 +307,7 @@ final class PlanStep {
   final bool isRequired;
   final int sequence;
   final PlanStepStatus status;
+  final bool requiredSkipApproved;
   final int? relativeOffsetMinutes;
   final List<PlanStepScheduleRevision> scheduleRevisions;
   final UuidV4? recordedActionId;
@@ -320,12 +340,25 @@ final class PlanStep {
     return _copy(status: PlanStepStatus.cancelled);
   }
 
-  PlanStep skip() {
-    if (isRequired) throw StateError('Required steps cannot be skipped.');
+  PlanStep skip({bool explicitlyApproved = false}) {
+    if (isRequired && !explicitlyApproved) {
+      throw StateError('Skipping a required step needs explicit approval.');
+    }
     if (status == PlanStepStatus.completed) {
       throw StateError('Completed steps cannot be skipped.');
     }
-    return _copy(status: PlanStepStatus.skipped);
+    return PlanStep(
+      id: id,
+      planId: planId,
+      title: title,
+      isRequired: isRequired,
+      sequence: sequence,
+      status: PlanStepStatus.skipped,
+      requiredSkipApproved: isRequired && explicitlyApproved,
+      relativeOffsetMinutes: relativeOffsetMinutes,
+      scheduleRevisions: scheduleRevisions,
+      recordedActionId: recordedActionId,
+    );
   }
 
   PlanStep reschedule(PlanStepScheduleRevision revision) {
@@ -350,6 +383,7 @@ final class PlanStep {
       relativeOffsetMinutes: relativeOffsetMinutes,
       scheduleRevisions: [...scheduleRevisions, revision],
       recordedActionId: recordedActionId,
+      requiredSkipApproved: requiredSkipApproved,
     );
   }
 
@@ -361,6 +395,7 @@ final class PlanStep {
         isRequired: isRequired,
         sequence: sequence,
         status: status,
+        requiredSkipApproved: requiredSkipApproved,
         relativeOffsetMinutes: relativeOffsetMinutes,
         scheduleRevisions: scheduleRevisions,
         recordedActionId: recordedActionId,
@@ -441,15 +476,27 @@ final class PlanDependencyGraph {
       List.unmodifiable(steps.toList()..sort(_comparePlanSteps));
 
   bool canStart(UuidV4 stepId, Iterable<PlanStep> steps) {
-    final byId = {for (final step in steps) step.id: step};
+    if (!this.steps.any((step) => step.id == stepId)) return false;
+    final supplied = steps.toList(growable: false);
+    final byId = <UuidV4, PlanStep>{};
+    for (final step in supplied) {
+      if (step.planId != planId || byId.containsKey(step.id)) return false;
+      final definition = this.steps.where((value) => value.id == step.id);
+      if (definition.length != 1 ||
+          definition.single.isRequired != step.isRequired) {
+        return false;
+      }
+      byId[step.id] = step;
+    }
+    if (byId.length != this.steps.length) return false;
     for (final edge in dependencies.where(
       (edge) => edge.dependentStepId == stepId,
     )) {
       final prerequisite = byId[edge.prerequisiteStepId];
       if (prerequisite == null) return false;
       if (prerequisite.status == PlanStepStatus.completed) continue;
-      if (!prerequisite.isRequired &&
-          prerequisite.status == PlanStepStatus.skipped) {
+      if (prerequisite.status == PlanStepStatus.skipped &&
+          (!prerequisite.isRequired || prerequisite.requiredSkipApproved)) {
         continue;
       }
       return false;
@@ -523,9 +570,11 @@ final class PlanStepScheduleRevision {
       );
 }
 
-/// A retry-stable request. A future adapter must commit step completion and
-/// action insertion atomically and return the same result for a repeated key;
-/// this interface itself provides no transaction guarantee.
+/// A retry-stable request. A future adapter must commit step completion,
+/// action insertion and the idempotency key atomically. Replaying the same key
+/// with the same payload must return [CompleteAndLogResult.alreadyApplied];
+/// reusing a key for a different payload must reject rather than mutate. This
+/// value/port contract itself has no storage or transaction guarantee.
 final class CompleteAndLogCommand {
   CompleteAndLogCommand({
     required this.idempotencyKey,

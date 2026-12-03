@@ -60,6 +60,18 @@ final class PartnerPreference {
   /// Expiration is inclusive for its selected local calendar date.
   bool isEffectiveOn(LocalDate date) =>
       expiresOn == null || date.compareTo(expiresOn!) <= 0;
+
+  /// Indicates a user-recorded boundary that blocks an overlapping context
+  /// on [date]. This is a conservative eligibility primitive, not a planner
+  /// or recommendation engine. Likes and dislikes do not imply hard rules.
+  bool isHardBoundaryFor({
+    required ActivityContextCode context,
+    required LocalDate date,
+  }) =>
+      type == PartnerPreferenceType.boundary &&
+      isEffectiveOn(date) &&
+      (contextCodes.contains(ActivityContextCode.anyTime) ||
+          contextCodes.contains(context));
 }
 
 enum CycleConsentAction { granted, withdrawn }
@@ -124,6 +136,26 @@ final class CycleConsentHistory {
 
   bool get pendingCareProcessingAllowed => isAuthorized;
 
+  CycleConsentEvent? grantById(UuidV4 id) {
+    for (final event in ordered) {
+      if (event.id == id) return event;
+    }
+    return null;
+  }
+
+  CycleConsentEvent? activeVerifiedGrantAt(UtcInstant instant) {
+    CycleConsentEvent? current;
+    for (final event in ordered) {
+      if (event.occurredAt.compareTo(instant) > 0) break;
+      current = event;
+    }
+    if (current?.action != CycleConsentAction.granted ||
+        current?.provenance == ConsentProvenance.unknownLegacy) {
+      return null;
+    }
+    return current;
+  }
+
   CycleConsentHistory append(CycleConsentEvent event) =>
       CycleConsentHistory([...ordered, event]);
 }
@@ -177,6 +209,7 @@ final class CycleRecord {
     required this.startDate,
     required this.createdAt,
     required this.modifiedAt,
+    this.consentEventId,
     this.endDate,
     String? notes,
   }) : notes = _optional(notes) {
@@ -190,10 +223,25 @@ final class CycleRecord {
   final UuidV4 id;
   final LocalDate startDate;
   final LocalDate? endDate;
+
+  /// Consent grant that authorized entry. Null marks a legacy or otherwise
+  /// unverified record; a later grant never fills this relationship in.
+  final UuidV4? consentEventId;
   final String? notes;
   final UtcInstant createdAt;
   final UtcInstant modifiedAt;
   bool get isOngoing => endDate == null;
+
+  bool wasRecordedUnder(CycleConsentHistory history) {
+    final id = consentEventId;
+    if (id == null) return false;
+    final grant = history.grantById(id);
+    final activeGrant = history.activeVerifiedGrantAt(createdAt);
+    return grant != null &&
+        grant.action == CycleConsentAction.granted &&
+        grant.provenance != ConsentProvenance.unknownLegacy &&
+        activeGrant?.id == grant.id;
+  }
 }
 
 final class CycleRecordSet {
@@ -239,6 +287,15 @@ final class CycleDataState {
   final List<CycleRecord> records;
   final CycleConsentHistory consentHistory;
   final CycleTrackingSettings settings;
+
+  List<CycleRecord> get recordsWithVerifiedConsent => List.unmodifiable(
+    records.where((record) => record.wasRecordedUnder(consentHistory)),
+  );
+
+  List<CycleRecord> get recordsEligibleForProcessing =>
+      settings.processingAllowed(consentHistory)
+      ? recordsWithVerifiedConsent
+      : const [];
 
   CycleDataState withdrawConsent(CycleConsentEvent event) {
     if (event.action != CycleConsentAction.withdrawn) {

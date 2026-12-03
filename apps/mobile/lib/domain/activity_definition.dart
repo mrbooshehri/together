@@ -1,4 +1,5 @@
 import 'value_types.dart';
+import 'serialization_contract.dart';
 
 /// A reusable, session-only activity definition shared by application domains.
 /// Localized labels are presentation concerns; taxonomy values are stable codes.
@@ -210,6 +211,7 @@ final class ActivityDefinition {
   );
 
   Map<String, Object?> toJson() => {
+    'schemaVersion': SerializationContract.currentVersion,
     'id': id.toJson(),
     'name': name,
     'categoryCode': categoryCode.toJson(),
@@ -225,6 +227,11 @@ final class ActivityDefinition {
   };
 
   factory ActivityDefinition.fromJson(Map<String, Object?> json) {
+    SerializationContract.requireVersion(
+      json,
+      entity: 'ActivityDefinition',
+      supportedVersion: SerializationContract.currentVersion,
+    );
     final contexts = json['contextCodes'];
     if (contexts is! List<Object?>) {
       throw const FormatException('contextCodes must be a list.');

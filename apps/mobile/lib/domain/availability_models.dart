@@ -59,9 +59,9 @@ final class AvailabilityRule {
     final overnight = startTime.compareTo(endTime) > 0;
     final afterMidnight = overnight && time.compareTo(endTime) < 0;
     final ruleDate = afterMidnight ? _previousDay(date) : date;
-    final isWithin =
-        afterMidnight ||
-        (time.compareTo(startTime) >= 0 && time.compareTo(endTime) < 0);
+    final isWithin = overnight
+        ? afterMidnight || time.compareTo(startTime) >= 0
+        : time.compareTo(startTime) >= 0 && time.compareTo(endTime) < 0;
     return isWithin &&
         weekdays.contains(_weekday(ruleDate)) &&
         (effectiveFrom == null || ruleDate.compareTo(effectiveFrom!) >= 0) &&
