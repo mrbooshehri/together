@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:together/domain/activity_definition.dart';
+import 'package:together/features/care/care_activity_adapter.dart';
+
+import '../support/activity_definition_builder.dart';
+
 import 'package:together/domain/insights_calculator.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
 import 'package:together/domain/insights_models.dart';
@@ -484,18 +487,18 @@ void main() {
   test(
     'typed Care mapping is explicit and definitions are not logged actions',
     () {
-      final comfort = ActivityDefinition(
+      final comfort = testActivityDefinition(
         id: 'comfort',
         name: 'Comfort activity',
         category: ActivityCategory.comfort,
       );
-      final preparation = ActivityDefinition(
+      final preparation = testActivityDefinition(
         id: 'preparation',
         name: 'Prepare essentials',
         category: ActivityCategory.preparation,
         context: CareContext.periodPreparation,
       );
-      final ambiguous = ActivityDefinition(
+      final ambiguous = testActivityDefinition(
         id: 'gesture',
         name: 'Personal gesture',
         category: ActivityCategory.personalGestures,

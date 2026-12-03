@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
+import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_details.dart';
 import 'care_activity_form.dart';
@@ -55,12 +56,12 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
   }
 
   String _newDuplicateId(DateTime now) {
-    final base = 'care-activity-${now.microsecondsSinceEpoch}';
-    var candidate = base;
-    var suffix = 1;
-    while (widget.session.activities.any((item) => item.id == candidate)) {
-      candidate = '$base-$suffix';
-      suffix++;
+    final generator = SecureUuidV4Generator();
+    var candidate = generator.next().toString();
+    while (widget.session.activities.any(
+      (item) => item.id.toString() == candidate,
+    )) {
+      candidate = generator.next().toString();
     }
     return candidate;
   }
@@ -72,7 +73,7 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
         activity: activity,
         onAvailabilityChanged: (available) {
           final changed = widget.session.setPlanningAvailable(
-            activity.id,
+            activity.id.toString(),
             available,
             now: DateTime.now(),
           );
@@ -91,7 +92,7 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
       case 'duplicate':
         final now = DateTime.now();
         final draft = widget.session.duplicateDraft(
-          activity.id,
+          activity.id.toString(),
           newId: _newDuplicateId(now),
           now: now,
         );
@@ -105,7 +106,7 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
         );
         if (confirmed == true && mounted) {
           setState(() {
-            widget.session.remove(activity.id);
+            widget.session.remove(activity.id.toString());
           });
         }
         return;

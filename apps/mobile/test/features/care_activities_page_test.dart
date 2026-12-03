@@ -11,6 +11,8 @@ import 'package:together/features/care/care_activities_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
+import '../support/activity_definition_builder.dart';
+
 Widget libraryApp({
   required CareActivitySession session,
   double scale = 1,
@@ -50,7 +52,7 @@ ActivityDefinition activity(
   String? notes,
   bool available = true,
   int? duration,
-}) => ActivityDefinition(
+}) => testActivityDefinition(
   id: id,
   name: name,
   category: category,
@@ -657,7 +659,7 @@ void main() {
     'editing prepopulates values and preserves identity and creation time',
     (tester) async {
       useMobileViewport(tester);
-      final original = ActivityDefinition(
+      final original = testActivityDefinition(
         id: 'existing-id',
         name: 'Make her favorite tea',
         category: ActivityCategory.comfort,
@@ -720,10 +722,7 @@ void main() {
       expect(session.totalCount, 1);
       expect(session.activities.single.id, original.id);
       expect(session.activities.single.createdAt, original.createdAt);
-      expect(
-        session.activities.single.lastModifiedAt,
-        isNot(original.lastModifiedAt),
-      );
+      expect(session.activities.single.modifiedAt, isNot(original.modifiedAt));
       expect(session.activities.single.personalNotes, original.personalNotes);
       expect(
         session.activities.single.preparationNotes,
@@ -739,7 +738,7 @@ void main() {
     tester,
   ) async {
     useMobileViewport(tester);
-    final complete = ActivityDefinition(
+    final complete = testActivityDefinition(
       id: 'details-full',
       name: 'Prepare a quiet evening',
       category: ActivityCategory.qualityTime,
@@ -805,7 +804,7 @@ void main() {
 
   testWidgets('duplicate is an independent draft until saved', (tester) async {
     useMobileViewport(tester);
-    final original = ActivityDefinition(
+    final original = testActivityDefinition(
       id: 'duplicate-source',
       name: 'Make her favorite tea',
       category: ActivityCategory.comfort,

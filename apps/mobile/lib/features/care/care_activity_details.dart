@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
 import '../../l10n/app_localizations.dart';
+import 'care_activity_adapter.dart';
 
 /// Editorial read-only activity details with session-driven availability.
 class CareActivityDetailsSheet extends StatefulWidget {

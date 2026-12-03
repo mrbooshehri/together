@@ -1,4 +1,8 @@
 import '../../domain/activity_definition.dart';
+import '../../domain/value_types.dart';
+import 'care_activity_adapter.dart';
+
+export 'care_activity_adapter.dart';
 
 /// Mutable in-memory activity library owned by the Care page session.
 ///
@@ -8,7 +12,7 @@ import '../../domain/activity_definition.dart';
 class CareActivitySession {
   CareActivitySession({Iterable<ActivityDefinition> activities = const []})
     : _activities = List.of(activities) {
-    final ids = <String>{};
+    final ids = <UuidV4>{};
     for (final activity in _activities) {
       if (!ids.add(activity.id)) {
         throw ArgumentError('Activity identifiers must be unique.');
@@ -29,7 +33,9 @@ class CareActivitySession {
     if (_activities.any((existing) => existing.id == activity.id)) {
       return 'An activity with this identifier already exists.';
     }
-    _activities.add(activity.copyWith(createdAt: now, lastModifiedAt: now));
+    _activities.add(
+      activity.copyWith(modifiedAt: UtcInstant.fromDateTime(now)),
+    );
     return null;
   }
 
@@ -39,16 +45,16 @@ class CareActivitySession {
     final index = _activities.indexWhere((item) => item.id == activity.id);
     if (index < 0) return 'This activity is no longer in the library.';
     final existing = _activities[index];
-    _activities[index] = activity.copyWith(
+    _activities[index] = activity.withUpdateMetadata(
       id: existing.id,
       createdAt: existing.createdAt,
-      lastModifiedAt: now,
+      modifiedAt: UtcInstant.fromDateTime(now),
     );
     return null;
   }
 
   bool remove(String id) {
-    final index = _activities.indexWhere((item) => item.id == id);
+    final index = _activities.indexWhere((item) => item.id.toString() == id);
     if (index < 0) return false;
     _activities.removeAt(index);
     return true;
@@ -60,12 +66,12 @@ class CareActivitySession {
     bool available, {
     required DateTime now,
   }) {
-    final index = _activities.indexWhere((item) => item.id == id);
+    final index = _activities.indexWhere((item) => item.id.toString() == id);
     if (index < 0) return false;
     final existing = _activities[index];
     _activities[index] = existing.copyWith(
       planningAvailable: available,
-      lastModifiedAt: now,
+      modifiedAt: UtcInstant.fromDateTime(now),
     );
     return true;
   }
@@ -78,13 +84,19 @@ class CareActivitySession {
     required String newId,
     required DateTime now,
   }) {
-    final existing = _activities.where((item) => item.id == id).firstOrNull;
+    final existing = _activities
+        .where((item) => item.id.toString() == id)
+        .firstOrNull;
     if (existing == null) return null;
     if (newId.trim().isEmpty ||
-        _activities.any((activity) => activity.id == newId)) {
+        _activities.any((activity) => activity.id.toString() == newId)) {
       throw ArgumentError('The duplicate must have a new unique identifier.');
     }
-    return existing.copyWith(id: newId, createdAt: now, lastModifiedAt: now);
+    return existing.duplicateWith(
+      id: UuidV4.parse(newId),
+      createdAt: UtcInstant.fromDateTime(now),
+      modifiedAt: UtcInstant.fromDateTime(now),
+    );
   }
 
   List<ActivityDefinition> filterByCategory(ActivityCategory? category) =>
@@ -99,8 +111,8 @@ class CareActivitySession {
 List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
   final date = DateTime(now.year, now.month, now.day);
   return [
-    ActivityDefinition(
-      id: 'demo-care-activity-tea',
+    createCareActivityDefinition(
+      id: 'd3a00001-9a7b-4c10-8a01-000000000001',
       name: 'Make her favorite tea',
       category: ActivityCategory.comfort,
       context: CareContext.anyTime,
@@ -109,8 +121,8 @@ List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
       createdAt: date,
       lastModifiedAt: date,
     ),
-    ActivityDefinition(
-      id: 'demo-care-activity-dinner',
+    createCareActivityDefinition(
+      id: 'd3a00002-9a7b-4c10-8a01-000000000002',
       name: 'Take care of dinner',
       category: ActivityCategory.practicalHelp,
       context: CareContext.everydayCare,
@@ -120,8 +132,8 @@ List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
       createdAt: date,
       lastModifiedAt: date,
     ),
-    ActivityDefinition(
-      id: 'demo-care-activity-essentials',
+    createCareActivityDefinition(
+      id: 'd3a00003-9a7b-4c10-8a01-000000000003',
       name: 'Prepare her essentials',
       category: ActivityCategory.preparation,
       context: CareContext.periodPreparation,
@@ -129,8 +141,8 @@ List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
       createdAt: date,
       lastModifiedAt: date,
     ),
-    ActivityDefinition(
-      id: 'demo-care-activity-ask',
+    createCareActivityDefinition(
+      id: 'd3a00004-9a7b-4c10-8a01-000000000004',
       name: 'Ask what would help',
       category: ActivityCategory.personalGestures,
       context: CareContext.duringRecordedPeriod,
@@ -138,8 +150,8 @@ List<ActivityDefinition> careActivityDemoFixtures(DateTime now) {
       createdAt: date,
       lastModifiedAt: date,
     ),
-    ActivityDefinition(
-      id: 'demo-care-activity-quiet-evening',
+    createCareActivityDefinition(
+      id: 'd3a00005-9a7b-4c10-8a01-000000000005',
       name: 'Plan a quiet evening',
       category: ActivityCategory.qualityTime,
       context: CareContext.everydayCare,

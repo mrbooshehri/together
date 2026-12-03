@@ -282,12 +282,12 @@ final class InsightsConsistencyWindow {
 /// Explicitly maps only typed Care metadata. It never logs or counts an
 /// activity definition. Ambiguous personal gestures remain unclassified.
 InsightsCategory? insightsCategoryForCareActivity(ActivityDefinition activity) {
-  return switch (activity.category) {
-    ActivityCategory.comfort ||
-    ActivityCategory.practicalHelp => InsightsCategory.care,
-    ActivityCategory.qualityTime => InsightsCategory.qualityTime,
-    ActivityCategory.preparation => InsightsCategory.occasionPreparation,
-    ActivityCategory.personalGestures => null,
+  return switch (activity.categoryCode.value) {
+    'care.comfort' || 'care.practical_help' => InsightsCategory.care,
+    'care.quality_time' => InsightsCategory.qualityTime,
+    'care.preparation' => InsightsCategory.occasionPreparation,
+    'care.personal_gestures' => null,
+    _ => null,
   };
 }
 

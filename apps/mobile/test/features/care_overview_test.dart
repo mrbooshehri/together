@@ -9,6 +9,8 @@ import 'package:together/features/care/care_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
+import '../support/activity_definition_builder.dart';
+
 Widget careApp({
   CareFixture? fixture,
   CareActivitySession? activitySession,
@@ -36,7 +38,7 @@ ActivityDefinition overviewActivity(
   String name, {
   bool available = true,
   String? notes,
-}) => ActivityDefinition(
+}) => testActivityDefinition(
   id: id,
   name: name,
   category: ActivityCategory.comfort,

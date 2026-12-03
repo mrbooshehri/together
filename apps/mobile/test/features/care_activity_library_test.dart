@@ -1,15 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:together/domain/activity_definition.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/care/care_activity_library.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_inventory.dart';
 import 'package:together/features/care/care_preferences_model.dart';
 
+import '../support/activity_definition_builder.dart';
+
 void main() {
   final now = DateTime(2026, 12, 1, 10);
 
   test('uses the approved defaults and normalizes optional text', () {
-    final activity = ActivityDefinition(
+    final activity = testActivityDefinition(
       id: 'tea',
       name: '  Make her favorite tea  ',
       personalNotes: '   ',
@@ -24,18 +26,18 @@ void main() {
     expect(activity.requiresPreparation, isFalse);
     expect(activity.preparationNotes, isNull);
     expect(activity.planningAvailable, isTrue);
-    expect(activity.createdAt, isA<DateTime>());
-    expect(activity.lastModifiedAt, activity.createdAt);
+    expect(activity.createdAt.toDateTime(), isA<DateTime>());
+    expect(activity.modifiedAt, activity.createdAt);
   });
 
   test('rejects blank identity, blank names and invalid durations', () {
-    expect(() => ActivityDefinition(id: ' ', name: 'Tea'), throwsArgumentError);
+    expect(() => UuidV4.parse(' '), throwsFormatException);
     expect(
-      () => ActivityDefinition(id: 'tea', name: '  '),
+      () => testActivityDefinition(id: 'tea', name: '  '),
       throwsArgumentError,
     );
     expect(
-      () => ActivityDefinition(
+      () => testActivityDefinition(
         id: 'tea',
         name: 'Tea',
         estimatedDurationMinutes: 0,
@@ -43,7 +45,7 @@ void main() {
       throwsArgumentError,
     );
     expect(
-      () => ActivityDefinition(
+      () => testActivityDefinition(
         id: 'tea',
         name: 'Tea',
         estimatedDurationMinutes: -1,
@@ -57,7 +59,7 @@ void main() {
     () {
       final session = CareActivitySession();
       final createdAt = DateTime(2026, 11, 1);
-      final activity = ActivityDefinition(
+      final activity = testActivityDefinition(
         id: 'dinner',
         name: 'Take care of dinner',
         createdAt: createdAt,
@@ -66,22 +68,31 @@ void main() {
 
       expect(session.create(activity, now: now), isNull);
       expect(session.totalCount, 1);
-      expect(session.activities.single.createdAt, now);
+      expect(
+        session.activities.single.createdAt.toDateTime(),
+        createdAt.toUtc(),
+      );
 
       final editedAt = now.add(const Duration(hours: 2));
-      final edited = ActivityDefinition(
+      final edited = testActivityDefinition(
         id: 'dinner',
         name: 'Take care of dinner together',
         category: ActivityCategory.qualityTime,
         createdAt: DateTime(2000),
       );
       expect(session.update(edited, now: editedAt), isNull);
-      expect(session.activities.single.id, 'dinner');
-      expect(session.activities.single.createdAt, now);
-      expect(session.activities.single.lastModifiedAt, editedAt);
+      expect(session.activities.single.id, activity.id);
+      expect(
+        session.activities.single.createdAt.toDateTime(),
+        createdAt.toUtc(),
+      );
+      expect(
+        session.activities.single.modifiedAt.toDateTime(),
+        editedAt.toUtc(),
+      );
       expect(session.activities.single.name, 'Take care of dinner together');
 
-      expect(session.remove('dinner'), isTrue);
+      expect(session.remove(activity.id.toString()), isTrue);
       expect(session.remove('missing'), isFalse);
       expect(session.totalCount, 0);
     },
@@ -91,19 +102,19 @@ void main() {
     'create rejects duplicate identifiers and update rejects missing items',
     () {
       final session = CareActivitySession(
-        activities: [ActivityDefinition(id: 'tea', name: 'Make tea')],
+        activities: [testActivityDefinition(id: 'tea', name: 'Make tea')],
       );
 
       expect(
         session.create(
-          ActivityDefinition(id: 'tea', name: 'Another tea'),
+          testActivityDefinition(id: 'tea', name: 'Another tea'),
           now: now,
         ),
         isNotNull,
       );
       expect(
         session.update(
-          ActivityDefinition(id: 'missing', name: 'Missing'),
+          testActivityDefinition(id: 'missing', name: 'Missing'),
           now: now,
         ),
         isNotNull,
@@ -115,7 +126,7 @@ void main() {
   test('pause and resume only change planning availability', () {
     final session = CareActivitySession(
       activities: [
-        ActivityDefinition(
+        testActivityDefinition(
           id: 'prepare',
           name: 'Prepare essentials',
           category: ActivityCategory.preparation,
@@ -130,7 +141,10 @@ void main() {
     );
     final before = session.activities.single;
 
-    expect(session.setPlanningAvailable('prepare', false, now: now), isTrue);
+    expect(
+      session.setPlanningAvailable(before.id.toString(), false, now: now),
+      isTrue,
+    );
     final paused = session.activities.single;
     expect(paused.planningAvailable, isFalse);
     expect(paused.id, before.id);
@@ -142,11 +156,11 @@ void main() {
     expect(paused.requiresPreparation, before.requiresPreparation);
     expect(paused.preparationNotes, before.preparationNotes);
     expect(paused.createdAt, before.createdAt);
-    expect(paused.lastModifiedAt, now);
+    expect(paused.modifiedAt.toDateTime(), now.toUtc());
 
     expect(
       session.setPlanningAvailable(
-        'prepare',
+        before.id.toString(),
         true,
         now: now.add(const Duration(days: 1)),
       ),
@@ -159,7 +173,7 @@ void main() {
   test('duplicate draft has an independent id and is not inserted', () {
     final session = CareActivitySession(
       activities: [
-        ActivityDefinition(
+        testActivityDefinition(
           id: 'quiet',
           name: 'Plan a quiet evening',
           category: ActivityCategory.qualityTime,
@@ -170,15 +184,15 @@ void main() {
     final original = session.activities.single;
 
     final draft = session.duplicateDraft(
-      'quiet',
-      newId: 'quiet-copy',
+      original.id.toString(),
+      newId: testActivityId('quiet-copy'),
       now: now,
     )!;
     expect(session.totalCount, 1);
-    expect(draft.id, 'quiet-copy');
+    expect(draft.id.toString(), testActivityId('quiet-copy'));
     expect(draft.name, original.name);
     expect(draft.category, original.category);
-    expect(draft.createdAt, now);
+    expect(draft.createdAt.toDateTime(), now.toUtc());
 
     final editedDraft = draft.copyWith(name: 'A new quiet evening');
     expect(original.name, 'Plan a quiet evening');
@@ -190,13 +204,13 @@ void main() {
   test('filters by category and reports total and available counts', () {
     final session = CareActivitySession(
       activities: [
-        ActivityDefinition(id: 'tea', name: 'Make tea'),
-        ActivityDefinition(
+        testActivityDefinition(id: 'tea', name: 'Make tea'),
+        testActivityDefinition(
           id: 'dinner',
           name: 'Take care of dinner',
           category: ActivityCategory.practicalHelp,
         ),
-        ActivityDefinition(
+        testActivityDefinition(
           id: 'quiet',
           name: 'Plan a quiet evening',
           category: ActivityCategory.qualityTime,
@@ -206,8 +220,10 @@ void main() {
     );
 
     expect(
-      session.filterByCategory(ActivityCategory.comfort).map((a) => a.id),
-      ['tea'],
+      session
+          .filterByCategory(ActivityCategory.comfort)
+          .map((a) => a.id.toString()),
+      [testActivityId('tea')],
     );
     expect(session.filterByCategory(null), hasLength(3));
     expect(session.totalCount, 3);
@@ -288,7 +304,7 @@ void main() {
         contains('Plan a quiet evening'),
       );
 
-      expect(demo.remove('demo-care-activity-tea'), isTrue);
+      expect(demo.remove(demo.activities.first.id.toString()), isTrue);
       expect(demo.totalCount, 4);
       expect(cycle.records, [cycleRecord]);
       expect(cycle.records.single.notes, 'Separate cycle note');

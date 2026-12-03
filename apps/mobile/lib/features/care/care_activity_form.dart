@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
+import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_library.dart';
 
@@ -108,15 +109,13 @@ class _CareActivityFormState extends State<CareActivityForm> {
     });
   }
 
-  String _newId(DateTime now) {
-    final base = 'care-activity-${now.microsecondsSinceEpoch}';
-    var candidate = base;
-    var suffix = 1;
+  String _newId() {
+    final generator = SecureUuidV4Generator();
+    var candidate = generator.next().toString();
     while (widget.session.activities.any(
-      (activity) => activity.id == candidate,
+      (activity) => activity.id.toString() == candidate,
     )) {
-      candidate = '$base-$suffix';
-      suffix++;
+      candidate = generator.next().toString();
     }
     return candidate;
   }
@@ -126,8 +125,11 @@ class _CareActivityFormState extends State<CareActivityForm> {
     final now = DateTime.now();
     final existing = widget.activity;
     final durationText = _duration.text.trim();
-    final draft = ActivityDefinition(
-      id: existing?.id ?? widget.duplicateDraft?.id ?? _newId(now),
+    final draft = createCareActivityDefinition(
+      id:
+          existing?.id.toString() ??
+          widget.duplicateDraft?.id.toString() ??
+          _newId(),
       name: _name.text.trim(),
       category: _category,
       context: _context,
@@ -138,7 +140,10 @@ class _CareActivityFormState extends State<CareActivityForm> {
       requiresPreparation: _requiresPreparation,
       preparationNotes: _requiresPreparation ? _preparationNotes.text : null,
       planningAvailable: _planningAvailable,
-      createdAt: existing?.createdAt ?? widget.duplicateDraft?.createdAt ?? now,
+      createdAt:
+          existing?.createdAt.toDateTime() ??
+          widget.duplicateDraft?.createdAt.toDateTime() ??
+          now,
       lastModifiedAt: now,
     );
     setState(() {

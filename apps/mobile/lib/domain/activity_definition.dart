@@ -1,98 +1,142 @@
-/// A session-only Care activity definition. Display labels belong to UI
-/// localization and are not stored in the model.
-enum ActivityCategory {
-  comfort,
-  practicalHelp,
-  preparation,
-  qualityTime,
-  personalGestures,
-}
+import 'value_types.dart';
 
-/// The Care context in which an activity can be considered.
-enum CareContext {
-  anyTime,
-  everydayCare,
-  periodPreparation,
-  duringRecordedPeriod,
-}
-
-/// A user-editable activity definition. No persistence is implied.
+/// A reusable, session-only activity definition shared by application domains.
+/// Localized labels are presentation concerns; taxonomy values are stable codes.
 final class ActivityDefinition {
   factory ActivityDefinition({
-    required String id,
+    required UuidV4 id,
     required String name,
-    ActivityCategory category = ActivityCategory.comfort,
-    CareContext context = CareContext.anyTime,
+    required ActivityCategoryCode categoryCode,
+    Iterable<ActivityContextCode>? contextCodes,
+    String? description,
     int? estimatedDurationMinutes,
     String? personalNotes,
     bool requiresPreparation = false,
     String? preparationNotes,
     bool planningAvailable = true,
-    DateTime? createdAt,
-    DateTime? lastModifiedAt,
+    required UtcInstant createdAt,
+    required UtcInstant modifiedAt,
   }) {
-    final now = DateTime.now();
+    final normalizedName = name.trim();
+    final suppliedContexts = contextCodes ?? [ActivityContextCode.anyTime];
+    final contextList = suppliedContexts.toList(growable: false);
+    final normalizedContexts = Set<ActivityContextCode>.unmodifiable(
+      contextList,
+    );
+    if (normalizedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Name must not be blank.');
+    }
+    if (estimatedDurationMinutes != null && estimatedDurationMinutes <= 0) {
+      throw ArgumentError.value(
+        estimatedDurationMinutes,
+        'estimatedDurationMinutes',
+        'Duration must be positive.',
+      );
+    }
+    if (normalizedContexts.length != contextList.length) {
+      throw ArgumentError('Applicable contexts must be unique.');
+    }
+    if (normalizedContexts.isEmpty) {
+      throw ArgumentError('At least one applicable context is required.');
+    }
+    if (normalizedContexts.contains(ActivityContextCode.anyTime) &&
+        normalizedContexts.length != 1) {
+      throw ArgumentError(
+        'The any-time context cannot be combined with specific contexts.',
+      );
+    }
+    if (modifiedAt.compareTo(createdAt) < 0) {
+      throw ArgumentError('Modification time cannot precede creation time.');
+    }
     return ActivityDefinition._(
       id: id,
+      name: normalizedName,
+      categoryCode: categoryCode,
+      contextCodes: normalizedContexts,
+      description: _normalizeOptionalText(description),
+      estimatedDurationMinutes: estimatedDurationMinutes,
+      personalNotes: _normalizeOptionalText(personalNotes),
+      requiresPreparation: requiresPreparation,
+      preparationNotes: requiresPreparation
+          ? _normalizeOptionalText(preparationNotes)
+          : null,
+      planningAvailable: planningAvailable,
+      createdAt: createdAt,
+      modifiedAt: modifiedAt,
+    );
+  }
+
+  const ActivityDefinition._({
+    required this.id,
+    required this.name,
+    required this.categoryCode,
+    required this.contextCodes,
+    required this.description,
+    required this.estimatedDurationMinutes,
+    required this.personalNotes,
+    required this.requiresPreparation,
+    required this.preparationNotes,
+    required this.planningAvailable,
+    required this.createdAt,
+    required this.modifiedAt,
+  });
+
+  /// Constructs a new definition with injectable UUID generation and clock.
+  factory ActivityDefinition.create({
+    required String name,
+    required ActivityCategoryCode categoryCode,
+    Iterable<ActivityContextCode>? contextCodes,
+    String? description,
+    int? estimatedDurationMinutes,
+    String? personalNotes,
+    bool requiresPreparation = false,
+    String? preparationNotes,
+    bool planningAvailable = true,
+    required UuidV4Generator idGenerator,
+    required DateTime Function() clock,
+  }) {
+    final instant = UtcInstant.fromDateTime(clock());
+    return ActivityDefinition(
+      id: idGenerator.next(),
       name: name,
-      category: category,
-      context: context,
+      categoryCode: categoryCode,
+      contextCodes: contextCodes,
+      description: description,
       estimatedDurationMinutes: estimatedDurationMinutes,
       personalNotes: personalNotes,
       requiresPreparation: requiresPreparation,
       preparationNotes: preparationNotes,
       planningAvailable: planningAvailable,
-      createdAt: createdAt ?? now,
-      lastModifiedAt: lastModifiedAt ?? createdAt ?? now,
+      createdAt: instant,
+      modifiedAt: instant,
     );
   }
 
-  ActivityDefinition._({
-    required this.id,
-    required String name,
-    required this.category,
-    required this.context,
-    required this.estimatedDurationMinutes,
-    required String? personalNotes,
-    required this.requiresPreparation,
-    required String? preparationNotes,
-    required this.planningAvailable,
-    required this.createdAt,
-    required this.lastModifiedAt,
-  }) : name = name.trim(),
-       personalNotes = _normalizeOptionalText(personalNotes),
-       preparationNotes = requiresPreparation
-           ? _normalizeOptionalText(preparationNotes)
-           : null {
-    if (id.trim().isEmpty || this.name.isEmpty) {
-      throw ArgumentError('Activity identifier and name must not be blank');
-    }
-    if (estimatedDurationMinutes != null && estimatedDurationMinutes! <= 0) {
-      throw ArgumentError.value(
-        estimatedDurationMinutes,
-        'estimatedDurationMinutes',
-        'Duration must be a positive whole number of minutes.',
-      );
-    }
-  }
-
-  final String id;
+  final UuidV4 id;
   final String name;
-  final ActivityCategory category;
-  final CareContext context;
+  final ActivityCategoryCode categoryCode;
+  final Set<ActivityContextCode> contextCodes;
+  final String? description;
   final int? estimatedDurationMinutes;
+
+  /// Existing Care-only notes remain available to that feature, but are not
+  /// included in historical snapshots.
   final String? personalNotes;
   final bool requiresPreparation;
+
+  /// Removed when [requiresPreparation] is false.
   final String? preparationNotes;
   final bool planningAvailable;
-  final DateTime createdAt;
-  final DateTime lastModifiedAt;
+  final UtcInstant createdAt;
+  final UtcInstant modifiedAt;
 
   ActivityDefinition copyWith({
-    String? id,
+    UuidV4? id,
     String? name,
-    ActivityCategory? category,
-    CareContext? context,
+    ActivityCategoryCode? categoryCode,
+    Iterable<ActivityContextCode>? contextCodes,
+    String? description,
+    bool clearDescription = false,
     int? estimatedDurationMinutes,
     bool clearEstimatedDuration = false,
     String? personalNotes,
@@ -101,13 +145,13 @@ final class ActivityDefinition {
     String? preparationNotes,
     bool clearPreparationNotes = false,
     bool? planningAvailable,
-    DateTime? createdAt,
-    DateTime? lastModifiedAt,
+    UtcInstant? modifiedAt,
   }) => ActivityDefinition(
     id: id ?? this.id,
     name: name ?? this.name,
-    category: category ?? this.category,
-    context: context ?? this.context,
+    categoryCode: categoryCode ?? this.categoryCode,
+    contextCodes: contextCodes ?? this.contextCodes,
+    description: clearDescription ? null : description ?? this.description,
     estimatedDurationMinutes: clearEstimatedDuration
         ? null
         : estimatedDurationMinutes ?? this.estimatedDurationMinutes,
@@ -119,12 +163,157 @@ final class ActivityDefinition {
         ? null
         : preparationNotes ?? this.preparationNotes,
     planningAvailable: planningAvailable ?? this.planningAvailable,
-    createdAt: createdAt ?? this.createdAt,
-    lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt ?? this.modifiedAt,
   );
 
-  static String? _normalizeOptionalText(String? value) {
-    final trimmed = value?.trim();
-    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  /// Rebuilds the value during a saved-record update while forcing its
+  /// identity and original creation instant to remain stable.
+  ActivityDefinition withUpdateMetadata({
+    required UuidV4 id,
+    required UtcInstant createdAt,
+    required UtcInstant modifiedAt,
+  }) => ActivityDefinition(
+    id: id,
+    name: name,
+    categoryCode: categoryCode,
+    contextCodes: contextCodes,
+    description: description,
+    estimatedDurationMinutes: estimatedDurationMinutes,
+    personalNotes: personalNotes,
+    requiresPreparation: requiresPreparation,
+    preparationNotes: preparationNotes,
+    planningAvailable: planningAvailable,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+  );
+
+  /// Makes a new independent definition while retaining the source values.
+  /// The caller supplies its new identity and creation time explicitly.
+  ActivityDefinition duplicateWith({
+    required UuidV4 id,
+    required UtcInstant createdAt,
+    required UtcInstant modifiedAt,
+  }) => ActivityDefinition(
+    id: id,
+    name: name,
+    categoryCode: categoryCode,
+    contextCodes: contextCodes,
+    description: description,
+    estimatedDurationMinutes: estimatedDurationMinutes,
+    personalNotes: personalNotes,
+    requiresPreparation: requiresPreparation,
+    preparationNotes: preparationNotes,
+    planningAvailable: planningAvailable,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id.toJson(),
+    'name': name,
+    'categoryCode': categoryCode.toJson(),
+    'contextCodes': contextCodes.map((code) => code.toJson()).toList()..sort(),
+    'description': description,
+    'estimatedDurationMinutes': estimatedDurationMinutes,
+    'personalNotes': personalNotes,
+    'requiresPreparation': requiresPreparation,
+    'preparationNotes': preparationNotes,
+    'planningAvailable': planningAvailable,
+    'createdAt': createdAt.toJson(),
+    'modifiedAt': modifiedAt.toJson(),
+  };
+
+  factory ActivityDefinition.fromJson(Map<String, Object?> json) {
+    final contexts = json['contextCodes'];
+    if (contexts is! List<Object?>) {
+      throw const FormatException('contextCodes must be a list.');
+    }
+    return ActivityDefinition(
+      id: UuidV4.fromJson(json['id']),
+      name: _requiredString(json['name'], 'name'),
+      categoryCode: ActivityCategoryCode.fromJson(json['categoryCode']),
+      contextCodes: contexts.map(ActivityContextCode.fromJson),
+      description: _optionalString(json['description'], 'description'),
+      estimatedDurationMinutes: _optionalInt(
+        json['estimatedDurationMinutes'],
+        'estimatedDurationMinutes',
+      ),
+      personalNotes: _optionalString(json['personalNotes'], 'personalNotes'),
+      requiresPreparation: _requiredBool(
+        json['requiresPreparation'],
+        'requiresPreparation',
+      ),
+      preparationNotes: _optionalString(
+        json['preparationNotes'],
+        'preparationNotes',
+      ),
+      planningAvailable: _requiredBool(
+        json['planningAvailable'],
+        'planningAvailable',
+      ),
+      createdAt: UtcInstant.fromJson(json['createdAt']),
+      modifiedAt: UtcInstant.fromJson(json['modifiedAt']),
+    );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActivityDefinition &&
+      id == other.id &&
+      name == other.name &&
+      categoryCode == other.categoryCode &&
+      _setEquals(contextCodes, other.contextCodes) &&
+      description == other.description &&
+      estimatedDurationMinutes == other.estimatedDurationMinutes &&
+      personalNotes == other.personalNotes &&
+      requiresPreparation == other.requiresPreparation &&
+      preparationNotes == other.preparationNotes &&
+      planningAvailable == other.planningAvailable &&
+      createdAt == other.createdAt &&
+      modifiedAt == other.modifiedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    categoryCode,
+    Object.hashAll(contextCodes.map((code) => code.value).toList()..sort()),
+    description,
+    estimatedDurationMinutes,
+    personalNotes,
+    requiresPreparation,
+    preparationNotes,
+    planningAvailable,
+    createdAt,
+    modifiedAt,
+  );
 }
+
+String? _normalizeOptionalText(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+String _requiredString(Object? value, String field) {
+  if (value is! String) throw FormatException('$field must be a string.');
+  return value;
+}
+
+String? _optionalString(Object? value, String field) {
+  if (value == null || value is String) return value as String?;
+  throw FormatException('$field must be a string or null.');
+}
+
+int? _optionalInt(Object? value, String field) {
+  if (value == null || value is int) return value as int?;
+  throw FormatException('$field must be an integer or null.');
+}
+
+bool _requiredBool(Object? value, String field) {
+  if (value is bool) return value;
+  throw FormatException('$field must be a boolean.');
+}
+
+bool _setEquals<T>(Set<T> left, Set<T> right) =>
+    left.length == right.length && left.containsAll(right);
