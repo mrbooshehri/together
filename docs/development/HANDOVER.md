@@ -146,6 +146,29 @@ Do not replace TableCalendar, add native calendar integration, implement Daily A
 
 The historical Calendar notes above are retained for context. For Care activity behavior and deferred production requirements, use `docs/architecture/DATA_MODEL.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/design/SCREEN_INVENTORY.md`, and the Phase 3.4.5 entry in `docs/design/DESIGN_APPROVALS.md`.
 
+## Stage 3.3.C.3 — validation and migration readiness (2026-12-03)
+
+Canonical pure-Dart serialization contracts and compatibility mappings are implemented for the current model foundation. Versioned codecs preserve stable string codes, nullable values (including unknown inventory quantity), UTC microsecond instants, date-only/local-time values, immutable activity snapshots and correction history. Unsupported entity/snapshot versions preserve the raw payload and fail explicitly. No generic reflection serializer, storage format dependency, live-session migration, production repository, or Drift schema was added.
+
+Compatibility adapter behavior is explicit: existing user-authored activity definitions, Care preferences/inventory, eligible Cycle model candidates, and PersonalGoal values can be mapped without mutating their current owners. Demo fixtures are excluded. Cycle candidates with no verified consent association remain ineligible; legacy settings that imply tracking or consent require a verified versioned grant. Legacy Insights records without snapshots, origin, occurrence local date or zone report missing information. Temporary Agenda state, Calendar reminder strings, generic Care suggestions, and demo fixtures do not become canonical personal history.
+
+Focused domain/serialization/mapping/cross-domain suite: **106 passed**. Full default Flutter suite: **493 passed**. `flutter analyze`: no issues. Formatting the edited domain/test files changed one test file; the final project-wide `dart format --output=none --set-exit-if-changed .` checked 112 files and found 0 changes. `git diff --check` and the direct trailing-whitespace scan of every edited file were clean. These are pure-Dart and repository checks only; they do not prove persistent transactions, real DST rules, restart durability, encryption, or Android integration.
+
+### Physical schema readiness and Stage 3.4 handoff
+
+| Incremental bundle | Dependencies / integrity boundary | Required validation |
+|---|---|---|
+| Activities + RecordedActions + correction versions | UUID primary keys; category/context indexes; action-definition reference nullable; unique correction predecessor/root constraints; retain snapshot after definition deletion; correction chain changes transactionally | Round-trip, unique IDs, immutable snapshots, one effective leaf, whole-chain deletion, idempotent retries |
+| Preferences + Cycle settings/consent/records + inventory | Consent events precede associated records; deterministic event ordering; preference expiry index; Cycle records keyed independently; inventory nullable quantity | Consent withdrawal, legacy unverified records, history-only vs all-Cycle deletion, unknown vs zero |
+| Occasions + MomentPlans + steps/dependencies/revisions | Plan/step UUID FKs; same-plan dependency constraint; unique sequence and dependency pairs; cycle prevention; action/plan links nullable | Approval, dependency graph, completed-step preservation, transactional complete-and-log |
+| Reminders + recurrences/triggers + occurrences + deliveries/outcomes | Stable logical occurrence key; signed 32-bit notification ID unique while allocated; one effective outcome chain; optional plan/occasion/action references | Duplicate occurrence prevention, persisted scheduling decision, recurrence boundary, outcome correction |
+| Availability + calendar source configuration | Subject/provenance IDs; unique source identity within Android account/provider scope; source name not identity | Precedence, overnight intervals, revoked/missing source, rediscovery review |
+| Goals + saved ideas | Goal/action eligibility indexed by effective occurrence and category; ideas have no implicit plan/action FK | Goal creation boundary, effective-action-only progress, unavailable vs zero |
+
+Minimum dependency order: secure database/key preflight first; then Activities with RecordedActions as one transactional bundle; then shared Preferences with Cycle consent/settings/records as one gated bundle; then planning/occasion records; then reminders; then availability/source configuration; then goals and ideas as individually needed. Introduce a bundle only with its feature and integrity tests. There is no legacy durable personal dataset requiring import. A future live-session handoff must be explicit, idempotent, and verified; it is not part of C.3.
+
+Before Stage 3.4 implementation, verify trusted dependency provenance/integrity; compare SQLCipher and SQLite3MultipleCiphers; test Android native library loading and actual 16 KB page compatibility; positively verify encryption; fail closed for wrong/missing keys without deleting data; cover database, WAL, journal and temporary files; establish device-bound key generation, storage, restore/recovery and rotation policy; exclude automatic Android backups; and test non-destructive migration failure and explicit deletion. None of these security capabilities is implemented by the C.3 serializers or tests.
+
 ## Stage 3.3.C.1 — Shared Domain Foundations (2026-12-03)
 
 Baseline verification started from clean `master` commit `e7bde08` (Stage 3.2 acceptance) on branch `feat/stage-3.3-c1-domain-foundations`; no prior user changes were present. The branch contains the C.1 implementation only; no database, UI redesign, new dependency or sensitive-data persistence was introduced.

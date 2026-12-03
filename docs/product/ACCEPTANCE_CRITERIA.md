@@ -16,6 +16,15 @@ Phase 0: temporary shell identifies itself as scaffolding; English strings use l
 
 Future features: calendar denial and revocation degrade gracefully; reminders are idempotent and respect quiet hours; care information is optional and independently removable; no recommendation prescribes medication; analytics distinguish missing data and zero, handle empty denominators, and never assess a partner. Each feature requires its own executable acceptance tests.
 
+## Stage 3.3.C.3 — validation and migration readiness (2026-12-03)
+
+- Canonical entity codecs use explicit entity names, schema versions, stable named enum codes, explicit nullable values, UUID strings, UTC microseconds, local date/time forms, and immutable snapshots. Unsupported versions retain their raw payload and fail explicitly. The codecs are pure Dart contracts; no Drift schema, database migration, or persistence has been added.
+- Pure-Dart compatibility adapters cover existing activity definitions, Care preferences and inventory, Cycle records/settings, personal goals, and eligible Insights inputs. Demo data and generic suggestions are excluded. Missing historical provenance is returned as a mapping requirement rather than fabricated.
+- Cross-domain checks cover consent-linked Cycle eligibility, plan/occasion relationships, reminder references, effective correction chains, outcome history, plan dependency/lifecycle rules, and idempotency request contracts. Contract tests do not establish database atomicity, process-restart behavior, Android integration, or real DST resolution.
+- Focused domain suite: **106 passed**. Full default Flutter suite: **493 passed**. `flutter analyze`: no issues. Dart formatting: 112 project files checked, 0 changed after formatting the edited domain/tests. `git diff --check` and the direct trailing-whitespace scan of all edited files were clean.
+
+Stage 3.3 is accepted at canonical pure-Dart contract and migration-readiness scope. There is no durable personal dataset from previous app releases to migrate. Any future handoff from live sessions must be explicitly approved, idempotent, and verified. Physical tables remain deferred until a feature bundle needs them and Stage 3.4 security gates pass.
+
 ## Stage 2.3 — data integrity and demo isolation (accepted 2026-12-02)
 
 - **D01 — Today reminder integrity:** the unsupported chocolate preference and schedule rationale are absent in normal mode. The empty reminder card says “Nothing urgent.” and has no explanation action without supporting evidence. Any remaining explanation is tied to a fictional demo recommendation and labeled as example information.
