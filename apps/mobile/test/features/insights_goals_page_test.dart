@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/insights_goals.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/insights/insights_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 
@@ -17,12 +18,12 @@ void main() {
     InsightsCategory? category = InsightsCategory.care,
     PersonalGoalStatus status = PersonalGoalStatus.active,
   }) => PersonalGoal(
-    id: id,
+    id: _goalId(id),
     title: title,
     targetCount: target,
     frequency: frequency,
     category: category,
-    createdAt: DateTime(2026, 1, 1),
+    createdAt: UtcInstant.fromDateTime(DateTime(2026, 1, 1)),
     status: status,
   );
 
@@ -72,7 +73,10 @@ void main() {
           ),
         ),
       );
-      await _reveal(tester, find.byKey(const ValueKey('insights-goal-one')));
+      await _reveal(
+        tester,
+        find.byKey(ValueKey(_goalKey('insights-goal-', 'one'))),
+      );
       expect(find.text('Make time for care'), findsOneWidget);
       expect(find.text('1 of 1 action'), findsOneWidget);
       expect(find.text('Target reached'), findsOneWidget);
@@ -81,7 +85,7 @@ void main() {
       expect(find.text('Keep another habit'), findsNothing);
       expect(find.text('A paused goal'), findsNothing);
       expect(
-        find.byKey(const ValueKey('insights-goal-progress-one')),
+        find.byKey(ValueKey(_goalKey('insights-goal-progress-', 'one'))),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -156,12 +160,12 @@ void main() {
     );
     await _reveal(
       tester,
-      find.byKey(const ValueKey('insights-goal-unavailable')),
+      find.byKey(ValueKey(_goalKey('insights-goal-', 'unavailable'))),
     );
     expect(find.text('Keep making room'), findsOneWidget);
     expect(find.text('— of 2'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('insights-goal-progress-unavailable')),
+      find.byKey(ValueKey(_goalKey('insights-goal-progress-', 'unavailable'))),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
@@ -198,13 +202,19 @@ void main() {
         ),
       ),
     );
-    await _reveal(tester, find.byKey(const ValueKey('insights-goal-monthly')));
+    await _reveal(
+      tester,
+      find.byKey(ValueKey(_goalKey('insights-goal-', 'monthly'))),
+    );
     expect(find.text('2 of 3 actions'), findsOneWidget);
     tester.state<ScrollableState>(pageScrollable).position.jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
-    await _reveal(tester, find.byKey(const ValueKey('insights-goal-monthly')));
+    await _reveal(
+      tester,
+      find.byKey(ValueKey(_goalKey('insights-goal-', 'monthly'))),
+    );
     expect(find.text('2 of 3 actions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -242,10 +252,25 @@ void main() {
     );
     await _reveal(tester, find.text('At your own pace.'));
     expect(find.text('At your own pace.'), findsOneWidget);
-    await _reveal(tester, find.byKey(const ValueKey('insights-goal-rtl')));
+    await _reveal(
+      tester,
+      find.byKey(ValueKey(_goalKey('insights-goal-', 'rtl'))),
+    );
     expect(tester.takeException(), isNull);
   });
 }
+
+UuidV4 _goalId(String label) {
+  var hash = 2166136261;
+  for (final unit in label.codeUnits) {
+    hash = ((hash ^ unit) * 16777619) & 0xffffffff;
+  }
+  return UuidV4.parse(
+    '00000000-0000-4000-8000-${hash.toString().padLeft(12, '0')}',
+  );
+}
+
+String _goalKey(String prefix, String label) => '$prefix${_goalId(label)}';
 
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();

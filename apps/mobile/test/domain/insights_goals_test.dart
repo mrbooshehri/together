@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
 import 'package:together/domain/insights_goals.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/activity_snapshot.dart';
+import 'package:together/domain/recorded_actions.dart';
+import 'package:together/domain/value_types.dart';
 
 void main() {
-  final createdAt = DateTime(2026, 1, 1);
+  final createdAt = UtcInstant.fromDateTime(DateTime(2026, 1, 1));
 
   PersonalGoal goal({
     String id = 'goal',
@@ -13,20 +16,21 @@ void main() {
     InsightsGoalFrequency frequency = InsightsGoalFrequency.weekly,
     InsightsCategory? category = InsightsCategory.qualityTime,
     PersonalGoalStatus status = PersonalGoalStatus.active,
+    DateTime? created,
   }) => PersonalGoal(
-    id: id,
+    id: _goalId(id),
     title: title,
     description: '  A thoughtful habit.  ',
     category: category,
     targetCount: target,
     frequency: frequency,
-    createdAt: createdAt,
+    createdAt: UtcInstant.fromDateTime(created ?? DateTime(2026, 1, 1)),
     status: status,
   );
 
   test('goal validates and normalizes user text', () {
     final normalized = PersonalGoal(
-      id: ' goal-id ',
+      id: _goalId('goal-id'),
       title: '  A small habit  ',
       description: '   ',
       category: InsightsCategory.care,
@@ -35,12 +39,12 @@ void main() {
       createdAt: createdAt,
     );
 
-    expect(normalized.id, 'goal-id');
+    expect(normalized.id, _goalId('goal-id'));
     expect(normalized.title, 'A small habit');
     expect(normalized.description, isNull);
     expect(
       () => PersonalGoal(
-        id: 'id',
+        id: _goalId('blank-title'),
         title: '   ',
         targetCount: 1,
         frequency: InsightsGoalFrequency.weekly,
@@ -50,24 +54,21 @@ void main() {
     );
     expect(
       () => PersonalGoal(
-        id: '  ',
+        id: _goalId('blank-id'),
         title: 'Habit',
         targetCount: 1,
         frequency: InsightsGoalFrequency.weekly,
         createdAt: createdAt,
       ),
-      throwsArgumentError,
+      returnsNormally,
     );
     expect(
-      () => PersonalGoalCompletionMetadata(
-        completedAt: createdAt,
-        recordedActionCount: -1,
-      ),
-      throwsArgumentError,
+      PersonalGoalCompletionMetadata(completedAt: createdAt, note: '   ').note,
+      isNull,
     );
     expect(
       () => PersonalGoal(
-        id: 'id',
+        id: _goalId('invalid-target'),
         title: 'Habit',
         targetCount: 0,
         frequency: InsightsGoalFrequency.weekly,
@@ -75,6 +76,61 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('canonical goal round trips and counts effective eligible history from creation', () {
+    final id = _goalId('canonical-goal');
+    final start = UtcInstant.fromDateTime(DateTime.utc(2026, 12, 8, 12));
+    final canonicalGoal = PersonalGoal(
+      id: id,
+      title: 'Make room for care',
+      category: InsightsCategory.care,
+      targetCount: 2,
+      frequency: InsightsGoalFrequency.weekly,
+      createdAt: start,
+    );
+    expect(PersonalGoal.fromJson(canonicalGoal.toJson()).id, id);
+    final snapshot = ActivitySnapshot(
+      activityName: 'Make tea',
+      categoryCode: ActivityCategoryCode.careComfort,
+      contextCodes: [ActivityContextCode.anyTime],
+      estimatedDurationMinutes: null,
+      requiresPreparation: false,
+    );
+    final prior = RecordedAction(
+      id: _goalId('prior-action'),
+      occurredAt: UtcInstant.fromDateTime(DateTime.utc(2026, 12, 8, 11)),
+      originalLocalDate: LocalDate(2026, 12, 8),
+      timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+      snapshot: snapshot,
+      categoryCode: ActivityCategoryCode.careComfort,
+      origin: RecordedActionOrigin.selfInitiated,
+    );
+    final eligible = RecordedAction(
+      id: _goalId('eligible-action'),
+      occurredAt: UtcInstant.fromDateTime(DateTime.utc(2026, 12, 8, 13)),
+      originalLocalDate: LocalDate(2026, 12, 8),
+      timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+      snapshot: snapshot,
+      categoryCode: ActivityCategoryCode.careComfort,
+      origin: RecordedActionOrigin.selfInitiated,
+    );
+    final corrected = eligible.corrected(
+      id: _goalId('eligible-action-corrected'),
+      occurredAt: eligible.occurredAt,
+      originalLocalDate: eligible.originalLocalDate,
+      timeZoneId: eligible.timeZoneId,
+      snapshot: eligible.snapshot,
+      categoryCode: eligible.categoryCode,
+      origin: eligible.origin,
+    );
+    final progress = InsightsGoalCalculator.calculateRecorded(
+      goal: canonicalGoal,
+      history: RecordedActionHistory([prior, eligible, corrected]),
+      now: DateTime(2026, 12, 9),
+    );
+    expect(progress.actionCount, 1);
+    expect(progress.targetReached, isFalse);
   });
 
   test(
@@ -122,6 +178,7 @@ void main() {
       goal: goal(
         frequency: InsightsGoalFrequency.monthly,
         category: InsightsCategory.care,
+        created: DateTime(2024, 1, 1),
       ),
       actions: [
         InsightActionRecord(
@@ -260,4 +317,14 @@ void main() {
     expect(unavailable.goalSession.goals, isNotEmpty);
     expect(unavailable.goalHistoryAvailable, isFalse);
   });
+}
+
+UuidV4 _goalId(String label) {
+  var hash = 2166136261;
+  for (final unit in label.codeUnits) {
+    hash = ((hash ^ unit) * 16777619) & 0xffffffff;
+  }
+  return UuidV4.parse(
+    '00000000-0000-4000-8000-${hash.toString().padLeft(12, '0')}',
+  );
 }

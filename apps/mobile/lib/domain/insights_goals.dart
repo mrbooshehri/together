@@ -1,4 +1,6 @@
 import 'insights_models.dart';
+import 'recorded_actions.dart';
+import 'value_types.dart';
 
 enum InsightsGoalFrequency { weekly, monthly }
 
@@ -7,17 +9,11 @@ enum PersonalGoalStatus { active, paused }
 /// Optional record of a goal's explicit completion, separate from its live
 /// progress and from recorded action history.
 final class PersonalGoalCompletionMetadata {
-  PersonalGoalCompletionMetadata({
-    required this.completedAt,
-    required this.recordedActionCount,
-  }) {
-    if (recordedActionCount < 0) {
-      throw ArgumentError.value(recordedActionCount, 'recordedActionCount');
-    }
-  }
+  PersonalGoalCompletionMetadata({required this.completedAt, String? note})
+    : note = _optionalText(note);
 
-  final DateTime completedAt;
-  final int recordedActionCount;
+  final UtcInstant completedAt;
+  final String? note;
 }
 
 /// A session-only personal goal definition. A null [category] applies to any
@@ -25,7 +21,7 @@ final class PersonalGoalCompletionMetadata {
 /// actions in that exact category.
 final class PersonalGoal {
   PersonalGoal({
-    required String id,
+    required this.id,
     required String title,
     required this.targetCount,
     required this.frequency,
@@ -34,23 +30,89 @@ final class PersonalGoal {
     this.category,
     this.status = PersonalGoalStatus.active,
     this.completionMetadata,
-  }) : id = _requiredText(id, 'id'),
-       title = _requiredText(title, 'title'),
+  }) : title = _requiredText(title, 'title'),
        description = _optionalText(description) {
     if (targetCount <= 0) {
       throw ArgumentError.value(targetCount, 'targetCount');
     }
   }
 
-  final String id;
+  final UuidV4 id;
   final String title;
   final String? description;
   final InsightsCategory? category;
   final int targetCount;
   final InsightsGoalFrequency frequency;
-  final DateTime createdAt;
+  final UtcInstant createdAt;
   final PersonalGoalStatus status;
   final PersonalGoalCompletionMetadata? completionMetadata;
+
+  Map<String, Object?> toJson() => {
+    'id': id.toJson(),
+    'title': title,
+    'description': description,
+    'category': category?.code,
+    'targetCount': targetCount,
+    'frequency': frequency.name,
+    'createdAtMicros': createdAt.toJson(),
+    'status': status.name,
+    'completion': completionMetadata == null
+        ? null
+        : {
+            'completedAtMicros': completionMetadata!.completedAt.toJson(),
+            'note': completionMetadata!.note,
+          },
+  };
+
+  factory PersonalGoal.fromJson(Map<String, Object?> json) {
+    final title = json['title'];
+    final description = json['description'];
+    final targetCount = json['targetCount'];
+    if (title is! String ||
+        (description != null && description is! String) ||
+        targetCount is! int) {
+      throw const FormatException('Invalid personal goal fields.');
+    }
+    final frequency = InsightsGoalFrequency.values
+        .where((value) => value.name == json['frequency'])
+        .firstOrNull;
+    final status = PersonalGoalStatus.values
+        .where((value) => value.name == json['status'])
+        .firstOrNull;
+    if (frequency == null || status == null) {
+      throw const FormatException('Invalid personal goal state.');
+    }
+    final categoryCode = json['category'];
+    final completionValue = json['completion'];
+    PersonalGoalCompletionMetadata? completion;
+    if (completionValue != null) {
+      if (completionValue is! Map) {
+        throw const FormatException('Invalid goal completion metadata.');
+      }
+      final completedAt = completionValue['completedAtMicros'];
+      final note = completionValue['note'];
+      if (completedAt is! int || (note != null && note is! String)) {
+        throw const FormatException('Invalid goal completion fields.');
+      }
+      completion = PersonalGoalCompletionMetadata(
+        completedAt: UtcInstant.fromJson(completedAt),
+        note: note as String?,
+      );
+    }
+    return PersonalGoal(
+      id: UuidV4.fromJson(json['id']),
+      title: title,
+      description: description as String?,
+      category: categoryCode == null
+          ? null
+          : InsightsCategory.fromCode(categoryCode),
+      targetCount: targetCount,
+      frequency: frequency,
+      createdAt: UtcInstant.fromJson(json['createdAtMicros']),
+      status: status,
+      completionMetadata: completion,
+    );
+  }
 }
 
 /// In-memory owner for personal goal definitions. Nothing is persisted.
@@ -69,7 +131,7 @@ final class PersonalGoalSession {
 
   static List<PersonalGoal> _validated(Iterable<PersonalGoal> goals) {
     final snapshot = List<PersonalGoal>.of(goals);
-    final ids = <String>{};
+    final ids = <UuidV4>{};
     for (final goal in snapshot) {
       if (!ids.add(goal.id)) {
         throw ArgumentError('Goal IDs must be unique within a session.');
@@ -134,6 +196,10 @@ abstract final class InsightsGoalCalculator {
     var count = 0;
     for (final action in actions) {
       if (!seen.add(action.id)) continue;
+      if (UtcInstant.fromDateTime(action.occurredAt).compareTo(goal.createdAt) <
+          0) {
+        continue;
+      }
       final occurred = action.occurredAt.isUtc
           ? action.occurredAt.toLocal()
           : action.occurredAt;
@@ -145,6 +211,60 @@ abstract final class InsightsGoalCalculator {
 
     return InsightsGoalProgress(
       window: window,
+      targetCount: goal.targetCount,
+      actionCount: count,
+      isPaused: false,
+    );
+  }
+
+  /// Calculates from canonical history. Pass only effective versions from
+  /// [RecordedActionHistory.effectiveActions]; correction ancestors are never
+  /// counted. Null history means unavailable, while an empty iterable is zero.
+  static InsightsGoalProgress calculateRecorded({
+    required PersonalGoal goal,
+    required RecordedActionHistory? history,
+    required DateTime now,
+  }) {
+    final date = _dateOnly(now);
+    final start = switch (goal.frequency) {
+      InsightsGoalFrequency.weekly => date.subtract(
+        Duration(days: date.weekday - DateTime.monday),
+      ),
+      InsightsGoalFrequency.monthly => DateTime(date.year, date.month),
+    };
+    final end = switch (goal.frequency) {
+      InsightsGoalFrequency.weekly => start.add(const Duration(days: 6)),
+      InsightsGoalFrequency.monthly => DateTime(date.year, date.month + 1, 0),
+    };
+    if (goal.status == PersonalGoalStatus.paused || history == null) {
+      return InsightsGoalProgress(
+        window: InsightsDateRange(start, end),
+        targetCount: goal.targetCount,
+        actionCount: null,
+        isPaused: goal.status == PersonalGoalStatus.paused,
+      );
+    }
+    final ids = <UuidV4>{};
+    var count = 0;
+    for (final action in history.effectiveActions) {
+      if (!ids.add(action.id) ||
+          action.occurredAt.compareTo(goal.createdAt) < 0) {
+        continue;
+      }
+      final day = action.originalLocalDate;
+      if (day.compareTo(LocalDate(date.year, date.month, date.day)) > 0) {
+        continue;
+      }
+      final actionDate = DateTime(day.year, day.month, day.day);
+      if (actionDate.isBefore(start) || actionDate.isAfter(end)) continue;
+      if (goal.category != null &&
+          insightsCategoryFor(action.categoryCode) != goal.category) {
+        continue;
+      }
+      count++;
+    }
+    return InsightsGoalProgress(
+      window: InsightsDateRange(start, end),
       targetCount: goal.targetCount,
       actionCount: count,
       isPaused: false,
@@ -166,4 +286,8 @@ String? _optionalText(String? value) {
 DateTime _dateOnly(DateTime value) {
   final local = value.isUtc ? value.toLocal() : value;
   return DateTime(local.year, local.month, local.day);
+}
+
+extension _FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
 }

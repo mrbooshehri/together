@@ -1,0 +1,561 @@
+import 'value_types.dart';
+import 'recorded_actions.dart';
+
+/// Reference to one external event occurrence; event details are not copied
+/// into Together's planning domain.
+final class CalendarEventOccurrenceReference {
+  CalendarEventOccurrenceReference({
+    required this.sourceId,
+    required String providerId,
+    required String accountScope,
+    required String calendarId,
+    required String eventId,
+    required String occurrenceKey,
+  }) : providerId = _required(providerId, 'providerId'),
+       accountScope = _required(accountScope, 'accountScope'),
+       calendarId = _required(calendarId, 'calendarId'),
+       eventId = _required(eventId, 'eventId'),
+       occurrenceKey = _required(occurrenceKey, 'occurrenceKey');
+
+  final UuidV4 sourceId;
+  final String providerId;
+  final String accountScope;
+  final String calendarId;
+  final String eventId;
+  final String occurrenceKey;
+
+  String get stableKey =>
+      '$providerId|$accountScope|$calendarId|$eventId|$occurrenceKey';
+}
+
+enum OccasionOrigin { manuallyCreated, externalCalendar }
+
+/// User-created occasion or a lightweight association to a read-only Android
+/// calendar occurrence. Display names are not identity.
+final class Occasion {
+  Occasion({
+    required this.id,
+    required String title,
+    required this.date,
+    this.time,
+    this.timeZoneId,
+    this.externalReference,
+    this.origin = OccasionOrigin.manuallyCreated,
+  }) : title = _required(title, 'title') {
+    if ((time == null) != (timeZoneId == null)) {
+      throw ArgumentError('Timed occasions require both time and timezone.');
+    }
+    if ((origin == OccasionOrigin.externalCalendar) !=
+        (externalReference != null)) {
+      throw ArgumentError(
+        'External occasions require exactly one event reference.',
+      );
+    }
+  }
+
+  final UuidV4 id;
+  final String title;
+  final LocalDate date;
+  final LocalTime? time;
+  final TimeZoneId? timeZoneId;
+  final CalendarEventOccurrenceReference? externalReference;
+  final OccasionOrigin origin;
+}
+
+enum PlanAnchorKind { standalone, occasion }
+
+final class PlanScheduleAnchor {
+  PlanScheduleAnchor._({
+    required this.kind,
+    this.date,
+    this.time,
+    this.timeZoneId,
+    this.occasionId,
+  });
+
+  factory PlanScheduleAnchor.standalone({
+    required LocalDate date,
+    LocalTime? time,
+    TimeZoneId? timeZoneId,
+  }) {
+    if ((time == null) != (timeZoneId == null)) {
+      throw ArgumentError('Timed anchors require both time and timezone.');
+    }
+    return PlanScheduleAnchor._(
+      kind: PlanAnchorKind.standalone,
+      date: date,
+      time: time,
+      timeZoneId: timeZoneId,
+    );
+  }
+
+  factory PlanScheduleAnchor.occasion(UuidV4 occasionId) =>
+      PlanScheduleAnchor._(
+        kind: PlanAnchorKind.occasion,
+        occasionId: occasionId,
+      );
+
+  final PlanAnchorKind kind;
+  final LocalDate? date;
+  final LocalTime? time;
+  final TimeZoneId? timeZoneId;
+  final UuidV4? occasionId;
+}
+
+enum MomentPlanStatus {
+  draft,
+  proposed,
+  awaitingApproval,
+  approved,
+  active,
+  reviewRequired,
+  completed,
+  cancelled,
+}
+
+final class MomentPlan {
+  MomentPlan({
+    required this.id,
+    required String title,
+    required this.scheduleAnchor,
+    required this.createdAt,
+    required this.modifiedAt,
+    String? description,
+    this.status = MomentPlanStatus.draft,
+    this.approvedAt,
+    this.completedAt,
+  }) : title = _required(title, 'title'),
+       description = _optional(description) {
+    if (modifiedAt.compareTo(createdAt) < 0) {
+      throw ArgumentError('Plan modification cannot predate creation.');
+    }
+    if (scheduleAnchor.kind == PlanAnchorKind.occasion &&
+        scheduleAnchor.occasionId == null) {
+      throw ArgumentError('Occasion anchor requires an occasion ID.');
+    }
+    if (status == MomentPlanStatus.approved && approvedAt == null) {
+      throw ArgumentError('Approved plans require approval metadata.');
+    }
+  }
+
+  final UuidV4 id;
+  final String title;
+  final String? description;
+  final PlanScheduleAnchor scheduleAnchor;
+  final MomentPlanStatus status;
+  final UtcInstant createdAt;
+  final UtcInstant modifiedAt;
+  final UtcInstant? approvedAt;
+  final UtcInstant? completedAt;
+
+  MomentPlan approve({required UtcInstant at}) {
+    if (status != MomentPlanStatus.awaitingApproval &&
+        status != MomentPlanStatus.proposed &&
+        status != MomentPlanStatus.reviewRequired) {
+      throw StateError('Only proposed plans can be approved.');
+    }
+    return _copy(
+      status: MomentPlanStatus.approved,
+      approvedAt: at,
+      modifiedAt: at,
+    );
+  }
+
+  MomentPlan activate({required UtcInstant at}) {
+    if (status != MomentPlanStatus.approved) {
+      throw StateError('A plan must be approved before activation.');
+    }
+    return _copy(status: MomentPlanStatus.active, modifiedAt: at);
+  }
+
+  MomentPlan requireReviewForMaterialChange({UtcInstant? at}) {
+    if (status != MomentPlanStatus.approved &&
+        status != MomentPlanStatus.active) {
+      return this;
+    }
+    return _copy(
+      status: MomentPlanStatus.reviewRequired,
+      modifiedAt: at ?? modifiedAt,
+    );
+  }
+
+  MomentPlan reviseMaterially({
+    String? title,
+    String? description,
+    bool clearDescription = false,
+    PlanScheduleAnchor? scheduleAnchor,
+    required UtcInstant modifiedAt,
+  }) => MomentPlan(
+    id: id,
+    title: _required(title ?? this.title, 'title'),
+    description: clearDescription ? null : description ?? this.description,
+    scheduleAnchor: scheduleAnchor ?? this.scheduleAnchor,
+    status:
+        status == MomentPlanStatus.approved || status == MomentPlanStatus.active
+        ? MomentPlanStatus.reviewRequired
+        : status,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+    approvedAt: approvedAt,
+    completedAt: completedAt,
+  );
+
+  MomentPlan complete({
+    required UtcInstant at,
+    required Iterable<PlanStep> steps,
+  }) {
+    if (status != MomentPlanStatus.active) {
+      throw StateError('Only active plans can complete.');
+    }
+    final planSteps = steps.toList(growable: false);
+    if (planSteps.any((step) => step.planId != id)) {
+      throw ArgumentError('Plan completion received a step from another plan.');
+    }
+    if (planSteps.any(
+      (step) => step.isRequired && step.status != PlanStepStatus.completed,
+    )) {
+      throw StateError('All required steps must be completed first.');
+    }
+    return _copy(
+      status: MomentPlanStatus.completed,
+      modifiedAt: at,
+      completedAt: at,
+    );
+  }
+
+  MomentPlan cancel({required UtcInstant at}) {
+    if (status == MomentPlanStatus.completed ||
+        status == MomentPlanStatus.cancelled) {
+      throw StateError('A terminal plan cannot transition again.');
+    }
+    return _copy(status: MomentPlanStatus.cancelled, modifiedAt: at);
+  }
+
+  MomentPlan _copy({
+    required MomentPlanStatus status,
+    required UtcInstant modifiedAt,
+    UtcInstant? approvedAt,
+    UtcInstant? completedAt,
+  }) => MomentPlan(
+    id: id,
+    title: title,
+    description: description,
+    scheduleAnchor: scheduleAnchor,
+    status: status,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+    approvedAt: approvedAt ?? this.approvedAt,
+    completedAt: completedAt ?? this.completedAt,
+  );
+}
+
+enum PlanStepStatus { pending, inProgress, completed, skipped, cancelled }
+
+final class PlanStep {
+  PlanStep({
+    required this.id,
+    required this.planId,
+    required String title,
+    required this.isRequired,
+    this.sequence = 0,
+    this.status = PlanStepStatus.pending,
+    this.relativeOffsetMinutes,
+    Iterable<PlanStepScheduleRevision> scheduleRevisions = const [],
+    this.recordedActionId,
+  }) : title = _required(title, 'title'),
+       scheduleRevisions = List.unmodifiable(scheduleRevisions) {
+    if (sequence < 0) throw ArgumentError.value(sequence, 'sequence');
+    if (isRequired && status == PlanStepStatus.skipped) {
+      throw ArgumentError('Required plan steps cannot be skipped.');
+    }
+    if (status == PlanStepStatus.completed && recordedActionId == null) {
+      // Completion and logging are distinct; completion can have no action.
+    }
+    for (var i = 0; i < this.scheduleRevisions.length; i++) {
+      final revision = this.scheduleRevisions[i];
+      if (revision.stepId != id ||
+          revision.planId != planId ||
+          revision.sequence != i + 1) {
+        throw ArgumentError(
+          'Schedule revisions must be ordered for this step.',
+        );
+      }
+    }
+  }
+
+  final UuidV4 id;
+  final UuidV4 planId;
+  final String title;
+  final bool isRequired;
+  final int sequence;
+  final PlanStepStatus status;
+  final int? relativeOffsetMinutes;
+  final List<PlanStepScheduleRevision> scheduleRevisions;
+  final UuidV4? recordedActionId;
+
+  int get scheduleRevisionCount => scheduleRevisions.length;
+
+  PlanStep complete({UuidV4? recordedActionId}) {
+    if (status != PlanStepStatus.pending &&
+        status != PlanStepStatus.inProgress) {
+      throw StateError('Only pending or in-progress steps can complete.');
+    }
+    return _copy(
+      status: PlanStepStatus.completed,
+      recordedActionId: recordedActionId ?? this.recordedActionId,
+    );
+  }
+
+  PlanStep start() {
+    if (status != PlanStepStatus.pending) {
+      throw StateError('Only pending steps can start.');
+    }
+    return _copy(status: PlanStepStatus.inProgress);
+  }
+
+  PlanStep cancel() {
+    if (status == PlanStepStatus.completed ||
+        status == PlanStepStatus.skipped) {
+      throw StateError('Completed or skipped steps cannot be cancelled.');
+    }
+    return _copy(status: PlanStepStatus.cancelled);
+  }
+
+  PlanStep skip() {
+    if (isRequired) throw StateError('Required steps cannot be skipped.');
+    if (status == PlanStepStatus.completed) {
+      throw StateError('Completed steps cannot be skipped.');
+    }
+    return _copy(status: PlanStepStatus.skipped);
+  }
+
+  PlanStep reschedule(PlanStepScheduleRevision revision) {
+    if (status == PlanStepStatus.completed ||
+        status == PlanStepStatus.cancelled) {
+      throw StateError('Completed or cancelled steps cannot be rescheduled.');
+    }
+    if (revision.planId != planId ||
+        revision.stepId != id ||
+        revision.sequence != scheduleRevisions.length + 1) {
+      throw ArgumentError(
+        'Schedule revision identity/sequence does not match.',
+      );
+    }
+    return PlanStep(
+      id: id,
+      planId: planId,
+      title: title,
+      isRequired: isRequired,
+      sequence: sequence,
+      status: status,
+      relativeOffsetMinutes: relativeOffsetMinutes,
+      scheduleRevisions: [...scheduleRevisions, revision],
+      recordedActionId: recordedActionId,
+    );
+  }
+
+  PlanStep _copy({required PlanStepStatus status, UuidV4? recordedActionId}) =>
+      PlanStep(
+        id: id,
+        planId: planId,
+        title: title,
+        isRequired: isRequired,
+        sequence: sequence,
+        status: status,
+        relativeOffsetMinutes: relativeOffsetMinutes,
+        scheduleRevisions: scheduleRevisions,
+        recordedActionId: recordedActionId,
+      );
+}
+
+final class PlanStepDependency {
+  const PlanStepDependency({
+    required this.planId,
+    required this.prerequisiteStepId,
+    required this.dependentStepId,
+  });
+
+  final UuidV4 planId;
+  final UuidV4 prerequisiteStepId;
+  final UuidV4 dependentStepId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlanStepDependency &&
+      planId == other.planId &&
+      prerequisiteStepId == other.prerequisiteStepId &&
+      dependentStepId == other.dependentStepId;
+
+  @override
+  int get hashCode => Object.hash(planId, prerequisiteStepId, dependentStepId);
+}
+
+final class PlanDependencyGraph {
+  PlanDependencyGraph(
+    this.planId,
+    Iterable<PlanStepDependency> dependencies, {
+    required Iterable<PlanStep> steps,
+  }) : dependencies = List.unmodifiable(dependencies),
+       steps = List.unmodifiable(steps) {
+    final unique = <PlanStepDependency>{};
+    final adjacency = <UuidV4, List<UuidV4>>{};
+    final stepById = <UuidV4, PlanStep>{};
+    for (final step in this.steps) {
+      if (step.planId != planId) {
+        throw ArgumentError('A plan graph cannot contain a foreign step.');
+      }
+      if (stepById.containsKey(step.id)) {
+        throw ArgumentError('Plan step IDs must be unique.');
+      }
+      stepById[step.id] = step;
+    }
+    for (final edge in this.dependencies) {
+      if (edge.planId != planId) throw ArgumentError('Cross-plan dependency.');
+      if (edge.prerequisiteStepId == edge.dependentStepId) {
+        throw ArgumentError('A step cannot depend on itself.');
+      }
+      if (!unique.add(edge)) throw ArgumentError('Duplicate dependency.');
+      for (final id in [edge.prerequisiteStepId, edge.dependentStepId]) {
+        final step = stepById[id];
+        if (step == null) {
+          throw ArgumentError('Dependency must reference steps in this plan.');
+        }
+        if (step.planId != planId) {
+          throw ArgumentError('Dependency step belongs to another plan.');
+        }
+      }
+      adjacency
+          .putIfAbsent(edge.prerequisiteStepId, () => [])
+          .add(edge.dependentStepId);
+    }
+    _assertAcyclic(adjacency);
+  }
+
+  final UuidV4 planId;
+  final List<PlanStepDependency> dependencies;
+  final List<PlanStep> steps;
+
+  List<PlanStep> get orderedSteps =>
+      List.unmodifiable(steps.toList()..sort(_comparePlanSteps));
+
+  bool canStart(UuidV4 stepId, Iterable<PlanStep> steps) {
+    final byId = {for (final step in steps) step.id: step};
+    for (final edge in dependencies.where(
+      (edge) => edge.dependentStepId == stepId,
+    )) {
+      final prerequisite = byId[edge.prerequisiteStepId];
+      if (prerequisite == null) return false;
+      if (prerequisite.status == PlanStepStatus.completed) continue;
+      if (!prerequisite.isRequired &&
+          prerequisite.status == PlanStepStatus.skipped) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  static void _assertAcyclic(Map<UuidV4, List<UuidV4>> graph) {
+    final visiting = <UuidV4>{};
+    final visited = <UuidV4>{};
+    void visit(UuidV4 id) {
+      if (visiting.contains(id)) throw ArgumentError('Dependency cycle.');
+      if (!visited.add(id)) return;
+      visiting.add(id);
+      for (final next in graph[id] ?? const <UuidV4>[]) {
+        visit(next);
+      }
+      visiting.remove(id);
+    }
+
+    for (final id in graph.keys) {
+      visit(id);
+    }
+  }
+}
+
+int _comparePlanSteps(PlanStep a, PlanStep b) {
+  final sequence = a.sequence.compareTo(b.sequence);
+  return sequence != 0 ? sequence : a.id.value.compareTo(b.id.value);
+}
+
+final class PlanStepScheduleRevision {
+  PlanStepScheduleRevision({
+    required this.id,
+    required this.planId,
+    required this.stepId,
+    required this.sequence,
+    required this.date,
+    required this.time,
+    required this.timeZoneId,
+    required this.createdAt,
+    required String reason,
+  }) : reason = _required(reason, 'reason') {
+    if (sequence < 1) throw ArgumentError.value(sequence, 'sequence');
+    if ((time == null) != (timeZoneId == null)) {
+      throw ArgumentError('Timed schedules require both time and timezone.');
+    }
+  }
+
+  final UuidV4 id;
+  final UuidV4 planId;
+  final UuidV4 stepId;
+  final int sequence;
+  final LocalDate date;
+  final LocalTime? time;
+  final TimeZoneId? timeZoneId;
+  final UtcInstant createdAt;
+  final String reason;
+
+  PlanStepScheduleRevision copyWith({int? sequence}) =>
+      PlanStepScheduleRevision(
+        id: id,
+        planId: planId,
+        stepId: stepId,
+        sequence: sequence ?? this.sequence,
+        date: date,
+        time: time,
+        timeZoneId: timeZoneId,
+        createdAt: createdAt,
+        reason: reason,
+      );
+}
+
+/// A retry-stable request. A future adapter must commit step completion and
+/// action insertion atomically and return the same result for a repeated key;
+/// this interface itself provides no transaction guarantee.
+final class CompleteAndLogCommand {
+  CompleteAndLogCommand({
+    required this.idempotencyKey,
+    required this.planId,
+    required this.stepId,
+    required this.completedAt,
+    required this.action,
+  }) {
+    if (action.planStepId != stepId) {
+      throw ArgumentError('Recorded action must reference the completed step.');
+    }
+  }
+  final UuidV4 idempotencyKey;
+  final UuidV4 planId;
+  final UuidV4 stepId;
+  final UtcInstant completedAt;
+  final RecordedAction action;
+}
+
+enum CompleteAndLogResult { applied, alreadyApplied }
+
+abstract interface class CompleteAndLogPort {
+  Future<CompleteAndLogResult> completeAndLog(CompleteAndLogCommand command);
+}
+
+String _required(String value, String name) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) throw ArgumentError('$name must not be blank.');
+  return trimmed;
+}
+
+String? _optional(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}

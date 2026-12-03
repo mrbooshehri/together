@@ -1,0 +1,216 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/value_types.dart';
+
+void main() {
+  final ids = _Ids();
+  final date = LocalDate(2024, 1, 31);
+  final now = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
+
+  test(
+    'recurrence is independent from trigger strategy and clamps monthly dates',
+    () {
+      final recurrence = ReminderRecurrenceRule.monthly(anchorDate: date);
+      expect(recurrence.monthlyDate(2024, 2), LocalDate(2024, 2, 29));
+      expect(recurrence.monthlyDate(2025, 2), LocalDate(2025, 2, 28));
+      expect(recurrence.anchorDate.day, 31);
+      expect(
+        ReminderRecurrenceRule.weekly(anchorDate: LocalDate(2024, 1, 31))
+            .effectiveWeekdays,
+        {DateTime.wednesday},
+      );
+      expect(
+        ReminderDefinition(
+          id: ids.next(),
+          title: 'Anniversary preparation',
+          trigger: SpontaneousReminderTrigger(
+            minimumIntervalDays: 10,
+            maximumIntervalDays: 20,
+            eligibleContexts: const [],
+          ),
+          recurrence: recurrence,
+          createdAt: now,
+          modifiedAt: now,
+        ).recurrence.frequency,
+        ReminderRecurrenceFrequency.monthly,
+      );
+    },
+  );
+
+  test('event triggers support multiple relative stages', () {
+    final trigger = EventReminderTrigger(
+      occasionId: ids.next(),
+      stages: [
+        ReminderTriggerStage(id: 'one_week', offsetMinutes: -10080),
+        ReminderTriggerStage(id: 'one_day', offsetMinutes: -1440),
+      ],
+    );
+    expect(trigger.stages, hasLength(2));
+    expect(trigger.strategyCode, 'event');
+  });
+
+  test(
+    'habit occurrence decisions retain selected local schedule across restarts',
+    () {
+      final decision = ReminderSchedulingDecision(
+        selectedDate: LocalDate(2026, 12, 9),
+        selectedTime: LocalTime(18, 30),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+        decidedAt: now,
+        inputFingerprint: 'rule-v1|context-v2',
+      );
+      final occurrence = ReminderOccurrence(
+        id: ids.next(),
+        reminderId: ids.next(),
+        recurrenceDate: LocalDate(2026, 12, 3),
+        stageId: 'default',
+        decision: decision,
+        notificationId: 2147483647,
+      );
+      expect(occurrence.logicalIdentity, contains('2026-12-03'));
+      expect(occurrence.decision!.selectedDate, LocalDate(2026, 12, 9));
+      expect(
+        () => occurrence.copyWith(notificationId: 2147483648),
+        throwsArgumentError,
+      );
+      expect(
+        occurrence
+            .transitionDeliveryTo(ReminderDeliveryState.scheduled)
+            .deliveryState,
+        ReminderDeliveryState.scheduled,
+      );
+    },
+  );
+
+  test('notification identifiers are signed 32-bit and duplicate occurrence keys reject', () {
+    expect(
+      () => ReminderOccurrence(
+        id: ids.next(),
+        reminderId: ids.next(),
+        recurrenceDate: date,
+        stageId: 'default',
+        notificationId: -2147483649,
+      ),
+      throwsArgumentError,
+    );
+    final reminderId = ids.next();
+    final first = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: date,
+      stageId: 'default',
+    );
+    final duplicate = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: date,
+      stageId: 'default',
+    );
+    expect(
+      () => ReminderOccurrenceSet([first, duplicate]),
+      throwsArgumentError,
+    );
+  });
+
+  test('consent withdrawal invalidates cycle-dependent context conditions', () {
+    const condition = ContextCondition(
+      kind: ContextConditionKind.carePreparation,
+      requiresCycleConsent: true,
+    );
+    expect(condition.isValidFor(cycleConsentGranted: false), isFalse);
+    expect(condition.isValidFor(cycleConsentGranted: true), isTrue);
+    final expiring = ContextCondition(
+      kind: ContextConditionKind.carePreparation,
+      validUntil: now,
+    );
+    expect(expiring.isValidFor(cycleConsentGranted: true), isFalse);
+    expect(expiring.isValidFor(cycleConsentGranted: true, at: now), isTrue);
+    expect(
+      expiring.isValidFor(
+        cycleConsentGranted: true,
+        at: UtcInstant.fromMicrosecondsSinceEpoch(
+          now.microsecondsSinceEpoch + 1,
+        ),
+      ),
+      isFalse,
+    );
+  });
+
+  test(
+    'outcome corrections expose one effective value and unknown is not failure',
+    () {
+      final first = ReminderOutcomeRevision(
+        id: ids.next(),
+        occurrenceId: ids.next(),
+        outcome: ReminderOutcome.unknown,
+        recordedAt: now,
+      );
+      final correction = ReminderOutcomeRevision(
+        id: ids.next(),
+        occurrenceId: first.occurrenceId,
+        outcome: ReminderOutcome.followedThrough,
+        recordedAt: now,
+        correctsRevisionId: first.id,
+      );
+      final history = ReminderOutcomeHistory([first])
+          .appendCorrection(correction);
+      expect(history.effectiveOutcome, ReminderOutcome.followedThrough);
+      expect(history.effectiveRevision!.id, correction.id);
+      expect(history.revisions, hasLength(2));
+      expect(ReminderOutcome.unknown.isFailure, isFalse);
+      expect(ReminderOutcome.pending.isFailure, isFalse);
+    },
+  );
+
+  test('outcome correction history rejects cycles', () {
+    final occurrenceId = ids.next();
+    final firstId = ids.next();
+    final secondId = ids.next();
+    final first = ReminderOutcomeRevision(
+      id: firstId,
+      occurrenceId: occurrenceId,
+      outcome: ReminderOutcome.unknown,
+      recordedAt: now,
+      correctsRevisionId: secondId,
+    );
+    final second = ReminderOutcomeRevision(
+      id: secondId,
+      occurrenceId: occurrenceId,
+      outcome: ReminderOutcome.followedThrough,
+      recordedAt: now,
+      correctsRevisionId: firstId,
+    );
+    expect(() => ReminderOutcomeHistory([first, second]), throwsArgumentError);
+  });
+
+  test('one occurrence cannot have multiple independent outcome roots', () {
+    final occurrenceId = ids.next();
+    expect(
+      () => ReminderOutcomeHistory([
+        ReminderOutcomeRevision(
+          id: ids.next(),
+          occurrenceId: occurrenceId,
+          outcome: ReminderOutcome.unknown,
+          recordedAt: now,
+        ),
+        ReminderOutcomeRevision(
+          id: ids.next(),
+          occurrenceId: occurrenceId,
+          outcome: ReminderOutcome.followedThrough,
+          recordedAt: now,
+        ),
+      ]),
+      throwsArgumentError,
+    );
+  });
+}
+
+final class _Ids implements UuidV4Generator {
+  var value = 1;
+
+  @override
+  UuidV4 next() {
+    final tail = (value++).toString().padLeft(12, '0');
+    return UuidV4.parse('00000000-0000-4000-8000-$tail');
+  }
+}

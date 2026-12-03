@@ -1,14 +1,40 @@
 import 'activity_definition.dart';
+import 'value_types.dart';
 
 /// Analytics labels are deliberately separate from Care library categories.
 enum InsightsCategory {
-  communication,
-  romance,
-  qualityTime,
-  care,
-  surprises,
-  occasionPreparation,
+  communication('communication'),
+  romance('romance'),
+  qualityTime('quality_time'),
+  care('care'),
+  surprises('surprises'),
+  occasionPreparation('occasion_preparation');
+
+  const InsightsCategory(this.code);
+  final String code;
+
+  static InsightsCategory fromCode(Object? code) => values.firstWhere(
+    (category) => category.code == code,
+    orElse: () => throw FormatException('Unknown Insights category: $code.'),
+  );
 }
+
+/// Explicit opt-in mapping from stable activity taxonomies to the separate
+/// Insights taxonomy. Unknown codes stay unclassified.
+InsightsCategory? insightsCategoryFor(ActivityCategoryCode code) =>
+    switch (code.value) {
+      'insights.communication' => InsightsCategory.communication,
+      'insights.romance' => InsightsCategory.romance,
+      'insights.quality_time' ||
+      'relationship.quality_time' => InsightsCategory.qualityTime,
+      'care.comfort' ||
+      'care.practical_help' ||
+      'care.preparation' ||
+      'care.personal_gestures' => InsightsCategory.care,
+      'insights.surprises' => InsightsCategory.surprises,
+      'insights.occasion_preparation' => InsightsCategory.occasionPreparation,
+      _ => null,
+    };
 
 enum InsightActionOrigin { selfInitiated, suggested, reminder }
 

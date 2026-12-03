@@ -1,0 +1,426 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/domain/activity_snapshot.dart';
+import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/recorded_actions.dart';
+import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/value_types.dart';
+
+void main() {
+  final ids = _Ids();
+  final today = LocalDate(2026, 12, 3);
+  final now = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
+
+  test(
+    'plans support standalone and occasion anchors with approval lifecycle',
+    () {
+      final standalone = MomentPlan(
+        id: ids.next(),
+        title: 'Quiet anniversary evening',
+        scheduleAnchor: PlanScheduleAnchor.standalone(
+          date: today,
+          time: LocalTime(19, 0),
+          timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+        ),
+        createdAt: now,
+        modifiedAt: now,
+        status: MomentPlanStatus.proposed,
+      );
+      expect(standalone.approve(at: now).status, MomentPlanStatus.approved);
+      expect(
+        standalone.approve(at: now).activate(at: now).status,
+        MomentPlanStatus.active,
+      );
+      expect(
+        standalone
+            .approve(at: now)
+            .activate(at: now)
+            .requireReviewForMaterialChange()
+            .status,
+        MomentPlanStatus.reviewRequired,
+      );
+      expect(
+        standalone
+            .approve(at: now)
+            .reviseMaterially(title: 'A different plan', modifiedAt: now)
+            .status,
+        MomentPlanStatus.reviewRequired,
+      );
+    },
+  );
+
+  test(
+    'anniversary plan links an external occasion, steps, and staged reminder',
+    () {
+      final occasionId = ids.next();
+      final sourceId = ids.next();
+      final occasion = Occasion(
+        id: occasionId,
+        title: 'Anniversary',
+        date: LocalDate(2026, 12, 12),
+        origin: OccasionOrigin.externalCalendar,
+        externalReference: CalendarEventOccurrenceReference(
+          sourceId: sourceId,
+          providerId: 'android.calendar',
+          accountScope: 'synthetic-account',
+          calendarId: 'synthetic-calendar',
+          eventId: 'anniversary-event',
+          occurrenceKey: '2026-12-12',
+        ),
+      );
+      final planId = ids.next();
+      final prep = PlanStep(
+        id: ids.next(),
+        planId: planId,
+        title: 'Prepare essentials',
+        isRequired: true,
+        sequence: 1,
+        relativeOffsetMinutes: -10080,
+      );
+      final evening = PlanStep(
+        id: ids.next(),
+        planId: planId,
+        title: 'Share a quiet evening',
+        isRequired: true,
+        sequence: 2,
+      );
+      final plan = MomentPlan(
+        id: planId,
+        title: 'Anniversary evening',
+        scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
+        createdAt: now,
+        modifiedAt: now,
+        status: MomentPlanStatus.proposed,
+      );
+      final graph = PlanDependencyGraph(
+        planId,
+        [
+          PlanStepDependency(
+            planId: planId,
+            prerequisiteStepId: prep.id,
+            dependentStepId: evening.id,
+          ),
+        ],
+        steps: [evening, prep],
+      );
+      final reminder = ReminderDefinition(
+        id: ids.next(),
+        title: 'Anniversary preparation',
+        trigger: EventReminderTrigger(
+          occasionId: occasion.id,
+          stages: [
+            ReminderTriggerStage(id: 'one_week_before', offsetMinutes: -10080),
+          ],
+        ),
+        recurrence: ReminderRecurrenceRule.once(date: occasion.date),
+        createdAt: now,
+        modifiedAt: now,
+      );
+
+      expect(plan.scheduleAnchor.occasionId, occasion.id);
+      expect(graph.orderedSteps, [prep, evening]);
+      expect(
+        (reminder.trigger as EventReminderTrigger).occasionId,
+        occasion.id,
+      );
+    },
+  );
+
+  test('active plan completion requires all required steps to be complete', () {
+    final planId = ids.next();
+    final activePlan = MomentPlan(
+      id: planId,
+      title: 'Anniversary plan',
+      scheduleAnchor: PlanScheduleAnchor.standalone(date: today),
+      createdAt: now,
+      modifiedAt: now,
+      status: MomentPlanStatus.active,
+    );
+    final required = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Prepare essentials',
+      isRequired: true,
+    );
+    expect(
+      () => activePlan.complete(at: now, steps: [required]),
+      throwsStateError,
+    );
+    expect(
+      activePlan.complete(at: now, steps: [required.complete()]).status,
+      MomentPlanStatus.completed,
+    );
+    expect(
+      () => activePlan.complete(
+        at: now,
+        steps: [
+          required.complete(),
+          PlanStep(
+            id: ids.next(),
+            planId: ids.next(),
+            title: 'Foreign',
+            isRequired: false,
+            status: PlanStepStatus.skipped,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('dependency graphs reject duplicates, self, cross-plan and cycles', () {
+    final planA = ids.next();
+    final planB = ids.next();
+    final first = ids.next();
+    final second = ids.next();
+    final third = ids.next();
+    final duplicateStep = PlanStep(
+      id: third,
+      planId: planA,
+      title: 'Duplicate identity',
+      isRequired: false,
+    );
+    expect(
+      () => PlanDependencyGraph(
+        planA,
+        const [],
+        steps: [duplicateStep, duplicateStep],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PlanDependencyGraph(
+        planA,
+        [
+          PlanStepDependency(
+            planId: planA,
+            prerequisiteStepId: first,
+            dependentStepId: first,
+          ),
+        ],
+        steps: [
+          PlanStep(id: first, planId: planA, title: 'First', isRequired: true),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PlanDependencyGraph(
+        planA,
+        [
+          PlanStepDependency(
+            planId: planA,
+            prerequisiteStepId: first,
+            dependentStepId: second,
+          ),
+          PlanStepDependency(
+            planId: planA,
+            prerequisiteStepId: second,
+            dependentStepId: first,
+          ),
+        ],
+        steps: [
+          PlanStep(id: first, planId: planA, title: 'First', isRequired: true),
+          PlanStep(
+            id: second,
+            planId: planA,
+            title: 'Second',
+            isRequired: true,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => PlanDependencyGraph(planA, [
+        PlanStepDependency(
+          planId: planB,
+          prerequisiteStepId: first,
+          dependentStepId: third,
+        ),
+      ], steps: const []),
+      throwsArgumentError,
+    );
+    expect(
+      () => PlanDependencyGraph(
+        planA,
+        [
+          PlanStepDependency(
+            planId: planA,
+            prerequisiteStepId: first,
+            dependentStepId: second,
+          ),
+          PlanStepDependency(
+            planId: planA,
+            prerequisiteStepId: first,
+            dependentStepId: second,
+          ),
+        ],
+        steps: [
+          PlanStep(id: first, planId: planA, title: 'First', isRequired: true),
+          PlanStep(
+            id: second,
+            planId: planA,
+            title: 'Second',
+            isRequired: true,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('plan steps have deterministic explicit sequence ordering', () {
+    final planId = ids.next();
+    final later = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Share the evening',
+      isRequired: false,
+      sequence: 20,
+    );
+    final earlier = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Prepare essentials',
+      isRequired: true,
+      sequence: 10,
+    );
+    final graph = PlanDependencyGraph(
+      planId,
+      const [],
+      steps: [later, earlier],
+    );
+    expect(graph.orderedSteps, [earlier, later]);
+    expect(later.complete().sequence, 20);
+  });
+
+  test('required skipped prerequisites do not satisfy dependent steps', () {
+    final planId = ids.next();
+    final preparationId = ids.next();
+    final dinnerId = ids.next();
+    final graph = PlanDependencyGraph(
+      planId,
+      [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: preparationId,
+          dependentStepId: dinnerId,
+        ),
+      ],
+      steps: [
+        PlanStep(
+          id: preparationId,
+          planId: planId,
+          title: 'Prepare essentials',
+          isRequired: true,
+        ),
+        PlanStep(
+          id: dinnerId,
+          planId: planId,
+          title: 'Dinner',
+          isRequired: true,
+        ),
+      ],
+    );
+    final preparation = PlanStep(
+      id: preparationId,
+      planId: planId,
+      title: 'Prepare essentials',
+      isRequired: true,
+    );
+    expect(graph.canStart(dinnerId, [preparation]), isFalse);
+    expect(() => preparation.skip(), throwsStateError);
+    expect(
+      () => PlanStep(
+        id: preparationId,
+        planId: planId,
+        title: 'Prepare essentials',
+        isRequired: true,
+        status: PlanStepStatus.skipped,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test(
+    'completed steps keep their schedule while incomplete steps can be revised',
+    () {
+      final planId = ids.next();
+      final stepId = ids.next();
+      final first = PlanStepScheduleRevision(
+        id: ids.next(),
+        planId: planId,
+        stepId: stepId,
+        sequence: 1,
+        date: today,
+        time: LocalTime(18, 0),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+        createdAt: now,
+        reason: 'initial',
+      );
+      final step = PlanStep(
+        id: stepId,
+        planId: planId,
+        title: 'Set the table',
+        isRequired: false,
+        relativeOffsetMinutes: -60,
+        scheduleRevisions: [first],
+      );
+      final complete = step.complete();
+      expect(
+        () => complete.reschedule(first.copyWith(sequence: 2)),
+        throwsStateError,
+      );
+      expect(
+        step.reschedule(first.copyWith(sequence: 2)).scheduleRevisionCount,
+        2,
+      );
+    },
+  );
+
+  test('complete-and-log command exposes idempotency key without claiming a transaction', () {
+    final key = ids.next();
+    final command = CompleteAndLogCommand(
+      idempotencyKey: key,
+      planId: ids.next(),
+      stepId: finalStepId,
+      completedAt: now,
+      action: _action(ids.next(), finalStepId, now),
+    );
+    expect(command.idempotencyKey, key);
+    expect(
+      CompleteAndLogResult.alreadyApplied,
+      CompleteAndLogResult.alreadyApplied,
+    );
+  });
+}
+
+final class _Ids implements UuidV4Generator {
+  var value = 1;
+
+  @override
+  UuidV4 next() {
+    final tail = (value++).toString().padLeft(12, '0');
+    return UuidV4.parse('00000000-0000-4000-8000-$tail');
+  }
+}
+
+final finalStepId = UuidV4.parse('00000000-0000-4000-8000-000000000250');
+
+RecordedAction _action(UuidV4 id, UuidV4 stepId, UtcInstant now) =>
+    RecordedAction(
+      id: id,
+      occurredAt: now,
+      originalLocalDate: LocalDate(2026, 12, 3),
+      timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+      snapshot: ActivitySnapshot(
+        activityName: 'Prepare a quiet evening',
+        categoryCode: ActivityCategoryCode.careQualityTime,
+        contextCodes: [ActivityContextCode.anyTime],
+        estimatedDurationMinutes: null,
+        requiresPreparation: false,
+      ),
+      categoryCode: ActivityCategoryCode.careQualityTime,
+      origin: RecordedActionOrigin.planned,
+      planStepId: stepId,
+    );

@@ -2,6 +2,7 @@ import 'insights_calculator.dart';
 import 'insights_goals.dart';
 import 'insights_models.dart';
 import '../app/demo_configuration.dart';
+import 'value_types.dart';
 
 /// Fictional analytics examples. Callers must gate these fixtures behind the
 /// existing debug-only demo convention; normal-mode state stays empty.
@@ -115,10 +116,12 @@ final class InsightsDemoFixtures {
         outcome: InsightReminderOutcome.pending,
       ),
     ];
-    final oldGoalDate = today.subtract(const Duration(days: 60));
+    final oldGoalDate = UtcInstant.fromDateTime(
+      today.subtract(const Duration(days: 60)),
+    );
     final activeGoals = <PersonalGoal>[
       PersonalGoal(
-        id: 'demo-goal-weekly-quality-time',
+        id: _goalId(101),
         title: 'Make room for a quiet evening',
         description: 'Choose a little time to enjoy together.',
         category: InsightsCategory.qualityTime,
@@ -127,7 +130,7 @@ final class InsightsDemoFixtures {
         createdAt: oldGoalDate,
       ),
       PersonalGoal(
-        id: 'demo-goal-monthly-communication',
+        id: _goalId(102),
         title: 'Check in with one another',
         category: InsightsCategory.communication,
         targetCount: 2,
@@ -135,7 +138,7 @@ final class InsightsDemoFixtures {
         createdAt: oldGoalDate,
       ),
       PersonalGoal(
-        id: 'demo-goal-monthly-any',
+        id: _goalId(103),
         title: 'Make space for thoughtful moments',
         targetCount: 4,
         frequency: InsightsGoalFrequency.monthly,
@@ -144,7 +147,7 @@ final class InsightsDemoFixtures {
     ];
     final pausedGoals = <PersonalGoal>[
       PersonalGoal(
-        id: 'demo-goal-paused-care',
+        id: _goalId(104),
         title: 'Make a little time for care',
         category: InsightsCategory.care,
         targetCount: 2,
@@ -153,7 +156,7 @@ final class InsightsDemoFixtures {
         status: PersonalGoalStatus.paused,
       ),
       PersonalGoal(
-        id: 'demo-goal-paused-romance',
+        id: _goalId(105),
         title: 'Plan a small thoughtful gesture',
         category: InsightsCategory.romance,
         targetCount: 1,
@@ -178,6 +181,10 @@ final class InsightsDemoFixtures {
     );
   }
 }
+
+UuidV4 _goalId(int value) => UuidV4.parse(
+  '00000000-0000-4000-8000-${value.toString().padLeft(12, '0')}',
+);
 
 final class InsightsDemoFixture {
   InsightsDemoFixture({
