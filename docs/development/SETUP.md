@@ -27,4 +27,4 @@ After each meaningful, valid Dart/UI change, run `scripts/flutter-dev reload` an
 
 ## Phase 2 application shell
 
-Normal startup uses the shell. For the debug-only showcase, first stop the managed session with `scripts/flutter-dev stop`; then from `apps/mobile` run `flutter run -d emulator-5554 --dart-define=SHOW_DESIGN_SYSTEM=true`. Quit that run before `scripts/flutter-dev start` to restore the normal persistent session. Use `scripts/flutter-dev reload`, `restart`, `logs`, and `screenshot /tmp/together.png` for live development. Appearance choices are in-memory and reset on restart.
+Normal startup uses the shell. For the debug-only showcase, first stop the managed session with `scripts/flutter-dev stop`; then from `apps/mobile` run `flutter run -d emulator-5554 --dart-define=SHOW_DESIGN_SYSTEM=true`. Quit that run before `scripts/flutter-dev start` to restore the normal persistent session. Use `scripts/flutter-dev reload`, `restart`, `logs`, and `screenshot /tmp/together.png` for live development. System/Light/Dark appearance is restored across process restarts; personal session data is not.

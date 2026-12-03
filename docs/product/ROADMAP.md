@@ -6,14 +6,14 @@ Stage 2 is complete and ready for closure. Together is Android-only; Flutter rem
 
 The approved shell, Today, Calendar, Daily Agenda, Care Manager (including Cycle details/settings and the Care activity library), and Insights Overview are implemented in their accepted UI and session-functionality scopes. Stages 2.3.A–C corrected demo isolation, schedule consistency, and documentation discrepancies. Stages 2.4.A–G.2 delivered and refined shared selection controls, dropdowns, date fields/picker, overlay theme behavior, dock/FAB contrast, Calendar and Insights navigation, and the Care kit quantity control. Stage 2.5 records the final design baseline, limitations, and Stage 3 handover. See `ACCEPTANCE_CRITERIA.md`, `DESIGN_APPROVALS.md`, and `HANDOVER.md` for current validation records.
 
-The latest executed full Flutter suite is 405 passing tests from the Stage 2.4.G.2 implementation/validation session on 2026-12-02; that run also reported a clean analyzer and formatting checks. The documentation-only Stage 2.5 does not claim a new Flutter run. Repository files remain untracked in this workspace, so Git diff-based checks cannot inspect their contents; the direct whitespace scan was clean.
+The latest Stage 2 validation remains 405 passing tests from the Stage 2.4.G.2 implementation/validation session on 2026-12-02. The repository was subsequently committed as a reviewed baseline (`51af37e`) and Android-only scope checkpoint (`2a9fed1`); project files are tracked, so Git diff checks are available. Stage 3.2 has its own current validation record below.
 
 ## Stage 3 — Production Data Foundation (proposed sequence)
 
 Security decisions and validation must precede persistence of sensitive personal information. The Stage 2.2 and Stage 3.1 decisions are recorded in `docs/adr/DECISIONS.md`. Riverpod and separate appearance storage are approved; Drift remains conditional on encryption verification. Android is the only active platform, and 16KB native-library verification remains a release gate.
 
 1. **3.1 — Technology and dependency verification:** completed as an evaluation; Riverpod is approved, Drift is conditional, SQLCipher is first candidate and SQLite3MultipleCiphers the alternative, and Android is the only active platform.
-2. **3.2 — Shared application state and dependency injection:** establish manual Riverpod providers and persist only non-sensitive appearance with `shared_preferences`.
+2. **3.2 — Shared application state and dependency injection — implementation complete; Android build acceptance pending:** manual Riverpod providers own the existing shared sessions and injectable demo/clock configuration; only non-sensitive appearance mode is persisted with `shared_preferences`. Personal data remains session-only. See the Stage 3.2 acceptance record.
 3. **3.3 — Persistent data model and migration strategy:** define versioned schemas, identifiers, relationships, date semantics, migrations, retention, export, and deletion behavior.
 4. **3.4 — Encrypted local database and secure key management:** implement only after Android security/lifecycle decisions and the disposable encryption proof, including random key generation, Android secure storage, device-bound behavior, backup exclusion, 16KB alignment and failure handling.
 5. **3.5 — Repository contracts and implementations:** connect domain/application interfaces to approved local storage while preserving offline behavior.
@@ -23,7 +23,7 @@ Security decisions and validation must precede persistence of sensitive personal
 
 ### Stage 3 deferred requirements
 
-No production database or storage-backed repository implementation, encrypted storage or secure key lifecycle exists; the domain `ActivityRepository` contract has no production backing. Personal inventory, preferences, cycle data and consent, activities, schedules, Insights history, goals, and appearance selection are session-only. Native calendar access, production notification scheduling, planning/recommendation engines, and persistent action history remain unimplemented. Placeholder workflows remain for unbuilt destinations and actions. Advanced Insights pages and full goal management are deferred. See `BACKLOG.md`, `DATA_MODEL.md`, and `SYSTEM_ARCHITECTURE.md`.
+No production database or storage-backed repository implementation, encrypted storage or secure key lifecycle exists; the domain `ActivityRepository` contract has no production backing. Personal inventory, preferences, cycle data and consent, activities, schedules, Insights history and goals remain session-only. Appearance mode is the only persistent setting and is non-sensitive. Native calendar access, production notification scheduling, planning/recommendation engines, and persistent action history remain unimplemented. Placeholder workflows remain for unbuilt destinations and actions. Advanced Insights pages and full goal management are deferred. See `BACKLOG.md`, `DATA_MODEL.md`, and `SYSTEM_ARCHITECTURE.md`.
 
 ## Stage 2.3 — historical acceptance
 
@@ -32,3 +32,11 @@ Stage 2.3.A–C completed. D01–D05 covered Today reminder evidence, debug-only
 ## Phase 3 status
 
 Phase 3.1 Today, 3.2 Calendar, 3.3 Daily Agenda, 3.4 Care, and 3.5.1 Insights are complete at their approved UI and session-calculation scope. Production data capabilities are proposed Stage 3 work, not delivered Phase 3 behavior.
+
+## Stage 3.2 — shared application state (complete)
+
+`ProviderScope` is established above the application shell. `ApplicationSessions` supplies one app-lifetime owner for the existing Agenda, Care and Insights session objects; the shell injects those same instances into feature pages. The shared Today/Agenda demo schedule preserves item identity and completion state. `DemoSettings` and the injectable clock are provided at the app boundary, while feature-local presentation state remains local. A monotonically increasing provider revision makes mutations reactive without replacing session identities.
+
+Appearance defaults to System, restores a valid saved mode before constructing the themed MaterialApp, and writes only System/Light/Dark through the async settings storage abstraction. Missing, invalid and unreadable values safely use System. Writes are best effort, theme updates remain immediate, and storage errors are contained. All personal sessions remain non-persistent. Dependencies resolved: `flutter_riverpod` 3.5.0 and `shared_preferences` 2.5.6; no code generation, database or secure-storage package was added.
+
+Stage 3.2 validation: official pub.dev resolution, 420 default tests, 18 focused state/shell tests, targeted demo tests, analysis and formatting passed. Android APK assembly and a clean normal-mode managed launch remain blocked by AndroidX artifact retrieval from Google's Maven endpoints; the exact result is in `ACCEPTANCE_CRITERIA.md`. Therefore Stage 3.2 implementation is complete, but Android build acceptance and readiness to proceed to Stage 3.3 remain pending. The Android preferences implementation includes transitive JNI code; 16KB memory-page runtime verification is also outstanding. No iOS build or runtime validation is required or claimed.
