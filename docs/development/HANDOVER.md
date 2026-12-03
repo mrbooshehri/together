@@ -145,3 +145,13 @@ Use a targeted Calendar presentation-layer refactor while retaining the current 
 Do not replace TableCalendar, add native calendar integration, implement Daily Agenda, or introduce new backend or automation infrastructure.
 
 The historical Calendar notes above are retained for context. For Care activity behavior and deferred production requirements, use `docs/architecture/DATA_MODEL.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/design/SCREEN_INVENTORY.md`, and the Phase 3.4.5 entry in `docs/design/DESIGN_APPROVALS.md`.
+
+## Stage 3.3.C.1 — Shared Domain Foundations (2026-12-03)
+
+Baseline verification started from clean `master` commit `e7bde08` (Stage 3.2 acceptance) on branch `feat/stage-3.3-c1-domain-foundations`; no prior user changes were present. The branch contains the C.1 implementation only; no database, UI redesign, new dependency or sensitive-data persistence was introduced.
+
+Implemented pure-Dart `UuidV4`, `UtcInstant` (UTC microseconds), `LocalDate`, `LocalTime`, structural-only `TimeZoneId`, namespaced activity category/context code types, canonical `ActivityDefinition`, and version-1 immutable `ActivitySnapshot`. Activity snapshots exclude description and personal/preparation notes. An unsupported snapshot version throws an explicit exception preserving the raw payload. The `ActivityRepository` contract now accepts typed UUIDs but still has no implementation.
+
+The Care UI/session keeps its existing `CareActivitySession` as the sole mutable activity-library owner. `care_activity_adapter.dart` maps its localized enums to canonical codes; creation uses secure UUIDv4 generation and UTC timestamps. Debug-only activity examples have fixed, valid synthetic UUIDv4 identifiers. No fixture was added to the normal session. Insights' existing Care-category mapping now reads stable category codes.
+
+Validation for this milestone: focused domain/Care/Insights compatibility suite — 124 tests passed; full default Flutter suite — 438 tests passed; Flutter analysis — no issues; Dart formatting verification — unchanged after formatting. No emulator build was required for this pure-Dart change. `TimeZoneId` does not confirm actual IANA database availability or resolve DST. Care UI continues to select one context even though the domain accepts multiple. Snapshots are not yet attached to recorded actions, and all session data remains nonpersistent. Stage 3.3.C.2 is not started.

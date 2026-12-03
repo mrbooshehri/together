@@ -47,3 +47,25 @@ Riverpod and separate appearance storage are approved for Stage 3.2. Drift, SQLC
 Only the non-sensitive appearance mode is stored through `SharedPreferencesAsync`. Missing or invalid values and read failures fall back to System; theme changes apply immediately, and write failures do not roll back the active theme or escape to the UI. Personal sessions, demo records, cycle consent and all other sensitive data remain memory-only. Android-specific platform plugin native-library alignment still requires later 16KB page-size verification.
 
 Drift, SQLCipher/SQLite3MultipleCiphers and Android secure key storage remain gated by Stage 3.4 verification; encrypted persistence and secure key management are not implemented. `CareActivitySession` is not a general activity repository; Care preferences are not exposed through a shared preferences repository; Today/Calendar/Agenda do not use one production scheduling query service; and Insights has no production action logger/source. These remain Stage 3 integration goals, not delivered capabilities.
+
+## Stage 3.3.B.1 — canonical data model decisions (approved)
+
+The following canonical-model decisions were approved for design and staged implementation:
+
+1. Activity snapshots exclude personal and preparation notes by default; separately entered action notes belong to recorded actions.
+2. Corrections display the current effective record while prior versions remain internally retained and inspectable.
+3. Consent events remain until explicit deletion; withdrawing consent, deleting Cycle history, and deleting all Cycle data are separate operations.
+4. Nonexistent local scheduled times resolve to the first valid instant; repeated local times resolve to the earlier instant.
+5. Goal progress includes eligible actions on or after goal creation only.
+6. Activity categories and contexts use stable namespaced codes; definitions support multiple contexts, with any-time mutually exclusive from specific contexts.
+7. Availability exceptions override recurring rules; unresolved unavailability wins, and missing information remains uncertain.
+8. Reminder trigger strategy is separate from recurrence; recurrence supports once, daily, weekly, monthly, with monthly dates clamped to the last valid day.
+9. Definition deletion preserves plan/action snapshots; reminder history remains unless explicitly deleted.
+10. Records are retained until explicit deletion; encrypted manual export/backup is deferred.
+11. The complete conceptual model is designed up front, while physical tables are introduced incrementally with each feature and its transactional needs.
+
+These are approved decisions, not evidence that reminders, planning, availability, recorded actions, consent-event history, persistent storage, DST resolution, export, or deletion workflows have been implemented.
+
+## Stage 3.3.C.1 — shared domain foundations (implemented)
+
+The pure-Dart foundation now includes UUIDv4, UTC-microsecond instants, local dates/times, structurally validated timezone IDs, namespaced activity category/context codes, the shared `ActivityDefinition`, and versioned immutable `ActivitySnapshot`. Activity definitions remain owned by the existing session-only Care library through a compatibility adapter. No database or other canonical entity was implemented. `TimeZoneId` intentionally does not validate IANA rules or resolve daylight-saving transitions; those policy decisions remain for a future timezone-rules integration.
