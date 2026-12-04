@@ -12,6 +12,16 @@ Known blocking finding: the journal HMAC detects edits but not replay. A previou
 
 Git policy: GitHub is used only for source hosting and normal Git pushes. GitHub authentication for artifact verification, API integrations, Actions, CI/CD, remote builds and remote tests are not authorized. Normal local commits and pushes are authorized after review; never push secrets, personal data, keys, credentials, machine-specific files or disposable POC artifacts.
 
+## Stage 3.4.C.1 — production native encryption build integration (complete)
+
+Implemented: exact Drift 2.35.4 and sqlite3 3.9.2 dependencies resolved offline; `tools/android/build_sqlcipher_android.sh` verifies pinned SQLCipher/OpenSSL source hashes and publisher signing/primary fingerprints before compiling; it pins NDK 28.2.13676358, Android API 24, compiler/linker flags and `SOURCE_DATE_EPOCH`; and it generates arm64-v8a/x86_64 `libsqlcipher.so`, a local build manifest and SQLCipher/OpenSSL license notices only under ignored build output. Android sqlite3 hook configuration names only `libsqlcipher.so` for Android and uses no package-binary fallback. Android startup performs a memory-only SQLCipher 4.21.0 / SQLite 3.54.1 preflight before running the shell. Focused metadata tests reject missing cipher support, wrong versions and native load errors.
+
+C.1 acceptance passed at the native build integration scope. Flutter debug APK assembly completed for arm64-v8a/x86_64. The APK contains `libsqlcipher.so` for both ABIs and no `libsqlite3.so`; extracted libraries match the generated outputs after `llvm-strip --strip-unneeded`. The APK passed `zipalign -c -P 16 4`, and every packaged SQLCipher LOAD segment has 0x4000 alignment. The normal Today screen launched on the existing x86_64 emulator at 16,384-byte runtime pages; the Android startup check ran before `runApp` and accepted SQLCipher 4.21.0 / SQLite 3.54.1. The focused fail-closed suite passed 5 tests covering absent cipher support, wrong SQLCipher/core versions, and native-loader failure. The captured startup log had no Flutter exception or overflow; transient renderer-width and skipped-frame notices remain observable.
+
+The build used a command-scoped `GOOGLE_MAVEN_MIRROR` value through the pre-existing user-local Gradle init script because direct official Google Maven artifact requests returned HTTP 404. No global setting or repository mirror endpoint was changed or added to source. Gradle/Pub artifact integrity remains open in `SECURITY_BACKLOG.md`; ARM64 runtime and production database/key lifecycle remain unimplemented and blocked separately. C.1 does not authorize personal-data persistence.
+
+No database, key-management implementation, personal schema, migration, repository or personal-data persistence was added. C.2 has not started. Production personal-data persistence remains NO-GO.
+
 ## Stage 2.5 — final consolidation and handover (accepted 2026-12-02)
 
 Documentation-only closeout. The current source and existing milestone evidence were reviewed; no implementation or feature scope changed. Stage 2 is complete and ready for closure. Stage 2.4.G.2 and the Profile spacing follow-up have newer validation than the historical Stage 2.4.G.1 baseline of 404 tests.

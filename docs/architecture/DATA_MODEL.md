@@ -8,6 +8,8 @@ The production persistent schema remains proposed. The current app also has in-m
 
 Stage 3.4.B changes the selected storage technology baseline, not the conceptual entity model or physical schema. There are still no production tables, migrations, encrypted database files, or repository implementations, and there is no legacy durable personal dataset to migrate. The selected engine versions are evaluated baselines rather than permanent version pins.
 
+Stage 3.4.C.1 adds Drift/sqlite3 dependencies and Android native SQLCipher build/loading integration only. The startup engine check opens an in-memory probe; it does not initialize a file-backed database, persist a key, or change any session owner. All personal records remain session-only.
+
 ## Stage 2 handover boundary
 
 The approved Stage 2.2 data/architecture direction is summarized in `docs/adr/DECISIONS.md`: shared application state and repository contracts; one reusable activity-definition library; distinct definitions, plans and historical action records; shared preference data; a shared scheduling query service; derived analytics; encrypted personal storage; incremental migration; preservation of the accepted UI/shell; and advanced Insights deferred. These are approved principles, not evidence that shared production repositories, durable schedules, action logging, encrypted storage, or a scheduler have been implemented.

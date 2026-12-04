@@ -1,7 +1,53 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val sqlcipherGenerated = layout.buildDirectory.dir("generated/sqlcipher")
+android.sourceSets.getByName("main").apply {
+    jniLibs.srcDir(sqlcipherGenerated.get().dir("jniLibs").asFile)
+    assets.srcDir(sqlcipherGenerated.get().dir("assets").asFile)
+}
+
+val buildVerifiedSqlCipher by tasks.registering(Exec::class) {
+    val buildScript = rootProject.file("../../../tools/android/build_sqlcipher_android.sh")
+    inputs.file(buildScript)
+    outputs.dir(sqlcipherGenerated)
+    outputs.upToDateWhen { false }
+
+    doFirst {
+        val sourceInputs = providers.environmentVariable("TOGETHER_SQLCIPHER_INPUTS_DIR").orNull
+            ?.takeIf { it.isNotBlank() }
+            ?: throw GradleException(
+                "SQLCipher source inputs are required. Set TOGETHER_SQLCIPHER_INPUTS_DIR " +
+                    "to the folder containing the signature-verified source archives and public keys."
+            )
+
+        val sdkProperties = Properties().apply {
+            rootProject.file("local.properties").inputStream().use { stream -> load(stream) }
+        }
+        val sdkDirectory = sdkProperties.getProperty("sdk.dir")
+            ?: throw GradleException("Android SDK location is missing from local.properties.")
+        val ndkRoot = providers.environmentVariable("ANDROID_NDK_ROOT").orNull
+            ?.takeIf { it.isNotBlank() }
+            ?: file("$sdkDirectory/ndk/28.2.13676358").absolutePath
+
+        environment("TOGETHER_SQLCIPHER_INPUTS_DIR", sourceInputs)
+        environment("ANDROID_NDK_ROOT", ndkRoot)
+        commandLine("bash", buildScript.absolutePath, sqlcipherGenerated.get().asFile.absolutePath)
+    }
+}
+
+tasks.configureEach {
+    if ((name.startsWith("merge") && name.endsWith("NativeLibs")) ||
+        (name.startsWith("merge") && name.endsWith("JniLibFolders")) ||
+        (name.startsWith("merge") && name.endsWith("Assets"))
+    ) {
+        dependsOn(buildVerifiedSqlCipher)
+    }
 }
 
 android {

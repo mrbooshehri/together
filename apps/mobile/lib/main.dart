@@ -8,8 +8,15 @@ import "app/demo_configuration.dart";
 import "design_system/design_system.dart";
 import "design_system/showcase/design_system_showcase.dart";
 import "l10n/app_localizations.dart";
+import "storage/sqlcipher_runtime.dart";
 
-void main() => runApp(const TogetherApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    verifyInstalledSqlCipher();
+  }
+  runApp(const TogetherApp());
+}
 
 /// Production shell; the showcase is available only in debug builds.
 class TogetherApp extends StatefulWidget {
