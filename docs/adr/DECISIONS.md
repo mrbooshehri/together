@@ -4,7 +4,7 @@ Accepted: Flutter with native extensions where needed; offline-first with no bac
 
 Proposed: native read-only calendar integration, encrypted local persistence with platform-protected keys, rolling bounded notification scheduling, discreet notification content and localization separating calendar recurrence from display.
 
-Still deferred: encryption library selection beyond the Stage 3.1 candidate order, backup and recovery details, final name and language, product license, Android release minimum policy, reminder defaults and KPI targets. Visual tokens, typography and shell navigation were initially deferred, then approved and implemented in Stage 1/2 as documented in `docs/design/DESIGN_SYSTEM.md` and `docs/design/DESIGN_APPROVALS.md`.
+Still deferred: backup and recovery details beyond the Stage 3.4 decision, final name and language, product license, Android release minimum policy, reminder defaults and KPI targets. Visual tokens, typography and shell navigation were initially deferred, then approved and implemented in Stage 1/2 as documented in `docs/design/DESIGN_SYSTEM.md` and `docs/design/DESIGN_APPROVALS.md`.
 
 Rejected: cloud synchronization without an explicit decision, tracking, automated external actions and remote CI/deployment infrastructure.
 
@@ -26,9 +26,9 @@ These ten architecture decisions are approved as direction, not as authorization
 ## Stage 3.1 technology decisions — approved
 
 1. **Riverpod:** use `flutter_riverpod` with manually declared providers; do not add Riverpod code generation for the current scope.
-2. **Drift:** conditionally approved for relational persistence, pending successful encryption and native compatibility verification.
-3. **Encryption candidate:** evaluate SQLCipher first; retain SQLite3MultipleCiphers as the alternative. The engine is not yet selected for production.
-4. **Database key:** use a cryptographically random database key protected by Android platform secure storage, subject to the Stage 3.4 proof and recovery tests.
+2. **Drift:** conditionally approved for relational persistence. Stage 3.4.B selected the evaluated Drift baseline; production use remains gated on the security backlog.
+3. **Encryption candidate:** Stage 3.1 evaluated SQLCipher first and SQLite3MultipleCiphers as an alternative. Stage 3.4.B supersedes this candidate order and records the selected baseline.
+4. **Database key:** Stage 3.1 proposed platform secure storage. Stage 3.4.B supersedes that proposal with a native Kotlin Android Keystore envelope; Flutter Secure Storage is not selected for database keys.
 5. **Appearance:** persist only non-sensitive appearance settings separately through `shared_preferences`.
 6. **Backups:** disable automatic backups of personal data. A separately approved backup design would be required to change this.
 7. **Key portability:** use device-bound encryption keys; do not silently migrate them to another device.
@@ -82,3 +82,15 @@ Additional enforced boundaries: unknown legacy Cycle consent is retained but doe
 Entity-specific schema-versioned JSON contracts now cover the approved canonical persistable values. Stable enum codes, explicit nullable values, original local action dates/time zones, immutable action snapshots, and unsupported-version preservation are required. No Drift/SQLite schema or repository is implied. Compatibility adapters require explicit source classification, exclude demo fixtures, and return missing-information results where legacy identity, timestamps, consent, action snapshots or reminder provenance is incomplete. They are never automatically run.
 
 Cross-domain guardrails confirmed/added in C.3: each verified Cycle record retains the consent-event ID active at creation; later consent never attaches itself to unlinked legacy records. Required plan-step skipping must store explicit approval to satisfy a prerequisite; terminal plans reject material revisions. Overnight availability intervals include the evening and after-midnight segments. These pure-Dart rules do not provide persistence transactions or platform guarantees. See `DATA_MODEL.md` for incremental table bundles and the Stage 3.4 security handoff.
+
+## Stage 3.4.B — encryption architecture selected (POC only)
+
+Selected evaluated baseline: Drift 2.35.4 for database access and migrations, SQLCipher 4.21.0 with OpenSSL 4.1.1, locally compiled from publisher-signature-verified source archives, and a native Kotlin Android Keystore envelope for a random 256-bit database key. The locally built SQLCipher path was selected for source-to-output traceability after its signed source and disposable Android integration were evaluated; package-provided encrypted binaries did not provide the same accepted provenance basis, and SQLite3MultipleCiphers was not selected. The native envelope replaces the earlier Flutter Secure Storage proposal after the disposable failure investigation showed alias loss could trigger replacement behavior. Android private storage must be backup-excluded. Riverpod remains the application-level state owner. Do not use Flutter Secure Storage for database keys, package-provided encryption binaries, or SQLite3MultipleCiphers for this baseline. These version numbers describe the evaluated baseline, not a prohibition on future security updates; any update requires renewed compatibility, provenance and security review.
+
+Stage 3.4.A is closed as an investigation and disposable POC phase. The POC exercised Drift/SQLCipher encryption, key-envelope failure handling and x86_64 runtime behavior at 4 KB and 16 KB page sizes. It is not a production storage implementation. Stage 3.4.A.3.R3.1 found that authenticated journal HMAC detects state edits but does not detect replay of an older valid journal. Current `KEY_READY` handling can lead to automatic database creation when the file is absent. This is a production blocker; initialization must fail closed on persisted ambiguous states. See `docs/development/SECURITY_BACKLOG.md` for acceptance criteria and ownership.
+
+No sensitive personal data may be persisted until the pre-persistence backlog gates pass. Physical ARM64 runtime, actual Android backup/restore, current-protocol 16 KB initialization interruption, physical-device Keystore behavior and practical integrated verification remain open. Power-loss simulation, cross-machine reproducibility, advanced root-level rollback protection, key rotation and advanced recovery are explicitly deferred V1 hardening with documented residual risk; they are not claimed as passed.
+
+## Git hosting and delivery policy
+
+GitHub is used only to host and push Together source code. Do not use GitHub authentication for artifact verification, GitHub APIs, Actions, CI/CD, remote builds or remote tests. Local commits and normal pushes to the configured origin are authorized at reviewed checkpoints. Never force-push or commit secrets, personal data, keys, credentials, machine-specific configuration or disposable POC artifacts.

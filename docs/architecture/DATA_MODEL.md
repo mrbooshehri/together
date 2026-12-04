@@ -2,9 +2,11 @@
 
 ## Platform and persistence boundary
 
-Together is Android-only. The iOS scaffold is retained but inactive and has no current data, release or verification requirements. Personal feature records remain session-only unless a section explicitly states otherwise. Stage 3.2 persists only non-sensitive appearance mode; no personal record, consent, cycle, inventory, preference, goal, activity or reminder data is written to preferences storage. Drift/SQLCipher persistence remains gated by Stage 3.4 encryption verification.
+Together is Android-only. The iOS scaffold is retained but inactive and has no current data, release or verification requirements. Personal feature records remain session-only unless a section explicitly states otherwise. Stage 3.2 persists only non-sensitive appearance mode; no personal record, consent, cycle, inventory, preference, goal, activity or reminder data is written to preferences storage. Stage 3.4.B selected an evaluated Drift/SQLCipher/Kotlin Keystore-envelope architecture, but no production persistence is implemented; the security gates in `docs/development/SECURITY_BACKLOG.md` remain mandatory before personal data is stored.
 
 The production persistent schema remains proposed. The current app also has in-memory, session-only models for implemented Today, Calendar, Daily Agenda, Care, inventory, preferences, cycle, and Insights presentations. These are not production repositories or durable storage.
+
+Stage 3.4.B changes the selected storage technology baseline, not the conceptual entity model or physical schema. There are still no production tables, migrations, encrypted database files, or repository implementations, and there is no legacy durable personal dataset to migrate. The selected engine versions are evaluated baselines rather than permanent version pins.
 
 ## Stage 2 handover boundary
 

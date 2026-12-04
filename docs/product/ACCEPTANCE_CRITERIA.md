@@ -1,5 +1,17 @@
 # Acceptance criteria
 
+## Stage 3.4.B — final encryption architecture selection (accepted 2026-12-04)
+
+Stage 3.4.A is closed as an investigation and disposable POC phase. The selected evaluated baseline is Drift 2.35.4, locally compiled SQLCipher 4.21.0/OpenSSL 4.1.1, a native Kotlin Android Keystore envelope around a random 256-bit database key, Android private backup-excluded storage, and the existing application-level Riverpod state. Flutter Secure Storage is not used for database keys. SQLite3MultipleCiphers and package-provided encryption binaries were not selected. These versions are evaluation baselines, not a prohibition on future security updates.
+
+The POC used synthetic data only and was kept outside the production repository. Source archive signatures were verified, native outputs were traced through packaging, and x86_64 runtime behavior was exercised at 4 KB and 16 KB page sizes. The R3.1 16 KB run covered current-protocol key-envelope checks, alias loss, file tampering, concurrent database connections, WAL/checkpoint recovery, process termination during committed and uncommitted transactions, corruption/truncation rejection, and synthetic database/sidecar confidentiality checks. This is evidence for the POC scope only; it is not production implementation or release acceptance.
+
+Known blocking finding: the journal HMAC detects edits but not replay. A previously valid `KEY_READY` journal can be accepted; with a missing database the POC caller can create a new empty database. A file-level invalid-HMAC downgrade was rejected without creating a database, but a valid older HMAC journal replay was not empirically tested. Current-protocol 16 KB initialization interruption was not tested because the available hold APKs used the older journal format and an offline rebuild was missing cached Gradle dependencies. Actual Android backup/restore, physical ARM64/physical-device Keystore behavior, power-loss durability and cross-machine reproducibility were not verified. See `docs/development/SECURITY_BACKLOG.md` for all requirements, priorities, stages and status.
+
+**Production personal-data persistence remains NO-GO.** No production database package was added, no schema or repository was implemented, and personal records remain session-only. Do not treat POC evidence as proof of comprehensive confidentiality, rollback resistance, power-loss durability or production supply-chain integrity.
+
+Git policy: GitHub is used only for source hosting and normal Git pushes. GitHub authentication for artifact verification, API integrations, Actions, CI/CD, remote builds and remote tests are not authorized. Normal local commits and pushes are authorized after review; never push secrets, personal data, keys, credentials, machine-specific files or disposable POC artifacts.
+
 ## Stage 2.5 — final consolidation and handover (accepted 2026-12-02)
 
 Documentation-only closeout. The current source and existing milestone evidence were reviewed; no implementation or feature scope changed. Stage 2 is complete and ready for closure. Stage 2.4.G.2 and the Profile spacing follow-up have newer validation than the historical Stage 2.4.G.1 baseline of 404 tests.
