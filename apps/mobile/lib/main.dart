@@ -8,6 +8,7 @@ import "app/demo_configuration.dart";
 import "design_system/design_system.dart";
 import "design_system/showcase/design_system_showcase.dart";
 import "l10n/app_localizations.dart";
+import "storage/database_providers.dart";
 import "storage/sqlcipher_runtime.dart";
 
 void main() {
@@ -67,6 +68,9 @@ class _AppearanceBootstrapState extends ConsumerState<_AppearanceBootstrap> {
   @override
   void initState() {
     super.initState();
+    // Construct the app-scoped lifecycle owner without opening storage. The
+    // default persistence gate is closed; feature flows must explicitly invoke it.
+    ref.read(databaseLifecycleProvider);
     _restore = ref.read(appearanceControllerProvider.notifier).restore();
   }
 

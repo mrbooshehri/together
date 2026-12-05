@@ -1,10 +1,18 @@
 # Together Calendar Handover
 
+## Current status — Stage 3.4.C.3 encrypted database foundation (implementation complete; personal persistence still gated)
+
+C.3 adds the version-1 `TogetherFoundationDatabase`, a SQLCipher-backed Drift opener, app-level Riverpod lifecycle coordinator, Android backup exclusions, and a synthetic-only Android integration harness. The physical schema currently contains only `storage_metadata`; there are no domain tables or repositories. The lifecycle gate defaults closed and is not invoked during ordinary app startup. Fresh initialization requires explicit authorization and no database/envelope/Keystore/sidecar artifacts. Existing open is non-creating. SQLCipher is verified and keyed before schema statements, with integrity/configuration checks and no SQLite fallback. Typed failures preserve artifacts; a database handle remains owned after a failed close for safe retry. Database close/read-write behavior is available through the C.3 lifecycle provider but not wired into feature sessions.
+
+C.3 validation on 2026-12-05: focused lifecycle/schema tests **8 passed**; Android SQLCipher/Drift integration tests **7 passed** on existing visible `together_api36_16k` (`emulator-5554`, runtime 16,384-byte pages); separate synthetic writer/reader APKs passed a true process stop/relaunch readback; Gradle JVM key-vault suite **11 passed**; Android key-vault instrumentation **2 passed**. Flutter analysis reported no issues; Dart formatting verification passed. Debug APK assembly and ordinary no-demo managed Flutter launch succeeded. APK contains arm64-v8a/x86_64 `libsqlcipher.so`; `zipalign -c -P 16 4` passed and inspected ELF LOAD segments use 0x4000 alignment. Normal startup logs contained no exception/overflow; cold startup showed renderer-width-zero and skipped-frame notices. The normal app's `no_backup` directory was absent after startup. The existing user-local Google Maven mirror was supplied only through the command environment; artifact integrity remains unresolved under SEC-008.
+
+All database tests used synthetic test namespaces and data. No production key/data file was created by normal startup, no user feature state was migrated, and no real personal data was persisted. SEC-007 is complete only at the encrypted foundation scope. SEC-001 remains **BLOCKED** because an older valid envelope was not replayed against an existing database; SEC-008 and remaining pre-persistence gates stay open/blocked. ARM64 runtime, physical-device behavior, actual Android backup/restore, current-protocol interruption at each initialization transition, power-loss durability, key rotation/recovery and complete logging review remain unverified/deferred. C.4 is not started.
+
 ## Stage 3 platform decision
 
 Together is Android-only. Flutter remains the framework; Kotlin is reserved for Android integrations. The iOS scaffold is retained but inactive, with no iOS support, build, release or verification commitments. GitHub is code hosting only: no API, Actions, CI/CD, remote builds, remote testing or authenticated artifact verification. Local commits and normal pushes to the configured origin are authorized at reviewed checkpoints; never force-push or commit secrets, personal data, keys, credentials, machine-specific configuration or disposable POC artifacts.
 
-## Current status — Stage 3.4.B encryption architecture selected (2026-12-04)
+## Historical status — Stage 3.4.B encryption architecture selected (2026-12-04)
 
 Stage 3.4.A is closed as investigation and disposable POC. Stage 3.4.B selected the evaluated baseline: Drift 2.35.4; locally compiled SQLCipher 4.21.0/OpenSSL 4.1.1 from publisher-signature-verified sources; native Kotlin Android Keystore envelope for a random 256-bit database key; Android private backup-excluded storage; and existing application-level Riverpod ownership. Flutter Secure Storage is not selected for database keys. SQLite3MultipleCiphers and package-provided encryption binaries were not selected. Version numbers are evaluated baselines, not permanent update prohibitions.
 
@@ -12,7 +20,7 @@ The selection did not itself implement persistence. C.2 now implements the nativ
 
 Stage 3.4.C.1 and C.2 are implemented at their stated scopes. No real personal data may be persisted until all pre-persistence gates are accepted. Power-loss simulation, cross-machine reproducibility, advanced root-level rollback protection, key rotation and advanced recovery remain deferred V1 hardening with explicit residual risk.
 
-## Current status — Stage 3.4.C.1 native build integration (complete)
+## Historical status — Stage 3.4.C.1 native build integration (complete)
 
 Added exact Drift 2.35.4 and sqlite3 3.9.2 direct dependencies, an explicit sqlite3 hook selecting Android `libsqlcipher.so` without package-binary fallback, Android startup verification of SQLCipher 4.21.0 / SQLite 3.54.1 using an in-memory probe, and `tools/android/build_sqlcipher_android.sh`. The script verified the publisher-signed source archives and built API-24 arm64-v8a/x86_64 libraries with 16 KB ELF alignment and generated license notices under ignored `apps/mobile/build/` output. No artifacts or source archives were added to Git.
 
@@ -20,7 +28,7 @@ The debug APK assembled for arm64-v8a/x86_64, packaged both `libsqlcipher.so` fi
 
 Official Google Maven artifact URLs returned HTTP 404 in this environment. C.1/C.2 builds used the existing user-local Gradle mirror script with command-scoped `GOOGLE_MAVEN_MIRROR`; no mirror configuration changed or entered Git. Integrity of Gradle/Pub artifacts remains open under SEC-008. The x86_64 raw library hash differs from the earlier POC due to its different `SOURCE_DATE_EPOCH`: the older one-ABI run used 1796368884 (hash `2ba326f3…2a807316b`); C.1 uses 1796368822 (hash `8a752638…762b9b47`), matching the existing same-epoch two-ABI reproducibility evidence. ARM64 runtime and database creation remain unimplemented or separately gated; no personal data may be persisted.
 
-## Current status — Stage 3.4.C.2 production key envelope (complete at key-boundary scope)
+## Historical status — Stage 3.4.C.2 production key envelope (complete at key-boundary scope)
 
 `AndroidDatabaseKeyVault` (`apps/mobile/android/app/src/main/kotlin/dev/together/together/storage/`) generates a random 256-bit database key, wraps it with a non-exportable Android Keystore AES-256-GCM key, and atomically stores a strict version-1 authenticated envelope under `Context.noBackupFilesDir`. No persisted state journal is used. Separate fresh-init and existing-key APIs enforce that fresh initialization sees no database, envelope or alias, while existing-key retrieval requires an envelope and an existing database file. Missing, inaccessible, malformed/tampered and inconsistent states are typed and fail closed; an existing alias/envelope is never replaced. It creates no database and is not connected to personal feature sessions.
 

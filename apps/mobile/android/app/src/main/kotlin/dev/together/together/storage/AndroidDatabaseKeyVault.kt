@@ -21,12 +21,32 @@ import javax.crypto.spec.GCMParameterSpec
  * This class manages only the key envelope. It deliberately does not create, open or migrate the
  * encrypted database. Both files are assigned below [Context.noBackupFilesDir].
  */
-class AndroidDatabaseKeyVault(context: Context) {
+class AndroidDatabaseKeyVault private constructor(
+    context: Context,
+    storageDirectory: String,
+    aliasValue: String,
+    private val syntheticNamespace: String?,
+) {
+    constructor(context: Context) : this(
+        context,
+        STORAGE_DIRECTORY,
+        "${context.applicationContext.packageName}.together.database-key.v1",
+        null,
+    )
+
+    /** Isolated debug/instrumentation storage; never overlaps the production vault. */
+    internal constructor(context: Context, syntheticNamespace: String) : this(
+        context,
+        syntheticDirectory(syntheticNamespace),
+        syntheticAlias(context, syntheticNamespace),
+        syntheticNamespace,
+    )
+
     private val appContext = context.applicationContext
-    private val directory = File(appContext.noBackupFilesDir, STORAGE_DIRECTORY)
+    private val directory = File(appContext.noBackupFilesDir, storageDirectory)
     private val databaseFile = File(directory, DATABASE_FILE)
     private val envelopeFile = File(directory, ENVELOPE_FILE)
-    private val alias = "${appContext.packageName}.together.database-key.v1"
+    private val alias = aliasValue
     private val manager = DatabaseKeyEnvelopeManager(
         artifacts = AtomicFileKeyEnvelopeArtifacts(directory, envelopeFile, databaseFile),
         keystore = AndroidKeystoreWrappingPort(alias),
@@ -45,10 +65,76 @@ class AndroidDatabaseKeyVault(context: Context) {
     /** The future C.3 database opener uses this path; this milestone never creates the file. */
     internal fun databaseFileForStorageLifecycle(): File = databaseFile
 
+    internal fun deleteSyntheticDatabaseOnly() {
+        check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
+        listOf(
+            databaseFile,
+            File("${databaseFile.path}-wal"),
+            File("${databaseFile.path}-shm"),
+            File("${databaseFile.path}-journal"),
+            File("${databaseFile.path}-mj"),
+        )
+            .forEach { file -> if (file.exists() && !file.delete()) error("Could not clean synthetic database file") }
+    }
+
+    internal fun deleteSyntheticEnvelopeOnly() {
+        check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
+        AtomicFile(envelopeFile).delete()
+    }
+
+    internal fun deleteSyntheticWrappingAliasOnly() {
+        check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (store.containsAlias(alias)) store.deleteEntry(alias)
+    }
+
+    internal fun malformSyntheticEnvelope() {
+        check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
+        if (!directory.exists() && !directory.mkdirs()) {
+            error("Could not create synthetic storage directory")
+        }
+        val atomicFile = AtomicFile(envelopeFile)
+        val stream = atomicFile.startWrite()
+        try {
+            stream.write(byteArrayOf(0x01, 0x02, 0x03))
+            stream.fd.sync()
+            atomicFile.finishWrite(stream)
+        } catch (failure: Exception) {
+            atomicFile.failWrite(stream)
+            throw failure
+        }
+    }
+
+    internal fun cleanupSyntheticNamespace() {
+        check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
+        deleteSyntheticDatabaseOnly()
+        deleteSyntheticEnvelopeOnly()
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (store.containsAlias(alias)) store.deleteEntry(alias)
+        if (directory.exists() && !directory.deleteRecursively()) {
+            error("Could not clean synthetic storage directory")
+        }
+    }
+
     companion object {
         private const val STORAGE_DIRECTORY = "together/private-data-v1"
         private const val DATABASE_FILE = "together.db"
         private const val ENVELOPE_FILE = "database-key-envelope.v1"
+        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+
+        private fun syntheticDirectory(namespace: String): String {
+            require(namespace.matches(Regex("^c3-test-[a-zA-Z0-9-]{1,48}$")))
+            return "together/c3-test/$namespace"
+        }
+
+        private fun syntheticAlias(context: Context, namespace: String): String {
+            syntheticDirectory(namespace)
+            val suffix = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(namespace.toByteArray(Charsets.UTF_8))
+                .take(8)
+                .joinToString("") { byte -> "%02x".format(byte) }
+            return "${context.applicationContext.packageName}.together.c3test.$suffix"
+        }
     }
 }
 
@@ -67,8 +153,19 @@ internal class AtomicFileKeyEnvelopeArtifacts(
         } catch (_: FileNotFoundException) {
             null
         }
-        return EnvelopeSnapshot(databaseExists = databaseFile.exists(), envelope = envelope)
+        return EnvelopeSnapshot(
+            databaseExists = databaseArtifacts().any(File::exists),
+            envelope = envelope,
+        )
     }
+
+    private fun databaseArtifacts(): List<File> = listOf(
+        databaseFile,
+        File("${databaseFile.path}-wal"),
+        File("${databaseFile.path}-shm"),
+        File("${databaseFile.path}-journal"),
+        File("${databaseFile.path}-mj"),
+    )
 
     override fun writeEnvelopeAtomically(envelope: ByteArray) {
         if (!directory.exists() && !directory.mkdirs()) {
