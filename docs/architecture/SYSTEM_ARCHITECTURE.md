@@ -21,7 +21,15 @@ flowchart LR
  Result --> Reconcile[Notification reconciliation]
 ```
 
-The application shell and several feature UIs and in-memory domain/session models are implemented. A domain `ActivityRepository` contract exists; no storage-backed production repository, durable data storage, or event-handling pipeline is implemented.
+The application shell and feature UIs and in-memory domain/session models are implemented. Stage 3.5.A now defines storage-independent repository contracts across the approved domains. No contract has a production domain repository backing, and no durable feature data or event-handling pipeline is implemented.
+
+## Stage 3.5.A — repository boundary and injection convention
+
+The pure-Dart `repository_contracts.dart` owns typed repository interfaces and failure codes. It depends only on canonical domain types. Expected absence is a nullable ID lookup; stream queries start with a current immutable snapshot and then emit changes; expected adapter failures use safe typed codes without raw SQL, paths, platform exceptions or personal values. Unexpected defects are not converted into success or empty results. Domain adapters preserve canonical IDs, creation instants, stable taxonomy codes and null-versus-zero semantics.
+
+Riverpod remains outside the domain. Storage-side repository providers are manually declared for the repository interfaces and independently overridable in fresh `ProviderContainer`/`ProviderScope` test scopes. Their defaults check `repositoryAccessGuardProvider` and fail closed as unconfigured; they do not bind concrete implementations. Persistent adapters must check the guard immediately before accessing the database. It reads the existing `databasePersistenceGateProvider` and `databaseLifecycleProvider`; the persistence gate remains closed by default, and neither provider opens storage during ordinary startup.
+
+Individual repositories own only documented aggregate writes. Cross-repository work must use an explicit application command contract and a single database transaction when atomicity is required; `CompleteAndLogPort` is the established plan-completion/action-log example. No general unit-of-work API or generic CRUD repository was added. `AppearanceSettingsStorage` remains the isolated non-sensitive appearance setting path. C.4 closes selected replay and process-interruption checks only; see `SECURITY_BACKLOG.md` for remaining gates before personal-data persistence.
 
 ## Stage 2 completion boundary and Stage 3 direction
 

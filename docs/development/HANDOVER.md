@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## Current status — Stage 3.5.A repository foundation
+
+Stage 3.5.A adds storage-independent repository contracts for activities and action history, reminders, plans and occasions, shared partner preferences, Cycle data and Care inventory, saved ideas, availability, Calendar source configuration, and personal goals. It reuses canonical domain entities and the existing ActivityRepository import path. Contracts define null/empty query semantics, initial-snapshot watch streams, typed failures without raw database/platform detail, aggregate write boundaries, and preservation of IDs/creation instants. Manual Riverpod override points exist for each personal-data repository; their unbound defaults fail closed. Appearance stays on `AppearanceSettingsStorage` and `SharedPreferencesAsync`.
+
+`RepositoryAccessGuard` and its Riverpod provider check the persistence gate and current lifecycle phase immediately before repository access. The gate remains false. No domain repository implementation, feature table, data migration, or personal-data write flow was added. Focused shared-contract plus domain tests **113 passed**; Flutter analysis reported no issues; formatting verification reported 5 Dart files checked and 0 changes. The full suite was not rerun for this contract-only milestone; Stage 3.4.C.4's 507-pass full-suite result is historical. The database foundation is accepted only for the existing C.4 scope; personal-data persistence remains NO-GO.
+
+Repository implementation sequence: B Activities and recorded actions; C Preferences, Care and Ideas; D Reminders, Planning, Availability and calendar sources; E Goals and Settings; F repository acceptance. Cross-domain operations require explicit application command boundaries and transactional implementations; this stage provides no transaction guarantee.
+
 ## Current status — Stage 3.4.C.4 security acceptance (foundation accepted; personal persistence still gated)
 
 C.4 closes SEC-001 for the tested replay protocol only and SEC-010 for the process-interruption transition after envelope commit but before database creation. On the existing visible x86_64 API 36 16 KB emulator, 3 replay/mismatch integration tests passed; the synthetic envelope-only app process was force-stopped and relaunched, and both existing-open and fresh-init retry failed closed with the envelope unchanged and no database created. The synthetic namespace was cleaned afterward. No general rollback resistance or physical power-loss behavior is claimed.

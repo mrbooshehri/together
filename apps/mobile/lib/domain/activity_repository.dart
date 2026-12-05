@@ -1,8 +1,4 @@
-import 'activity_definition.dart';
-import 'value_types.dart';
-
-/// Boundary for future local activity storage; no implementation exists yet.
-abstract interface class ActivityRepository {
-  Future<ActivityDefinition?> findById(UuidV4 id);
-  Future<void> save(ActivityDefinition activity);
-}
+// Backwards-compatible import path for the shared activity repository
+// contract. New consumers may import `repository_contracts.dart` directly.
+export 'repository_contracts.dart'
+    show ActivityDefinitionQuery, ActivityRepository;
