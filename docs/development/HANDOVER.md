@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current status — Stage 3.5.B Activities and Recorded Actions
+## Current status — Stage 3.5.C Preferences, Care and Ideas
+
+Stage 3.5.C advances `TogetherFoundationDatabase` to schema version 3. The transactional v2-to-v3 migration adds shared Partner Preferences plus normalized contexts, Cycle consent events/records/settings, Care inventory and Saved Ideas. Existing Activity/Recorded Action rows are preserved; v1 databases advance through v2 to v3 in one upgrade transaction. The production persistence gate remains false and app startup does not open the database.
+
+The four C repositories use canonical IDs, stable named codes, timestamps, local dates and null semantics. Partner preference expiry is inclusive; unknown provenance is preserved. Cycle recording requires tracking plus a verified consent grant explicitly associated with the record. Consent sequencing is monotonic; withdrawal appends and disables tracking without deleting history; deleting Cycle history and deleting all Cycle data are distinct operations. Inventory null quantity remains unknown and zero remains known empty. Saved ideas have typed gift/activity/message/other categories and remain separate from plans, reminders and actions. Care continues to consume the shared preference/activity domains; no second mutable store or UI migration was added.
+
+Stage 3.5.C focused Android SQLCipher/Drift integration: **11 tests passed** on existing visible x86_64 16 KB emulator `emulator-5554` (runtime page size 16,384), covering preference queries/expiry/observation/transaction rollback, consent sequencing/withdrawal atomic rollback/deletion/unknown provenance, inventory unknown-vs-zero, idea type, encrypted persistence after reopen, gated Riverpod bindings, and v2-to-v3 migration preserving Activity/Action records. Stage 3.5.B Activity/Action integration regression: **13 passed**, including the updated v1-to-v3 migration path. Focused host domain/storage tests: **28 passed**. `flutter analyze` and formatting results are recorded in the final Stage 3.5.C acceptance commit. Gradle used the existing user-local mirror through a one-command `GOOGLE_MAVEN_MIRROR` variable and existing verified SQLCipher inputs under `/tmp`; the repository and global mirror configuration were not modified. This does not resolve SEC-008.
+
+All repository tests used a synthetic namespace. No real personal information was persisted, production startup remains inert, and the gate remains closed. SEC-008 and other security requirements remain unchanged. Stage 3.5.D has not started.
+
+## Historical status — Stage 3.5.B Activities and Recorded Actions
 
 Stage 3.5.B adds schema version 2 to `TogetherFoundationDatabase`: shared activity definitions, normalized contexts, append-only recorded actions and immutable versioned activity snapshots. The v1-to-v2 migration creates the related tables, indexes and guards in a transaction. `DriftActivityRepository` supports identity-preserving create/edit, contextual/category/planning filters, observation and definition deletion without deleting historical snapshots. `DriftRecordedActionRepository` writes action/snapshot pairs atomically, appends non-branching corrections, exposes effective leaves separately from correction history, and deletes full correction chains explicitly. Plan-step and reminder-occurrence IDs are retained without premature cross-domain foreign keys.
 
@@ -10,7 +20,7 @@ Stage 3.5.B validation on 2026-12-05: 13 Android SQLCipher/Drift integration tes
 
 The integration build reused the verified SQLCipher outputs and source-signature checks under `/tmp/together-stage-3.4.A.1-R.9Fgy3R/evidence/`; only temporary symlinks under `/tmp` combined the existing split inputs. Gradle used command-scoped `GOOGLE_MAVEN_MIRROR=https://en-mirror.ir` because direct Google Maven access was unavailable. The Pub generator packages resolved offline from the existing cache. These do not resolve SEC-008: mirror/cache dependency integrity remains unverified. No source inputs or POC evidence were added to Git.
 
-Production personal-data persistence remains **NO-GO**. SEC-008, SEC-009, SEC-011–013 and other applicable requirements remain as listed in `SECURITY_BACKLOG.md`; the repository providers remain inaccessible with the default closed gate. Stage 3.5.C is next and was not started.
+At the Stage 3.5.B close, production personal-data persistence remained **NO-GO**. SEC-008, SEC-009, SEC-011–013 and other applicable requirements remained as listed in `SECURITY_BACKLOG.md`; the repository providers were inaccessible with the default closed gate. Stage 3.5.C was the next milestone at that historical checkpoint.
 
 ## Historical status — Stage 3.5.A repository foundation
 

@@ -1,6 +1,6 @@
 # System architecture
 
-Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Stage 3.5.B adds the first gated Drift repository adapters for Activities and Recorded Actions on the encrypted database foundation. The production persistence gate remains closed, so normal startup and feature UI still use session state. No server is planned.
+Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Stages 3.5.B and C add gated Drift repository adapters for Activities/Recorded Actions and Preferences/Care/Ideas on the encrypted database foundation. The production persistence gate remains closed, so normal startup and feature UI still use session state. No server is planned.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,15 @@ flowchart LR
  Result --> Reconcile[Notification reconciliation]
 ```
 
-The application shell and feature UIs and in-memory domain/session models are implemented. Stage 3.5.A defines storage-independent repository contracts across the approved domains; Stage 3.5.B implements only the Activities and Recorded Actions adapters. No feature migration or normal-mode repository access is enabled, and no real personal data is stored.
+The application shell and feature UIs and in-memory domain/session models are implemented. Stage 3.5.A defines storage-independent repository contracts across the approved domains; Stage 3.5.B implements Activities/Recorded Actions and Stage 3.5.C implements Preferences/Care/Ideas. No feature migration or normal-mode repository access is enabled, and no real personal data is stored.
+
+## Stage 3.5.C — implemented repository boundary
+
+The physical schema is Drift `user_version=3`: schema v2 Activities/Recorded Actions plus v3 Partner Preferences, Cycle consent/history/settings, Care inventory and Saved Ideas. The v2-to-v3 upgrade is transactional; v1 upgrades apply both schema edges in one transaction. Foreign keys, normalized contexts, SQL uniqueness/checks, consent sequence/immutability triggers and inclusive cycle-date overlap guards enforce persisted invariants alongside pure-Dart validation.
+
+Partner preferences remain one shared store. Care inventory has a dedicated canonical inventory repository. Generic Care suggestions and Care activity definitions do not become personal records through this work. Cycle recording requires tracking plus a verified consent grant explicitly associated with the record. A grant does not automatically re-enable tracking; withdrawal disables processing but retains history; history deletion is separate from all-Cycle-data deletion. Saved ideas remain independent and do not create plans, reminders or actions.
+
+Riverpod providers bind these repositories only after the existing lifecycle is ready and the persistence gate is enabled. The gate remains false and app startup is inert. Integration evidence uses synthetic encrypted databases only; no current feature UI/session is migrated. Consent withdrawal cannot yet invalidate persisted pending reminder work because the reminder repository is deferred to Stage 3.5.D. SEC-008, ARM64, physical-device, actual backup/restore and other applicable acceptance gates remain open as tracked; this stage does not change their status.
 
 ## Stage 3.5.A — repository boundary and injection convention (historical acceptance)
 

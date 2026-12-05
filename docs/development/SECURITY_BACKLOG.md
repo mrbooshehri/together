@@ -48,6 +48,10 @@ Stage 3.4.C is authorized incrementally. C.1 native build integration, C.2 key-e
 
 Stage 3.5.B adds only the Activities/Recorded Actions schema at Drift user version 2 and the corresponding gated adapters. Synthetic encrypted persistence, v1-to-v2 migration, snapshots, correction chains and transactional rollback were exercised on the existing x86_64 16 KB emulator. This is repository-development evidence, not a change to any security requirement status and not authorization for real personal-data persistence. The application gate remains false. SEC-008 dependency/cache integrity and the other pre-persistence and release gates remain unchanged.
 
+### Stage 3.5.C implementation note
+
+Schema v3 and gated repositories now cover shared Partner Preferences, Cycle consent/history/settings, Care inventory and Saved Ideas. Synthetic encrypted v2-to-v3 migration and data preservation passed on the existing x86_64 16 KB emulator. Consent sequencing, withdrawal and separate deletion operations are implemented in the repository layer; current tests do not represent production consent UX, pending reminder invalidation, backup/restore, ARM64 or physical-device behavior. The application persistence gate remains false. No security backlog item is closed or downgraded by this repository-development milestone; SEC-008 and all applicable pre-persistence gates remain unchanged.
+
 ## Explicit V1 non-goals and residual risks
 
 - No cloud, account system, synchronization, remote backup, telemetry, analytics upload or direct app network service.

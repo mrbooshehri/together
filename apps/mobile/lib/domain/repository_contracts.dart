@@ -232,14 +232,15 @@ abstract interface class CycleDataRepository {
   Future<void> saveRecord(CycleRecord record);
   Future<void> deleteRecord(UuidV4 id);
 
-  /// Consent events are append-only. A withdrawal must atomically disable
-  /// processing and invalidate consent-dependent work in its application
-  /// command boundary.
-  /// Appends a verified or explicitly unknown grant only. Withdrawal is an
-  /// application command that must atomically record the event, disable
-  /// processing and invalidate dependent Care work; it is not a standalone
-  /// repository write.
+  /// Consent events are append-only. A grant does not enable tracking.
   Future<void> appendConsentGrant(CycleConsentEvent event);
+
+  /// Appends a withdrawal and disables processing atomically. It never deletes
+  /// cycle records or prior consent events. Once reminder repositories exist,
+  /// the application command must also invalidate pending consent-dependent
+  /// work in its cross-domain transaction.
+  Future<void> withdrawConsent(CycleConsentEvent event);
+
   Future<void> saveTrackingSettings(CycleTrackingSettings settings);
 
   /// Deletes records while retaining settings and consent provenance.

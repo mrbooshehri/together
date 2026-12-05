@@ -190,6 +190,9 @@ abstract final class CanonicalDeserializer {
     return SavedIdea(
       id: UuidV4.fromJson(json['id']),
       title: _string(json, 'title'),
+      type: json['type'] == null
+          ? SavedIdeaType.other
+          : SavedIdeaType.fromCode(json['type']),
       description: _nullableString(json, 'description'),
       categoryCode: json['categoryCode'] == null
           ? null
@@ -670,6 +673,7 @@ extension SavedIdeaJson on SavedIdea {
     ..._envelope('SavedIdea'),
     'id': id.toJson(),
     'title': title,
+    'type': type.code,
     'description': description,
     'categoryCode': categoryCode?.toJson(),
     'createdAtMicros': createdAt.toJson(),

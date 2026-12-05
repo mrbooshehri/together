@@ -436,6 +436,13 @@ void main() {
       await database.customStatement('DROP TABLE recorded_actions');
       await database.customStatement('DROP TABLE activity_contexts');
       await database.customStatement('DROP TABLE activity_definitions');
+      await database.customStatement('DROP TABLE cycle_records');
+      await database.customStatement('DROP TABLE cycle_tracking_settings');
+      await database.customStatement('DROP TABLE cycle_consent_events');
+      await database.customStatement('DROP TABLE partner_preference_contexts');
+      await database.customStatement('DROP TABLE partner_preferences');
+      await database.customStatement('DROP TABLE care_inventory_items');
+      await database.customStatement('DROP TABLE saved_ideas');
       await database.customStatement('PRAGMA user_version = 1');
       await coordinator.close();
 
