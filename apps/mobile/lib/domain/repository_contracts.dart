@@ -29,6 +29,7 @@ enum RepositoryFailureCode {
   constraintViolation,
   consentRequired,
   integrityFailure,
+  unsupportedDataVersion,
   unsupportedOperation,
   temporarilyUnavailable,
 }

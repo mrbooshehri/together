@@ -197,7 +197,7 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
         'SELECT format_version FROM storage_metadata WHERE singleton = 1',
       );
       if (rows.length != 1 ||
-          rows.single.values.first != foundationSchemaVersion) {
+          rows.single.values.first != foundationMetadataFormatVersion) {
         throw const DatabaseOpenException(
           DatabaseLifecycleFailureCode.inconsistentStorage,
         );
@@ -269,7 +269,8 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
         )
         .get();
     if (rows.length != 1 ||
-        rows.single.read<int>('format_version') != foundationSchemaVersion) {
+        rows.single.read<int>('format_version') !=
+            foundationMetadataFormatVersion) {
       throw const DatabaseOpenException(
         DatabaseLifecycleFailureCode.inconsistentStorage,
       );

@@ -34,4 +34,12 @@ void main() {
       );
     },
   );
+
+  test('the accepted foundation schema has an explicit migration edge', () {
+    expect(() => validateExistingSchemaVersion(1), returnsNormally);
+    expect(
+      () => validateExistingSchemaVersion(foundationSchemaVersion),
+      returnsNormally,
+    );
+  });
 }
