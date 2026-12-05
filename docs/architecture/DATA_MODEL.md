@@ -2,13 +2,13 @@
 
 ## Platform and persistence boundary
 
-Together is Android-only. The iOS scaffold is retained but inactive and has no current data, release or verification requirements. Personal feature records remain session-only unless a section explicitly states otherwise. Stage 3.2 persists only non-sensitive appearance mode; no personal record, consent, cycle, inventory, preference, goal, activity or reminder data is written to preferences storage. Stage 3.4.B selected an evaluated Drift/SQLCipher/Kotlin Keystore-envelope architecture, but no production persistence is implemented; the security gates in `docs/development/SECURITY_BACKLOG.md` remain mandatory before personal data is stored.
+Together is Android-only. The iOS scaffold is retained but inactive and has no current data, release or verification requirements. Personal feature records remain session-only unless a section explicitly states otherwise. Stage 3.2 persists only non-sensitive appearance mode; no personal record, consent, cycle, inventory, preference, goal, activity or reminder data is written to preferences storage. Stage 3.4.B selected an evaluated Drift/SQLCipher/Kotlin Keystore-envelope architecture. C.2 implements only the Android key-envelope boundary; no production database persistence exists, and the security gates in `docs/development/SECURITY_BACKLOG.md` remain mandatory before personal data is stored.
 
 The production persistent schema remains proposed. The current app also has in-memory, session-only models for implemented Today, Calendar, Daily Agenda, Care, inventory, preferences, cycle, and Insights presentations. These are not production repositories or durable storage.
 
 Stage 3.4.B changes the selected storage technology baseline, not the conceptual entity model or physical schema. There are still no production tables, migrations, encrypted database files, or repository implementations, and there is no legacy durable personal dataset to migrate. The selected engine versions are evaluated baselines rather than permanent version pins.
 
-Stage 3.4.C.1 adds Drift/sqlite3 dependencies and Android native SQLCipher build/loading integration only. The startup engine check opens an in-memory probe; it does not initialize a file-backed database, persist a key, or change any session owner. All personal records remain session-only.
+Stage 3.4.C.1 adds Drift/sqlite3 dependencies and Android native SQLCipher build/loading integration. C.2 adds `AndroidDatabaseKeyVault`, which stores a versioned AES-GCM envelope below `Context.noBackupFilesDir`, with its AES wrapping key in Android Keystore. It separates explicit fresh-key initialization from existing-key retrieval; the latter requires both the envelope and an existing database file. There is no persisted initialization journal and no database create/open API in the vault. The startup engine check remains an in-memory probe. No feature owner is migrated and all personal records remain session-only.
 
 ## Stage 2 handover boundary
 
