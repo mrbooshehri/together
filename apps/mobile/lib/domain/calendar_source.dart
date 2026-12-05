@@ -21,6 +21,7 @@ final class CalendarSourceConfiguration {
     required String displayName,
     this.enabled = false,
     this.state = CalendarSourceState.available,
+    this.lastSeenAt,
   }) : providerId = _required(providerId, 'providerId'),
        accountScope = _required(accountScope, 'accountScope'),
        providerCalendarId = _required(providerCalendarId, 'providerCalendarId'),
@@ -33,6 +34,7 @@ final class CalendarSourceConfiguration {
   final String displayName;
   final bool enabled;
   final CalendarSourceState state;
+  final UtcInstant? lastSeenAt;
 
   String get providerScopedIdentity =>
       '$providerId|$accountScope|$providerCalendarId';
@@ -76,10 +78,15 @@ final class CalendarSourceConfiguration {
     return _copy(state: CalendarSourceState.available, enabled: enable);
   }
 
+  CalendarSourceConfiguration seenAt(UtcInstant instant) =>
+      _copy(lastSeenAt: instant, clearLastSeenAt: false);
+
   CalendarSourceConfiguration _copy({
     String? displayName,
     bool? enabled,
     CalendarSourceState? state,
+    UtcInstant? lastSeenAt,
+    bool clearLastSeenAt = false,
   }) => CalendarSourceConfiguration(
     id: id,
     providerId: providerId,
@@ -88,6 +95,7 @@ final class CalendarSourceConfiguration {
     displayName: displayName ?? this.displayName,
     enabled: enabled ?? this.enabled,
     state: state ?? this.state,
+    lastSeenAt: clearLastSeenAt ? null : lastSeenAt ?? this.lastSeenAt,
   );
 }
 

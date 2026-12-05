@@ -1,3 +1,4 @@
+import 'recorded_actions.dart';
 import 'value_types.dart';
 
 enum ReminderRecurrenceFrequency { once, daily, weekly, monthly }
@@ -378,6 +379,34 @@ final class ReminderOutcomeRevision {
   final ReminderOutcome outcome;
   final UtcInstant recordedAt;
   final UuidV4? correctsRevisionId;
+}
+
+/// Retry-stable cross-domain operation. A repository adapter must atomically
+/// append the action and outcome revision with this idempotency key.
+final class CompleteReminderAndLogCommand {
+  CompleteReminderAndLogCommand({
+    required this.idempotencyKey,
+    required this.occurrenceId,
+    required this.completedAt,
+    required this.action,
+    required this.outcomeRevision,
+  }) {
+    if (action.reminderOccurrenceId != occurrenceId) {
+      throw ArgumentError('Recorded action must reference the occurrence.');
+    }
+    if (outcomeRevision.occurrenceId != occurrenceId ||
+        outcomeRevision.outcome != ReminderOutcome.followedThrough) {
+      throw ArgumentError(
+        'Completion must record follow-through for occurrence.',
+      );
+    }
+  }
+
+  final UuidV4 idempotencyKey;
+  final UuidV4 occurrenceId;
+  final UtcInstant completedAt;
+  final RecordedAction action;
+  final ReminderOutcomeRevision outcomeRevision;
 }
 
 final class ReminderOutcomeHistory {

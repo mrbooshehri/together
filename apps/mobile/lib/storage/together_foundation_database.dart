@@ -3,12 +3,13 @@ import 'package:drift/drift.dart';
 import 'activity_action_tables.dart';
 import 'care_idea_tables.dart';
 import 'database_lifecycle.dart';
+import 'scheduling_planning_tables.dart';
 
 part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 3;
+const foundationSchemaVersion = 4;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -28,6 +29,19 @@ const foundationMetadataFormatVersion = 1;
     CycleTrackingSettings,
     CareInventoryItems,
     SavedIdeas,
+    CalendarSources,
+    Occasions,
+    MomentPlans,
+    PlanSteps,
+    PlanStepDependencies,
+    PlanStepScheduleRevisions,
+    ReminderDefinitions,
+    ReminderOccurrences,
+    ReminderOutcomeRevisions,
+    CompletionIdempotency,
+    AvailabilityRules,
+    AvailabilityExceptions,
+    KnownCommitments,
   ],
 )
 final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
@@ -47,6 +61,7 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         );
         await _createActivityContextTriggers();
         await _createCareIdeaTriggers();
+        await _createSchedulingPlanningTriggers();
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
     },
@@ -65,6 +80,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         }
         if (from <= 2) {
           await _createVersionThreeSchema(migrator);
+        }
+        if (from <= 3) {
+          await _createVersionFourSchema(migrator);
         }
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
@@ -173,6 +191,109 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
     await migrator.createIndex(idxSavedIdeasType);
     await migrator.createIndex(idxSavedIdeasCategory);
     await _createCareIdeaTriggers();
+  }
+
+  Future<void> _createVersionFourSchema(Migrator migrator) async {
+    // Parent tables precede child tables to keep foreign-key checks enabled.
+    await migrator.createTable(calendarSources);
+    await migrator.createTable(occasions);
+    await migrator.createTable(momentPlans);
+    await migrator.createTable(planSteps);
+    await migrator.createTable(planStepDependencies);
+    await migrator.createTable(planStepScheduleRevisions);
+    await migrator.createTable(reminderDefinitions);
+    await migrator.createTable(reminderOccurrences);
+    await migrator.createTable(reminderOutcomeRevisions);
+    await migrator.createTable(completionIdempotency);
+    await migrator.createTable(availabilityRules);
+    await migrator.createTable(availabilityExceptions);
+    await migrator.createTable(knownCommitments);
+    for (final statement in [
+      'CREATE INDEX idx_calendar_sources_enabled_state ON calendar_sources(enabled, state_code)',
+      'CREATE INDEX idx_occasions_date ON occasions(date)',
+      'CREATE INDEX idx_moment_plans_status ON moment_plans(status_code, anchor_date)',
+      'CREATE INDEX idx_plan_steps_plan_sequence ON plan_steps(plan_id, sequence)',
+      'CREATE INDEX idx_plan_step_revisions_step_sequence ON plan_step_schedule_revisions(step_id, sequence)',
+      'CREATE INDEX idx_reminder_definitions_enabled ON reminder_definitions(enabled, strategy_code)',
+      'CREATE INDEX idx_reminder_definitions_occasion ON reminder_definitions(occasion_id)',
+      'CREATE INDEX idx_reminder_occurrences_date_state ON reminder_occurrences(recurrence_date, delivery_state_code)',
+      'CREATE INDEX idx_reminder_occurrences_reminder ON reminder_occurrences(reminder_id, recurrence_date)',
+      'CREATE INDEX idx_reminder_outcomes_occurrence ON reminder_outcome_revisions(occurrence_id)',
+      'CREATE INDEX idx_availability_rules_subject_expiry ON availability_rules(subject_code, expires_on)',
+      'CREATE INDEX idx_availability_exceptions_subject_date ON availability_exceptions(subject_code, date)',
+      'CREATE INDEX idx_known_commitments_subject_date ON known_commitments(subject_code, date, end_date)',
+    ]) {
+      await customStatement(statement);
+    }
+    await _createSchedulingPlanningTriggers();
+  }
+
+  Future<void> _createSchedulingPlanningTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER plan_dependency_same_plan_insert
+      BEFORE INSERT ON plan_step_dependencies
+      WHEN (SELECT plan_id FROM plan_steps WHERE id = NEW.prerequisite_step_id) <> NEW.plan_id
+        OR (SELECT plan_id FROM plan_steps WHERE id = NEW.dependent_step_id) <> NEW.plan_id
+      BEGIN SELECT RAISE(ABORT, 'plan_dependency_cross_plan'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_dependency_same_plan_update
+      BEFORE UPDATE ON plan_step_dependencies
+      WHEN (SELECT plan_id FROM plan_steps WHERE id = NEW.prerequisite_step_id) <> NEW.plan_id
+        OR (SELECT plan_id FROM plan_steps WHERE id = NEW.dependent_step_id) <> NEW.plan_id
+      BEGIN SELECT RAISE(ABORT, 'plan_dependency_cross_plan'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_step_revision_same_plan_insert
+      BEFORE INSERT ON plan_step_schedule_revisions
+      WHEN (SELECT plan_id FROM plan_steps WHERE id = NEW.step_id) <> NEW.plan_id
+      BEGIN SELECT RAISE(ABORT, 'plan_revision_cross_plan'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER reminder_outcome_same_occurrence_insert
+      BEFORE INSERT ON reminder_outcome_revisions
+      WHEN NEW.corrects_revision_id IS NOT NULL AND
+        (SELECT occurrence_id FROM reminder_outcome_revisions
+         WHERE id = NEW.corrects_revision_id) <> NEW.occurrence_id
+      BEGIN SELECT RAISE(ABORT, 'reminder_outcome_cross_occurrence'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER reminder_outcome_single_root_insert
+      BEFORE INSERT ON reminder_outcome_revisions
+      WHEN NEW.corrects_revision_id IS NULL AND EXISTS (
+        SELECT 1 FROM reminder_outcome_revisions WHERE occurrence_id = NEW.occurrence_id
+      )
+      BEGIN SELECT RAISE(ABORT, 'reminder_outcome_second_root'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER reminder_outcome_append_leaf_insert
+      BEFORE INSERT ON reminder_outcome_revisions
+      WHEN NEW.corrects_revision_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM reminder_outcome_revisions child
+        WHERE child.corrects_revision_id = NEW.corrects_revision_id
+      )
+      BEGIN SELECT RAISE(ABORT, 'reminder_outcome_not_leaf'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER reminder_outcome_immutable_update
+      BEFORE UPDATE ON reminder_outcome_revisions
+      BEGIN SELECT RAISE(ABORT, 'reminder_outcomes_are_append_only'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_dependency_acyclic_insert
+      BEFORE INSERT ON plan_step_dependencies
+      WHEN EXISTS (
+        WITH RECURSIVE reachable(step_id) AS (
+          SELECT NEW.dependent_step_id
+          UNION
+          SELECT edge.dependent_step_id FROM plan_step_dependencies edge
+          JOIN reachable ON edge.prerequisite_step_id = reachable.step_id
+          WHERE edge.plan_id = NEW.plan_id
+        )
+        SELECT 1 FROM reachable WHERE step_id = NEW.prerequisite_step_id
+      )
+      BEGIN SELECT RAISE(ABORT, 'plan_dependency_cycle'); END
+    ''');
   }
 
   Future<void> _createCareIdeaTriggers() async {

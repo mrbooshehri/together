@@ -1,0 +1,740 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:together/domain/activity_snapshot.dart';
+import 'package:together/domain/activity_definition.dart';
+import 'package:together/domain/availability_models.dart';
+import 'package:together/domain/calendar_source.dart';
+import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/recorded_actions.dart';
+import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/repository_contracts.dart';
+import 'package:together/domain/value_types.dart';
+import 'package:together/storage/activity_action_repositories.dart';
+import 'package:together/storage/database_key_vault.dart';
+import 'package:together/storage/database_lifecycle.dart';
+import 'package:together/storage/database_providers.dart';
+import 'package:together/storage/repository_access.dart';
+import 'package:together/storage/repository_providers.dart';
+import 'package:together/storage/scheduling_planning_repositories.dart';
+import 'package:together/storage/sqlcipher_database_opener.dart';
+import 'package:together/storage/together_foundation_database.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  late MethodChannelDatabaseKeyVault vault;
+  late DatabaseLifecycleCoordinator coordinator;
+  late TogetherFoundationDatabase database;
+  late RepositoryAccessGuard guard;
+  late DriftRecordedActionRepository actions;
+  late DriftReminderRepository reminders;
+  late DriftPlanningRepository planning;
+  late DriftAvailabilityRepository availability;
+  late DriftCalendarSourceRepository sources;
+
+  setUp(() async {
+    final namespace =
+        'c3-test-stage-35d-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}';
+    vault = MethodChannelDatabaseKeyVault.synthetic(namespace: namespace);
+    coordinator = DatabaseLifecycleCoordinator(
+      persistenceEnabled: true,
+      keyVault: vault,
+      opener: SqlCipherDatabaseOpener(),
+    );
+    final opened = await coordinator.initializeFresh(
+      authorization: FreshDatabaseAuthorization.explicitUserApproval,
+    );
+    expect(opened.phase, DatabaseLifecyclePhase.ready);
+    database = opened.database! as TogetherFoundationDatabase;
+    guard = RepositoryAccessGuard(
+      persistenceEnabled: () => true,
+      lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+    );
+    actions = DriftRecordedActionRepository(database, guard);
+    reminders = DriftReminderRepository(database, guard, actions);
+    planning = DriftPlanningRepository(database, guard, actions);
+    availability = DriftAvailabilityRepository(database, guard);
+    sources = DriftCalendarSourceRepository(database, guard);
+  });
+
+  tearDown(() async {
+    await coordinator.close();
+    await vault.cleanupSynthetic();
+  });
+
+  test(
+    'reminders retain occurrence identity and outcome corrections',
+    () async {
+      final occasion = _occasion(1);
+      await planning.saveOccasion(occasion);
+      final definitions = [
+        _reminder(
+          10,
+          EventReminderTrigger(
+            occasionId: occasion.id,
+            stages: [ReminderTriggerStage(id: 'prep', offsetMinutes: -60)],
+          ),
+        ),
+        _reminder(
+          11,
+          HabitReminderTrigger(
+            minimumIntervalDays: 3,
+            maximumIntervalDays: 8,
+            resetAfterRecordedAction: true,
+          ),
+        ),
+        _reminder(
+          12,
+          SpontaneousReminderTrigger(
+            minimumIntervalDays: 2,
+            maximumIntervalDays: 10,
+            eligibleContexts: const [],
+          ),
+        ),
+        _reminder(
+          13,
+          ContextReminderTrigger(
+            conditions: [
+              ContextCondition(kind: ContextConditionKind.userAvailable),
+            ],
+          ),
+        ),
+      ];
+      for (final definition in definitions) {
+        await reminders.saveDefinition(definition);
+        expect(await reminders.findDefinition(definition.id), isNotNull);
+      }
+      expect(await reminders.watchDefinitions().first, hasLength(4));
+      final previous = definitions.first;
+      final definitionChanges = reminders.watchDefinitions().take(2).toList();
+      await reminders.saveDefinition(
+        ReminderDefinition(
+          id: previous.id,
+          title: 'Updated synthetic reminder',
+          trigger: previous.trigger,
+          recurrence: previous.recurrence,
+          enabled: previous.enabled,
+          createdAt: previous.createdAt,
+          modifiedAt: _instant(99),
+        ),
+      );
+      final definitionSnapshots = await definitionChanges;
+      expect(definitionSnapshots.first, hasLength(4));
+      final changedDefinition = definitionSnapshots.last.singleWhere(
+        (definition) => definition.id == previous.id,
+      );
+      expect(changedDefinition.title, 'Updated synthetic reminder');
+      expect(changedDefinition.createdAt, previous.createdAt);
+
+      final first = ReminderOccurrence(
+        id: _id(20),
+        reminderId: _id(11),
+        recurrenceDate: _date,
+        stageId: 'habit',
+        notificationId: 55,
+      );
+      await reminders.appendOccurrence(first);
+      final rescheduled = ReminderOccurrence(
+        id: first.id,
+        reminderId: first.reminderId,
+        recurrenceDate: first.recurrenceDate,
+        stageId: first.stageId,
+        decision: _decision(),
+        notificationId: first.notificationId,
+        deliveryState: ReminderDeliveryState.scheduled,
+      );
+      await reminders.updateOccurrence(rescheduled);
+      final stored = await reminders.findOccurrence(first.id);
+      expect(stored?.logicalIdentity, first.logicalIdentity);
+      expect(stored?.notificationId, 55);
+      expect(stored?.decision?.selectedTime, LocalTime(14, 30));
+      expect(
+        (await reminders
+                .watchOccurrences(
+                  ReminderOccurrenceQuery(
+                    dateRange: RepositoryDateRange(_date, _date),
+                    reminderId: _id(11),
+                  ),
+                )
+                .first)
+            .map((item) => item.id),
+        [first.id],
+      );
+      await expectLater(
+        reminders.appendOccurrence(first),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await expectLater(
+        reminders.updateOccurrence(
+          ReminderOccurrence(
+            id: first.id,
+            reminderId: _id(11),
+            recurrenceDate: _date,
+            stageId: 'habit',
+            notificationId: 56,
+            deliveryState: ReminderDeliveryState.scheduled,
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+
+      final root = ReminderOutcomeRevision(
+        id: _id(21),
+        occurrenceId: first.id,
+        outcome: ReminderOutcome.unknown,
+        recordedAt: _instant(21),
+      );
+      await reminders.appendOutcomeRevision(root);
+      final correction = ReminderOutcomeRevision(
+        id: _id(22),
+        occurrenceId: first.id,
+        outcome: ReminderOutcome.followedThrough,
+        recordedAt: _instant(22),
+        correctsRevisionId: root.id,
+      );
+      await reminders.appendOutcomeRevision(correction);
+      final history = await reminders.findOutcomeHistory(first.id);
+      expect(history?.revisions.map((revision) => revision.id), [
+        root.id,
+        correction.id,
+      ]);
+      expect(history?.effectiveOutcome, ReminderOutcome.followedThrough);
+      await expectLater(
+        reminders.appendOutcomeRevision(
+          ReminderOutcomeRevision(
+            id: _id(23),
+            occurrenceId: first.id,
+            outcome: ReminderOutcome.dismissed,
+            recordedAt: _instant(23),
+            correctsRevisionId: root.id,
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+    },
+  );
+
+  test('reminder complete-and-log is atomic and idempotent', () async {
+    final definition = _reminder(
+      30,
+      HabitReminderTrigger(minimumIntervalDays: 1, maximumIntervalDays: 3),
+    );
+    await reminders.saveDefinition(definition);
+    final occurrence = ReminderOccurrence(
+      id: _id(31),
+      reminderId: definition.id,
+      recurrenceDate: _date,
+      stageId: 'main',
+      deliveryState: ReminderDeliveryState.delivered,
+    );
+    await reminders.appendOccurrence(occurrence);
+    final command = CompleteReminderAndLogCommand(
+      idempotencyKey: _id(32),
+      occurrenceId: occurrence.id,
+      completedAt: _instant(32),
+      action: _action(33, reminderId: occurrence.id),
+      outcomeRevision: ReminderOutcomeRevision(
+        id: _id(34),
+        occurrenceId: occurrence.id,
+        outcome: ReminderOutcome.followedThrough,
+        recordedAt: _instant(32),
+      ),
+    );
+    await database.customStatement('''
+      CREATE TRIGGER synthetic_reject_reminder_outcome
+      BEFORE INSERT ON reminder_outcome_revisions
+      BEGIN SELECT RAISE(ABORT, 'synthetic rollback check'); END
+    ''');
+    await expectLater(
+      reminders.completeAndLog(command),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(
+      await actions.findEffectiveForAnyVersionId(command.action.id),
+      isNull,
+    );
+    expect(await reminders.findOutcomeHistory(occurrence.id), isNull);
+    await database.customStatement(
+      'DROP TRIGGER synthetic_reject_reminder_outcome',
+    );
+    expect(
+      await reminders.completeAndLog(command),
+      CompleteAndLogResult.applied,
+    );
+    expect(
+      await reminders.completeAndLog(command),
+      CompleteAndLogResult.alreadyApplied,
+    );
+    expect(
+      (await actions.queryEffective(
+        RecordedActionQuery(dateRange: RepositoryDateRange(_date, _date)),
+      )).where((item) => item.id == command.action.id),
+      hasLength(1),
+    );
+    expect(
+      (await reminders.findOutcomeHistory(occurrence.id))?.effectiveOutcome,
+      ReminderOutcome.followedThrough,
+    );
+  });
+
+  test('plans persist dependency graph and preserve completed steps', () async {
+    final occasion = _occasion(40);
+    await planning.saveOccasion(occasion);
+    final planId = _id(41);
+    await actions.append(_action(43, planStepId: _id(42)));
+    final first = PlanStep(
+      id: _id(42),
+      planId: planId,
+      title: 'Prepare',
+      isRequired: true,
+      sequence: 1,
+      status: PlanStepStatus.completed,
+      recordedActionId: _id(43),
+    );
+    final second = PlanStep(
+      id: _id(44),
+      planId: planId,
+      title: 'Make time',
+      isRequired: true,
+      sequence: 2,
+    );
+    final plan = MomentPlan(
+      id: planId,
+      title: 'Synthetic anniversary',
+      scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
+      createdAt: _instant(41),
+      modifiedAt: _instant(41),
+      status: MomentPlanStatus.approved,
+      approvedAt: _instant(41),
+    );
+    await planning.savePlanAggregate(
+      plan: plan,
+      steps: [first, second],
+      dependencies: [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: first.id,
+          dependentStepId: second.id,
+        ),
+      ],
+    );
+    final watchedPlans = await planning.watchPlans(MomentPlanQuery()).first;
+    expect(watchedPlans.map((stored) => stored.id), [plan.id]);
+    expect(watchedPlans.single.title, plan.title);
+    expect((await planning.watchSteps(planId).first).map((s) => s.id), [
+      first.id,
+      second.id,
+    ]);
+    final dependencies = await planning.dependenciesForPlan(planId);
+    expect(dependencies, hasLength(1));
+    expect(dependencies.single.prerequisiteStepId, first.id);
+    expect(dependencies.single.dependentStepId, second.id);
+
+    final revisedSecond = second.reschedule(
+      PlanStepScheduleRevision(
+        id: _id(45),
+        planId: planId,
+        stepId: second.id,
+        sequence: 1,
+        date: _date,
+        time: LocalTime(14, 0),
+        timeZoneId: _zone,
+        createdAt: _instant(45),
+        reason: 'Synthetic reschedule',
+      ),
+    );
+    final reviewed = plan.reviseMaterially(
+      title: 'Reviewed anniversary',
+      modifiedAt: _instant(46),
+    );
+    await planning.savePlanAggregate(
+      plan: reviewed,
+      steps: [revisedSecond],
+      dependencies: [],
+    );
+    final steps = await planning.watchSteps(planId).first;
+    expect(steps, hasLength(2));
+    expect(steps.first.id, first.id);
+    expect(steps.first.status, PlanStepStatus.completed);
+    expect(steps.first.recordedActionId, first.recordedActionId);
+    expect(steps.last.scheduleRevisionCount, 1);
+    expect(
+      (await planning.findPlan(planId))?.status,
+      MomentPlanStatus.reviewRequired,
+    );
+    await expectLater(
+      planning.deleteOccasion(occasion.id),
+      throwsA(isA<RepositoryFailure>()),
+    );
+  });
+
+  test('plan completion and recorded action commit atomically once', () async {
+    final planId = _id(50);
+    final step = PlanStep(
+      id: _id(51),
+      planId: planId,
+      title: 'Do it',
+      isRequired: true,
+    );
+    final plan = MomentPlan(
+      id: planId,
+      title: 'Synthetic plan',
+      scheduleAnchor: PlanScheduleAnchor.standalone(date: _date),
+      createdAt: _instant(50),
+      modifiedAt: _instant(50),
+      status: MomentPlanStatus.active,
+    );
+    await planning.savePlanAggregate(
+      plan: plan,
+      steps: [step],
+      dependencies: [],
+    );
+    final command = CompleteAndLogCommand(
+      idempotencyKey: _id(52),
+      planId: planId,
+      stepId: step.id,
+      completedAt: _instant(53),
+      action: _action(54, planStepId: step.id),
+    );
+    await database.customStatement('''
+      CREATE TRIGGER synthetic_reject_plan_step_update
+      BEFORE UPDATE OF payload_json ON plan_steps
+      WHEN OLD.id = '${step.id.value}'
+      BEGIN SELECT RAISE(ABORT, 'synthetic rollback check'); END
+    ''');
+    await expectLater(
+      planning.completeAndLog(command),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(
+      await actions.findEffectiveForAnyVersionId(command.action.id),
+      isNull,
+    );
+    expect(
+      (await planning.watchSteps(planId).first).single.status,
+      PlanStepStatus.pending,
+    );
+    await database.customStatement(
+      'DROP TRIGGER synthetic_reject_plan_step_update',
+    );
+    expect(
+      await planning.completeAndLog(command),
+      CompleteAndLogResult.applied,
+    );
+    expect(
+      await planning.completeAndLog(command),
+      CompleteAndLogResult.alreadyApplied,
+    );
+    expect(
+      (await planning.watchSteps(planId).first).single.status,
+      PlanStepStatus.completed,
+    );
+    expect(
+      (await actions.queryEffective(
+        RecordedActionQuery(dateRange: RepositoryDateRange(_date, _date)),
+      )).where((item) => item.id == command.action.id),
+      hasLength(1),
+    );
+  });
+
+  test(
+    'availability preserves overnight, expiry and partner uncertainty inputs',
+    () async {
+      final rule = AvailabilityRule(
+        id: _id(60),
+        subject: AvailabilitySubject.partner,
+        provenance: AvailabilityProvenance.partnerSharedManually,
+        weekdays: [DateTime.monday],
+        startTime: LocalTime(22, 0),
+        endTime: LocalTime(2, 0),
+        timeZoneId: _zone,
+        isAvailable: true,
+        expiresOn: LocalDate(2026, 12, 31),
+      );
+      final exception = AvailabilityException(
+        id: _id(61),
+        subject: AvailabilitySubject.partner,
+        provenance: AvailabilityProvenance.partnerSharedManually,
+        date: LocalDate(2026, 12, 7),
+        isAvailable: false,
+        startTime: LocalTime(0, 0),
+        endTime: LocalTime(1, 0),
+        expiresOn: LocalDate(2026, 12, 7),
+      );
+      final commitment = KnownCommitment(
+        id: _id(62),
+        subject: AvailabilitySubject.user,
+        provenance: AvailabilityProvenance.userEntered,
+        date: _date,
+        startTime: LocalTime(23, 0),
+        endTime: LocalTime(1, 0),
+        timeZoneId: _zone,
+      );
+      await availability.saveRule(rule);
+      await availability.saveException(exception);
+      await availability.saveCommitment(commitment);
+      final snapshot = await availability.loadConfiguration();
+      expect(
+        snapshot.rules.single.appliesAt(
+          LocalDate(2026, 12, 8),
+          LocalTime(1, 0),
+        ),
+        isTrue,
+      );
+      expect(
+        snapshot.exceptions.single.appliesAt(
+          LocalDate(2026, 12, 7),
+          LocalTime(0, 30),
+        ),
+        isTrue,
+      );
+      expect(
+        snapshot.commitments.single.effectiveEndDate,
+        LocalDate(2026, 12, 7),
+      );
+      expect(
+        AvailabilityResolver.resolve(
+          AvailabilityQuery(
+            subject: AvailabilitySubject.partner,
+            date: _date,
+            time: LocalTime(14, 0),
+            rules: snapshot.rules,
+          ),
+        ),
+        AvailabilityState.uncertain,
+      );
+      expect(
+        (await availability.watchConfiguration().first).rules.single.id,
+        rule.id,
+      );
+      await availability.deleteException(exception.id);
+      expect((await availability.loadConfiguration()).exceptions, isEmpty);
+    },
+  );
+
+  test(
+    'calendar source rename preserves identity; disappearance stays disabled',
+    () async {
+      final source = CalendarSourceConfiguration(
+        id: _id(70),
+        providerId: 'android-provider',
+        accountScope: 'synthetic-account',
+        providerCalendarId: 'calendar-7',
+        displayName: 'Example',
+        enabled: true,
+      );
+      await sources.save(source);
+      await sources.save(source.rename('Renamed'));
+      expect((await sources.watchAll().first).single.displayName, 'Renamed');
+      expect(
+        (await sources.findById(source.id))?.providerScopedIdentity,
+        source.providerScopedIdentity,
+      );
+      final reference = CalendarEventOccurrenceReference(
+        sourceId: source.id,
+        providerId: source.providerId,
+        accountScope: source.accountScope,
+        calendarId: source.providerCalendarId,
+        eventId: 'synthetic-event-71',
+        occurrenceKey: '2026-12-06T09:00',
+      );
+      final occasion = Occasion(
+        id: _id(71),
+        title: 'Synthetic linked event',
+        date: _date,
+        origin: OccasionOrigin.externalCalendar,
+        externalReference: reference,
+      );
+      await planning.saveOccasion(occasion);
+      expect(
+        (await planning.findOccasion(occasion.id))
+            ?.externalReference
+            ?.stableKey,
+        reference.stableKey,
+      );
+      final missing = (await sources.findById(source.id))!.markMissing();
+      await sources.save(missing);
+      await expectLater(
+        sources.save(source),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      final rediscovered = missing.rediscover(
+        displayName: 'Returned',
+        scopedIdentity: source.providerScopedIdentity,
+      );
+      await sources.save(rediscovered);
+      expect((await sources.findById(source.id))?.enabled, isFalse);
+      await sources.save(rediscovered.confirmRediscovered(enable: true));
+      expect((await sources.findById(source.id))?.enabled, isTrue);
+    },
+  );
+
+  test(
+    'v3 to v4 migration preserves existing activities and actions',
+    () async {
+      final definition = ActivityDefinition(
+        id: _id(79),
+        name: 'Synthetic definition for migration',
+        categoryCode: ActivityCategoryCode('insights.communication'),
+        contextCodes: [ActivityContextCode.anyTime],
+        createdAt: _instant(79),
+        modifiedAt: _instant(79),
+      );
+      final activityRepository = DriftActivityRepository(database, guard);
+      await activityRepository.save(definition);
+      final action = _action(80);
+      await actions.append(action);
+      for (final table in [
+        'plan_step_dependencies',
+        'plan_step_schedule_revisions',
+        'plan_steps',
+        'moment_plans',
+        'reminder_outcome_revisions',
+        'reminder_occurrences',
+        'reminder_definitions',
+        'occasions',
+        'calendar_sources',
+        'completion_idempotency',
+        'availability_rules',
+        'availability_exceptions',
+        'known_commitments',
+      ]) {
+        await database.customStatement('DROP TABLE $table');
+      }
+      await database.customStatement('PRAGMA user_version = 3');
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      reminders = DriftReminderRepository(database, guard, actions);
+      planning = DriftPlanningRepository(database, guard, actions);
+      availability = DriftAvailabilityRepository(database, guard);
+      sources = DriftCalendarSourceRepository(database, guard);
+      final migratedActivityRepository = DriftActivityRepository(
+        database,
+        guard,
+      );
+      expect(
+        (await migratedActivityRepository.findById(definition.id))?.name,
+        definition.name,
+      );
+      expect(
+        (await actions.queryEffective(
+          RecordedActionQuery(dateRange: RepositoryDateRange(_date, _date)),
+        )).single.id,
+        action.id,
+      );
+      expect(
+        (await database.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        4,
+      );
+      final names = await database
+          .customSelect("SELECT name FROM sqlite_schema WHERE type='table'")
+          .get();
+      expect(
+        names.map((row) => row.read<String>('name')),
+        containsAll([
+          'calendar_sources',
+          'occasions',
+          'moment_plans',
+          'plan_steps',
+          'reminder_definitions',
+          'reminder_occurrences',
+          'reminder_outcome_revisions',
+          'availability_rules',
+          'availability_exceptions',
+          'known_commitments',
+        ]),
+      );
+    },
+  );
+
+  test('new repository providers remain behind the closed production gate', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(databasePersistenceGateProvider), isFalse);
+    void expectBlocked(void Function() read) {
+      expect(() {
+        Object? caught;
+        try {
+          read();
+        } on Object catch (error) {
+          caught = error;
+        }
+        expect(caught?.toString(), contains('persistenceDisabled'));
+      }, returnsNormally);
+    }
+
+    expectBlocked(() => container.read(reminderRepositoryProvider));
+    expectBlocked(() => container.read(planningRepositoryProvider));
+    expectBlocked(() => container.read(availabilityRepositoryProvider));
+    expectBlocked(() => container.read(calendarSourceRepositoryProvider));
+  });
+}
+
+final _date = LocalDate(2026, 12, 6);
+final _zone = TimeZoneId.parse('Asia/Tehran');
+
+UuidV4 _id(int value) => UuidV4.parse(
+  '00000000-0000-4000-8000-${value.toString().padLeft(12, '0')}',
+);
+UtcInstant _instant(int value) =>
+    UtcInstant.fromMicrosecondsSinceEpoch(value * 1000);
+
+Occasion _occasion(int value) =>
+    Occasion(id: _id(value), title: 'Synthetic occasion $value', date: _date);
+
+ReminderDefinition _reminder(int value, ReminderTrigger trigger) =>
+    ReminderDefinition(
+      id: _id(value),
+      title: 'Synthetic reminder $value',
+      trigger: trigger,
+      recurrence: ReminderRecurrenceRule.once(date: _date),
+      createdAt: _instant(value),
+      modifiedAt: _instant(value),
+    );
+
+ReminderSchedulingDecision _decision() => ReminderSchedulingDecision(
+  selectedDate: _date,
+  selectedTime: LocalTime(14, 30),
+  timeZoneId: _zone,
+  decidedAt: _instant(1),
+  inputFingerprint: 'synthetic-v1',
+);
+
+RecordedAction _action(int value, {UuidV4? planStepId, UuidV4? reminderId}) {
+  final snapshot = ActivitySnapshot(
+    activityName: 'Synthetic action $value',
+    categoryCode: ActivityCategoryCode('insights.communication'),
+    contextCodes: [ActivityContextCode.anyTime],
+    estimatedDurationMinutes: null,
+    requiresPreparation: false,
+  );
+  return RecordedAction(
+    id: _id(value),
+    occurredAt: _instant(value),
+    originalLocalDate: _date,
+    timeZoneId: _zone,
+    snapshot: snapshot,
+    categoryCode: snapshot.categoryCode,
+    origin: reminderId == null
+        ? RecordedActionOrigin.planned
+        : RecordedActionOrigin.reminder,
+    planStepId: planStepId,
+    reminderOccurrenceId: reminderId,
+  );
+}

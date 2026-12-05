@@ -520,6 +520,23 @@ void main() {
     await actionRepository.append(action);
 
     for (final table in [
+      'reminder_outcome_revisions',
+      'reminder_occurrences',
+      'reminder_definitions',
+      'plan_step_dependencies',
+      'plan_step_schedule_revisions',
+      'plan_steps',
+      'moment_plans',
+      'occasions',
+      'calendar_sources',
+      'completion_idempotency',
+      'availability_rules',
+      'availability_exceptions',
+      'known_commitments',
+    ]) {
+      await database.customStatement('DROP TABLE $table');
+    }
+    for (final table in [
       'cycle_records',
       'cycle_tracking_settings',
       'cycle_consent_events',
@@ -551,7 +568,7 @@ void main() {
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      3,
+      4,
     );
     final indexes = await database
         .customSelect(

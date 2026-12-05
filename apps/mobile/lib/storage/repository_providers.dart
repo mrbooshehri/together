@@ -5,12 +5,11 @@ import 'activity_action_repositories.dart';
 import 'care_idea_repositories.dart';
 import 'database_providers.dart';
 import 'repository_access.dart';
+import 'scheduling_planning_repositories.dart';
 import 'together_foundation_database.dart';
 
-/// Stage 3.5.B binds only Activities and Recorded Actions, and both require the
-/// existing gate and ready lifecycle. Other domain providers remain
-/// unconfigured. Test containers can override any provider with in-memory
-/// implementations using `overrideWith`.
+/// Persistent repositories are bound only after the gate and lifecycle are
+/// ready. Test containers can override providers with in-memory adapters.
 final activityRepositoryProvider = Provider<ActivityRepository>((ref) {
   ref.watch(databasePersistenceGateProvider);
   final lifecycle = ref.watch(databaseLifecycleProvider);
@@ -35,10 +34,22 @@ final recordedActionRepositoryProvider = Provider<RecordedActionRepository>((
   }
   return DriftRecordedActionRepository(database, guard);
 });
-final reminderRepositoryProvider =
-    _unconfiguredRepository<ReminderRepository>();
-final planningRepositoryProvider =
-    _unconfiguredRepository<PlanningRepository>();
+final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftReminderRepository(
+    database,
+    guard,
+    DriftRecordedActionRepository(database, guard),
+  );
+});
+final planningRepositoryProvider = Provider<PlanningRepository>((ref) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftPlanningRepository(
+    database,
+    guard,
+    DriftRecordedActionRepository(database, guard),
+  );
+});
 final partnerPreferenceRepositoryProvider =
     Provider<PartnerPreferenceRepository>((ref) {
       final (database, guard) = _readyDatabase(ref);
@@ -58,10 +69,16 @@ final savedIdeaRepositoryProvider = Provider<SavedIdeaRepository>((ref) {
   final (database, guard) = _readyDatabase(ref);
   return DriftSavedIdeaRepository(database, guard);
 });
-final availabilityRepositoryProvider =
-    _unconfiguredRepository<AvailabilityRepository>();
-final calendarSourceRepositoryProvider =
-    _unconfiguredRepository<CalendarSourceRepository>();
+final availabilityRepositoryProvider = Provider<AvailabilityRepository>((ref) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftAvailabilityRepository(database, guard);
+});
+final calendarSourceRepositoryProvider = Provider<CalendarSourceRepository>((
+  ref,
+) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftCalendarSourceRepository(database, guard);
+});
 final personalGoalRepositoryProvider =
     _unconfiguredRepository<PersonalGoalRepository>();
 

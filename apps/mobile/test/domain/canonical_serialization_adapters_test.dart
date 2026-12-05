@@ -361,12 +361,14 @@ void main() {
         displayName: 'Work',
       );
       final renamed = source.rename('Personal');
+      final seenAt = UtcInstant.fromMicrosecondsSinceEpoch(1_801_234_567_890);
       final decodedSource = CanonicalDeserializer.calendarSource(
-        renamed.toCanonicalJson(),
+        renamed.seenAt(seenAt).toCanonicalJson(),
       );
       expect(decodedSource.id, source.id);
       expect(decodedSource.displayName, 'Personal');
       expect(decodedSource.enabled, isFalse);
+      expect(decodedSource.lastSeenAt, seenAt);
     },
   );
 
@@ -520,6 +522,48 @@ void main() {
       );
       expect(decodedCommand.idempotencyKey, command.idempotencyKey);
       expect(decodedCommand.action.id, action.id);
+
+      final reminderAction = RecordedAction(
+        id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440034'),
+        occurredAt: now,
+        originalLocalDate: LocalDate(2026, 12, 3),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+        snapshot: ActivitySnapshot(
+          activityName: 'Review',
+          categoryCode: ActivityCategoryCode.careComfort,
+          contextCodes: [ActivityContextCode.anyTime],
+          estimatedDurationMinutes: null,
+          requiresPreparation: false,
+        ),
+        categoryCode: ActivityCategoryCode.careComfort,
+        origin: RecordedActionOrigin.reminder,
+        reminderOccurrenceId: id,
+      );
+      final reminderCommand = CompleteReminderAndLogCommand(
+        idempotencyKey: UuidV4.parse('550e8400-e29b-41d4-a716-446655440035'),
+        occurrenceId: id,
+        completedAt: now,
+        action: reminderAction,
+        outcomeRevision: ReminderOutcomeRevision(
+          id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440036'),
+          occurrenceId: id,
+          outcome: ReminderOutcome.followedThrough,
+          recordedAt: now,
+        ),
+      );
+      final decodedReminderCommand =
+          CanonicalDeserializer.completeReminderAndLogCommand(
+            reminderCommand.toCanonicalJson(),
+          );
+      expect(
+        decodedReminderCommand.idempotencyKey,
+        reminderCommand.idempotencyKey,
+      );
+      expect(
+        decodedReminderCommand.outcomeRevision.id,
+        reminderCommand.outcomeRevision.id,
+      );
+      expect(decodedReminderCommand.action.reminderOccurrenceId, id);
 
       final invalid = Map<String, Object?>.of(plan.toCanonicalJson())
         ..['status'] = 'future_status';

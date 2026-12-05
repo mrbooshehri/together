@@ -132,6 +132,7 @@ abstract final class CanonicalDeserializer {
       displayName: _string(json, 'displayName'),
       enabled: _boolean(json, 'enabled'),
       state: _calendarSourceState(json['state']),
+      lastSeenAt: _nullableInstant(json['lastSeenAtMicros']),
     );
   }
 
@@ -500,6 +501,21 @@ abstract final class CanonicalDeserializer {
     );
   }
 
+  static CompleteReminderAndLogCommand completeReminderAndLogCommand(
+    Map<String, Object?> json,
+  ) {
+    _version(json, 'CompleteReminderAndLogCommand');
+    return CompleteReminderAndLogCommand(
+      idempotencyKey: UuidV4.fromJson(json['idempotencyKey']),
+      occurrenceId: UuidV4.fromJson(json['occurrenceId']),
+      completedAt: UtcInstant.fromJson(json['completedAtMicros']),
+      action: RecordedAction.fromJson(_map(json['action'], 'action')),
+      outcomeRevision: reminderOutcomeRevision(
+        _map(json['outcomeRevision'], 'outcomeRevision'),
+      ),
+    );
+  }
+
   static ReminderOutcomeHistory reminderOutcomeHistory(
     Map<String, Object?> json,
   ) {
@@ -620,6 +636,7 @@ extension CalendarSourceConfigurationJson on CalendarSourceConfiguration {
     'displayName': displayName,
     'enabled': enabled,
     'state': _calendarSourceStateCode(state),
+    'lastSeenAtMicros': lastSeenAt?.toJson(),
   };
 }
 
@@ -912,6 +929,17 @@ extension ReminderOutcomeRevisionJson on ReminderOutcomeRevision {
     'outcome': _reminderOutcomeCode(outcome),
     'recordedAtMicros': recordedAt.toJson(),
     'correctsRevisionId': correctsRevisionId?.toJson(),
+  };
+}
+
+extension CompleteReminderAndLogCommandJson on CompleteReminderAndLogCommand {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope('CompleteReminderAndLogCommand'),
+    'idempotencyKey': idempotencyKey.toJson(),
+    'occurrenceId': occurrenceId.toJson(),
+    'completedAtMicros': completedAt.toJson(),
+    'action': action.toJson(),
+    'outcomeRevision': outcomeRevision.toCanonicalJson(),
   };
 }
 

@@ -6,7 +6,7 @@ Stage 3.4.B selected an evaluated architecture; it did not implement production 
 
 V1 is intended to protect encrypted files at rest when the app is not actively using them and the device Keystore remains available. Encryption does not protect data from a compromised or unlocked OS, a rooted device with access to the running process, key material in process memory, screenshots, malicious accessibility services or platform vulnerabilities. No forensic-erasure guarantee is made. Loss or invalidation of the device-bound key can make local data permanently unreadable. The app must preserve encrypted files and fail closed rather than replacing keys, falling back to plaintext or silently creating an empty database.
 
-The selected evaluated baseline is Drift 2.35.4, SQLCipher 4.21.0 with OpenSSL 4.1.1 built locally from publisher-signature-verified source, and a native Kotlin Android Keystore envelope around a random 256-bit database key. Riverpod owns application-level state. These versions are evaluation baselines, not permanent update prohibitions. Flutter Secure Storage is not selected for database keys; SQLite3MultipleCiphers and package-provided encryption binaries are not selected. No physical schema, production repository, production key lifecycle or sensitive-data persistence has been implemented.
+The selected evaluated baseline is Drift 2.35.4, SQLCipher 4.21.0 with OpenSSL 4.1.1 built locally from publisher-signature-verified source, and a native Kotlin Android Keystore envelope around a random 256-bit database key. Riverpod owns application-level state. These versions are evaluation baselines, not permanent update prohibitions. Flutter Secure Storage is not selected for database keys; SQLite3MultipleCiphers and package-provided encryption binaries are not selected. The physical Drift schema is at version 4, with gated repository implementations for synthetic development across Stages 3.5.B–D. The production gate remains closed: normal application code does not write personal records, and no feature session ownership has migrated.
 
 The Stage 3.4.A evidence came from disposable synthetic POCs outside the repository. x86_64 runtime and Drift/SQLCipher behavior were exercised on 4 KB and 16 KB environments. Tests covered key-envelope fault cases, alias loss, database integrity, wrong keys/settings, process termination during transactions, WAL/checkpoint behavior, corruption copies and limited synthetic marker scans. These results do not prove complete confidentiality, power-loss durability, replay resistance, actual backup/restore behavior, ARM64 runtime, physical-device Keystore behavior or cross-machine reproducibility. Disposable evidence is intentionally not committed.
 
@@ -16,7 +16,7 @@ The Stage 3.4.A evidence came from disposable synthetic POCs outside the reposit
 - **OPEN** — implementation or verification is still required.
 - **DEFERRED** — explicitly deferred V1 hardening; residual risk remains and must not be described as passed.
 
-Stage 3.4.C is authorized incrementally. C.1 native build integration, C.2 key-envelope implementation, and C.3 encrypted foundation lifecycle are complete at their stated scopes. No domain tables/repositories, feature-data migration, or personal-data persistence has been implemented. C.3 does not authorize personal-data writes; all applicable gates below remain in force.
+Stage 3.4.C.1–C.4 completed the native build, key envelope, encrypted foundation and focused security acceptance at their stated scopes. Stages 3.5.B–D subsequently added schema and repository implementations for synthetic repository development. These do not authorize personal-data writes, feature-data migration or opening the production gate; all applicable requirements below remain in force.
 
 ## Requirements
 
@@ -51,6 +51,10 @@ Stage 3.5.B adds only the Activities/Recorded Actions schema at Drift user versi
 ### Stage 3.5.C implementation note
 
 Schema v3 and gated repositories now cover shared Partner Preferences, Cycle consent/history/settings, Care inventory and Saved Ideas. Synthetic encrypted v2-to-v3 migration and data preservation passed on the existing x86_64 16 KB emulator. Consent sequencing, withdrawal and separate deletion operations are implemented in the repository layer; current tests do not represent production consent UX, pending reminder invalidation, backup/restore, ARM64 or physical-device behavior. The application persistence gate remains false. No security backlog item is closed or downgraded by this repository-development milestone; SEC-008 and all applicable pre-persistence gates remain unchanged.
+
+### Stage 3.5.D implementation note
+
+Schema v4 and gated synthetic repositories add Reminders, Plans/Occasions, Availability and Calendar source configuration. On the existing visible x86_64 16 KB emulator, 8 Stage 3.5.D encrypted integration tests passed; the tests include v3-to-v4 migration, occurrence identity and outcome corrections, dependency/review semantics, unknown partner availability, source disappearance/rediscovery and injected rollback of reminder/plan complete-and-log operations. The 13-test Stage 3.5.B and 11-test Stage 3.5.C encrypted integration suites also passed after the schema advance. Flutter analysis reported no issues. These results change no security status: the production gate remains false; SEC-008, ARM64, physical-device and backup/restore requirements and all other applicable gates remain unchanged. No scheduler, notification delivery, consent-event invalidation integration, native calendar integration or feature migration was added.
 
 ## Explicit V1 non-goals and residual risks
 

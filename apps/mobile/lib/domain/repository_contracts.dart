@@ -186,6 +186,12 @@ abstract interface class ReminderRepository {
   Future<void> appendOutcomeRevision(ReminderOutcomeRevision revision);
   Future<void> deleteOccurrenceHistory(UuidV4 occurrenceId);
 
+  /// Commits a follow-through revision and recorded action as one retry-safe
+  /// operation. A replay with a different payload is rejected.
+  Future<CompleteAndLogResult> completeAndLog(
+    CompleteReminderAndLogCommand command,
+  );
+
   /// Explicitly deletes a definition and all linked occurrence/outcome history.
   Future<void> deleteReminderAndHistory(UuidV4 reminderId);
 }
@@ -206,6 +212,9 @@ abstract interface class PlanningRepository {
     required List<PlanStep> steps,
     required List<PlanStepDependency> dependencies,
   });
+
+  /// Commits step completion and action creation in one idempotent boundary.
+  Future<CompleteAndLogResult> completeAndLog(CompleteAndLogCommand command);
 
   Future<Occasion?> findOccasion(UuidV4 id);
   Stream<List<Occasion>> watchOccasions();

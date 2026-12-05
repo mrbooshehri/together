@@ -432,6 +432,23 @@ void main() {
   test(
     'version 1 foundation schema migrates to activity/action schema',
     () async {
+      for (final table in [
+        'reminder_outcome_revisions',
+        'reminder_occurrences',
+        'reminder_definitions',
+        'plan_step_dependencies',
+        'plan_step_schedule_revisions',
+        'plan_steps',
+        'moment_plans',
+        'occasions',
+        'calendar_sources',
+        'completion_idempotency',
+        'availability_rules',
+        'availability_exceptions',
+        'known_commitments',
+      ]) {
+        await database.customStatement('DROP TABLE $table');
+      }
       await database.customStatement('DROP TABLE activity_snapshots');
       await database.customStatement('DROP TABLE recorded_actions');
       await database.customStatement('DROP TABLE activity_contexts');

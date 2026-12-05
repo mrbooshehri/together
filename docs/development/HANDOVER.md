@@ -1,6 +1,14 @@
 # Together Calendar Handover
 
-## Current status — Stage 3.5.C Preferences, Care and Ideas
+## Current status — Stage 3.5.D Scheduling and Planning repositories
+
+Stage 3.5.D advances `TogetherFoundationDatabase` to schema version 4. The transactional v3-to-v4 migration adds reminder definitions/occurrences/outcome revisions, Moment Plans/steps/dependencies/schedule revisions, occasions with minimal optional external-event references, availability rules/exceptions/known commitments, calendar source configuration and complete-and-log idempotency records. The migration preserves all prior Activities/Actions and Preferences/Care/Ideas records.
+
+Four gated repositories are now concrete: `DriftReminderRepository`, `DriftPlanningRepository`, `DriftAvailabilityRepository` and `DriftCalendarSourceRepository`. Reminder and plan completion use the shared Recorded Actions repository inside one Drift transaction with an idempotency ledger. Tests injected SQL failures after action insertion and verified the cross-domain operation rolled back. Plan aggregates enforce canonical dependency graphs and review state while preserving completed steps. Availability keeps unknown partner state uncertain. Calendar source identity is provider/account/calendar scoped; missing sources remain disabled until explicit rediscovery confirmation. No recurrence engine, notification delivery, consent-event invalidation integration, Android Calendar Provider access, availability inference or feature migration is implemented.
+
+Stage 3.5.D ran 8 focused encrypted integration tests on the existing visible x86_64 16 KB emulator `emulator-5554`; Stage 3.5.B (13 tests) and C (11 tests) integration regressions also passed after the schema advance. Flutter analysis reported no issues. The v3-to-v4 migration test preserved existing Activity/Action data. All test records used a synthetic namespace. The production persistence gate remains closed, all real personal records remain session-only, and no security backlog item was closed or downgraded. The existing command-scoped Google Maven mirror and verified SQLCipher inputs under `/tmp` were reused; this does not resolve SEC-008.
+
+## Historical status — Stage 3.5.C Preferences, Care and Ideas
 
 Stage 3.5.C advances `TogetherFoundationDatabase` to schema version 3. The transactional v2-to-v3 migration adds shared Partner Preferences plus normalized contexts, Cycle consent events/records/settings, Care inventory and Saved Ideas. Existing Activity/Recorded Action rows are preserved; v1 databases advance through v2 to v3 in one upgrade transaction. The production persistence gate remains false and app startup does not open the database.
 
@@ -8,7 +16,7 @@ The four C repositories use canonical IDs, stable named codes, timestamps, local
 
 Stage 3.5.C focused Android SQLCipher/Drift integration: **11 tests passed** on existing visible x86_64 16 KB emulator `emulator-5554` (runtime page size 16,384), covering preference queries/expiry/observation/transaction rollback, consent sequencing/withdrawal atomic rollback/deletion/unknown provenance, inventory unknown-vs-zero, idea type, encrypted persistence after reopen, gated Riverpod bindings, and v2-to-v3 migration preserving Activity/Action records. Stage 3.5.B Activity/Action integration regression: **13 passed**, including the updated v1-to-v3 migration path. Focused host domain/storage tests: **28 passed**. `flutter analyze` and formatting results are recorded in the final Stage 3.5.C acceptance commit. Gradle used the existing user-local mirror through a one-command `GOOGLE_MAVEN_MIRROR` variable and existing verified SQLCipher inputs under `/tmp`; the repository and global mirror configuration were not modified. This does not resolve SEC-008.
 
-All repository tests used a synthetic namespace. No real personal information was persisted, production startup remains inert, and the gate remains closed. SEC-008 and other security requirements remain unchanged. Stage 3.5.D has not started.
+At the C milestone cutoff, all repository tests used a synthetic namespace. No real personal information was persisted, production startup remained inert, and the gate remained closed. SEC-008 and other security requirements were unchanged; Stage 3.5.D began afterward as recorded above.
 
 ## Historical status — Stage 3.5.B Activities and Recorded Actions
 
