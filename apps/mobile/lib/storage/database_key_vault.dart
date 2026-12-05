@@ -114,6 +114,7 @@ final class MethodChannelDatabaseKeyVault implements DatabaseKeyVaultPort {
       final path = response?['databasePath'];
       final rawKey = response?['key'];
       if (path is! String || rawKey is! Uint8List) {
+        if (rawKey is Uint8List) _bestEffortClear(rawKey);
         throw const DatabaseKeyVaultException(
           DatabaseKeyVaultFailureCode.malformedResponse,
         );
@@ -122,6 +123,10 @@ final class MethodChannelDatabaseKeyVault implements DatabaseKeyVaultPort {
       try {
         return DatabaseKeyLease(key: transferKey, databasePath: path);
       } finally {
+        // Some platform codec results are immutable typed-data views. Clear
+        // the decoded buffer when supported; the owned transfer copy is always
+        // cleared below, and the lease controls its own lifetime.
+        _bestEffortClear(rawKey);
         transferKey.fillRange(0, transferKey.length, 0);
       }
     } on PlatformException catch (error) {
@@ -149,6 +154,16 @@ final class MethodChannelDatabaseKeyVault implements DatabaseKeyVaultPort {
       _ => DatabaseKeyVaultFailureCode.operationFailure,
     };
     return DatabaseKeyVaultException(code);
+  }
+
+  void _bestEffortClear(Uint8List bytes) {
+    try {
+      bytes.fillRange(0, bytes.length, 0);
+    } on UnsupportedError {
+      // Flutter may provide an unmodifiable decoder view. It is not safe to
+      // fail initialization solely because that framework-owned copy cannot
+      // be cleared; minimize the remaining sensitive lifetime instead.
+    }
   }
 
   static String _validateNamespace(String value) {
