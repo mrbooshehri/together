@@ -26,6 +26,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("The little things add up."), findsOneWidget);
   });
+  testWidgets('Insights opens the Goals workflow without changing Today', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insights').last);
+    await tester.pumpAndSettle();
+    final manageGoals = find.byKey(const ValueKey('insights-manage-goals'));
+    await tester.scrollUntilVisible(
+      manageGoals,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('insights-page-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(manageGoals);
+    await tester.pumpAndSettle();
+    await tester.tap(manageGoals);
+    await tester.pumpAndSettle();
+    expect(find.text('Goals'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Today').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Make the little things count.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets("quick actions and appearance work", (tester) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();

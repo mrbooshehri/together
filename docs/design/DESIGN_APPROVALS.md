@@ -48,7 +48,11 @@ Deferred: persistent encrypted activity storage and its data lifecycle; authenti
 
 ## Phase 3.5.1 — Insights Overview (accepted scope)
 
-Milestones A–F are complete at the analytics foundation, dashboard, chart, consistency, secondary-metric, and personal-goal summary scope. The approved editorial page presents a neutral summary, six category cards, an elapsed-data trend chart with future-bucket markers, a coverage-aware rolling consistency heatmap, denominator-explicit self-initiated/reminder ratios, and up to three goal previews. Personal goals are session-only. No management action is shown because goal-management UI is deferred. This acceptance does not approve data persistence or production logging.
+Milestones A–F are complete at the analytics foundation, dashboard, chart, consistency, secondary-metric, and personal-goal summary scope. The approved editorial page presents a neutral summary, six category cards, an elapsed-data trend chart with future-bucket markers, a coverage-aware rolling consistency heatmap, denominator-explicit self-initiated/reminder ratios, and up to three goal previews. Personal goals remain session-only. Stage 3.8.B separately implements a Manage goals action and full Goals workflow within the existing visual system. Neither approval authorizes persistence or production logging.
+
+## Stage 3.8.B — Personal Goals workflow (implemented)
+
+The Goals concept is approved as a distinct destination linked from Insights. It includes active and completed goals, progress summaries, goal creation/editing, details, pause/resume, explicit completion/reopen, and confirmed deletion. Progress derives only from effective Recorded Actions via the existing calculator. The workflow follows the Together design language and retains app-scoped session ownership while the production persistence gate remains closed.
 
 Final acceptance on 2026-12-02: the 358-test default suite and focused Insights/domain/widget/shell suite (58 tests), analyzer, formatting, and diff checks passed. Managed emulator review covered reporting periods, historical navigation, empty/unavailable/paused/completed goal states, dark mode and 320 dp at 2× text. Runtime review found startup renderer-width-zero notices and skipped frames only; no reproducible Flutter exception or overflow was observed. Production history and reminder logging remain unavailable.
 

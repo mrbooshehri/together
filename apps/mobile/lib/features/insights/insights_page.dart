@@ -29,6 +29,7 @@ class InsightsPage extends ConsumerStatefulWidget {
     this.historyCoverage,
     this.goalSession,
     this.sessions,
+    this.onManageGoals,
   });
 
   final VoidCallback onProfile;
@@ -39,6 +40,7 @@ class InsightsPage extends ConsumerStatefulWidget {
   final InsightsDemoFixture? demoFixture;
   final PersonalGoalSession? goalSession;
   final ApplicationSessions? sessions;
+  final VoidCallback? onManageGoals;
 
   /// Dates for which [actionHistory] is known to be complete. When omitted,
   /// only the selected report's elapsed dates are treated as covered.
@@ -303,6 +305,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               unavailable: goalsState?.hasError == true,
               now: now,
               locale: Localizations.localeOf(context).toString(),
+              onManageGoals: widget.onManageGoals,
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text(
@@ -1787,6 +1790,7 @@ class _PersonalGoalsSummary extends StatelessWidget {
     required this.unavailable,
     required this.now,
     required this.locale,
+    this.onManageGoals,
   });
 
   final List<PersonalGoal> goals;
@@ -1796,15 +1800,24 @@ class _PersonalGoalsSummary extends StatelessWidget {
   final bool unavailable;
   final DateTime now;
   final String locale;
+  final VoidCallback? onManageGoals;
 
   @override
   Widget build(BuildContext context) {
     final active = goals
-        .where((goal) => goal.status == PersonalGoalStatus.active)
+        .where(
+          (goal) =>
+              goal.status == PersonalGoalStatus.active &&
+              goal.completionMetadata == null,
+        )
         .take(3)
         .toList(growable: false);
     final paused = goals
-        .where((goal) => goal.status == PersonalGoalStatus.paused)
+        .where(
+          (goal) =>
+              goal.status == PersonalGoalStatus.paused &&
+              goal.completionMetadata == null,
+        )
         .toList(growable: false);
     final onlyPaused = active.isEmpty && paused.isNotEmpty;
     final visibleGoals = onlyPaused ? paused.take(3).toList() : active;
@@ -1897,6 +1910,12 @@ class _PersonalGoalsSummary extends StatelessWidget {
                 ),
               ],
             )
+          else if (goals.every((goal) => goal.completionMetadata != null))
+            Text(
+              'Your goals are complete. You can review them in Manage goals.',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: secondary),
+            )
           else ...[
             if (onlyPaused) ...[
               Text(
@@ -1930,6 +1949,18 @@ class _PersonalGoalsSummary extends StatelessWidget {
                     ?.copyWith(color: secondary),
               ),
             ],
+          ],
+          if (onManageGoals != null) ...[
+            const SizedBox(height: TogetherSpacing.x12),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: const ValueKey('insights-manage-goals'),
+                onPressed: onManageGoals,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: const Text('Manage goals'),
+              ),
+            ),
           ],
         ],
       ),

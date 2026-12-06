@@ -1,0 +1,1034 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../app/application_state.dart';
+import '../../app/shell_widgets.dart';
+import '../../design_system/design_system.dart';
+import '../../domain/insights_goals.dart';
+import '../../domain/insights_models.dart';
+import '../../domain/recorded_actions.dart';
+import '../../domain/repository_contracts.dart';
+import '../../domain/value_types.dart';
+import 'personal_goal_providers.dart';
+import 'recorded_action_providers.dart';
+
+/// Goals management stays on the application session while the production
+/// persistence gate is closed. Progress comes only from effective actions.
+class PersonalGoalsPage extends ConsumerStatefulWidget {
+  const PersonalGoalsPage({
+    super.key,
+    required this.application,
+    required this.onBack,
+    required this.onProfile,
+    required this.bottomPadding,
+  });
+
+  final ApplicationSessions application;
+  final VoidCallback onBack;
+  final VoidCallback onProfile;
+  final double bottomPadding;
+
+  @override
+  ConsumerState<PersonalGoalsPage> createState() => _PersonalGoalsPageState();
+}
+
+class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
+  bool _showCompleted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final goals = ref.watch(
+      personalGoalDefinitionsProvider(widget.application),
+    );
+    final history = ref.watch(
+      recordedActionHistoryProvider(widget.application),
+    );
+    final now = ref.watch(appClockProvider)();
+    final definitions = goals.asData?.value;
+    final actionHistory = history.asData?.value.history;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          key: const ValueKey('personal-goals-scroll'),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            TogetherSpacing.x24,
+            TogetherSpacing.x12,
+            TogetherSpacing.x24,
+            widget.bottomPadding,
+          ),
+          children: [
+            TogetherShellHeader(onProfile: widget.onProfile),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: widget.onBack,
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Back'),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text('Goals', style: Theme.of(context).textTheme.displayLarge),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              'Make room for the habits that matter to you.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            if (definitions == null && goals.isLoading)
+              const TogetherLoadingState(label: 'Loading goals')
+            else if (goals.hasError)
+              TogetherErrorState(
+                title: 'Goals are unavailable',
+                message: 'Your goals could not be loaded. Your existing session remains unchanged.',
+                retryLabel: 'Try again',
+                onRetry: () => ref.invalidate(
+                  personalGoalDefinitionsProvider(widget.application),
+                ),
+              )
+            else if (definitions != null)
+              _buildGoalList(
+                context,
+                definitions,
+                actionHistory,
+                history.hasError,
+                now,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoalList(
+    BuildContext context,
+    List<PersonalGoal> goals,
+    RecordedActionHistory? history,
+    bool historyFailed,
+    DateTime now,
+  ) {
+    final active = goals
+        .where(
+          (goal) =>
+              goal.completionMetadata == null &&
+              goal.status == PersonalGoalStatus.active,
+        )
+        .toList(growable: false);
+    final paused = goals
+        .where(
+          (goal) =>
+              goal.completionMetadata == null &&
+              goal.status == PersonalGoalStatus.paused,
+        )
+        .toList(growable: false);
+    final completed = goals
+        .where((goal) => goal.completionMetadata != null)
+        .toList(growable: false);
+    final visible = _showCompleted ? completed : [...active, ...paused];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TogetherCard(
+          key: const ValueKey('goals-overview-summary'),
+          child: Row(
+            children: [
+              Expanded(
+                child: _SummaryCount(
+                  label: 'Active',
+                  count: active.length,
+                  selected: !_showCompleted,
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: _SummaryCount(
+                  label: 'Completed',
+                  count: completed.length,
+                  selected: _showCompleted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: TogetherSpacing.x16),
+        TogetherSegmentedControl<bool>(
+          semanticLabel: 'Goal status',
+          selected: _showCompleted,
+          onSelected: (value) => setState(() => _showCompleted = value),
+          segments: [
+            TogetherSegmentOption<bool>(
+              value: false,
+              label: 'Active',
+              key: const ValueKey('goals-tab-active'),
+            ),
+            TogetherSegmentOption<bool>(
+              value: true,
+              label: 'Completed',
+              key: const ValueKey('goals-tab-completed'),
+            ),
+          ],
+        ),
+        const SizedBox(height: TogetherSpacing.x16),
+        if (!_showCompleted && paused.isNotEmpty) ...[
+          Text('Paused goals', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: TogetherSpacing.x8),
+        ],
+        if (!_showCompleted)
+          TogetherButton(
+            key: const ValueKey('goals-create'),
+            label: 'Create a goal',
+            leading: Icons.add_rounded,
+            onPressed: () => _openForm(context),
+            fullWidth: true,
+          ),
+        if (!_showCompleted) const SizedBox(height: TogetherSpacing.x16),
+        if (visible.isEmpty)
+          TogetherEmptyState(
+            key: ValueKey(
+              _showCompleted ? 'goals-empty-completed' : 'goals-empty-active',
+            ),
+            icon: _showCompleted
+                ? Icons.check_circle_outline_rounded
+                : Icons.track_changes_outlined,
+            title: _showCompleted ? 'No completed goals' : 'No goals yet',
+            description: _showCompleted
+                ? 'Goals you complete will be kept here.'
+                : 'Choose a thoughtful habit you would like to make more room for.',
+          )
+        else ...[
+          for (var index = 0; index < visible.length; index++) ...[
+            if (index > 0) const SizedBox(height: TogetherSpacing.x12),
+            _GoalCard(
+              goal: visible[index],
+              history: history,
+              historyFailed: historyFailed,
+              now: now,
+              onTap: () => _openDetails(context, visible[index]),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  void _openDetails(BuildContext context, PersonalGoal goal) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/goals/details'),
+        builder: (_) => PersonalGoalDetailsPage(
+          application: widget.application,
+          goalId: goal.id,
+          onBack: widget.onBack,
+          onProfile: widget.onProfile,
+          bottomPadding: widget.bottomPadding,
+          onEdit: (current) => _openForm(context, existing: current),
+        ),
+      ),
+    );
+  }
+
+  void _openForm(BuildContext context, {PersonalGoal? existing}) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(
+          name: existing == null ? '/goals/create' : '/goals/edit',
+        ),
+        builder: (_) => PersonalGoalFormPage(
+          application: widget.application,
+          existing: existing,
+          onBack: widget.onBack,
+          onProfile: widget.onProfile,
+          bottomPadding: widget.bottomPadding,
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCount extends StatelessWidget {
+  const _SummaryCount({
+    required this.label,
+    required this.count,
+    required this.selected,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '$count',
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: selected
+              ? Theme.of(context).colorScheme.onSurface
+              : Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
+}
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.goal,
+    required this.history,
+    required this.historyFailed,
+    required this.now,
+    required this.onTap,
+  });
+
+  final PersonalGoal goal;
+  final RecordedActionHistory? history;
+  final bool historyFailed;
+  final DateTime now;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = InsightsGoalCalculator.calculateRecorded(
+      goal: goal,
+      history: history,
+      now: now,
+    );
+    final count = progress.actionCount;
+    final isComplete = goal.completionMetadata != null;
+    final isPaused = goal.status == PersonalGoalStatus.paused;
+    final period = goal.frequency == InsightsGoalFrequency.weekly
+        ? 'This week'
+        : 'This month';
+
+    return TogetherCard(
+      key: ValueKey('goal-card-${goal.id}'),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  goal.title,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x8),
+              Icon(
+                Icons.chevron_right_rounded,
+                semanticLabel: 'View goal details',
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          if (goal.description != null) ...[
+            const SizedBox(height: TogetherSpacing.x4),
+            Text(
+              goal.description!,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: TogetherSpacing.x8),
+          Wrap(
+            spacing: TogetherSpacing.x8,
+            runSpacing: TogetherSpacing.x8,
+            children: [
+              _GoalTag(_categoryLabel(goal.category)),
+              _GoalTag('$period · ${goal.targetCount} actions'),
+              if (isPaused) const _GoalTag('Paused'),
+              if (isComplete) const _GoalTag('Completed'),
+            ],
+          ),
+          if (!isComplete) ...[
+            const SizedBox(height: TogetherSpacing.x16),
+            if (isPaused)
+              Text(
+                'Progress is paused.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              )
+            else if (historyFailed || count == null)
+              Text(
+                historyFailed
+                    ? 'Progress is unavailable.'
+                    : '— of ${goal.targetCount} actions',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              )
+            else ...[
+              Semantics(
+                label: 'Goal progress',
+                value: '$count of ${goal.targetCount} actions',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(TogetherRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: progress.ratio,
+                    minHeight: 8,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    color: TogetherColors.sage,
+                  ),
+                ),
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
+              Text(
+                count >= goal.targetCount
+                    ? '$count of ${goal.targetCount} actions · Target reached'
+                    : '$count of ${goal.targetCount} actions',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ] else if (goal.completionMetadata != null) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              'Completed ${_dateLabel(context, goal.completionMetadata!.completedAt.toDateTime())}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GoalTag extends StatelessWidget {
+  const _GoalTag(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<TogetherPalette>()!;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 28),
+      padding: const EdgeInsets.symmetric(
+        horizontal: TogetherSpacing.x8,
+        vertical: TogetherSpacing.x4,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? TogetherColors.darkBorder
+            : TogetherColors.canvas,
+        borderRadius: BorderRadius.circular(TogetherRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: palette.secondaryText),
+      ),
+    );
+  }
+}
+
+class PersonalGoalDetailsPage extends ConsumerWidget {
+  const PersonalGoalDetailsPage({
+    super.key,
+    required this.application,
+    required this.goalId,
+    required this.onBack,
+    required this.onProfile,
+    required this.bottomPadding,
+    required this.onEdit,
+  });
+
+  final ApplicationSessions application;
+  final UuidV4 goalId;
+  final VoidCallback onBack;
+  final VoidCallback onProfile;
+  final double bottomPadding;
+  final ValueChanged<PersonalGoal> onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(personalGoalDefinitionsProvider(application));
+    final history = ref.watch(recordedActionHistoryProvider(application));
+    final goal = state.asData?.value
+        .where((value) => value.id == goalId)
+        .firstOrNull;
+    final now = ref.watch(appClockProvider)();
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            TogetherSpacing.x24,
+            TogetherSpacing.x12,
+            TogetherSpacing.x24,
+            bottomPadding,
+          ),
+          children: [
+            TogetherShellHeader(onProfile: onProfile),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Back to goals'),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              'Goal details',
+              style: Theme.of(context).textTheme.displayLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            if (state.isLoading && goal == null)
+              const TogetherLoadingState(label: 'Loading goal')
+            else if (goal == null)
+              const TogetherErrorState(
+                title: 'Goal not found',
+                message: 'This goal may have been deleted.',
+              )
+            else ...[
+              _detailsCard(
+                context,
+                goal,
+                history.asData?.value.history,
+                history.hasError,
+                now,
+              ),
+              const SizedBox(height: TogetherSpacing.x16),
+              TogetherButton(
+                key: const ValueKey('goal-edit'),
+                label: 'Edit goal',
+                leading: Icons.edit_outlined,
+                variant: TogetherButtonVariant.secondary,
+                onPressed: () => onEdit(goal),
+                fullWidth: true,
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
+              TogetherButton(
+                key: ValueKey(
+                  goal.completionMetadata == null
+                      ? 'goal-mark-complete'
+                      : 'goal-reopen',
+                ),
+                label: goal.completionMetadata == null
+                    ? 'Mark complete'
+                    : 'Reopen goal',
+                leading: goal.completionMetadata == null
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.refresh_rounded,
+                variant: TogetherButtonVariant.outlined,
+                onPressed: () => _setCompletion(context, ref, goal),
+                fullWidth: true,
+              ),
+              if (goal.completionMetadata == null) ...[
+                const SizedBox(height: TogetherSpacing.x8),
+                TogetherButton(
+                  key: const ValueKey('goal-toggle-paused'),
+                  label: goal.status == PersonalGoalStatus.paused
+                      ? 'Resume goal'
+                      : 'Pause goal',
+                  leading: goal.status == PersonalGoalStatus.paused
+                      ? Icons.play_arrow_rounded
+                      : Icons.pause_rounded,
+                  variant: TogetherButtonVariant.text,
+                  onPressed: () => _togglePaused(context, ref, goal),
+                  fullWidth: true,
+                ),
+              ],
+              const SizedBox(height: TogetherSpacing.x8),
+              TogetherButton(
+                key: const ValueKey('goal-delete'),
+                label: 'Delete goal',
+                leading: Icons.delete_outline_rounded,
+                variant: TogetherButtonVariant.text,
+                onPressed: () => _confirmDelete(context, ref, goal),
+                fullWidth: true,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailsCard(
+    BuildContext context,
+    PersonalGoal goal,
+    RecordedActionHistory? history,
+    bool historyFailed,
+    DateTime now,
+  ) {
+    final progress = InsightsGoalCalculator.calculateRecorded(
+      goal: goal,
+      history: history,
+      now: now,
+    );
+    final actionCount = progress.actionCount;
+    return TogetherCard(
+      key: const ValueKey('goal-details-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(goal.title, style: Theme.of(context).textTheme.headlineSmall),
+          if (goal.description != null) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(goal.description!),
+          ],
+          const SizedBox(height: TogetherSpacing.x16),
+          Wrap(
+            spacing: TogetherSpacing.x8,
+            runSpacing: TogetherSpacing.x8,
+            children: [
+              _GoalTag(_categoryLabel(goal.category)),
+              _GoalTag(
+                goal.frequency == InsightsGoalFrequency.weekly
+                    ? 'Weekly · ${goal.targetCount} actions'
+                    : 'Monthly · ${goal.targetCount} actions',
+              ),
+              _GoalTag(
+                goal.status == PersonalGoalStatus.paused ? 'Paused' : 'Active',
+              ),
+              if (goal.completionMetadata != null) const _GoalTag('Completed'),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          if (goal.completionMetadata == null &&
+              goal.status == PersonalGoalStatus.active &&
+              !historyFailed &&
+              actionCount != null) ...[
+            Semantics(
+              label: 'Goal progress',
+              value: '$actionCount of ${goal.targetCount} actions',
+              child: LinearProgressIndicator(
+                value: progress.ratio,
+                minHeight: 8,
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest,
+                color: TogetherColors.sage,
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text('$actionCount of ${goal.targetCount} actions this period'),
+          ] else if (goal.status == PersonalGoalStatus.paused)
+            const Text('Progress is paused.')
+          else if (historyFailed || actionCount == null)
+            Text(
+              historyFailed ? 'Progress is unavailable right now.' : 'Action history is not available, so progress cannot be measured yet.',
+            ),
+          if (goal.completionMetadata != null) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              'Completed ${_dateLabel(context, goal.completionMetadata!.completedAt.toDateTime())}',
+            ),
+          ],
+          const SizedBox(height: TogetherSpacing.x16),
+          Text('Created ${_dateLabel(context, goal.createdAt.toDateTime())}'),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _setCompletion(
+    BuildContext context,
+    WidgetRef ref,
+    PersonalGoal goal,
+  ) async {
+    final next = PersonalGoal(
+      id: goal.id,
+      title: goal.title,
+      description: goal.description,
+      category: goal.category,
+      targetCount: goal.targetCount,
+      frequency: goal.frequency,
+      createdAt: goal.createdAt,
+      status: goal.status,
+      completionMetadata: goal.completionMetadata == null
+          ? PersonalGoalCompletionMetadata(
+              completedAt: UtcInstant.fromDateTime(
+                ref.read(appClockProvider)(),
+              ),
+            )
+          : null,
+    );
+    await _save(context, ref, next);
+  }
+
+  Future<void> _togglePaused(
+    BuildContext context,
+    WidgetRef ref,
+    PersonalGoal goal,
+  ) async {
+    final next = PersonalGoal(
+      id: goal.id,
+      title: goal.title,
+      description: goal.description,
+      category: goal.category,
+      targetCount: goal.targetCount,
+      frequency: goal.frequency,
+      createdAt: goal.createdAt,
+      status: goal.status == PersonalGoalStatus.paused
+          ? PersonalGoalStatus.active
+          : PersonalGoalStatus.paused,
+      completionMetadata: goal.completionMetadata,
+    );
+    await _save(context, ref, next);
+  }
+
+  Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    PersonalGoal next,
+  ) async {
+    try {
+      await ref
+          .read(personalGoalCommandsProvider(application))
+          .save(next, isNew: false);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Goal updated')));
+      }
+    } on RepositoryFailure catch (failure) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_goalFailureMessage(failure, 'updated'))),
+        );
+      }
+    } on Object {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Goal could not be updated. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    PersonalGoal goal,
+  ) async {
+    final confirmed = await showTogetherDialog<bool>(
+      context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete goal?'),
+        content: Text('“${goal.title}” will be removed from your goals.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('goal-confirm-delete'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(personalGoalCommandsProvider(application)).delete(goal.id);
+      if (context.mounted) onBack();
+    } on RepositoryFailure catch (failure) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_goalFailureMessage(failure, 'deleted'))),
+        );
+      }
+    } on Object {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Goal could not be deleted. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+}
+
+class PersonalGoalFormPage extends ConsumerStatefulWidget {
+  const PersonalGoalFormPage({
+    super.key,
+    required this.application,
+    required this.onBack,
+    required this.onProfile,
+    required this.bottomPadding,
+    this.existing,
+  });
+
+  final ApplicationSessions application;
+  final PersonalGoal? existing;
+  final VoidCallback onBack;
+  final VoidCallback onProfile;
+  final double bottomPadding;
+
+  @override
+  ConsumerState<PersonalGoalFormPage> createState() =>
+      _PersonalGoalFormPageState();
+}
+
+class _PersonalGoalFormPageState extends ConsumerState<PersonalGoalFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _title = TextEditingController(
+    text: widget.existing?.title ?? '',
+  );
+  late final TextEditingController _description = TextEditingController(
+    text: widget.existing?.description ?? '',
+  );
+  late final TextEditingController _target = TextEditingController(
+    text: '${widget.existing?.targetCount ?? 2}',
+  );
+  late InsightsGoalFrequency _frequency =
+      widget.existing?.frequency ?? InsightsGoalFrequency.weekly;
+  late _GoalCategoryChoice _category = _choiceFor(widget.existing?.category);
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _target.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            TogetherSpacing.x24,
+            TogetherSpacing.x12,
+            TogetherSpacing.x24,
+            widget.bottomPadding,
+          ),
+          children: [
+            TogetherShellHeader(onProfile: widget.onProfile),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: widget.onBack,
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Back to goals'),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              widget.existing == null ? 'Create a goal' : 'Edit goal',
+              style: Theme.of(context).textTheme.displayLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              'Progress is based on actions you choose to record.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            TextFormField(
+              key: const ValueKey('goal-title-field'),
+              controller: _title,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Goal name',
+                hintText: 'For example, make time for a walk',
+              ),
+              validator: (value) => value?.trim().isNotEmpty == true
+                  ? null
+                  : 'Enter a goal name.',
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            TextFormField(
+              key: const ValueKey('goal-description-field'),
+              controller: _description,
+              textCapitalization: TextCapitalization.sentences,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            TextFormField(
+              key: const ValueKey('goal-target-field'),
+              controller: _target,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'Actions per period',
+                hintText: '2',
+              ),
+              validator: (value) {
+                final target = int.tryParse(value?.trim() ?? '');
+                return target != null && target > 0
+                    ? null
+                    : 'Enter a number greater than zero.';
+              },
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            Text(
+              'Reporting period',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            TogetherSegmentedControl<InsightsGoalFrequency>(
+              semanticLabel: 'Goal reporting period',
+              selected: _frequency,
+              onSelected: (value) => setState(() => _frequency = value),
+              segments: const [
+                TogetherSegmentOption(
+                  value: InsightsGoalFrequency.weekly,
+                  label: 'Weekly',
+                ),
+                TogetherSegmentOption(
+                  value: InsightsGoalFrequency.monthly,
+                  label: 'Monthly',
+                ),
+              ],
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            TogetherDropdownField<_GoalCategoryChoice>(
+              key: const ValueKey('goal-category-field'),
+              label: 'Category',
+              value: _category,
+              hint: 'Any category',
+              options: [
+                for (final choice in _GoalCategoryChoice.values)
+                  TogetherDropdownOption(value: choice, label: choice.label),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _category = value);
+              },
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: TogetherSpacing.x16),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: const ValueKey('goal-save-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherButton(
+              key: const ValueKey('goal-save'),
+              label: 'Save goal',
+              leading: Icons.check_rounded,
+              loading: _saving,
+              onPressed: _saving ? null : _save,
+              fullWidth: true,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final existing = widget.existing;
+      final id =
+          existing?.id ?? ref.read(personalGoalIdGeneratorProvider).next();
+      final goal = PersonalGoal(
+        id: id,
+        title: _title.text,
+        description: _description.text,
+        category: _category.category,
+        targetCount: int.parse(_target.text.trim()),
+        frequency: _frequency,
+        createdAt:
+            existing?.createdAt ??
+            UtcInstant.fromDateTime(ref.read(appClockProvider)()),
+        status: existing?.status ?? PersonalGoalStatus.active,
+        completionMetadata: existing?.completionMetadata,
+      );
+      await ref
+          .read(personalGoalCommandsProvider(widget.application))
+          .save(goal, isNew: existing == null);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(existing == null ? 'Goal saved' : 'Changes saved'),
+          ),
+        );
+        widget.onBack();
+      }
+    } on RepositoryFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _error = switch (failure.code) {
+          RepositoryFailureCode.conflict => 'A goal with this identifier already exists. Your draft is still here.',
+          RepositoryFailureCode.notFound =>
+            'This goal is no longer available. Your draft is still here.',
+          _ => 'Your goal could not be saved. Your draft is still here; try again.',
+        };
+        _saving = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Your goal could not be saved. Your draft is still here; try again.';
+        _saving = false;
+      });
+    }
+  }
+}
+
+enum _GoalCategoryChoice {
+  any(null, 'Any category'),
+  communication(InsightsCategory.communication, 'Communication'),
+  romance(InsightsCategory.romance, 'Romance'),
+  qualityTime(InsightsCategory.qualityTime, 'Quality time'),
+  care(InsightsCategory.care, 'Care'),
+  surprises(InsightsCategory.surprises, 'Surprises'),
+  occasionPreparation(
+    InsightsCategory.occasionPreparation,
+    'Occasion preparation',
+  );
+
+  const _GoalCategoryChoice(this.category, this.label);
+  final InsightsCategory? category;
+  final String label;
+}
+
+_GoalCategoryChoice _choiceFor(InsightsCategory? category) =>
+    _GoalCategoryChoice.values.firstWhere(
+      (choice) => choice.category == category,
+      orElse: () => _GoalCategoryChoice.any,
+    );
+
+String _categoryLabel(InsightsCategory? category) => _choiceFor(category).label;
+
+String _goalFailureMessage(RepositoryFailure failure, String action) =>
+    failure.code == RepositoryFailureCode.notFound
+    ? 'This goal is no longer available and could not be $action.'
+    : 'Goal could not be $action. Your other changes are unchanged; try again.';
+
+String _dateLabel(BuildContext context, DateTime date) =>
+    DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        .format(date.toLocal());
+
+final personalGoalIdGeneratorProvider = Provider<UuidV4Generator>(
+  (ref) => SecureUuidV4Generator(),
+);

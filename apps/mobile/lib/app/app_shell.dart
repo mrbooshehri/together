@@ -14,6 +14,7 @@ import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
 import "../features/insights/recorded_actions_page.dart";
+import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
@@ -177,6 +178,25 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => nested = true);
   }
 
+  void openPersonalGoals() {
+    final navigator = navigators[selected]!.currentState!;
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/goals'),
+        builder: (_) => PersonalGoalsPage(
+          application: sessions,
+          onBack: back,
+          onProfile: showProfile,
+          bottomPadding:
+              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final sessionSnapshot = ref.watch(applicationSessionsProvider);
@@ -246,6 +266,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   demoFixture: sessions.insightsDemo,
                                   goalSession: sessions.goals,
                                   sessions: sessions,
+                                  onManageGoals: openPersonalGoals,
                                 )
                               : DestinationPage(
                                   destination: destination,

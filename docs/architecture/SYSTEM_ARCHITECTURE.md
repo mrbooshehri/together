@@ -103,6 +103,14 @@ The shell routes Quick Log to `RecordedActionCapturePage` and Profile History to
 
 Capture makes snapshots from the selected definition, excluding definition and preparation notes. Explicit action notes stay on the action. Corrections append versions; normal history shows only effective versions, details expose chain history, and confirmed deletion delegates to whole-chain deletion. Demo fixtures, generic suggestions and Today/Agenda completion are excluded. Records remain session-only while the production gate is closed; no schema, repository, data migration or persistence-gate change occurred.
 
+## Stage 3.8.B — Personal Goals workflow
+
+The Insights `Manage goals` action opens Goals in the existing shell navigation. `PersonalGoalsPage` observes `personalGoalDefinitionsProvider` and `recordedActionHistoryProvider`; mutations use `personalGoalCommandsProvider`. With the production persistence gate closed, normal mode continues to use the app-scoped goal and action sessions. Repository-backed access remains subject to the existing lifecycle and guard. No new repository, schema, session owner, session transfer or real personal-data write was introduced.
+
+The user-facing flow includes active and completed goals, progress summaries, create/edit, details, pause/resume, explicit completion/reopen and confirmed deletion. Drafts remain local; edits preserve goal identity and creation time. Progress is recomputed by the existing `InsightsGoalCalculator` from effective Recorded Actions, honoring goal creation dates. Action corrections and deletion update derived progress. The UI never fabricates actions to increase progress. Completed goals are omitted from the active Insights preview and remain available in the Goals completed view. Demo isolation, appearance settings and navigation ownership are unchanged.
+
+This remains a session-only workflow while the production persistence gate is closed; process restart does not preserve personal goals. No security backlog item or persistence authorization changed.
+
 ## Stage 3.6.F — planning, reminder, availability and Calendar source boundaries
 
 `ApplicationSessions` owns one `SchedulingApplicationSession`. Manually declared stream providers expose plans/steps, occasions, reminder definitions/occurrences/outcomes, availability configuration and Calendar source configuration. The command provider delegates to the existing repositories only when the lifecycle-backed persistence gate is open and neither application nor current demo configuration has Today, Agenda or Calendar demo enabled. Otherwise it uses the app-scoped in-memory session. Provider sessions are isolated per `ApplicationSessions`; stream listeners are removed on cancellation. No Drift types are exposed to presentation.
