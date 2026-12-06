@@ -1,10 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/repository_contracts.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/cycle_details_page.dart';
+import 'package:together/features/care/cycle_data_providers.dart';
 
 void main() {
+  testWidgets('repository save failure leaves the Cycle form draft open', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 12, 1);
+    final session = CycleSession(enabled: true, consent: true);
+    final commands = CycleDataCommands(
+      session: session,
+      repository: () =>
+          throw const RepositoryFailure(RepositoryFailureCode.storageNotReady),
+      clock: () => now,
+      ids: SecureUuidV4Generator(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: CycleDetailsPage(
+          session: session,
+          commands: commands,
+          clock: () => now,
+          summary: (_) => const SizedBox(),
+          onChange: () {},
+        ),
+      ),
+    );
+    final action = find.widgetWithText(FilledButton, 'Record period');
+    await tester.scrollUntilVisible(
+      action,
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Draft remains here');
+    await tester.tap(find.text('Save record'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Record a period.'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'Draft remains here',
+    );
+    expect(session.records, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Record period opens form and saves through shared session', (
     tester,
   ) async {

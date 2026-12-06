@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import 'care_fixtures.dart';
+import 'cycle_data_providers.dart';
 
 /// Presents and updates cycle tracking consent and current settings.
 class CycleSettingsPage extends StatefulWidget {
@@ -10,10 +11,12 @@ class CycleSettingsPage extends StatefulWidget {
     super.key,
     required this.session,
     required this.onChange,
+    this.commands,
   });
 
   final CycleSession session;
   final VoidCallback onChange;
+  final CycleDataCommands? commands;
 
   @override
   State<CycleSettingsPage> createState() => _CycleSettingsPageState();
@@ -22,21 +25,61 @@ class CycleSettingsPage extends StatefulWidget {
 class _CycleSettingsPageState extends State<CycleSettingsPage> {
   bool get _trackingEnabled => widget.session.enabled && widget.session.consent;
 
-  void _toggleVisibility() {
-    setState(() => widget.session.hidden = !widget.session.hidden);
-    widget.onChange();
+  Future<void> _toggleVisibility() async {
+    try {
+      final commands = widget.commands;
+      if (commands == null) {
+        widget.session.updateSettings(concealed: !widget.session.hidden);
+      } else {
+        await commands.setSettings(privacyConcealed: !widget.session.hidden);
+      }
+      if (!mounted) return;
+      setState(() {});
+      widget.onChange();
+    } on Object {
+      _showSaveFailure();
+    }
   }
 
-  void _setPreparationDays(int days) {
+  Future<void> _setPreparationDays(int days) async {
     if (widget.session.preparationDays == days) return;
-    setState(() => widget.session.preparationDays = days);
-    widget.onChange();
+    try {
+      final commands = widget.commands;
+      if (commands == null) {
+        widget.session.updateSettings(preparationWindowDays: days);
+      } else {
+        await commands.setSettings(preparationWindowDays: days);
+      }
+      if (!mounted) return;
+      setState(() {});
+      widget.onChange();
+    } on Object {
+      _showSaveFailure();
+    }
   }
 
-  void _setEstimatesEnabled(bool enabled) {
+  Future<void> _setEstimatesEnabled(bool enabled) async {
     if (widget.session.estimatesEnabled == enabled) return;
-    setState(() => widget.session.estimatesEnabled = enabled);
-    widget.onChange();
+    try {
+      final commands = widget.commands;
+      if (commands == null) {
+        widget.session.updateSettings(estimates: enabled);
+      } else {
+        await commands.setSettings(estimatesEnabled: enabled);
+      }
+      if (!mounted) return;
+      setState(() {});
+      widget.onChange();
+    } on Object {
+      _showSaveFailure();
+    }
+  }
+
+  void _showSaveFailure() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cycle settings could not be saved.')),
+    );
   }
 
   Future<void> _showTrackingAgreement() async {
@@ -73,8 +116,19 @@ class _CycleSettingsPageState extends State<CycleSettingsPage> {
       ),
     );
     if (!mounted || confirmed != true) return;
-    setState(widget.session.deleteHistory);
-    widget.onChange();
+    try {
+      final commands = widget.commands;
+      if (commands == null) {
+        widget.session.deleteHistory();
+      } else {
+        await commands.deleteHistory();
+      }
+      if (!mounted) return;
+      setState(() {});
+      widget.onChange();
+    } on Object {
+      _showSaveFailure();
+    }
   }
 
   Future<void> _changeTracking(
@@ -88,13 +142,25 @@ class _CycleSettingsPageState extends State<CycleSettingsPage> {
     );
     if (!mounted || confirmed != true) return;
 
-    if (requested) {
-      if (!widget.session.enableWithConsent(true)) return;
-    } else {
-      widget.session.withdrawConsent();
+    try {
+      final commands = widget.commands;
+      if (requested) {
+        if (commands == null) {
+          if (!widget.session.enableWithConsent(true)) return;
+        } else {
+          await commands.grantConsent(confirmed: true);
+        }
+      } else if (commands == null) {
+        widget.session.withdrawConsent();
+      } else {
+        await commands.withdrawConsent();
+      }
+      if (!mounted) return;
+      setState(() {});
+      widget.onChange();
+    } on Object {
+      _showSaveFailure();
     }
-    setState(() {});
-    widget.onChange();
   }
 
   @override

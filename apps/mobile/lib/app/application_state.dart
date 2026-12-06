@@ -111,6 +111,7 @@ final class CareApplicationSession {
     required this.inventory,
     required this.preferences,
     required this.completedSuggestionIds,
+    this.hasFixtureOverride = false,
   });
 
   final CareFixture fixture;
@@ -120,6 +121,7 @@ final class CareApplicationSession {
   final List<InventoryItem> inventory;
   final List<CarePreference> preferences;
   final Set<int> completedSuggestionIds;
+  final bool hasFixtureOverride;
 
   final Set<void Function(List<InventoryItem>)> _inventoryListeners = {};
   final Set<void Function(List<CarePreference>)> _preferenceListeners = {};
@@ -187,6 +189,7 @@ CareApplicationSession createCareApplicationSession({
     inventory: useFixtures ? exampleInventory(now) : <InventoryItem>[],
     preferences: useFixtures ? examplePreferences(now) : <CarePreference>[],
     completedSuggestionIds: <int>{},
+    hasFixtureOverride: fixtureOverride != null,
   );
 }
 

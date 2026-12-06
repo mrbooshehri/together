@@ -1,3 +1,5 @@
+import '../../domain/canonical_care_models.dart' as canonical;
+
 /// Synthetic presentation scenarios; no production cycle estimation is performed.
 enum CareScenario { upcoming, ongoing, everyday, disabled }
 
@@ -231,21 +233,63 @@ class CycleSession {
   int preparationDays;
   final List<CycleRecord> records;
 
-  CycleCalculations get calculations => CycleCalculations(records);
+  List<CycleRecord>? _eligibleRecords;
+  final Set<void Function(CycleSession)> _listeners = {};
+
+  CycleCalculations get calculations =>
+      CycleCalculations(_eligibleRecords ?? records);
+
+  Stream<CycleSession> watch() => Stream.multi((output) {
+    void listener(CycleSession value) => output.add(value);
+    _listeners.add(listener);
+    output.onCancel = () => _listeners.remove(listener);
+    output.add(this);
+  });
+
+  void publish() {
+    for (final listener in List.of(_listeners)) {
+      listener(this);
+    }
+  }
+
+  /// Updates the existing UI projection from canonical repository state.
+  /// The session remains a presentation cache and is never written to storage.
+  void applyCanonicalState(canonical.CycleDataState state) {
+    final settings = state.settings;
+    consent = state.consentHistory.isAuthorized;
+    enabled = settings.processingAllowed(state.consentHistory);
+    estimatesEnabled = settings.estimatesEnabled;
+    preparationDays = settings.preparationWindowDays;
+    hidden = settings.privacyConcealed;
+    typicalCycleLength = null;
+    typicalPeriodDuration = null;
+    records
+      ..clear()
+      ..addAll(state.records.map(_presentationRecord));
+    _eligibleRecords = state.recordsEligibleForProcessing
+        .map(_presentationRecord)
+        .toList(growable: false);
+    publish();
+  }
 
   bool enableWithConsent(bool confirmed) {
     if (!confirmed) return false;
     consent = true;
     enabled = true;
+    publish();
     return true;
   }
 
   void withdrawConsent() {
     consent = false;
     enabled = false;
+    publish();
   }
 
-  void disable() => enabled = false;
+  void disable() {
+    enabled = false;
+    publish();
+  }
 
   String? save(CycleRecord record, DateTime now) {
     if (!enabled || !consent) return 'Tracking is not enabled.';
@@ -257,13 +301,67 @@ class CycleSession {
     } else {
       records[index] = record;
     }
+    publish();
     return null;
   }
 
-  void delete(String id) => records.removeWhere((record) => record.id == id);
+  void delete(String id) {
+    records.removeWhere((record) => record.id == id);
+    _eligibleRecords?.removeWhere((record) => record.id == id);
+    publish();
+  }
 
-  void deleteHistory() => records.clear();
+  void deleteHistory() {
+    records.clear();
+    _eligibleRecords?.clear();
+    publish();
+  }
+
+  void deleteAllData() {
+    records.clear();
+    _eligibleRecords = null;
+    enabled = false;
+    consent = false;
+    hidden = false;
+    estimatesEnabled = true;
+    preparationDays = 3;
+    typicalCycleLength = null;
+    typicalPeriodDuration = null;
+    publish();
+  }
+
+  void updateSettings({
+    bool? estimates,
+    bool? concealed,
+    int? preparationWindowDays,
+  }) {
+    if (estimates != null) estimatesEnabled = estimates;
+    if (concealed != null) hidden = concealed;
+    if (preparationWindowDays != null) {
+      preparationDays = preparationWindowDays;
+    }
+    publish();
+  }
 }
+
+CycleRecord _presentationRecord(canonical.CycleRecord record) => CycleRecord(
+  id: record.id.value,
+  start: DateTime(
+    record.startDate.year,
+    record.startDate.month,
+    record.startDate.day,
+  ),
+  end: record.endDate == null
+      ? null
+      : DateTime(
+          record.endDate!.year,
+          record.endDate!.month,
+          record.endDate!.day,
+        ),
+  notes: record.notes,
+  createdAt: record.createdAt.toDateTime().toLocal(),
+  updatedAt: record.modifiedAt.toDateTime().toLocal(),
+);
 
 /// Synthetic, date-relative cycle history for the existing Care demo states.
 /// These records are never added to normal-mode sessions.

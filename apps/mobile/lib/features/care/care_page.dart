@@ -17,6 +17,7 @@ import 'care_kit.dart';
 import 'care_preferences.dart';
 import 'care_preferences_model.dart';
 import 'care_personal_data_providers.dart';
+import 'cycle_data_providers.dart';
 
 enum CareDestination { overview, kit, preferences }
 
@@ -96,6 +97,22 @@ class _CarePageState extends ConsumerState<CarePage> {
     _notifySessionChanged();
   }
 
+  Future<void> _toggleCycleVisibility() async {
+    try {
+      await ref
+          .read(cycleDataCommandsProvider(_sessions))
+          .setSettings(privacyConcealed: !cycleSession.hidden);
+      if (!mounted) return;
+      setState(() {});
+      _notifySessionChanged();
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cycle settings could not be saved.')),
+      );
+    }
+  }
+
   CareFixture _cycleDisplay(DateTime now) {
     if (!cycleSession.enabled || !cycleSession.consent) {
       return const CareFixture(scenario: CareScenario.disabled);
@@ -137,10 +154,12 @@ class _CarePageState extends ConsumerState<CarePage> {
   }
 
   void _openCycleSettings() {
+    final commands = ref.read(cycleDataCommandsProvider(_sessions));
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => CycleSettingsPage(
           session: cycleSession,
+          commands: commands,
           onChange: () {
             if (mounted) setState(() {});
             _notifySessionChanged();
@@ -151,10 +170,12 @@ class _CarePageState extends ConsumerState<CarePage> {
   }
 
   void _openCycleDetails() {
+    final commands = ref.read(cycleDataCommandsProvider(_sessions));
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => CycleDetailsPage(
           session: cycleSession,
+          commands: commands,
           clock: widget.clock,
           onChange: () {
             if (mounted) setState(() {});
@@ -190,6 +211,7 @@ class _CarePageState extends ConsumerState<CarePage> {
     final now = (widget.clock ?? DateTime.now)();
     final inventoryState = ref.watch(careInventoryItemsProvider(_sessions));
     final preferenceState = ref.watch(carePreferenceItemsProvider(_sessions));
+    ref.watch(cycleFeatureStateProvider(_sessions));
     final inventory = inventoryState.asData?.value ?? const <InventoryItem>[];
     final preferences =
         preferenceState.asData?.value ?? const <CarePreference>[];
@@ -234,10 +256,7 @@ class _CarePageState extends ConsumerState<CarePage> {
                 now: (widget.clock ?? DateTime.now)(),
                 fixture: _cycleDisplay((widget.clock ?? DateTime.now)()),
                 visible: !cycleSession.hidden,
-                onVisibility: () {
-                  setState(() => cycleSession.hidden = !cycleSession.hidden);
-                  _notifySessionChanged();
-                },
+                onVisibility: _toggleCycleVisibility,
                 onDetails: cycleSession.enabled && cycleSession.consent
                     ? _openCycleDetails
                     : _openCycleSettings,

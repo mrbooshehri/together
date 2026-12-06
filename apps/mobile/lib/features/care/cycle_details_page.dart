@@ -5,8 +5,10 @@ import '../../app/shell_widgets.dart';
 import 'cycle_calendar_history.dart';
 
 import '../../design_system/design_system.dart';
+import '../../domain/value_types.dart';
 import 'care_fixtures.dart';
 import 'cycle_settings_page.dart';
+import 'cycle_data_providers.dart';
 
 /// Secondary cycle page; the caller owns the session and the overview card.
 class CycleDetailsPage extends StatefulWidget {
@@ -16,11 +18,13 @@ class CycleDetailsPage extends StatefulWidget {
     this.clock,
     required this.summary,
     required this.onChange,
+    this.commands,
   });
   final CycleSession session;
   final DateTime Function()? clock;
   final Widget Function(VoidCallback onVisibility) summary;
   final VoidCallback onChange;
+  final CycleDataCommands? commands;
 
   @override
   State<CycleDetailsPage> createState() => _CycleDetailsPageState();
@@ -40,13 +44,30 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
         existing: existing,
         clock: widget.clock ?? DateTime.now,
         completing: completing,
+        onSave: widget.commands?.saveRecord,
       ),
     );
     if (!mounted || result == null) return;
-    final error = widget.session.save(result, (widget.clock ?? DateTime.now)());
-    if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+    try {
+      final commands = widget.commands;
+      if (commands == null) {
+        final error = widget.session.save(
+          result,
+          (widget.clock ?? DateTime.now)(),
+        );
+        if (error != null) throw CycleCommandValidationFailure(error);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is CycleCommandValidationFailure
+                ? error.message
+                : 'The period record could not be saved.',
+          ),
+        ),
+      );
       return;
     }
     setState(() {});
@@ -85,7 +106,21 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
         ),
       );
       if (confirmed == true) {
-        widget.session.delete(record.id);
+        try {
+          if (widget.commands == null) {
+            widget.session.delete(record.id);
+          } else {
+            await widget.commands!.deleteRecord(record.id);
+          }
+        } on Object {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('The period record could not be deleted.'),
+            ),
+          );
+          return;
+        }
         setState(() {});
         widget.onChange();
       }
@@ -97,6 +132,7 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
       MaterialPageRoute<void>(
         builder: (_) => CycleSettingsPage(
           session: widget.session,
+          commands: widget.commands,
           onChange: () {
             if (mounted) setState(() {});
             widget.onChange();
@@ -107,8 +143,25 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
   }
 
   void toggleVisibility() {
-    setState(() => widget.session.hidden = !widget.session.hidden);
-    widget.onChange();
+    final commands = widget.commands;
+    if (commands == null) {
+      setState(() => widget.session.hidden = !widget.session.hidden);
+      widget.onChange();
+      return;
+    }
+    commands
+        .setSettings(privacyConcealed: !widget.session.hidden)
+        .then((_) {
+          if (!mounted) return;
+          setState(() {});
+          widget.onChange();
+        })
+        .catchError((Object _) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cycle settings could not be saved.')),
+          );
+        });
   }
 
   @override
@@ -223,10 +276,12 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
 class _CycleRecordForm extends StatefulWidget {
   const _CycleRecordForm({
     required this.clock,
+    this.onSave,
     this.existing,
     this.completing = false,
   });
   final DateTime Function() clock;
+  final Future<void> Function(CycleRecord record)? onSave;
   final CycleRecord? existing;
   final bool completing;
   @override
@@ -234,6 +289,8 @@ class _CycleRecordForm extends StatefulWidget {
 }
 
 class _CycleRecordFormState extends State<_CycleRecordForm> {
+  late final String _id =
+      widget.existing?.id ?? SecureUuidV4Generator().next().value;
   late DateTime _start = widget.existing?.start ?? widget.clock();
   late DateTime? _end = widget.existing?.end;
   late bool _ongoing = widget.completing ? false : _end == null;
@@ -461,7 +518,7 @@ class _CycleRecordFormState extends State<_CycleRecordForm> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
-                              onPressed: () {
+                              onPressed: () async {
                                 if ((widget.completing || !_ongoing) &&
                                     _end == null) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -471,28 +528,42 @@ class _CycleRecordFormState extends State<_CycleRecordForm> {
                                   );
                                   return;
                                 }
-                                Navigator.pop(
-                                  context,
-                                  CycleRecord(
-                                    id:
-                                        widget.existing?.id ??
-                                        'cycle-${now.microsecondsSinceEpoch}',
-                                    start: widget.completing
-                                        ? widget.existing!.start
-                                        : _start,
-                                    end: widget.completing
-                                        ? _end
-                                        : _ongoing
-                                        ? null
-                                        : _end,
-                                    notes: _notes.text.trim().isEmpty
-                                        ? null
-                                        : _notes.text.trim(),
-                                    createdAt:
-                                        widget.existing?.createdAt ?? now,
-                                    updatedAt: now,
-                                  ),
+                                final result = CycleRecord(
+                                  id: _id,
+                                  start: widget.completing
+                                      ? widget.existing!.start
+                                      : _start,
+                                  end: widget.completing
+                                      ? _end
+                                      : _ongoing
+                                      ? null
+                                      : _end,
+                                  notes: _notes.text.trim().isEmpty
+                                      ? null
+                                      : _notes.text.trim(),
+                                  createdAt: widget.existing?.createdAt ?? now,
+                                  updatedAt: now,
                                 );
+                                final onSave = widget.onSave;
+                                if (onSave == null) {
+                                  Navigator.pop(context, result);
+                                  return;
+                                }
+                                try {
+                                  await onSave(result);
+                                  if (context.mounted) {
+                                    Navigator.pop(context, result);
+                                  }
+                                } on Object {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'The period record could not be saved.',
+                                      ),
+                                    ),
+                                  );
+                                }
                               },
                               child: const Text('Save record'),
                             ),
