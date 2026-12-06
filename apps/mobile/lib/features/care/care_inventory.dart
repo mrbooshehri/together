@@ -1,4 +1,6 @@
-/// Session-only inventory data and calculations, independent of Flutter.
+import '../../domain/value_types.dart' show ActivityCategoryCode;
+
+/// Care presentation inventory values and calculations, independent of Flutter.
 enum InventoryCategory { period, comfort, food, medication, other }
 
 enum StockStatus { sufficient, low, out, unknown }
@@ -27,6 +29,9 @@ class InventoryItem {
     this.expiry,
     this.checked,
     this.notes,
+    this.createdAt,
+    this.modifiedAt,
+    this.canonicalCategoryCode,
   });
   final String id, name, unit;
   final InventoryCategory category;
@@ -34,6 +39,12 @@ class InventoryItem {
   final int minimum;
   final String? brand, notes;
   final DateTime? expiry, checked;
+
+  /// Present for canonical repository values and newly entered items.
+  /// Older in-memory examples may not have these instants and are never
+  /// silently converted to persisted records.
+  final DateTime? createdAt, modifiedAt;
+  final ActivityCategoryCode? canonicalCategoryCode;
 
   InventoryItem copyWith({
     String? name,
@@ -47,6 +58,9 @@ class InventoryItem {
     bool clearExpiry = false,
     DateTime? checked,
     String? notes,
+    DateTime? createdAt,
+    DateTime? modifiedAt,
+    ActivityCategoryCode? canonicalCategoryCode,
   }) => InventoryItem(
     id: id,
     name: name ?? this.name,
@@ -58,6 +72,9 @@ class InventoryItem {
     expiry: clearExpiry ? null : expiry ?? this.expiry,
     checked: checked ?? this.checked,
     notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    modifiedAt: modifiedAt ?? this.modifiedAt,
+    canonicalCategoryCode: canonicalCategoryCode ?? this.canonicalCategoryCode,
   );
 
   StockStatus get stock => quantity == null

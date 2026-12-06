@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../app/shell_widgets.dart';
@@ -15,10 +16,11 @@ import 'care_inventory.dart';
 import 'care_kit.dart';
 import 'care_preferences.dart';
 import 'care_preferences_model.dart';
+import 'care_personal_data_providers.dart';
 
 enum CareDestination { overview, kit, preferences }
 
-class CarePage extends StatefulWidget {
+class CarePage extends ConsumerStatefulWidget {
   const CarePage({
     super.key,
     required this.onProfile,
@@ -37,18 +39,16 @@ class CarePage extends StatefulWidget {
   final CareApplicationSession? sessions;
   final VoidCallback? onSessionChanged;
   @override
-  State<CarePage> createState() => _CarePageState();
+  ConsumerState<CarePage> createState() => _CarePageState();
 }
 
-class _CarePageState extends State<CarePage> {
+class _CarePageState extends ConsumerState<CarePage> {
   late final CareApplicationSession _sessions;
   CareDestination destination = CareDestination.overview;
   CareFixture get fixture => _sessions.fixture;
   CycleSession get cycleSession => _sessions.cycle;
   CareActivitySession get activityLibrary => _sessions.activities;
   Set<int> get completed => _sessions.completedSuggestionIds;
-  List<InventoryItem> get inventory => _sessions.inventory;
-  List<CarePreference> get preferences => _sessions.preferences;
 
   @override
   void initState() {
@@ -64,6 +64,37 @@ class _CarePageState extends State<CarePage> {
   }
 
   void _notifySessionChanged() => widget.onSessionChanged?.call();
+
+  Future<void> _saveInventory(InventoryItem item, {required bool isNew}) async {
+    await ref
+        .read(carePersonalDataCommandsProvider(_sessions))
+        .saveInventory(item, isNew: isNew);
+    _notifySessionChanged();
+  }
+
+  Future<void> _deleteInventory(String id) async {
+    await ref
+        .read(carePersonalDataCommandsProvider(_sessions))
+        .deleteInventory(id);
+    _notifySessionChanged();
+  }
+
+  Future<void> _savePreference(
+    CarePreference preference, {
+    required bool isNew,
+  }) async {
+    await ref
+        .read(carePersonalDataCommandsProvider(_sessions))
+        .savePreference(preference, isNew: isNew);
+    _notifySessionChanged();
+  }
+
+  Future<void> _deletePreference(String id) async {
+    await ref
+        .read(carePersonalDataCommandsProvider(_sessions))
+        .deletePreference(id);
+    _notifySessionChanged();
+  }
 
   CareFixture _cycleDisplay(DateTime now) {
     if (!cycleSession.enabled || !cycleSession.consent) {
@@ -157,6 +188,11 @@ class _CarePageState extends State<CarePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = (widget.clock ?? DateTime.now)();
+    final inventoryState = ref.watch(careInventoryItemsProvider(_sessions));
+    final preferenceState = ref.watch(carePreferenceItemsProvider(_sessions));
+    final inventory = inventoryState.asData?.value ?? const <InventoryItem>[];
+    final preferences =
+        preferenceState.asData?.value ?? const <CarePreference>[];
     final demo = _sessions.demoSettings.care;
     final displayScenario = _cycleDisplay(now).scenario;
     final actionableDemo =
@@ -300,17 +336,24 @@ class _CarePageState extends State<CarePage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      inventorySummary.headline,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: TogetherColors.ink,
+                    if (inventoryState.hasError)
+                      const Text('Care kit is unavailable right now.')
+                    else if (inventoryState.isLoading &&
+                        !inventoryState.hasValue)
+                      const LinearProgressIndicator()
+                    else ...[
+                      Text(
+                        inventorySummary.headline,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: TogetherColors.ink,
+                        ),
                       ),
-                    ),
-                    Text(
-                      inventory.isEmpty
-                          ? 'Add her essentials and keep track of supplies.'
-                          : 'Keep the essentials ready.',
-                    ),
+                      Text(
+                        inventory.isEmpty
+                            ? 'Add her essentials and keep track of supplies.'
+                            : 'Keep the essentials ready.',
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
@@ -324,7 +367,9 @@ class _CarePageState extends State<CarePage> {
                           children: [
                             Expanded(
                               child: Text(
-                                inventory.isEmpty
+                                inventory.isEmpty &&
+                                        !inventoryState.isLoading &&
+                                        !inventoryState.hasError
                                     ? 'Set up care kit'
                                     : 'View care kit',
                               ),
@@ -354,7 +399,12 @@ class _CarePageState extends State<CarePage> {
                           ),
                           const SizedBox(height: 4),
                           const Text('Remember what works for her.'),
-                          if (preferences.isNotEmpty)
+                          if (preferenceState.hasError)
+                            const Text('Preferences are unavailable.')
+                          else if (preferenceState.isLoading &&
+                              !preferenceState.hasValue)
+                            const LinearProgressIndicator()
+                          else if (preferences.isNotEmpty)
                             Text(
                               '${activePreferenceCount(preferences, (widget.clock ?? DateTime.now)())} active preferences',
                             ),
@@ -370,59 +420,76 @@ class _CarePageState extends State<CarePage> {
                 session: activityLibrary,
                 onTap: _openCareActivities,
               ),
-            ] else if (destination == CareDestination.kit)
+            ] else if (destination == CareDestination.kit &&
+                inventoryState.hasError)
+              _CareDataStatus(
+                message: 'Your care kit could not be loaded.',
+                onRetry: () =>
+                    ref.invalidate(careInventoryItemsProvider(_sessions)),
+              )
+            else if (destination == CareDestination.kit &&
+                inventoryState.isLoading &&
+                !inventoryState.hasValue)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (destination == CareDestination.kit)
               CareKit(
                 items: inventory,
-                now: (widget.clock ?? DateTime.now)(),
-                onSave: (item) {
-                  setState(() {
-                    final index = inventory.indexWhere(
-                      (value) => value.id == item.id,
-                    );
-                    if (index < 0) {
-                      inventory.add(item);
-                    } else {
-                      inventory[index] = item;
-                    }
-                  });
-                  _notifySessionChanged();
-                },
-                onDelete: (id) {
-                  setState(
-                    () => inventory.removeWhere((item) => item.id == id),
-                  );
-                  _notifySessionChanged();
-                },
+                now: now,
+                onSave: _saveInventory,
+                onDelete: _deleteInventory,
+              )
+            else if (destination == CareDestination.preferences &&
+                preferenceState.hasError)
+              _CareDataStatus(
+                message: 'Preferences could not be loaded.',
+                onRetry: () =>
+                    ref.invalidate(carePreferenceItemsProvider(_sessions)),
+              )
+            else if (destination == CareDestination.preferences &&
+                preferenceState.isLoading &&
+                !preferenceState.hasValue)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
               )
             else
               CarePreferences(
                 items: preferences,
-                now: (widget.clock ?? DateTime.now)(),
-                onSave: (item) {
-                  setState(() {
-                    final index = preferences.indexWhere(
-                      (value) => value.id == item.id,
-                    );
-                    if (index < 0) {
-                      preferences.add(item);
-                    } else {
-                      preferences[index] = item;
-                    }
-                  });
-                  _notifySessionChanged();
-                },
-                onDelete: (id) {
-                  setState(
-                    () => preferences.removeWhere((item) => item.id == id),
-                  );
-                  _notifySessionChanged();
-                },
+                now: now,
+                onSave: _savePreference,
+                onDelete: _deletePreference,
               ),
           ],
         ),
       ),
     );
   }
+}
+
+class _CareDataStatus extends StatelessWidget {
+  const _CareDataStatus({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => TogetherEmptyState(
+    icon: Icons.error_outline_rounded,
+    title: message,
+    description: 'No changes were made to your saved information.',
+    action: TextButton.icon(
+      onPressed: onRetry,
+      icon: const Icon(Icons.refresh_rounded),
+      label: const Text('Try again'),
+    ),
+  );
 }
 
 class _CareSegments extends StatelessWidget {

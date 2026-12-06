@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,6 +120,37 @@ final class CareApplicationSession {
   final List<InventoryItem> inventory;
   final List<CarePreference> preferences;
   final Set<int> completedSuggestionIds;
+
+  final Set<void Function(List<InventoryItem>)> _inventoryListeners = {};
+  final Set<void Function(List<CarePreference>)> _preferenceListeners = {};
+
+  Stream<List<InventoryItem>> watchInventory() => Stream.multi((output) {
+    void listener(List<InventoryItem> value) => output.add(value);
+    _inventoryListeners.add(listener);
+    output.onCancel = () => _inventoryListeners.remove(listener);
+    output.add(List.unmodifiable(inventory));
+  });
+
+  Stream<List<CarePreference>> watchPreferences() => Stream.multi((output) {
+    void listener(List<CarePreference> value) => output.add(value);
+    _preferenceListeners.add(listener);
+    output.onCancel = () => _preferenceListeners.remove(listener);
+    output.add(List.unmodifiable(preferences));
+  });
+
+  void publishInventory() {
+    final snapshot = List<InventoryItem>.unmodifiable(inventory);
+    for (final listener in List.of(_inventoryListeners)) {
+      listener(snapshot);
+    }
+  }
+
+  void publishPreferences() {
+    final snapshot = List<CarePreference>.unmodifiable(preferences);
+    for (final listener in List.of(_preferenceListeners)) {
+      listener(snapshot);
+    }
+  }
 }
 
 CareApplicationSession createCareApplicationSession({

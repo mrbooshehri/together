@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/canonical_care_models.dart';
+import '../../domain/value_types.dart';
 import 'care_preferences_model.dart';
 
 String categoryName(PreferenceCategory value) => switch (value) {
@@ -51,14 +53,22 @@ class CarePreferences extends StatefulWidget {
   });
   final List<CarePreference> items;
   final DateTime now;
-  final ValueChanged<CarePreference> onSave;
-  final ValueChanged<String> onDelete;
+  final Future<void> Function(CarePreference item, {required bool isNew})
+  onSave;
+  final Future<void> Function(String id) onDelete;
   @override
   State<CarePreferences> createState() => _CarePreferencesState();
 }
 
 class _CarePreferencesState extends State<CarePreferences> {
   PreferenceCategory? expanded;
+
+  void _showPreferenceMutationError(BuildContext context) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Could not update this preference.')),
+    );
+  }
+
   Future<void> form({
     CarePreference? item,
     PreferenceCategory? category,
@@ -69,12 +79,12 @@ class _CarePreferencesState extends State<CarePreferences> {
         now: widget.now,
         item: item,
         initialCategory: category,
+        onSave: (value) => widget.onSave(value, isNew: item == null),
       ),
       isDismissible: false,
       enableDrag: false,
     );
     if (!mounted || result == null) return;
-    widget.onSave(result);
     setState(() => expanded = result.category);
   }
 
@@ -104,7 +114,13 @@ class _CarePreferencesState extends State<CarePreferences> {
           ],
         ),
       );
-      if (confirmed == true) widget.onDelete(item.id);
+      if (confirmed == true) {
+        try {
+          await widget.onDelete(item.id);
+        } catch (_) {
+          if (mounted) _showPreferenceMutationError(context);
+        }
+      }
     }
   }
 
@@ -280,7 +296,7 @@ class _CarePreferencesState extends State<CarePreferences> {
                         if (item.notes?.isNotEmpty == true) Text(item.notes!),
                         Text(
                           '${typeName(item.type)}${item.isExpired(widget.now)
-                              ? ' · Expired'
+                              ? ' · Expired · Historical'
                               : item.duration == PreferenceDuration.temporary
                               ? ' · Temporary'
                               : ''}',
@@ -344,7 +360,14 @@ class _PreferenceDetails extends StatelessWidget {
       ),
     );
     final rows = <Widget>[
-      row(Icons.tune_outlined, 'Applies to', contextName(item.context)),
+      row(
+        Icons.tune_outlined,
+        'Applies to',
+        [
+          ...item.contexts.map(contextName),
+          ...item.otherContextCodes.map((code) => code.value),
+        ].join(', '),
+      ),
       row(
         Icons.schedule_outlined,
         'Duration',
@@ -491,8 +514,14 @@ class _PreferenceDetails extends StatelessWidget {
 }
 
 class _PreferenceForm extends StatefulWidget {
-  const _PreferenceForm({required this.now, this.item, this.initialCategory});
+  const _PreferenceForm({
+    required this.now,
+    required this.onSave,
+    this.item,
+    this.initialCategory,
+  });
   final DateTime now;
+  final Future<void> Function(CarePreference item) onSave;
   final CarePreference? item;
   final PreferenceCategory? initialCategory;
   @override
@@ -508,6 +537,8 @@ class _PreferenceFormState extends State<_PreferenceForm> {
   late PreferenceDuration duration;
   DateTime? expiry;
   bool dirty = false, canLeave = false, expiryError = false;
+  bool saving = false;
+  String? saveError;
   @override
   void initState() {
     super.initState();
@@ -568,27 +599,56 @@ class _PreferenceFormState extends State<_PreferenceForm> {
     });
   }
 
-  void save() {
+  Future<void> save() async {
+    if (saving) return;
     final today = DateTime(widget.now.year, widget.now.month, widget.now.day);
     final invalid =
         duration == PreferenceDuration.temporary &&
         (expiry == null || (widget.item == null && expiry!.isBefore(today)));
     setState(() => expiryError = invalid);
     if (!key.currentState!.validate() || invalid) return;
-    leave(
-      CarePreference(
-        id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-        title: title.text.trim(),
-        category: category,
-        type: type,
-        context: applicability,
-        duration: duration,
-        expiresOn: duration == PreferenceDuration.temporary ? expiry : null,
-        notes: notes.text.trim(),
-        createdAt: widget.item?.createdAt ?? widget.now,
-        updatedAt: widget.now,
-      ),
+    final existing = widget.item;
+    final id = existing?.id ?? SecureUuidV4Generator().next().value;
+    final contextUnchanged =
+        existing != null && applicability == existing.context;
+    final value = CarePreference(
+      id: id,
+      title: title.text.trim(),
+      category: category,
+      canonicalCategoryCode: existing?.category == category
+          ? existing?.canonicalCategoryCode
+          : null,
+      type: type,
+      context: applicability,
+      contexts: contextUnchanged ? existing.contexts : {applicability},
+      otherContextCodes: contextUnchanged
+          ? existing.otherContextCodes
+          : const [],
+      duration: duration,
+      expiresOn: duration == PreferenceDuration.temporary ? expiry : null,
+      notes: notes.text.trim(),
+      authoredBy: existing?.authoredBy ?? PreferenceAuthor.unknown,
+      provenance: existing?.provenance ?? PreferenceProvenance.explicit,
+      createdAt: existing?.createdAt ?? widget.now,
+      updatedAt: widget.now,
     );
+    setState(() {
+      saving = true;
+      saveError = null;
+    });
+    try {
+      await widget.onSave(value);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          saving = false;
+          saveError =
+              'Could not save this preference. Your edits are still here.';
+        });
+      }
+      return;
+    }
+    await leave(value);
   }
 
   @override
@@ -696,6 +756,16 @@ class _PreferenceFormState extends State<_PreferenceForm> {
                                 }),
                               ),
                             ),
+                            if (saveError != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  saveError!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                              ),
                             field(
                               'Preference type',
                               TogetherSegmentedControl<PreferenceType>(
@@ -831,8 +901,10 @@ class _PreferenceFormState extends State<_PreferenceForm> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
-                              onPressed: save,
-                              child: const Text('Save preference'),
+                              onPressed: saving ? null : save,
+                              child: Text(
+                                saving ? 'Saving…' : 'Save preference',
+                              ),
                             ),
                           ),
                         ],

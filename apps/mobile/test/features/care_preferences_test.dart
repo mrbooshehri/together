@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/care/care_page.dart';
 import 'package:together/features/care/care_fixtures.dart';
+import 'package:together/features/care/care_preferences.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
@@ -10,6 +12,7 @@ Widget app({bool demo = false}) => MaterialApp(
   theme: TogetherTheme.light(),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
+  builder: (context, child) => ProviderScope(child: child!),
   home: CarePage(
     onProfile: () {},
     bottomPadding: 160,
@@ -83,7 +86,43 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Practical help'));
     await tester.pumpAndSettle();
-    expect(find.text('Dislike · Expired'), findsOneWidget);
+    expect(find.text('Dislike · Expired · Historical'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preference form preserves edits after repository failure', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CarePreferences(
+              items: const [],
+              now: DateTime(2026, 12, 1),
+              onSave: (_, {required isNew}) async =>
+                  throw const FormatException(),
+              onDelete: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Add first preference'));
+    await tester.pumpAndSettle();
+    final title = find.byKey(const ValueKey('preference-title'));
+    await tester.enterText(title, 'Synthetic preference draft');
+    await tester.tap(find.text('Save preference'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(title).controller!.text,
+      'Synthetic preference draft',
+    );
+    expect(
+      find.text('Could not save this preference. Your edits are still here.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -105,7 +144,7 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
+                child: ProviderScope(child: child!),
               ),
               home: CarePage(
                 onProfile: () {},
@@ -151,7 +190,7 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
+                child: ProviderScope(child: child!),
               ),
               home: CarePage(
                 onProfile: () {},

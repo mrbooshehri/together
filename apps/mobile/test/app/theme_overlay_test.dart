@@ -42,8 +42,8 @@ void main() {
           body: CareKit(
             items: const [],
             now: DateTime(2026, 12, 2),
-            onSave: (_) {},
-            onDelete: (_) {},
+            onSave: (_, {required isNew}) async {},
+            onDelete: (_) async {},
           ),
         ),
       ),
@@ -123,8 +123,8 @@ void main() {
           body: CarePreferences(
             items: const [],
             now: DateTime(2026, 12, 2),
-            onSave: (_) {},
-            onDelete: (_) {},
+            onSave: (_, {required isNew}) async {},
+            onDelete: (_) async {},
           ),
         ),
       ),

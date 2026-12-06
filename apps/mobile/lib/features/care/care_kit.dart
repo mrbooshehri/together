@@ -4,7 +4,13 @@ import 'package:intl/intl.dart';
 
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/value_types.dart';
 import 'care_inventory.dart';
+
+typedef InventorySave = Future<void> Function(
+  InventoryItem item, {
+  required bool isNew,
+});
 
 String unitLabel(String unit, int? quantity) {
   const singular = {'items': 'item', 'packs': 'pack', 'boxes': 'box'};
@@ -53,8 +59,8 @@ class CareKit extends StatefulWidget {
   });
   final List<InventoryItem> items;
   final DateTime now;
-  final ValueChanged<InventoryItem> onSave;
-  final ValueChanged<String> onDelete;
+  final InventorySave onSave;
+  final Future<void> Function(String id) onDelete;
   @override
   State<CareKit> createState() => _CareKitState();
 }
@@ -62,13 +68,27 @@ class CareKit extends StatefulWidget {
 class _CareKitState extends State<CareKit> {
   int filter = 0;
   Future<void> form([InventoryItem? item]) async {
-    final result = await showTogetherModal<InventoryItem>(
+    await showTogetherModal<InventoryItem>(
       context,
-      (_) => _InventoryForm(item: item, now: widget.now),
+      (_) => _InventoryForm(
+        item: item,
+        now: widget.now,
+        onSave: (value) => widget.onSave(value, isNew: item == null),
+      ),
       isDismissible: false,
       enableDrag: false,
     );
-    if (result != null) widget.onSave(result);
+  }
+
+  Future<void> _persist(InventoryItem item) async {
+    try {
+      await widget.onSave(item, isNew: false);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Could not update this inventory item.')),
+      );
+    }
   }
 
   Future<void> details(InventoryItem item) async {
@@ -97,14 +117,24 @@ class _CareKitState extends State<CareKit> {
           ],
         ),
       );
-      if (confirmed == true) widget.onDelete(item.id);
+      if (confirmed == true) {
+        try {
+          await widget.onDelete(item.id);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(content: Text('Could not delete this item.')),
+            );
+          }
+        }
+      }
     } else if (action == 'check') {
       final quantity = await showTogetherDialog<int>(
         context,
         builder: (_) => _CheckQuantity(item: item),
       );
       if (quantity != null) {
-        widget.onSave(item.copyWith(quantity: quantity, checked: widget.now));
+        await _persist(item.copyWith(quantity: quantity, checked: widget.now));
       }
     }
   }
@@ -241,8 +271,7 @@ class _CareKitState extends State<CareKit> {
               item: shown[index],
               now: widget.now,
               onDetails: () => details(shown[index]),
-              onChange: (q) =>
-                  widget.onSave(shown[index].copyWith(quantity: q)),
+              onChange: (q) => _persist(shown[index].copyWith(quantity: q)),
             ),
           ],
         ],
@@ -593,9 +622,14 @@ class _CheckQuantityState extends State<_CheckQuantity> {
 }
 
 class _InventoryForm extends StatefulWidget {
-  const _InventoryForm({required this.item, required this.now});
+  const _InventoryForm({
+    required this.item,
+    required this.now,
+    required this.onSave,
+  });
   final InventoryItem? item;
   final DateTime now;
+  final Future<void> Function(InventoryItem item) onSave;
   @override
   State<_InventoryForm> createState() => _InventoryFormState();
 }
@@ -608,6 +642,8 @@ class _InventoryFormState extends State<_InventoryForm> {
   DateTime? expiry;
   bool dirty = false;
   bool canLeave = false;
+  bool saving = false;
+  String? saveError;
   @override
   void initState() {
     super.initState();
@@ -671,22 +707,44 @@ class _InventoryFormState extends State<_InventoryForm> {
     });
   }
 
-  void save() {
+  Future<void> save() async {
+    if (saving) return;
     if (!formKey.currentState!.validate()) return;
-    leave(
-      InventoryItem(
-        id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-        name: name.text.trim(),
-        category: category,
-        quantity: int.tryParse(quantity.text.trim()),
-        minimum: int.parse(minimum.text.trim()),
-        unit: unit.text.trim(),
-        brand: brand.text.trim(),
-        expiry: expiry,
-        checked: widget.item?.checked,
-        notes: notes.text.trim(),
-      ),
+    final existing = widget.item;
+    final item = InventoryItem(
+      id: existing?.id ?? SecureUuidV4Generator().next().value,
+      name: name.text.trim(),
+      category: category,
+      canonicalCategoryCode: existing?.category == category
+          ? existing?.canonicalCategoryCode
+          : null,
+      quantity: int.tryParse(quantity.text.trim()),
+      minimum: int.parse(minimum.text.trim()),
+      unit: unit.text.trim(),
+      brand: brand.text.trim(),
+      expiry: expiry,
+      checked: existing?.checked,
+      notes: notes.text.trim(),
+      createdAt: existing?.createdAt ?? widget.now,
+      modifiedAt: widget.now,
     );
+    setState(() {
+      saving = true;
+      saveError = null;
+    });
+    try {
+      await widget.onSave(item);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          saving = false;
+          saveError =
+              'Could not save this inventory item. Your edits are still here.';
+        });
+      }
+      return;
+    }
+    await leave(item);
   }
 
   @override
@@ -899,6 +957,16 @@ class _InventoryFormState extends State<_InventoryForm> {
                                       : null,
                                 ),
                               ),
+                            if (saveError != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  saveError!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                              ),
                             Padding(
                               padding: const EdgeInsets.only(bottom: 16),
                               child: TogetherDateField(
@@ -960,8 +1028,8 @@ class _InventoryFormState extends State<_InventoryForm> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
-                              onPressed: save,
-                              child: const Text('Save item'),
+                              onPressed: saving ? null : save,
+                              child: Text(saving ? 'Saving…' : 'Save item'),
                             ),
                           ),
                         ],

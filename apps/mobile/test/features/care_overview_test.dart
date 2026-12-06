@@ -489,6 +489,8 @@ void main() {
       await tester.pumpWidget(
         careApp(fixture: const CareFixture(scenario: CareScenario.disabled)),
       );
+      await tester.pump();
+      await tester.pump();
       final horizontal = find.byKey(
         const ValueKey('together-segmented-horizontal'),
       );
@@ -588,6 +590,8 @@ void main() {
       await tester.pumpWidget(
         careApp(fixture: const CareFixture(scenario: CareScenario.disabled)),
       );
+      await tester.pump();
+      await tester.pump();
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
       expect(find.text('Ready when needed.'), findsOneWidget);
       expect(

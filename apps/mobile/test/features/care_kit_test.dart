@@ -1,19 +1,58 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/features/care/care_page.dart';
 import 'package:together/features/care/care_inventory.dart';
+import 'package:together/features/care/care_kit.dart';
 import 'package:together/main.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('inventory form preserves edits after repository failure', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: CareKit(
+            items: const [],
+            now: DateTime(2026, 12, 1),
+            onSave: (_, {required isNew}) async =>
+                throw const FormatException(),
+            onDelete: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Add first item'));
+    await tester.pumpAndSettle();
+    final name = find.byKey(const ValueKey('inventory-name'));
+    await tester.enterText(name, 'Synthetic inventory draft');
+    await tester.tap(find.text('Save item'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(name).controller!.text,
+      'Synthetic inventory draft',
+    );
+    expect(
+      find.text(
+        'Could not save this inventory item. Your edits are still here.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty kit offers a first item', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -69,6 +108,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -124,6 +164,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -235,6 +276,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 100,
@@ -295,6 +337,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -359,7 +402,7 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
+                child: ProviderScope(child: child!),
               ),
               home: CarePage(
                 onProfile: () {},
@@ -402,6 +445,7 @@ void main() {
           theme: TogetherTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => ProviderScope(child: child!),
           home: CarePage(
             onProfile: () {},
             bottomPadding: 160,
@@ -442,6 +486,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -505,6 +550,7 @@ void main() {
         theme: TogetherTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => ProviderScope(child: child!),
         home: CarePage(
           onProfile: () {},
           bottomPadding: 160,
@@ -556,7 +602,7 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
+                child: ProviderScope(child: child!),
               ),
               home: CarePage(
                 onProfile: () {},
