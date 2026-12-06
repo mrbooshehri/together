@@ -262,6 +262,59 @@ void main() {
     },
   );
 
+  test('v4 to v5 migration rolls back after an injected DDL failure', () async {
+    final action = _action(41, day: 7, category: 'insights.communication');
+    await actions.append(action);
+    await database.customStatement('DROP TABLE personal_goals');
+    await database.customStatement(
+      'CREATE TABLE migration_collision (id INTEGER PRIMARY KEY, code TEXT)',
+    );
+    await database.customStatement(
+      'CREATE INDEX idx_personal_goals_status_category '
+      'ON migration_collision(code)',
+    );
+    await database.customStatement('PRAGMA user_version = 4');
+
+    await expectLater(
+      database.migration.onUpgrade(database.createMigrator(), 4, 5),
+      throwsA(anything),
+    );
+
+    final tableNames = await database
+        .customSelect(
+          "SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'personal_goals'",
+        )
+        .get();
+    expect(tableNames, isEmpty);
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      4,
+    );
+    expect(
+      (await actions.queryEffective(
+        RecordedActionQuery(dateRange: RepositoryDateRange(_date(7), _date(7))),
+      )).single.id,
+      action.id,
+    );
+
+    await database.customStatement(
+      'DROP INDEX idx_personal_goals_status_category',
+    );
+    await database.customStatement('DROP TABLE migration_collision');
+    await database.migration.onUpgrade(database.createMigrator(), 4, 5);
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      foundationSchemaVersion,
+    );
+    expect(await database.select(database.personalGoals).get(), isEmpty);
+    expect(
+      await database.customSelect('PRAGMA foreign_key_check').get(),
+      isEmpty,
+    );
+  });
+
   test(
     'goal provider remains behind the closed production persistence gate',
     () {

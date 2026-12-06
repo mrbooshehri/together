@@ -8,9 +8,9 @@ Still deferred: backup and recovery details beyond the Stage 3.4 decision, final
 
 Rejected: cloud synchronization without an explicit decision, tracking, automated external actions and remote CI/deployment infrastructure.
 
-## Stage 2.2 architecture principles — approved, implementation pending
+## Stage 2.2 architecture principles — approved, incrementally implemented
 
-These ten architecture decisions are approved as direction, not as authorization to migrate the application or to select unverified technologies:
+These ten architecture decisions remain approved. Their staged implementation and current boundaries are recorded below and in `DATA_MODEL.md`/`SYSTEM_ARCHITECTURE.md`; approval does not authorize real personal-data persistence while the security gates remain open.
 
 1. **Shared application state and repositories:** application-level state and repository contracts should be shared rather than owned independently by each screen; current feature sessions remain in memory until migrated.
 2. **One general activity library:** use one reusable activity-definition library, with contextual Care views rather than a competing Care-only activity-definition system.
@@ -94,3 +94,7 @@ No sensitive personal data may be persisted until the pre-persistence backlog ga
 ## Git hosting and delivery policy
 
 GitHub is used only to host and push Together source code. Do not use GitHub authentication for artifact verification, GitHub APIs, Actions, CI/CD, remote builds or remote tests. Local commits and normal pushes to the configured origin are authorized at reviewed checkpoints. Never force-push or commit secrets, personal data, keys, credentials, machine-specific configuration or disposable POC artifacts.
+
+## Stage 3.5.F — repository acceptance record
+
+No architectural decision changed during consolidated acceptance. Schema v5 and all approved repository adapters passed the scoped synthetic acceptance described in `ACCEPTANCE_CRITERIA.md`. The production persistence gate remains closed; no feature session migration or real personal-data write was performed. Appearance remains separate non-sensitive settings storage, Cycle settings remain with `CycleDataRepository`, and no generic Settings repository is introduced. Existing security backlog statuses remain authoritative.

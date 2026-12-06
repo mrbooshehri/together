@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current status — Stage 3.5.E Goals and Settings repositories
+## Current status — Stage 3.5.F consolidated repository acceptance
+
+Stage 3.5.F accepted the existing schema v5 and all gated canonical repositories without changing production schema or ownership. The full default Flutter suite passed **516 tests**. The encrypted storage integration directory passed **48 tests** on the existing visible x86_64 API 36 16 KB emulator `emulator-5554` (runtime page size 16,384). After adding an injected transactional-migration failure case, the Goals integration file passed **7 tests**, including rollback and successful retry. Focused database lifecycle, repository access/gate, schema version and SQLCipher runtime unit tests passed **21 tests**. `flutter analyze` reported no issues and Dart formatting verification checked **142 files with 0 changed**.
+
+The migration tests started from each supported prior schema version (v1, v2, v3 and v4) and advanced to v5, preserving existing records. The additional v4-to-v5 fault injection created an index-name conflict after the goals table DDL; the migration failed without advancing `user_version`, leaving no partial goals table and retaining the synthetic action. Removing the conflicting test index allowed retry to v5. No schema correction was needed.
+
+Repository acceptance covered Activities and immutable snapshots/correction chains; Partner Preferences, Cycle consent/settings/history, Care inventory and Saved Ideas; Reminders, Plans/Occasions, Availability and Calendar sources; and derived Personal Goals. Repository providers remain guarded by the default-closed persistence gate and ready lifecycle. There is no general Settings repository: appearance remains in non-sensitive storage and Cycle settings remain owned by `CycleDataRepository`. No feature-session migration or real personal-data write occurred. Automatic consent-driven invalidation of pending scheduling work remains outstanding.
+
+No security backlog item was closed or downgraded. SEC-008, ARM64/physical-device behavior, actual Android backup/restore and other applicable requirements remain open. The encrypted integration build reused the existing command-scoped Google Maven mirror and verified SQLCipher inputs; SEC-008 remains unresolved. Stage 3.5.F is complete; Stage 3.6 has not started.
+
+## Historical status — Stage 3.5.E Goals and Settings repositories
 
 Stage 3.5.E advances `TogetherFoundationDatabase` to schema version 5. The transactional v4-to-v5 migration adds only canonical `personal_goals` definitions with status/category/frequency indexes and domain checks; earlier migration edges remain and preserve existing domain rows. `DriftPersonalGoalRepository` supports lookup, filtered observation, identity-preserving edits/status changes, deletion, and derived progress using the shared effective Recorded Actions query and `InsightsGoalCalculator`. It does not persist progress counters. The existing Insights UI still owns its `PersonalGoalSession`; no session migration occurred.
 
@@ -8,7 +18,7 @@ The canonical model does not define a separate general Settings entity or `Setti
 
 Stage 3.5.E focused encrypted integration results on the existing visible x86_64 16 KB emulator `emulator-5554`: Goals **6 passed**, Preferences/Care/Ideas **11 passed**, Scheduling/Planning **8 passed**, Activities/Actions **13 passed**. Coverage includes goal create/edit/pause/filter/delete and observation, effective action correction/deletion affecting derived progress, creation-time exclusion, measured-zero/paused distinction, encrypted goal reopen, v4-to-v5 migration preserving action history, cycle-setting/consent regressions, and the closed persistence gate. `flutter analyze` reported no issues and formatting verification reported no changes. The full regression suite was intentionally deferred to Stage 3.5.F. Builds reused the command-scoped local Google Maven mirror and existing verified SQLCipher inputs; SEC-008 remains open.
 
-The production persistence gate remains closed. No personal records were migrated or written outside synthetic test namespaces, and no security backlog item was closed or downgraded. Stage 3.5.F repository acceptance is next; automatic consent-driven scheduling invalidation, dependency integrity, ARM64/physical-device behavior, backup/restore and other applicable security gates remain open.
+At the Stage 3.5.E checkpoint, the production persistence gate remained closed. No personal records were migrated or written outside synthetic test namespaces, and no security backlog item was closed or downgraded. Stage 3.5.F subsequently completed as described above; automatic consent-driven scheduling invalidation, dependency integrity, ARM64/physical-device behavior, backup/restore and other applicable security gates remain open.
 
 ## Historical status — Stage 3.5.D Scheduling and Planning repositories
 
