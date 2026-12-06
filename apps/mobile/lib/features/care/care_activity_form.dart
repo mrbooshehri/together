@@ -7,17 +7,24 @@ import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_library.dart';
 
-/// Session-backed add and edit form for a reusable Care activity definition.
+typedef CareActivitySave = Future<void> Function(
+  ActivityDefinition activity, {
+  required bool isNew,
+});
+
+/// Local form state for a reusable Care activity definition.
 class CareActivityForm extends StatefulWidget {
   const CareActivityForm({
     super.key,
-    required this.session,
+    required this.onSave,
+    required this.existingIds,
     this.activity,
     this.duplicateDraft,
     this.initialCategory,
   });
 
-  final CareActivitySession session;
+  final CareActivitySave onSave;
+  final Set<UuidV4> existingIds;
   final ActivityDefinition? activity;
   final ActivityDefinition? duplicateDraft;
   final ActivityCategory? initialCategory;
@@ -33,7 +40,7 @@ class _CareActivityFormState extends State<CareActivityForm> {
   late final TextEditingController _notes;
   late final TextEditingController _preparationNotes;
   late ActivityCategory _category;
-  late CareContext _context;
+  late Set<CareContext> _contexts;
   late bool _requiresPreparation;
   late bool _planningAvailable;
   bool _dirty = false;
@@ -57,7 +64,15 @@ class _CareActivityFormState extends State<CareActivityForm> {
         activity?.category ??
         widget.initialCategory ??
         ActivityCategory.comfort;
-    _context = activity?.context ?? CareContext.anyTime;
+    _contexts = activity == null
+        ? {CareContext.anyTime}
+        : activity.contextCodes
+              .map(
+                (code) => CareContext.values.firstWhere(
+                  (value) => contextCodeForCare(value) == code,
+                ),
+              )
+              .toSet();
     _requiresPreparation = activity?.requiresPreparation ?? false;
     _planningAvailable = activity?.planningAvailable ?? true;
     for (final controller in [_name, _duration, _notes, _preparationNotes]) {
@@ -112,15 +127,13 @@ class _CareActivityFormState extends State<CareActivityForm> {
   String _newId() {
     final generator = SecureUuidV4Generator();
     var candidate = generator.next().toString();
-    while (widget.session.activities.any(
-      (activity) => activity.id.toString() == candidate,
-    )) {
+    while (widget.existingIds.contains(UuidV4.parse(candidate))) {
       candidate = generator.next().toString();
     }
     return candidate;
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     final now = DateTime.now();
     final existing = widget.activity;
@@ -132,7 +145,7 @@ class _CareActivityFormState extends State<CareActivityForm> {
           _newId(),
       name: _name.text.trim(),
       category: _category,
-      context: _context,
+      contexts: _contexts,
       estimatedDurationMinutes: durationText.isEmpty
           ? null
           : int.parse(durationText),
@@ -150,10 +163,9 @@ class _CareActivityFormState extends State<CareActivityForm> {
       _saving = true;
       _saveError = null;
     });
-    final error = existing == null
-        ? widget.session.create(draft, now: now)
-        : widget.session.update(draft, now: now);
-    if (error != null) {
+    try {
+      await widget.onSave(draft, isNew: existing == null);
+    } catch (_) {
       setState(() {
         _saving = false;
         _saveError = AppLocalizations.of(context)!.careActivitySaveError;
@@ -304,9 +316,9 @@ class _CareActivityFormState extends State<CareActivityForm> {
                                       'activity-context-option-${value.name}',
                                     ),
                                     label: _contextLabel(strings, value),
-                                    selected: _context == value,
+                                    selected: _contexts.contains(value),
                                     onTap: () => setState(() {
-                                      _context = value;
+                                      _contexts = {value};
                                       _dirty = true;
                                     }),
                                   ),

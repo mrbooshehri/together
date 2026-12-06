@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../domain/activity_definition.dart';
 import '../../domain/value_types.dart';
 import 'care_activity_adapter.dart';
@@ -21,11 +23,27 @@ class CareActivitySession {
   }
 
   final List<ActivityDefinition> _activities;
+  final Set<void Function(List<ActivityDefinition>)> _listeners = {};
 
   List<ActivityDefinition> get activities => List.unmodifiable(_activities);
   int get totalCount => _activities.length;
   int get planningAvailableCount =>
       _activities.where((activity) => activity.planningAvailable).length;
+
+  /// Emits the current immutable list and subsequent session mutations.
+  Stream<List<ActivityDefinition>> watchActivities() => Stream.multi((output) {
+    void listener(List<ActivityDefinition> value) => output.add(value);
+    _listeners.add(listener);
+    output.onCancel = () => _listeners.remove(listener);
+    output.add(activities);
+  });
+
+  void _publish() {
+    final snapshot = activities;
+    for (final listener in List.of(_listeners)) {
+      listener(snapshot);
+    }
+  }
 
   /// Adds an activity if its stable identifier is not already in the library.
   /// Returns a validation message when the identifier is already present.
@@ -36,6 +54,7 @@ class CareActivitySession {
     _activities.add(
       activity.copyWith(modifiedAt: UtcInstant.fromDateTime(now)),
     );
+    _publish();
     return null;
   }
 
@@ -50,6 +69,7 @@ class CareActivitySession {
       createdAt: existing.createdAt,
       modifiedAt: UtcInstant.fromDateTime(now),
     );
+    _publish();
     return null;
   }
 
@@ -57,6 +77,7 @@ class CareActivitySession {
     final index = _activities.indexWhere((item) => item.id.toString() == id);
     if (index < 0) return false;
     _activities.removeAt(index);
+    _publish();
     return true;
   }
 
@@ -73,6 +94,7 @@ class CareActivitySession {
       planningAvailable: available,
       modifiedAt: UtcInstant.fromDateTime(now),
     );
+    _publish();
     return true;
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_definition.dart';
@@ -16,20 +17,23 @@ Widget careApp({
   CareActivitySession? activitySession,
   double scale = 1,
   bool dark = false,
-}) => MaterialApp(
-  theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-    child: child!,
-  ),
-  home: CarePage(
-    onProfile: () {},
-    bottomPadding: 180,
-    clock: () => DateTime(2026, 11, 30),
-    fixture: fixture,
-    activitySession: activitySession,
+}) => ProviderScope(
+  child: MaterialApp(
+    theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+    home: CarePage(
+      onProfile: () {},
+      bottomPadding: 180,
+      clock: () => DateTime(2026, 11, 30),
+      fixture: fixture,
+      activitySession: activitySession,
+    ),
   ),
 );
 

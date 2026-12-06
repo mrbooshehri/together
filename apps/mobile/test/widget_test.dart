@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/demo_configuration.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -7,11 +8,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Today.'), findsOneWidget);
     if (const bool.fromEnvironment('SHOW_TODAY_DEMO')) {
-      expect(find.text('Bring her favorite chocolate.'), findsOneWidget);
+      expect(
+        find.text(
+          'A thoughtful moment can be as simple as asking what would help.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Enjoy the moment.'), findsNothing);
     } else {
       expect(find.text('Enjoy the moment.'), findsOneWidget);
-      expect(find.text('Bring her favorite chocolate.'), findsNothing);
+      expect(
+        find.text(
+          'A thoughtful moment can be as simple as asking what would help.',
+        ),
+        findsNothing,
+      );
     }
+  });
+
+  testWidgets('normal Today mode contains no unsupported preference claims', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const TogetherApp(showShowcase: false, demoSettings: DemoSettings()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bring her favorite chocolate.'), findsNothing);
+    expect(find.textContaining('favorite chocolate'), findsNothing);
+    expect(find.text('Nothing urgent.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fictional Today suggestions use non-assumptive wording', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const TogetherApp(
+        showShowcase: false,
+        demoSettings: DemoSettings(today: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'A thoughtful moment can be as simple as asking what would help.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Bring her favorite chocolate.'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1,7 +1,10 @@
 import 'value_types.dart';
 import 'serialization_contract.dart';
 
-/// A reusable, session-only activity definition shared by application domains.
+/// A reusable activity definition shared across application domains.
+///
+/// The application uses session state while the persistence gate is closed;
+/// authorized repository-backed ownership is provided separately.
 /// Localized labels are presentation concerns; taxonomy values are stable codes.
 final class ActivityDefinition {
   factory ActivityDefinition({

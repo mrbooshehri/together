@@ -1,25 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
 import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
+import 'care_activity_providers.dart';
 import 'care_activity_details.dart';
 import 'care_activity_form.dart';
 import 'care_activity_library.dart';
 
-/// Secondary, session-backed library of the user's Care activity definitions.
-class CareActivitiesPage extends StatefulWidget {
+/// Care's contextual view over the shared activity-definition library.
+class CareActivitiesPage extends ConsumerStatefulWidget {
   const CareActivitiesPage({super.key, required this.session});
 
   final CareActivitySession session;
 
   @override
-  State<CareActivitiesPage> createState() => _CareActivitiesPageState();
+  ConsumerState<CareActivitiesPage> createState() => _CareActivitiesPageState();
 }
 
-class _CareActivitiesPageState extends State<CareActivitiesPage> {
+class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
   ActivityCategory? selectedCategory;
   final Map<ActivityCategory, GlobalKey> _categoryFilterKeys = {
     for (final category in ActivityCategory.values) category: GlobalKey(),
@@ -30,13 +34,17 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
     ActivityDefinition? duplicateDraft,
     ActivityCategory? initialCategory,
   }) async {
+    final currentActivities = _currentActivities;
     final saved = await showTogetherModal<ActivityDefinition>(
       context,
       (_) => CareActivityForm(
-        session: widget.session,
         activity: activity,
         duplicateDraft: duplicateDraft,
         initialCategory: initialCategory ?? selectedCategory,
+        existingIds: currentActivities.map((item) => item.id).toSet(),
+        onSave: (value, {required isNew}) => ref
+            .read(careActivityCommandsProvider(widget.session))
+            .save(value, isNew: isNew),
       ),
       isDismissible: false,
       enableDrag: false,
@@ -55,12 +63,14 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
     }
   }
 
-  String _newDuplicateId(DateTime now) {
+  List<ActivityDefinition> get _currentActivities =>
+      ref.read(careActivityDefinitionsProvider(widget.session)).value ??
+      widget.session.activities;
+
+  String _newDuplicateId() {
     final generator = SecureUuidV4Generator();
     var candidate = generator.next().toString();
-    while (widget.session.activities.any(
-      (item) => item.id.toString() == candidate,
-    )) {
+    while (_currentActivities.any((item) => item.id.toString() == candidate)) {
       candidate = generator.next().toString();
     }
     return candidate;
@@ -71,32 +81,27 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
       context,
       (_) => CareActivityDetailsSheet(
         activity: activity,
-        onAvailabilityChanged: (available) {
-          final changed = widget.session.setPlanningAvailable(
-            activity.id.toString(),
-            available,
-            now: DateTime.now(),
-          );
-          if (changed && mounted) setState(() {});
-        },
+        onAvailabilityChanged: (available) =>
+            unawaited(_setPlanningAvailable(activity, available)),
       ),
     );
     if (!mounted) return;
     switch (action) {
       case 'edit':
-        final latest = widget.session.activities
+        final latest = _currentActivities
             .where((item) => item.id == activity.id)
             .firstOrNull;
         if (latest != null) await _showActivityForm(activity: latest);
         return;
       case 'duplicate':
         final now = DateTime.now();
-        final draft = widget.session.duplicateDraft(
-          activity.id.toString(),
-          newId: _newDuplicateId(now),
-          now: now,
+        final instant = UtcInstant.fromDateTime(now);
+        final draft = activity.duplicateWith(
+          id: UuidV4.parse(_newDuplicateId()),
+          createdAt: instant,
+          modifiedAt: instant,
         );
-        if (draft != null) await _showActivityForm(duplicateDraft: draft);
+        await _showActivityForm(duplicateDraft: draft);
         return;
       case 'delete':
         final confirmed = await showTogetherModal<bool>(
@@ -105,14 +110,39 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
               CareActivityDeleteConfirmationSheet(activityName: activity.name),
         );
         if (confirmed == true && mounted) {
-          setState(() {
-            widget.session.remove(activity.id.toString());
-          });
+          try {
+            await ref
+                .read(careActivityCommandsProvider(widget.session))
+                .delete(activity.id);
+          } catch (_) {
+            if (mounted) _showMutationError();
+          }
         }
         return;
       default:
         return;
     }
+  }
+
+  Future<void> _setPlanningAvailable(
+    ActivityDefinition activity,
+    bool available,
+  ) async {
+    try {
+      await ref
+          .read(careActivityCommandsProvider(widget.session))
+          .setPlanningAvailable(activity.id, available);
+    } catch (_) {
+      if (mounted) _showMutationError();
+    }
+  }
+
+  void _showMutationError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not update the activity. Try again.'),
+      ),
+    );
   }
 
   void _selectCategory(ActivityCategory? category) {
@@ -123,7 +153,15 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final strings = AppLocalizations.of(context)!;
-    final activities = widget.session.filterByCategory(selectedCategory);
+    final activityState = ref.watch(
+      careActivityDefinitionsProvider(widget.session),
+    );
+    final allActivities = activityState.value ?? const <ActivityDefinition>[];
+    final activities = selectedCategory == null
+        ? allActivities
+        : allActivities
+              .where((activity) => activity.category == selectedCategory)
+              .toList(growable: false);
 
     return Scaffold(
       body: SafeArea(
@@ -143,7 +181,7 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
                 const SizedBox(height: TogetherSpacing.x8),
                 Text(strings.careActivitiesDescription),
                 const SizedBox(height: TogetherSpacing.x24),
-                _LibrarySummary(session: widget.session),
+                _LibrarySummary(activities: allActivities),
                 const SizedBox(height: TogetherSpacing.x24),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -199,7 +237,18 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
                   ),
                 ),
                 const SizedBox(height: TogetherSpacing.x16),
-                if (widget.session.totalCount == 0)
+                if (activityState.hasError)
+                  _ActivityLibraryError(
+                    onRetry: () => ref.invalidate(
+                      careActivityDefinitionsProvider(widget.session),
+                    ),
+                  )
+                else if (activityState.isLoading && !activityState.hasValue)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (allActivities.isEmpty)
                   TogetherEmptyState(
                     icon: Icons.favorite_border_rounded,
                     title: strings.careActivitiesEmptyTitle,
@@ -246,6 +295,24 @@ class _CareActivitiesPageState extends State<CareActivitiesPage> {
   }
 }
 
+class _ActivityLibraryError extends StatelessWidget {
+  const _ActivityLibraryError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => TogetherEmptyState(
+    icon: Icons.error_outline_rounded,
+    title: 'Activities are unavailable right now.',
+    description: 'Your activity definitions have not been changed.',
+    action: TextButton.icon(
+      onPressed: onRetry,
+      icon: const Icon(Icons.refresh_rounded),
+      label: const Text('Try again'),
+    ),
+  );
+}
+
 class _SecondaryHeader extends StatelessWidget {
   const _SecondaryHeader({required this.onBack});
   final VoidCallback onBack;
@@ -266,8 +333,8 @@ class _SecondaryHeader extends StatelessWidget {
 }
 
 class _LibrarySummary extends StatelessWidget {
-  const _LibrarySummary({required this.session});
-  final CareActivitySession session;
+  const _LibrarySummary({required this.activities});
+  final List<ActivityDefinition> activities;
 
   @override
   Widget build(BuildContext context) {
@@ -309,7 +376,7 @@ class _LibrarySummary extends StatelessWidget {
             children: [
               Expanded(
                 child: _Metric(
-                  value: session.totalCount,
+                  value: activities.length,
                   label: strings.careLibrarySaved,
                 ),
               ),
@@ -321,7 +388,9 @@ class _LibrarySummary extends StatelessWidget {
               ),
               Expanded(
                 child: _Metric(
-                  value: session.planningAvailableCount,
+                  value: activities
+                      .where((activity) => activity.planningAvailable)
+                      .length,
                   label: strings.careLibraryAvailable,
                 ),
               ),

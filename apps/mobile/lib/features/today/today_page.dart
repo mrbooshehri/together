@@ -45,7 +45,7 @@ class _TodayPageState extends State<TodayPage> {
   int count = 5;
   int alternative = 0;
   final suggestions = const [
-    'Bring her favorite chocolate.',
+    'A thoughtful moment can be as simple as asking what would help.',
     'Send her a thoughtful message.',
     'Make her favorite tea.',
     'Buy flowers.',
@@ -242,7 +242,7 @@ class _TodayPageState extends State<TodayPage> {
     (_) => const Padding(
       padding: EdgeInsets.all(24),
       child: Text(
-        'Example information: this fictional suggestion assumes chocolate is a favorite and that the example schedule has time available later today.',
+        'Example information: this fictional prompt is not based on personal preferences or confirmed availability.',
       ),
     ),
   );

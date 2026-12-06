@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
@@ -18,29 +19,34 @@ Widget libraryApp({
   double scale = 1,
   bool dark = false,
   bool rtl = false,
-}) => MaterialApp(
-  theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-    child: Directionality(
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      child: child!,
+}) => ProviderScope(
+  child: MaterialApp(
+    theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
+      child: Directionality(
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        child: child!,
+      ),
     ),
+    home: CareActivitiesPage(session: session),
   ),
-  home: CareActivitiesPage(session: session),
 );
 
-Widget careApp() => MaterialApp(
-  theme: TogetherTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: CarePage(
-    onProfile: () {},
-    bottomPadding: 160,
-    clock: () => DateTime(2026, 12, 1),
-    fixture: const CareFixture(scenario: CareScenario.disabled),
+Widget careApp() => ProviderScope(
+  child: MaterialApp(
+    theme: TogetherTheme.light(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: CarePage(
+      onProfile: () {},
+      bottomPadding: 160,
+      clock: () => DateTime(2026, 12, 1),
+      fixture: const CareFixture(scenario: CareScenario.disabled),
+    ),
   ),
 );
 
@@ -65,6 +71,7 @@ ActivityDefinition activity(
 );
 
 Future<void> revealLibrary(WidgetTester tester, Finder finder) async {
+  await tester.pumpAndSettle();
   if (find
       .ancestor(
         of: finder,
@@ -733,6 +740,34 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('editing preserves multiple applicable contexts', (tester) async {
+    useMobileViewport(tester);
+    final original = testActivityDefinition(
+      id: 'multi-context',
+      name: 'Offer a flexible check-in',
+      contexts: [CareContext.everydayCare, CareContext.periodPreparation],
+      createdAt: DateTime(2026, 10, 4),
+      lastModifiedAt: DateTime(2026, 11, 3),
+    );
+    final session = CareActivitySession(activities: [original]);
+    await tester.pumpWidget(libraryApp(session: session));
+    await revealLibrary(tester, find.text(original.name));
+    await tester.tap(find.text(original.name));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit activity'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-name-field')),
+      'Offer a flexible check-in together',
+    );
+    await tester.tap(find.text('Save activity'));
+    await tester.pumpAndSettle();
+
+    expect(session.activities.single.contextCodes, original.contextCodes);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('details show saved metadata and omit unavailable fields', (
     tester,
