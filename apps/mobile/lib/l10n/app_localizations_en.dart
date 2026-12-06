@@ -209,6 +209,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Small things that make a difference.';
 
   @override
+  String get generalActivityLibraryTitle => 'Activity library.';
+
+  @override
+  String get generalActivityLibrarySubtitle =>
+      'Little ways to make her feel loved.';
+
+  @override
+  String get generalActivityLibrarySummaryTitle => 'Your activity library.';
+
+  @override
+  String get generalActivityAddTitle => 'Add an activity.';
+
+  @override
+  String get generalActivityEditTitle => 'Edit activity.';
+
+  @override
+  String generalActivityDeleteDescription(String activityName) {
+    return 'Remove $activityName from your activity library. This can\'t be undone.';
+  }
+
+  @override
   String get careLibraryTitle => 'Your care library.';
 
   @override

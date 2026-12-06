@@ -5,6 +5,8 @@ import 'package:together/app/app_shell.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/value_types.dart';
+import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
 import "package:together/main.dart";
 
@@ -130,6 +132,91 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.system);
   });
+
+  testWidgets('Profile opens the shared general activity library', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activity library'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity library.'), findsOneWidget);
+    expect(find.text('Little ways to make her feel loved.'), findsOneWidget);
+    expect(
+      find.text('This feature is awaiting design and implementation.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'General library definitions are shared with Care and Quick Log',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localTimeZoneIdProvider.overrideWith(
+              (_) async => TimeZoneId.parse('Asia/Tehran'),
+            ),
+          ],
+          child: const TogetherApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Profile and settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Activity library'));
+      await tester.pumpAndSettle();
+      final addFirst = find.byKey(const ValueKey('activity-add-first'));
+      await tester.ensureVisible(addFirst);
+      await tester.tap(addFirst);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('activity-name-field')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-name-field')),
+        'Offer a warm drink',
+      );
+      await tester.tap(find.text('Save activity'));
+      await tester.pumpAndSettle();
+      expect(find.text('Offer a warm drink'), findsOneWidget);
+
+      final libraryBack = find.byTooltip('Back');
+      await tester.ensureVisible(libraryBack);
+      await tester.tap(libraryBack);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Today').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Quick actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log a gesture'));
+      for (var frame = 0; frame < 12; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.text('Log an action').evaluate().isNotEmpty &&
+            find.text('Offer a warm drink').evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      expect(find.text('Log an action'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('recorded-action-activity')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Offer a warm drink').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('save-action')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Profile and settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(find.text('Offer a warm drink'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Profile appearance spacing adapts and remains theme-aware', (
     tester,

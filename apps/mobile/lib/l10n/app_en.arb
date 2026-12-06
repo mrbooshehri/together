@@ -71,6 +71,19 @@
   "calendarNotes": "Notes",
   "careActivitiesTitle": "Care activities.",
   "careActivitiesDescription": "Small things that make a difference.",
+  "generalActivityLibraryTitle": "Activity library.",
+  "generalActivityLibrarySubtitle": "Little ways to make her feel loved.",
+  "generalActivityLibrarySummaryTitle": "Your activity library.",
+  "generalActivityAddTitle": "Add an activity.",
+  "generalActivityEditTitle": "Edit activity.",
+  "generalActivityDeleteDescription": "Remove {activityName} from your activity library. This can't be undone.",
+  "@generalActivityDeleteDescription": {
+    "placeholders": {
+      "activityName": {
+        "type": "String"
+      }
+    }
+  },
   "careLibraryTitle": "Your care library.",
   "careLibraryHeadline": "Care in action.",
   "careLibraryDescription": "Make thoughtfulness a part of everyday life.",

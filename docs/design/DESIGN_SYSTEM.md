@@ -66,6 +66,10 @@ The current quick-actions sheet still inherits an X from its shared frame; updat
 
 Quick Log and self-contained Recorded Action corrections follow the same root-level form-sheet pattern as Goals and Care Inventory: external labels, neutral filled fields, shared selectors, rounded top surface and drag handle, scrollable content, and fixed Cancel/Save actions. Dirty drafts require confirmation before dismissal. The action-history collection remains a full page; the existing action-detail sheet is retained.
 
+### General Activity Library — Stage 3.8.C
+
+The Profile Activity Library is a full-page collection using the established secondary-page header. Its collection surface reuses the Care Activity Library cards, summary, category filters, details, and protected create/edit sheets. General and Care views share one authoritative activity-definition collection; Care is a contextual subset, while Quick Log selects from the full shared collection. Activity definition notes and preparation notes remain definition fields and are not copied into historical action snapshots. Planning availability is a user-controlled definition flag, not a record-logging eligibility rule. Normal mode does not seed fictional activities; demo fixtures remain in-memory and isolated.
+
 ## Stage 2.4 accepted shared-control baseline
 
 - `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.

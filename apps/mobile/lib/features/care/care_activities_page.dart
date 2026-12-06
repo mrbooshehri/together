@@ -13,11 +13,18 @@ import 'care_activity_details.dart';
 import 'care_activity_form.dart';
 import 'care_activity_library.dart';
 
+enum ActivityLibraryPresentation { care, general }
+
 /// Care's contextual view over the shared activity-definition library.
 class CareActivitiesPage extends ConsumerStatefulWidget {
-  const CareActivitiesPage({super.key, required this.session});
+  const CareActivitiesPage({
+    super.key,
+    required this.session,
+    this.presentation = ActivityLibraryPresentation.care,
+  });
 
   final CareActivitySession session;
+  final ActivityLibraryPresentation presentation;
 
   @override
   ConsumerState<CareActivitiesPage> createState() => _CareActivitiesPageState();
@@ -40,6 +47,8 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       (_) => CareActivityForm(
         activity: activity,
         duplicateDraft: duplicateDraft,
+        generalLibrary:
+            widget.presentation == ActivityLibraryPresentation.general,
         initialCategory: initialCategory ?? selectedCategory,
         existingIds: currentActivities.map((item) => item.id).toSet(),
         onSave: (value, {required isNew}) => ref
@@ -106,8 +115,11 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       case 'delete':
         final confirmed = await showTogetherModal<bool>(
           context,
-          (_) =>
-              CareActivityDeleteConfirmationSheet(activityName: activity.name),
+          (_) => CareActivityDeleteConfirmationSheet(
+            activityName: activity.name,
+            generalLibrary:
+                widget.presentation == ActivityLibraryPresentation.general,
+          ),
         );
         if (confirmed == true && mounted) {
           try {
@@ -153,10 +165,15 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final strings = AppLocalizations.of(context)!;
+    final isGeneral =
+        widget.presentation == ActivityLibraryPresentation.general;
     final activityState = ref.watch(
       careActivityDefinitionsProvider(widget.session),
     );
-    final allActivities = activityState.value ?? const <ActivityDefinition>[];
+    final definitions = activityState.value ?? const <ActivityDefinition>[];
+    final allActivities = isGeneral
+        ? definitions
+        : definitions.where(_isCareActivity).toList(growable: false);
     final activities = selectedCategory == null
         ? allActivities
         : allActivities
@@ -175,13 +192,19 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                 _SecondaryHeader(onBack: () => Navigator.pop(context)),
                 const SizedBox(height: TogetherSpacing.x24),
                 Text(
-                  strings.careActivitiesTitle,
+                  isGeneral
+                      ? strings.generalActivityLibraryTitle
+                      : strings.careActivitiesTitle,
                   style: theme.textTheme.displayLarge,
                 ),
                 const SizedBox(height: TogetherSpacing.x8),
-                Text(strings.careActivitiesDescription),
+                Text(
+                  isGeneral
+                      ? strings.generalActivityLibrarySubtitle
+                      : strings.careActivitiesDescription,
+                ),
                 const SizedBox(height: TogetherSpacing.x24),
-                _LibrarySummary(activities: allActivities),
+                _LibrarySummary(activities: allActivities, general: isGeneral),
                 const SizedBox(height: TogetherSpacing.x24),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -281,6 +304,9 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                           : TogetherSpacing.x12,
                     ),
                     child: _ActivityCard(
+                      key: ValueKey(
+                        'activity-card-${activities[index].id.value}',
+                      ),
                       activity: activities[index],
                       onTap: () => _showActivityDetails(activities[index]),
                     ),
@@ -293,6 +319,14 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       ),
     );
   }
+
+  bool _isCareActivity(ActivityDefinition activity) =>
+      activity.categoryCode.value.startsWith('care.') &&
+      activity.contextCodes.any(
+        (code) => CareContext.values.any(
+          (context) => contextCodeForCare(context) == code,
+        ),
+      );
 }
 
 class _ActivityLibraryError extends StatelessWidget {
@@ -333,8 +367,9 @@ class _SecondaryHeader extends StatelessWidget {
 }
 
 class _LibrarySummary extends StatelessWidget {
-  const _LibrarySummary({required this.activities});
+  const _LibrarySummary({required this.activities, required this.general});
   final List<ActivityDefinition> activities;
+  final bool general;
 
   @override
   Widget build(BuildContext context) {
@@ -350,7 +385,9 @@ class _LibrarySummary extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  strings.careLibraryTitle,
+                  general
+                      ? strings.generalActivityLibrarySummaryTitle
+                      : strings.careLibraryTitle,
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: TogetherColors.ink,
                   ),
@@ -475,7 +512,7 @@ class _AddPill extends StatelessWidget {
 }
 
 class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({required this.activity, required this.onTap});
+  const _ActivityCard({super.key, required this.activity, required this.onTap});
   final ActivityDefinition activity;
   final VoidCallback onTap;
 
@@ -510,6 +547,12 @@ class _ActivityCard extends StatelessWidget {
       ?activity.personalNotes,
       if (activity.requiresPreparation) ?activity.preparationNotes,
     ];
+    final contexts = CareContext.values
+        .where(
+          (context) =>
+              activity.contextCodes.contains(contextCodeForCare(context)),
+        )
+        .toList(growable: false);
 
     return TogetherCard(
       padding: const EdgeInsets.all(TogetherSpacing.x16),
@@ -564,7 +607,12 @@ class _ActivityCard extends StatelessWidget {
             spacing: TogetherSpacing.x8,
             runSpacing: TogetherSpacing.x8,
             children: [
-              _ContextPill(label: activity.context.label(strings)),
+              _ContextPill(
+                key: const ValueKey('activity-category-meta'),
+                label: activity.category.label(strings),
+              ),
+              for (final context in contexts)
+                _ContextPill(label: context.label(strings)),
               if (activity.estimatedDurationMinutes case final minutes?)
                 _ActivityDurationLabel(minutes: minutes),
               _AvailabilityLabel(available: activity.planningAvailable),
@@ -604,7 +652,7 @@ class _ActivityDurationLabel extends StatelessWidget {
 }
 
 class _ContextPill extends StatelessWidget {
-  const _ContextPill({required this.label});
+  const _ContextPill({super.key, required this.label});
   final String label;
 
   @override

@@ -472,6 +472,42 @@ abstract class AppLocalizations {
   /// **'Small things that make a difference.'**
   String get careActivitiesDescription;
 
+  /// No description provided for @generalActivityLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity library.'**
+  String get generalActivityLibraryTitle;
+
+  /// No description provided for @generalActivityLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Little ways to make her feel loved.'**
+  String get generalActivityLibrarySubtitle;
+
+  /// No description provided for @generalActivityLibrarySummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your activity library.'**
+  String get generalActivityLibrarySummaryTitle;
+
+  /// No description provided for @generalActivityAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an activity.'**
+  String get generalActivityAddTitle;
+
+  /// No description provided for @generalActivityEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit activity.'**
+  String get generalActivityEditTitle;
+
+  /// No description provided for @generalActivityDeleteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {activityName} from your activity library. This can\'t be undone.'**
+  String generalActivityDeleteDescription(String activityName);
+
   /// No description provided for @careLibraryTitle.
   ///
   /// In en, this message translates to:

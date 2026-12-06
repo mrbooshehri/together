@@ -12,6 +12,7 @@ import "shell_widgets.dart";
 import "../features/today/today_page.dart";
 import "../features/calendar_page.dart";
 import "../features/care/care_page.dart";
+import "../features/care/care_activities_page.dart";
 import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
@@ -82,6 +83,18 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => nested = true);
   }
 
+  void openActivityLibrary() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: "/activities/library"),
+        builder: (_) => CareActivitiesPage(
+          session: sessions.care.activities,
+          presentation: ActivityLibraryPresentation.general,
+        ),
+      ),
+    );
+  }
+
   void openAgenda(DateTime date, AgendaSession? session) {
     final navigator = navigators[selected]!.currentState!;
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -136,6 +149,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     );
     if (!mounted || result == null) return;
     final s = AppLocalizations.of(context)!;
+    if (result == ProfileDestination.activityLibrary) {
+      openActivityLibrary();
+      return;
+    }
     if (result == ProfileDestination.history) {
       openActionHistory();
       return;

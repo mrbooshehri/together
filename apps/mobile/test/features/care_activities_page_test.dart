@@ -5,6 +5,7 @@ import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_definition.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/care/care_activity_library.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_page.dart';
@@ -19,6 +20,7 @@ Widget libraryApp({
   double scale = 1,
   bool dark = false,
   bool rtl = false,
+  ActivityLibraryPresentation presentation = ActivityLibraryPresentation.care,
 }) => ProviderScope(
   child: MaterialApp(
     theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
@@ -32,7 +34,7 @@ Widget libraryApp({
         child: child!,
       ),
     ),
-    home: CareActivitiesPage(session: session),
+    home: CareActivitiesPage(session: session, presentation: presentation),
   ),
 );
 
@@ -615,6 +617,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('general and Care library views react to the same session', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final session = CareActivitySession();
+    await tester.pumpWidget(
+      libraryApp(
+        session: session,
+        presentation: ActivityLibraryPresentation.general,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Activity library.'), findsOneWidget);
+
+    final saved = activity('shared-general', 'Offer a warm drink');
+    session.create(saved, now: DateTime(2026, 12, 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Offer a warm drink'), findsOneWidget);
+
+    await tester.pumpWidget(libraryApp(session: session));
+    await tester.pumpAndSettle();
+    expect(find.text('Care activities.'), findsOneWidget);
+    expect(find.text('Offer a warm drink'), findsOneWidget);
+
+    session.update(
+      saved.copyWith(name: 'Bring a warm drink'),
+      now: DateTime(2026, 12, 2),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Offer a warm drink'), findsNothing);
+    expect(find.text('Bring a warm drink'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'preparation notes are conditional and stored only when enabled',
     (tester) async {
@@ -766,6 +802,112 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(session.activities.single.contextCodes, original.contextCodes);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('creation supports multiple contexts and any-time exclusivity', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final session = CareActivitySession();
+    await tester.pumpWidget(libraryApp(session: session));
+    await openActivityForm(tester);
+
+    await tester.tap(
+      find.byKey(const ValueKey('activity-context-option-everydayCare')),
+    );
+    await tester.pump();
+    await revealActivityForm(
+      tester,
+      find.byKey(const ValueKey('activity-context-option-periodPreparation')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('activity-context-option-periodPreparation')),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .getSemantics(
+            find
+                .byKey(const ValueKey('activity-context-option-everydayCare'))
+                .first,
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isTrue',
+    );
+    expect(
+      tester
+          .getSemantics(
+            find
+                .byKey(
+                  const ValueKey('activity-context-option-periodPreparation'),
+                )
+                .first,
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isTrue',
+    );
+
+    await revealActivityForm(
+      tester,
+      find.byKey(const ValueKey('activity-context-option-anyTime')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('activity-context-option-anyTime')),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('activity-context-option-anyTime')).first,
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isTrue',
+    );
+    expect(
+      tester
+          .getSemantics(
+            find
+                .byKey(const ValueKey('activity-context-option-everydayCare'))
+                .first,
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isFalse',
+    );
+
+    await revealActivityForm(
+      tester,
+      find.byKey(const ValueKey('activity-context-option-everydayCare')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('activity-context-option-everydayCare')),
+    );
+    await revealActivityForm(
+      tester,
+      find.byKey(const ValueKey('activity-context-option-periodPreparation')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('activity-context-option-periodPreparation')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('activity-name-field')),
+      'Prepare a quiet evening',
+    );
+    await tester.tap(find.text('Save activity'));
+    await tester.pumpAndSettle();
+
+    expect(session.activities.single.contextCodes, {
+      ActivityContextCode.everydayCare,
+      ActivityContextCode.periodPreparation,
+    });
     expect(tester.takeException(), isNull);
   });
 

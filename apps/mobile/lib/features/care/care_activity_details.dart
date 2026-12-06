@@ -31,6 +31,13 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
     final palette = theme.extension<TogetherPalette>()!;
     final category = widget.activity.category;
     final activity = widget.activity;
+    final applicableContexts = CareContext.values
+        .where(
+          (context) =>
+              activity.contextCodes.contains(contextCodeForCare(context)),
+        )
+        .map((context) => context.label(strings))
+        .join(', ');
     final secondary = palette.secondaryText;
     final statusColor = _available
         ? (theme.brightness == Brightness.dark
@@ -193,7 +200,7 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                         metadataRow(
                           Icons.tune_rounded,
                           strings.careActivityContextLabel,
-                          activity.context.label(strings),
+                          applicableContexts,
                         ),
                         if (activity.estimatedDurationMinutes
                             case final minutes?) ...[
@@ -297,9 +304,11 @@ class CareActivityDeleteConfirmationSheet extends StatelessWidget {
   const CareActivityDeleteConfirmationSheet({
     super.key,
     required this.activityName,
+    this.generalLibrary = false,
   });
 
   final String activityName;
+  final bool generalLibrary;
 
   @override
   Widget build(BuildContext context) {
@@ -323,7 +332,11 @@ class CareActivityDeleteConfirmationSheet extends StatelessWidget {
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
-              Text(strings.careActivityDeleteDescription(activityName)),
+              Text(
+                generalLibrary
+                    ? strings.generalActivityDeleteDescription(activityName)
+                    : strings.careActivityDeleteDescription(activityName),
+              ),
               const SizedBox(height: 24),
               LayoutBuilder(
                 builder: (context, constraints) {

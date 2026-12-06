@@ -21,6 +21,7 @@ class CareActivityForm extends StatefulWidget {
     this.activity,
     this.duplicateDraft,
     this.initialCategory,
+    this.generalLibrary = false,
   });
 
   final CareActivitySave onSave;
@@ -28,6 +29,7 @@ class CareActivityForm extends StatefulWidget {
   final ActivityDefinition? activity;
   final ActivityDefinition? duplicateDraft;
   final ActivityCategory? initialCategory;
+  final bool generalLibrary;
 
   @override
   State<CareActivityForm> createState() => _CareActivityFormState();
@@ -83,6 +85,22 @@ class _CareActivityFormState extends State<CareActivityForm> {
   void _markDirty() {
     _dirty = true;
     if (_saveError != null) setState(() => _saveError = null);
+  }
+
+  void _toggleContext(CareContext context) {
+    setState(() {
+      if (context == CareContext.anyTime) {
+        _contexts = {CareContext.anyTime};
+      } else {
+        final next = Set<CareContext>.of(_contexts)
+          ..remove(CareContext.anyTime);
+        if (!next.add(context)) {
+          if (next.length > 1) next.remove(context);
+        }
+        _contexts = next.isEmpty ? {context} : next;
+      }
+      _dirty = true;
+    });
   }
 
   @override
@@ -257,7 +275,11 @@ class _CareActivityFormState extends State<CareActivityForm> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                widget.activity == null
+                                widget.generalLibrary
+                                    ? widget.activity == null
+                                          ? strings.generalActivityAddTitle
+                                          : strings.generalActivityEditTitle
+                                    : widget.activity == null
                                     ? strings.careActivityAddTitle
                                     : strings.careActivityEditTitle,
                                 style: titleStyle,
@@ -317,10 +339,8 @@ class _CareActivityFormState extends State<CareActivityForm> {
                                     ),
                                     label: _contextLabel(strings, value),
                                     selected: _contexts.contains(value),
-                                    onTap: () => setState(() {
-                                      _contexts = {value};
-                                      _dirty = true;
-                                    }),
+                                    multiSelect: true,
+                                    onTap: () => _toggleContext(value),
                                   ),
                                 ),
                               const SizedBox(height: 8),
@@ -451,11 +471,13 @@ class _ActivityOption extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.multiSelect = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool multiSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -485,7 +507,11 @@ class _ActivityOption extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    selected
+                    multiSelect
+                        ? selected
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded
+                        : selected
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_unchecked_rounded,
                     size: 20,
