@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 
+import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/insights_demo_fixtures.dart';
 import '../../domain/insights_goals.dart';
 import '../../domain/insights_models.dart';
+import '../../domain/recorded_action_insights_adapter.dart';
+import 'recorded_action_providers.dart';
 import '../calendar/together_period_navigator.dart';
 
 /// Insights Overview. A null action history means no history source is
 /// available; an empty list means history is available and has zero actions.
-class InsightsPage extends StatefulWidget {
+class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({
     super.key,
     required this.onProfile,
@@ -22,6 +26,7 @@ class InsightsPage extends StatefulWidget {
     this.demoFixture,
     this.historyCoverage,
     this.goalSession,
+    this.sessions,
   });
 
   final VoidCallback onProfile;
@@ -31,16 +36,17 @@ class InsightsPage extends StatefulWidget {
   final List<InsightReminderOutcomeRecord>? reminderHistory;
   final InsightsDemoFixture? demoFixture;
   final PersonalGoalSession? goalSession;
+  final ApplicationSessions? sessions;
 
   /// Dates for which [actionHistory] is known to be complete. When omitted,
   /// only the selected report's elapsed dates are treated as covered.
   final InsightsDateRange? historyCoverage;
 
   @override
-  State<InsightsPage> createState() => _InsightsPageState();
+  ConsumerState<InsightsPage> createState() => _InsightsPageState();
 }
 
-class _InsightsPageState extends State<InsightsPage> {
+class _InsightsPageState extends ConsumerState<InsightsPage> {
   InsightsPeriodKind _kind = InsightsPeriodKind.month;
   late DateTime _anchor;
   late final InsightsDemoFixture? _debugFixture;
@@ -108,7 +114,16 @@ class _InsightsPageState extends State<InsightsPage> {
   Widget build(BuildContext context) {
     final now = _now;
     final resolved = _resolve(now);
-    final source = widget.actionHistory ?? _debugFixture?.actions;
+    final actionState = widget.sessions == null
+        ? null
+        : ref.watch(recordedActionHistoryProvider(widget.sessions!));
+    final canonicalHistory = actionState?.asData?.value.history;
+    final List<InsightActionRecord>? canonicalActions = canonicalHistory
+        ?.effectiveActions
+        .map(insightRecordForAction)
+        .toList(growable: false);
+    final source =
+        widget.actionHistory ?? _debugFixture?.actions ?? canonicalActions;
     final historyAvailable = source != null;
     final goalHistoryAvailable =
         historyAvailable &&
@@ -128,7 +143,7 @@ class _InsightsPageState extends State<InsightsPage> {
     );
     final coverage =
         widget.historyCoverage ??
-        (widget.actionHistory != null
+        (widget.actionHistory != null || canonicalActions != null
             ? report.period.current
             : _debugFixture?.historyCoverage ?? report.period.current);
     final consistency = historyAvailable

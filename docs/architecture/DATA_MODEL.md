@@ -144,6 +144,14 @@ Consistency days cover a rolling 28-calendar-day window through the last elapsed
 
 No production action/reminder history source, logging flow, goal-management UI, or persistent analytics/goal storage is implemented. Normal mode has no default or synthetic goals. The debug-only `SHOW_INSIGHTS_DEMO` fixture path supplies fictional records; `INSIGHTS_DEMO_GOAL_STATE` selects goal display scenarios only beneath that gate.
 
+## Stage 3.6.E — Recorded Actions and Insights integration boundary
+
+`RecordedActionSession` is an application-scoped, session-only owner used while the production persistence gate is closed and for the isolated Insights demo path. `recordedActionHistoryProvider` and `recordedActionCommandsProvider` expose query/command boundaries. In repository mode they delegate to the existing `RecordedActionRepository`; no table or repository was added. Effective history queries exclude superseded correction versions, appends preserve correction chains, and explicit deletion removes a complete chain. Immutable `ActivitySnapshot` values remain attached to each version.
+
+Insights adapts only effective canonical actions. The adapter carries the canonical `originalLocalDate` into `InsightActionRecord`; reporting-day and daily counts use that date, preserving historical day assignment across device timezone changes. When the current session contains no history source, Insights continues to report history unavailable; repository mode distinguishes an available empty result from unavailable data. Existing explicit test/widget input and the debug-only fixture retain precedence, and fixtures are never persisted or adapted as personal records. Reminder outcomes and goal ownership have not moved to repositories.
+
+There was no implemented user action-capture form or action-history route to connect in this milestone. Quick Log and Profile History remain placeholders. No legacy values are imported, and no Today/Agenda completion, generic suggestion, activity definition or demo fixture becomes a recorded action. Normal-mode actions remain ephemeral until the persistence gate and a future explicit capture workflow are separately accepted.
+
 Normal mode has unavailable Insights history and no synthetic goals; Insights demo records are isolated behind `SHOW_INSIGHTS_DEMO`, not `SHOW_CARE_DEMO`. Synthetic date-relative Care cycle records are provided only through the debug Care demo fixture path. The current application-owned Cycle session remains non-persistent; the new repository's encrypted persistence tests use synthetic namespaces only, and the production gate is closed.
 
 ## Production persistence acceptance — deferred

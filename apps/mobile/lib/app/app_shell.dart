@@ -193,6 +193,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   clock: sessions.clock,
                                   demoFixture: sessions.insightsDemo,
                                   goalSession: sessions.goals,
+                                  sessions: sessions,
                                 )
                               : DestinationPage(
                                   destination: destination,

@@ -53,12 +53,17 @@ final class InsightActionRecord {
     required this.occurredAt,
     this.category,
     this.origin,
+    this.originalLocalDate,
   }) : id = _requiredId(id);
 
   final String id;
   final DateTime occurredAt;
   final InsightsCategory? category;
   final InsightActionOrigin? origin;
+
+  /// Canonical historical reporting date, when supplied. This prevents a
+  /// device timezone change from shifting a recorded action between days.
+  final LocalDate? originalLocalDate;
 }
 
 /// Outcome data for a reminder that was explicitly scheduled elsewhere.

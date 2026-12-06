@@ -12,6 +12,7 @@ import '../features/care/care_fixtures.dart';
 import '../features/care/care_inventory.dart';
 import '../features/care/care_preferences_fixtures.dart';
 import '../features/care/care_preferences_model.dart';
+import '../features/insights/recorded_action_session.dart';
 import 'demo_configuration.dart';
 
 typedef AppClock = DateTime Function();
@@ -201,6 +202,7 @@ final class ApplicationSessions {
     required this.care,
     required this.goals,
     required this.insightsDemo,
+    required this.recordedActions,
   });
 
   factory ApplicationSessions.create({
@@ -221,6 +223,7 @@ final class ApplicationSessions {
       care: createCareApplicationSession(clock: clock, demo: demoSettings),
       goals: insightsDemo?.goalSession ?? PersonalGoalSession(),
       insightsDemo: insightsDemo,
+      recordedActions: RecordedActionSession(),
     );
   }
 
@@ -230,6 +233,7 @@ final class ApplicationSessions {
   final CareApplicationSession care;
   final PersonalGoalSession goals;
   final InsightsDemoFixture? insightsDemo;
+  final RecordedActionSession recordedActions;
 }
 
 final class ApplicationSessionsSnapshot {

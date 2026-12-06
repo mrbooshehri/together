@@ -30,10 +30,7 @@ final class InsightsAnalyticsCalculator {
       }
     }
     for (final action in _firstById(actions)) {
-      final local = action.occurredAt.isUtc
-          ? action.occurredAt.toLocal()
-          : action.occurredAt;
-      final day = _dateOnly(local);
+      final day = _reportingDate(action);
       if (range.contains(day) && coverage?.contains(day) == true) {
         counts[day] = (counts[day] ?? 0) + 1;
       }
@@ -60,10 +57,10 @@ final class InsightsAnalyticsCalculator {
     final resolved = period.resolve(now);
     final uniqueActions = _firstById(actions);
     final currentActions = uniqueActions
-        .where((action) => resolved.current.contains(action.occurredAt))
+        .where((action) => resolved.current.contains(_reportingDate(action)))
         .toList(growable: false);
     final previousActions = uniqueActions
-        .where((action) => resolved.previous.contains(action.occurredAt))
+        .where((action) => resolved.previous.contains(_reportingDate(action)))
         .toList(growable: false);
 
     final categories = {
@@ -86,7 +83,7 @@ final class InsightsAnalyticsCalculator {
       final local = action.occurredAt.isUtc
           ? action.occurredAt.toLocal()
           : action.occurredAt;
-      final day = DateTime(local.year, local.month, local.day);
+      final day = _reportingDate(action);
       daily[day] = (daily[day] ?? 0) + 1;
       final category = action.category;
       if (category == null) {
@@ -154,6 +151,15 @@ final class InsightsAnalyticsCalculator {
       byId.putIfAbsent(id, () => record);
     }
     return byId.values.toList(growable: false);
+  }
+
+  static DateTime _reportingDate(InsightActionRecord action) {
+    final date = action.originalLocalDate;
+    if (date != null) return DateTime(date.year, date.month, date.day);
+    final local = action.occurredAt.isUtc
+        ? action.occurredAt.toLocal()
+        : action.occurredAt;
+    return _dateOnly(local);
   }
 
   static List<InsightsChartBucket> _chartBuckets(

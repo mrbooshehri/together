@@ -6,6 +6,7 @@ import '../support/activity_definition_builder.dart';
 import 'package:together/domain/insights_calculator.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/value_types.dart';
 
 void main() {
   test('consistency window keeps unknown coverage distinct from zero', () {
@@ -38,6 +39,25 @@ void main() {
     expect(window.days.last.actionCount, 2);
     expect(window.coveredDayCount, 3);
     expect(window.activeDayCount, 1);
+  });
+
+  test('canonical reporting date does not shift with device timezone', () {
+    final report = InsightsAnalyticsCalculator.calculate(
+      actions: [
+        InsightActionRecord(
+          id: 'canonical-action',
+          occurredAt: DateTime.utc(2026, 12, 7, 1),
+          originalLocalDate: LocalDate(2026, 12, 6),
+        ),
+      ],
+      reminders: const [],
+      period: InsightsReportingPeriod.month(),
+      now: DateTime(2026, 12, 7, 12),
+    );
+
+    expect(report.totalActions, 1);
+    expect(report.dailyActionCounts[DateTime(2026, 12, 6)], 1);
+    expect(report.dailyActionCounts[DateTime(2026, 12, 7)], 0);
   });
 
   group('Insights reporting periods', () {
