@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -231,18 +233,15 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
   }
 
   void _openForm(BuildContext context, {PersonalGoal? existing}) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(
-          name: existing == null ? '/goals/create' : '/goals/edit',
-        ),
-        builder: (_) => PersonalGoalFormPage(
+    unawaited(
+      showTogetherModal<void>(
+        context,
+        (_) => _PersonalGoalFormSheet(
           application: widget.application,
           existing: existing,
-          onBack: widget.onBack,
-          onProfile: widget.onProfile,
-          bottomPadding: widget.bottomPadding,
         ),
+        isDismissible: false,
+        enableDrag: false,
       ),
     );
   }
@@ -758,28 +757,19 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
   }
 }
 
-class PersonalGoalFormPage extends ConsumerStatefulWidget {
-  const PersonalGoalFormPage({
-    super.key,
-    required this.application,
-    required this.onBack,
-    required this.onProfile,
-    required this.bottomPadding,
-    this.existing,
-  });
+class _PersonalGoalFormSheet extends ConsumerStatefulWidget {
+  const _PersonalGoalFormSheet({required this.application, this.existing});
 
   final ApplicationSessions application;
   final PersonalGoal? existing;
-  final VoidCallback onBack;
-  final VoidCallback onProfile;
-  final double bottomPadding;
 
   @override
-  ConsumerState<PersonalGoalFormPage> createState() =>
-      _PersonalGoalFormPageState();
+  ConsumerState<_PersonalGoalFormSheet> createState() =>
+      _PersonalGoalFormSheetState();
 }
 
-class _PersonalGoalFormPageState extends ConsumerState<PersonalGoalFormPage> {
+class _PersonalGoalFormSheetState
+    extends ConsumerState<_PersonalGoalFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title = TextEditingController(
     text: widget.existing?.title ?? '',
@@ -794,10 +784,25 @@ class _PersonalGoalFormPageState extends ConsumerState<PersonalGoalFormPage> {
       widget.existing?.frequency ?? InsightsGoalFrequency.weekly;
   late _GoalCategoryChoice _category = _choiceFor(widget.existing?.category);
   String? _error;
+  bool _dirty = false;
   bool _saving = false;
+  bool _allowPop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _title.addListener(_markDirty);
+    _description.addListener(_markDirty);
+    _target.addListener(_markDirty);
+  }
+
+  void _markDirty() => _dirty = true;
 
   @override
   void dispose() {
+    _title.removeListener(_markDirty);
+    _description.removeListener(_markDirty);
+    _target.removeListener(_markDirty);
     _title.dispose();
     _description.dispose();
     _target.dispose();
@@ -805,140 +810,294 @@ class _PersonalGoalFormPageState extends ConsumerState<PersonalGoalFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: Form(
-        key: _formKey,
-        child: ListView(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            TogetherSpacing.x24,
-            TogetherSpacing.x12,
-            TogetherSpacing.x24,
-            widget.bottomPadding,
+  Widget build(BuildContext context) => PopScope(
+    canPop: _allowPop,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_requestClose());
+    },
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final theme = Theme.of(context);
+        final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+        final inputSurface = theme.brightness == Brightness.dark
+            ? TogetherColors.darkCanvas
+            : TogetherColors.canvas;
+        InputDecoration decoration(String hint) => InputDecoration(
+          hintText: hint,
+          filled: true,
+          fillColor: inputSurface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
           ),
-          children: [
-            TogetherShellHeader(onProfile: widget.onProfile),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Back to goals'),
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              widget.existing == null ? 'Create a goal' : 'Edit goal',
-              style: Theme.of(context).textTheme.displayLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              'Progress is based on actions you choose to record.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            TextFormField(
-              key: const ValueKey('goal-title-field'),
-              controller: _title,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Goal name',
-                hintText: 'For example, make time for a walk',
-              ),
-              validator: (value) => value?.trim().isNotEmpty == true
-                  ? null
-                  : 'Enter a goal name.',
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
-            TextFormField(
-              key: const ValueKey('goal-description-field'),
-              controller: _description,
-              textCapitalization: TextCapitalization.sentences,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
-            TextFormField(
-              key: const ValueKey('goal-target-field'),
-              controller: _target,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Actions per period',
-                hintText: '2',
-              ),
-              validator: (value) {
-                final target = int.tryParse(value?.trim() ?? '');
-                return target != null && target > 0
-                    ? null
-                    : 'Enter a number greater than zero.';
-              },
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
-            Text(
-              'Reporting period',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            TogetherSegmentedControl<InsightsGoalFrequency>(
-              semanticLabel: 'Goal reporting period',
-              selected: _frequency,
-              onSelected: (value) => setState(() => _frequency = value),
-              segments: const [
-                TogetherSegmentOption(
-                  value: InsightsGoalFrequency.weekly,
-                  label: 'Weekly',
-                ),
-                TogetherSegmentOption(
-                  value: InsightsGoalFrequency.monthly,
-                  label: 'Monthly',
-                ),
-              ],
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
-            TogetherDropdownField<_GoalCategoryChoice>(
-              key: const ValueKey('goal-category-field'),
-              label: 'Category',
-              value: _category,
-              hint: 'Any category',
-              options: [
-                for (final choice in _GoalCategoryChoice.values)
-                  TogetherDropdownOption(value: choice, label: choice.label),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: TogetherSpacing.x16),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  key: const ValueKey('goal-save-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: TogetherSpacing.x16,
+            vertical: TogetherSpacing.x12,
+          ),
+        );
+        Widget field(String label, Widget input) => Padding(
+          padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(label, style: theme.textTheme.labelLarge),
+              const SizedBox(height: TogetherSpacing.x4),
+              input,
             ],
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherButton(
-              key: const ValueKey('goal-save'),
-              label: 'Save goal',
-              leading: Icons.check_rounded,
-              loading: _saving,
-              onPressed: _saving ? null : _save,
-              fullWidth: true,
+          ),
+        );
+
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.only(bottom: keyboardInset),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: (constraints.maxHeight - keyboardInset).clamp(
+                0,
+                double.infinity,
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        key: const ValueKey('goal-form-scroll'),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          TogetherSpacing.x24,
+                          0,
+                          TogetherSpacing.x24,
+                          0,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              widget.existing == null
+                                  ? 'Create a goal'
+                                  : 'Edit goal',
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x8),
+                            Text(
+                              'Progress is based on actions you choose to record.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x24),
+                            field(
+                              'Goal name',
+                              TextFormField(
+                                key: const ValueKey('goal-title-field'),
+                                controller: _title,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                textInputAction: TextInputAction.next,
+                                decoration: decoration(
+                                  'For example, make time for a walk',
+                                ),
+                                validator: (value) =>
+                                    value?.trim().isNotEmpty == true
+                                    ? null
+                                    : 'Enter a goal name.',
+                              ),
+                            ),
+                            field(
+                              'Description (optional)',
+                              TextFormField(
+                                key: const ValueKey('goal-description-field'),
+                                controller: _description,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                minLines: 3,
+                                maxLines: 5,
+                                decoration: decoration('Description'),
+                              ),
+                            ),
+                            field(
+                              'Actions per period',
+                              TextFormField(
+                                key: const ValueKey('goal-target-field'),
+                                controller: _target,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.done,
+                                decoration: decoration('For example, 2'),
+                                validator: (value) {
+                                  final target = int.tryParse(
+                                    value?.trim() ?? '',
+                                  );
+                                  return target != null && target > 0
+                                      ? null
+                                      : 'Enter a number greater than zero.';
+                                },
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: TogetherSpacing.x16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Reporting period',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const SizedBox(height: TogetherSpacing.x8),
+                                  TogetherSegmentedControl<
+                                    InsightsGoalFrequency
+                                  >(
+                                    semanticLabel: 'Goal reporting period',
+                                    selected: _frequency,
+                                    onSelected: (value) => setState(() {
+                                      _frequency = value;
+                                      _markDirty();
+                                    }),
+                                    segments: const [
+                                      TogetherSegmentOption(
+                                        value: InsightsGoalFrequency.weekly,
+                                        label: 'Weekly',
+                                      ),
+                                      TogetherSegmentOption(
+                                        value: InsightsGoalFrequency.monthly,
+                                        label: 'Monthly',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: TogetherSpacing.x16,
+                              ),
+                              child: TogetherDropdownField<_GoalCategoryChoice>(
+                                key: const ValueKey('goal-category-field'),
+                                label: 'Category',
+                                value: _category,
+                                hint: 'Any category',
+                                options: [
+                                  for (final choice
+                                      in _GoalCategoryChoice.values)
+                                    TogetherDropdownOption(
+                                      value: choice,
+                                      label: choice.label,
+                                    ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _category = value);
+                                    _markDirty();
+                                  }
+                                },
+                              ),
+                            ),
+                            if (_error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: TogetherSpacing.x16,
+                                ),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    key: const ValueKey('goal-save-error'),
+                                    style: TextStyle(
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      key: const ValueKey('goal-form-footer'),
+                      padding: const EdgeInsets.fromLTRB(
+                        TogetherSpacing.x24,
+                        TogetherSpacing.x16,
+                        TogetherSpacing.x24,
+                        TogetherSpacing.x16,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const ValueKey('goal-cancel'),
+                              onPressed: _saving ? null : _requestClose,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                          const SizedBox(width: TogetherSpacing.x12),
+                          Expanded(
+                            child: FilledButton(
+                              key: const ValueKey('goal-save'),
+                              onPressed: _saving ? null : _save,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: Text(_saving ? 'Saving…' : 'Save goal'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Future<void> _requestClose() async {
+    if (_saving) return;
+    if (_dirty) {
+      final discard = await showTogetherDialog<bool>(
+        context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Discard changes?'),
+          content: const Text('Your unsaved changes will be lost.'),
+          actions: [
+            TextButton(
+              key: const ValueKey('goal-keep-editing'),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              key: const ValueKey('goal-discard'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Discard'),
             ),
           ],
         ),
-      ),
-    ),
-  );
+      );
+      if (discard != true) return;
+    }
+    if (mounted) _closeSheet();
+  }
+
+  void _closeSheet() {
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -966,14 +1125,21 @@ class _PersonalGoalFormPageState extends ConsumerState<PersonalGoalFormPage> {
       await ref
           .read(personalGoalCommandsProvider(widget.application))
           .save(goal, isNew: existing == null);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      setState(() {
+        _saving = false;
+        _allowPop = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        messenger?.showSnackBar(
           SnackBar(
             content: Text(existing == null ? 'Goal saved' : 'Changes saved'),
           ),
         );
-        widget.onBack();
-      }
+      });
     } on RepositoryFailure catch (failure) {
       if (!mounted) return;
       setState(() {

@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current status — Stage 3.8.B Personal Goals workflow
+## Current status — Stage 3.8.B.1 Goal form interaction consistency
+
+Goal Create and Edit are presented as root-level modal bottom sheets using the shared `showTogetherModal` helper and the Care Inventory form layout pattern. The scrollable body and fixed Cancel/Save footer adapt to keyboard insets and safe areas. Cancel and system Back request discard confirmation when the draft is dirty; failed saves leave the sheet and draft available. Goal overview and details remain full pages. The production persistence gate remains closed; normal-mode goals stay session-backed and no personal data is transferred or persisted.
+
+Visual evidence from the existing managed `together_api36_16k` emulator (runtime page size 16384) is captured under `artifacts/stage-3.8-b-1/`: `create-light.png`, `edit-light.png`, `create-dark.png`, and `edit-dark.png`. Both themes were inspected. The emulator remained visible and was not wiped or recreated.
+
+Interaction consistency inspection found that Recorded Action capture remains a full-page self-contained form, which differs from the newly approved form-sheet standard. Recorded Action detail currently presents a correction-history list in a modal sheet; its fit against the “detailed history uses a full page” standard also merits a separate scoped review. These were left unchanged because this stage authorized only Goal form changes.
+
+Stage 3.8.B.1 validation on 2026-12-06: the focused Goal/provider, Insights, Recorded Action, Care Inventory, and shell suite passed **94 tests**; after the final source cleanup, the Goal and shell tests passed **15 tests**. Flutter analysis reported no issues, Dart formatting verification reported no changes, and `git diff --check` plus direct trailing-whitespace scanning were clean. Managed-session structural hot reload initially showed a stale-state exception; a hot restart succeeded, and the post-restart Goal sheets rendered in light and dark modes without a reproducible exception or overflow. Normal mode was restored to light appearance. Persistence remains disabled and the synthetic runtime Goal was cleared by the app restart.
+
+## Historical status — Stage 3.8.B Personal Goals workflow
 
 Insights `Manage goals` opens a dedicated Goals screen in the existing shell. The screen supports active/completed views, create/edit, goal details, pause/resume, explicit completion/reopen, and confirmed deletion. Progress is derived with `InsightsGoalCalculator` from effective Recorded Actions only; the calculator honors the goal creation boundary, and corrections/deletions cause recalculation. Edits preserve goal ID and creation instant; failed saves retain unsaved form input. Completed goals do not appear in the active Insights preview.
 

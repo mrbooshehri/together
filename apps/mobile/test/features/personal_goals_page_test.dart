@@ -55,6 +55,96 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'create form is a modal sheet with a fixed Cancel and Save footer',
+    (tester) async {
+      final application = app();
+      await tester.pumpWidget(_app(application));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('goals-create')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byKey(const ValueKey('goal-form-footer')), findsOneWidget);
+      expect(find.byKey(const ValueKey('goal-cancel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('goal-save')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('goal-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(application.goals.goals, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('dirty form protects input from Cancel and system Back', (
+    tester,
+  ) async {
+    final application = app();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('goals-create')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('goal-title-field')),
+      'Preserve this draft',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('goal-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('goal-keep-editing')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('goal-title-field')))
+          .controller!
+          .text,
+      'Preserve this draft',
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('goal-discard')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(application.goals.goals, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('form footer stays visible while keyboard reduces sheet height', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final application = app();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('goals-create')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('goal-title-field')),
+      'Keyboard draft',
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('goal-category-field')),
+    );
+    await tester.pumpAndSettle();
+
+    final footer = tester.getRect(
+      find.byKey(const ValueKey('goal-form-footer')),
+    );
+    expect(footer.bottom, lessThanOrEqualTo(720));
+    expect(find.byKey(const ValueKey('goal-save')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('editing preserves stable identity and creation time', (
     tester,
   ) async {
@@ -68,6 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('goal-edit')));
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('goal-title-field')),
       'A more thoughtful goal',
@@ -265,10 +356,17 @@ PersonalGoal _goal(String title, {required UuidV4 id}) => PersonalGoal(
 );
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  final goalFormScroll = find.byKey(const ValueKey('goal-form-scroll'));
+  final goalFormScrollable = find.descendant(
+    of: goalFormScroll,
+    matching: find.byType(Scrollable),
+  );
   await tester.scrollUntilVisible(
     finder,
     250,
-    scrollable: find.byType(Scrollable).first,
+    scrollable: goalFormScrollable.evaluate().isNotEmpty
+        ? goalFormScrollable.first
+        : find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
 }

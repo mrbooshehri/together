@@ -55,6 +55,15 @@ Close controls use a neutral theme-aware surface rather than the primary sage ac
 
 The current quick-actions sheet still inherits an X from its shared frame; updating that unrelated presentation is separate work.
 
+### Interaction consistency — approved in Stage 3.8.B.1
+
+- Collection and management screens use full pages.
+- Self-contained create/edit forms and simple item details use modal bottom sheets.
+- Detailed history, analytics, and complex multi-step workflows use full pages.
+- Destructive actions require confirmation. Forms with unsaved changes require discard confirmation.
+- Reuse shared Together form fields, selectors, buttons, and date pickers. New interaction patterns require explicit design approval.
+- Application-level sheets use the root modal presentation so they cover the shell and floating controls. Forms retain scrollable content, a stable action footer, keyboard and safe-area handling, and their draft after a failed save.
+
 ## Stage 2.4 accepted shared-control baseline
 
 - `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.

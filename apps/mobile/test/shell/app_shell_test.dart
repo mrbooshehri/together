@@ -49,6 +49,13 @@ void main() {
     await tester.tap(manageGoals);
     await tester.pumpAndSettle();
     expect(find.text('Goals'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('goals-create')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('goal-cancel')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Today').last);

@@ -54,6 +54,10 @@ Milestones A–F are complete at the analytics foundation, dashboard, chart, con
 
 The Goals concept is approved as a distinct destination linked from Insights. It includes active and completed goals, progress summaries, goal creation/editing, details, pause/resume, explicit completion/reopen, and confirmed deletion. Progress derives only from effective Recorded Actions via the existing calculator. The workflow follows the Together design language and retains app-scoped session ownership while the production persistence gate remains closed.
 
+## Stage 3.8.B.1 — UI interaction consistency (approved and implemented)
+
+Collection and management screens remain full pages. Self-contained create/edit forms and simple item details use modal bottom sheets; detailed history, analytics, and complex multi-step workflows use full pages. Destructive actions require confirmation, and unsaved form changes require discard confirmation. Shared form fields, selectors, buttons, and date pickers are reused; a new interaction pattern requires explicit design approval. The existing Create Goal and Edit Goal forms are root-level modal sheets following the Care Inventory form pattern. Goals overview and detailed progress remain pages. No other workflows were changed in this refinement.
+
 Final acceptance on 2026-12-02: the 358-test default suite and focused Insights/domain/widget/shell suite (58 tests), analyzer, formatting, and diff checks passed. Managed emulator review covered reporting periods, historical navigation, empty/unavailable/paused/completed goal states, dark mode and 320 dp at 2× text. Runtime review found startup renderer-width-zero notices and skipped frames only; no reproducible Flutter exception or overflow was observed. Production history and reminder logging remain unavailable.
 
 ## Stage 2.4 — shared control and interaction refinements (accepted)
