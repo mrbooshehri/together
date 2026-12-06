@@ -1,10 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/application_state.dart';
+import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/insights_goals.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/insights/insights_page.dart';
+import 'package:together/features/insights/recorded_action_providers.dart';
+import 'package:together/storage/database_providers.dart';
 import 'package:together/l10n/app_localizations.dart';
 
 void main() {
@@ -219,6 +228,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'goal progress reacts to canonical action corrections and deletion',
+    (tester) async {
+      final app = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      app.goals.replaceGoals([
+        goal(id: 'reactive', title: 'Make time for care', target: 3),
+      ]);
+      final history = StreamController<RecordedActionHistorySnapshot>.broadcast(
+        sync: true,
+      );
+      addTearDown(history.close);
+      final providers = ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          demoSettingsProvider.overrideWithValue(const DemoSettings()),
+          recordedActionHistoryProvider(app)
+              .overrideWith((ref) => history.stream),
+        ],
+        child: _app(
+          InsightsPage(
+            onProfile: _noop,
+            bottomPadding: 160,
+            clock: () => now,
+            sessions: app,
+            goalSession: app.goals,
+          ),
+        ),
+      );
+      await tester.pumpWidget(providers);
+      history.add(
+        RecordedActionHistorySnapshot(
+          RecordedActionHistory([_canonicalAction()]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _reveal(
+        tester,
+        find.byKey(ValueKey(_goalKey('insights-goal-', 'reactive'))),
+      );
+      expect(find.text('1 of 3 actions'), findsOneWidget);
+
+      final root = _canonicalAction();
+      final correction = root.corrected(
+        id: _goalId('reactive-correction'),
+        occurredAt: UtcInstant.fromDateTime(DateTime.utc(2026, 12, 8, 12)),
+        originalLocalDate: LocalDate(2026, 12, 8),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+        snapshot: ActivitySnapshot(
+          activityName: 'Updated activity',
+          categoryCode: ActivityCategoryCode('insights.communication'),
+          contextCodes: [ActivityContextCode.anyTime],
+          estimatedDurationMinutes: null,
+          requiresPreparation: false,
+        ),
+        categoryCode: ActivityCategoryCode('insights.communication'),
+        origin: RecordedActionOrigin.selfInitiated,
+      );
+      history.add(
+        RecordedActionHistorySnapshot(
+          RecordedActionHistory([root, correction]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 3 actions'), findsOneWidget);
+
+      history.add(RecordedActionHistorySnapshot(RecordedActionHistory([])));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 3 actions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('goal card adapts in dark RTL at narrow width and 2x text', (
     tester,
   ) async {
@@ -295,6 +379,22 @@ Widget _app(Widget child, {bool dark = false}) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: child,
+);
+
+RecordedAction _canonicalAction() => RecordedAction(
+  id: _goalId('reactive-action'),
+  occurredAt: UtcInstant.fromDateTime(DateTime.utc(2026, 12, 8, 12)),
+  originalLocalDate: LocalDate(2026, 12, 8),
+  timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+  snapshot: ActivitySnapshot(
+    activityName: 'Make tea',
+    categoryCode: ActivityCategoryCode.careComfort,
+    contextCodes: [ActivityContextCode.anyTime],
+    estimatedDurationMinutes: null,
+    requiresPreparation: false,
+  ),
+  categoryCode: ActivityCategoryCode.careComfort,
+  origin: RecordedActionOrigin.selfInitiated,
 );
 
 void _noop() {}

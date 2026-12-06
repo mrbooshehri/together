@@ -11,6 +11,8 @@ import '../../domain/insights_goals.dart';
 import '../../domain/insights_models.dart';
 import '../../domain/recorded_action_insights_adapter.dart';
 import 'recorded_action_providers.dart';
+import 'personal_goal_providers.dart';
+import '../../domain/recorded_actions.dart';
 import '../calendar/together_period_navigator.dart';
 
 /// Insights Overview. A null action history means no history source is
@@ -118,6 +120,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         ? null
         : ref.watch(recordedActionHistoryProvider(widget.sessions!));
     final canonicalHistory = actionState?.asData?.value.history;
+    final canonicalGoalActions = canonicalHistory?.effectiveActions;
     final List<InsightActionRecord>? canonicalActions = canonicalHistory
         ?.effectiveActions
         .map(insightRecordForAction)
@@ -131,6 +134,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             _debugFixture?.goalHistoryAvailable ??
             true);
     final actions = source ?? const <InsightActionRecord>[];
+    final goalsState = widget.sessions == null
+        ? null
+        : ref.watch(personalGoalDefinitionsProvider(widget.sessions!));
+    final goalSessionMode = widget.sessions == null
+        ? true
+        : ref.watch(personalGoalUsesSessionProvider(widget.sessions!));
+    final goals =
+        goalsState?.asData?.value ??
+        (goalSessionMode ? _goalSession.goals : const <PersonalGoal>[]);
     final reminders =
         widget.reminderHistory ??
         _debugFixture?.reminders ??
@@ -282,8 +294,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             ),
             const SizedBox(height: TogetherSpacing.x16),
             _PersonalGoalsSummary(
-              goals: _goalSession.goals,
+              goals: goals,
               actions: goalHistoryAvailable ? actions : null,
+              canonicalActions: goalHistoryAvailable
+                  ? canonicalGoalActions
+                  : null,
+              loading: goalsState?.isLoading == true && !goalSessionMode,
+              unavailable: goalsState?.hasError == true,
               now: now,
               locale: Localizations.localeOf(context).toString(),
             ),
@@ -1765,12 +1782,18 @@ class _PersonalGoalsSummary extends StatelessWidget {
   const _PersonalGoalsSummary({
     required this.goals,
     required this.actions,
+    required this.canonicalActions,
+    required this.loading,
+    required this.unavailable,
     required this.now,
     required this.locale,
   });
 
   final List<PersonalGoal> goals;
   final List<InsightActionRecord>? actions;
+  final List<RecordedAction>? canonicalActions;
+  final bool loading;
+  final bool unavailable;
   final DateTime now;
   final String locale;
 
@@ -1839,7 +1862,25 @@ class _PersonalGoalsSummary extends StatelessWidget {
             color: Theme.of(context).colorScheme.outlineVariant,
           ),
           const SizedBox(height: TogetherSpacing.x16),
-          if (goals.isEmpty)
+          if (unavailable)
+            Text(
+              'Goals are unavailable right now.',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: secondary),
+            )
+          else if (loading)
+            const SizedBox(
+              key: ValueKey('insights-goals-loading'),
+              height: 24,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else if (goals.isEmpty)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1876,6 +1917,7 @@ class _PersonalGoalsSummary extends StatelessWidget {
               _PersonalGoalRow(
                 goal: visibleGoals[index],
                 actions: actions,
+                canonicalActions: canonicalActions,
                 now: now,
                 locale: locale,
               ),
@@ -1899,22 +1941,30 @@ class _PersonalGoalRow extends StatelessWidget {
   const _PersonalGoalRow({
     required this.goal,
     required this.actions,
+    required this.canonicalActions,
     required this.now,
     required this.locale,
   });
 
   final PersonalGoal goal;
   final List<InsightActionRecord>? actions;
+  final List<RecordedAction>? canonicalActions;
   final DateTime now;
   final String locale;
 
   @override
   Widget build(BuildContext context) {
-    final progress = InsightsGoalCalculator.calculate(
-      goal: goal,
-      actions: actions,
-      now: now,
-    );
+    final progress = canonicalActions != null
+        ? InsightsGoalCalculator.calculateEffectiveRecorded(
+            goal: goal,
+            actions: canonicalActions,
+            now: now,
+          )
+        : InsightsGoalCalculator.calculate(
+            goal: goal,
+            actions: actions,
+            now: now,
+          );
     final count = progress.actionCount;
     final paused = goal.status == PersonalGoalStatus.paused;
     final frequency = goal.frequency == InsightsGoalFrequency.weekly

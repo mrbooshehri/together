@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'insights_models.dart';
 import 'recorded_actions.dart';
 import 'value_types.dart';
@@ -141,12 +143,24 @@ final class PersonalGoalSession {
     : _goals = _validated(goals);
 
   List<PersonalGoal> _goals;
+  final Set<void Function(List<PersonalGoal>)> _listeners = {};
 
   List<PersonalGoal> get goals => List.unmodifiable(_goals);
+
+  Stream<List<PersonalGoal>> watch() => Stream.multi((output) {
+    void listener(List<PersonalGoal> value) => output.add(value);
+    _listeners.add(listener);
+    output.onCancel = () => _listeners.remove(listener);
+    output.add(goals);
+  });
 
   /// Replaces the session snapshot while rejecting duplicate stable IDs.
   void replaceGoals(Iterable<PersonalGoal> goals) {
     _goals = _validated(goals);
+    final snapshot = this.goals;
+    for (final listener in List.of(_listeners)) {
+      listener(snapshot);
+    }
   }
 
   static List<PersonalGoal> _validated(Iterable<PersonalGoal> goals) {
