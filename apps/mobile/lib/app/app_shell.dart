@@ -13,6 +13,8 @@ import "../features/care/care_page.dart";
 import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
+import "../features/insights/recorded_actions_page.dart";
+import "../domain/recorded_actions.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -102,6 +104,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     );
     if (!mounted || result == null) return;
     final s = AppLocalizations.of(context)!;
+    if (result == QuickAction.logGesture) {
+      openActionCapture();
+      return;
+    }
     openPlaceholder(switch (result) {
       QuickAction.logGesture => s.logGesture,
       QuickAction.createReminder => s.createReminder,
@@ -116,6 +122,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     );
     if (!mounted || result == null) return;
     final s = AppLocalizations.of(context)!;
+    if (result == ProfileDestination.history) {
+      openActionHistory();
+      return;
+    }
     openPlaceholder(switch (result) {
       ProfileDestination.preferences => s.preferences,
       ProfileDestination.giftIdeas => s.giftIdeas,
@@ -124,6 +134,47 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       ProfileDestination.workingHours => s.workingHours,
       ProfileDestination.settingsPrivacy => s.settingsPrivacy,
     });
+  }
+
+  void openActionCapture({RecordedAction? correction}) {
+    final navigator = navigators[selected]!.currentState!;
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/actions/capture'),
+        builder: (_) => RecordedActionCapturePage(
+          application: sessions,
+          correction: correction,
+          onBack: back,
+          onProfile: showProfile,
+          bottomPadding:
+              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
+  void openActionHistory() {
+    final navigator = navigators[selected]!.currentState!;
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/actions/history'),
+        builder: (_) => RecordedActionsPage(
+          application: sessions,
+          onBack: back,
+          onProfile: showProfile,
+          onCapture: openActionCapture,
+          onCorrect: (action) => openActionCapture(correction: action),
+          bottomPadding:
+              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
   }
 
   @override
@@ -232,6 +283,7 @@ class DestinationPage extends StatelessWidget {
     required this.onProfile,
     required this.bottomPadding,
   });
+
   final AppDestination destination;
   final VoidCallback onProfile;
   final double bottomPadding;

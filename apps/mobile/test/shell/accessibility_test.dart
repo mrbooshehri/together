@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
@@ -69,25 +70,74 @@ void main() {
       greaterThanOrEqualTo(48),
     );
   });
-  testWidgets('quick actions lead only to placeholders', (tester) async {
-    for (final label in [
-      'Log a gesture',
-      'Create a reminder',
-      'Plan a moment',
-      'Save an idea',
-    ]) {
-      await tester.pumpWidget(const TogetherApp());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Quick actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(find.text(label), findsOneWidget);
-      expect(
-        find.text('This feature is awaiting design and implementation.'),
-        findsOneWidget,
+  testWidgets(
+    'Quick Log opens capture and unfinished actions remain placeholders',
+    (tester) async {
+      const actionTimeChannel = MethodChannel(
+        'dev.together.together/action_time_v1',
       );
-      await tester.pumpWidget(const SizedBox.shrink());
-    }
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(actionTimeChannel, (call) async {
+            if (call.method == 'currentTimeZoneId') return 'Etc/UTC';
+            return {
+              'year': 2026,
+              'month': 12,
+              'day': 6,
+              'hour': 12,
+              'minute': 0,
+            };
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(actionTimeChannel, null),
+      );
+      for (final label in [
+        'Log a gesture',
+        'Create a reminder',
+        'Plan a moment',
+        'Save an idea',
+      ]) {
+        await tester.pumpWidget(const TogetherApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Quick actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        if (label == 'Log a gesture') {
+          expect(find.text('Log an action'), findsOneWidget);
+          expect(find.text('No activities available'), findsOneWidget);
+          expect(
+            find.text('This feature is awaiting design and implementation.'),
+            findsNothing,
+          );
+        } else {
+          expect(find.text(label), findsOneWidget);
+          expect(
+            find.text('This feature is awaiting design and implementation.'),
+            findsOneWidget,
+          );
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
+
+  testWidgets('Profile History opens the effective action history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Action history'), findsOneWidget);
+    expect(find.text('No actions recorded yet'), findsOneWidget);
+    expect(
+      find.text('This feature is awaiting design and implementation.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

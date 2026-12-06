@@ -1,5 +1,13 @@
 # Acceptance criteria
 
+## Stage 3.8.A — Recorded Actions workflow (implemented; persistence gated)
+
+- Quick Log captures an explicitly selected existing activity with an action date, time, Android-reported zone ID, and optional user-entered action note. The immutable snapshot excludes activity personal/preparation notes.
+- Profile History lists effective action versions only. Details expose correction history; correction appends a version; explicit deletion requires confirmation and removes the complete chain.
+- Riverpod providers route operations to the app-scoped session while the production persistence gate is closed and to the existing repository only through the guarded lifecycle boundary. No fixture, suggestion, Agenda completion or Today state is auto-recorded.
+- Local-date/time-zone provenance is not inferred. Missing/unavailable zone data prevents saving changed local time; an unchanged correction preserves the original instant/date/zone.
+- Focused capture/history/correction/deletion and shell-routing tests passed: **7** workflow/accessibility tests, plus **39** existing provider, Insights, and Care activity tests. Flutter analysis and formatting passed. `flutter build apk --debug` succeeded after a command-scoped temporary directory linked existing signature-verified SQLCipher/OpenSSL inputs; the build script reverified signatures and reused matching native outputs. The managed Flutter session was not running, so hot reload and live emulator inspection were not performed. The production persistence gate remains closed; entries are session-only and process restart loses them.
+
 ## Stage 3.4.B — final encryption architecture selection (accepted 2026-12-04)
 
 Stage 3.4.A is closed as an investigation and disposable POC phase. The selected evaluated baseline is Drift 2.35.4, locally compiled SQLCipher 4.21.0/OpenSSL 4.1.1, a native Kotlin Android Keystore envelope around a random 256-bit database key, Android private backup-excluded storage, and the existing application-level Riverpod state. Flutter Secure Storage is not used for database keys. SQLite3MultipleCiphers and package-provided encryption binaries were not selected. These versions are evaluation baselines, not a prohibition on future security updates.

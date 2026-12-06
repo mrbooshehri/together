@@ -3,6 +3,8 @@ package dev.together.together
 import dev.together.together.storage.AndroidDatabaseKeyVault
 import dev.together.together.storage.DatabaseKeyFailure
 import android.content.pm.ApplicationInfo
+import java.util.GregorianCalendar
+import java.util.TimeZone
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
@@ -78,6 +80,43 @@ class MainActivity : FlutterActivity() {
                     result.error("DatabaseKeyVaultOperationFailure", "Encrypted storage operation failed", null)
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ACTION_TIME_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "currentTimeZoneId" -> result.success(TimeZone.getDefault().id)
+                        "localDateTimeForInstant" -> {
+                            val arguments = call.arguments as? Map<*, *>
+                                ?: throw IllegalArgumentException("Invalid date-time request")
+                            val instantMicros = (arguments["instantMicros"] as? Number)?.toLong()
+                                ?: throw IllegalArgumentException("Invalid action instant")
+                            val timeZoneId = arguments["timeZoneId"] as? String
+                                ?: throw IllegalArgumentException("Invalid time-zone identifier")
+                            require(TimeZone.getAvailableIDs().contains(timeZoneId)) {
+                                "The original time-zone identifier is unavailable"
+                            }
+                            val calendar = GregorianCalendar(TimeZone.getTimeZone(timeZoneId))
+                            calendar.timeInMillis = Math.floorDiv(instantMicros, 1_000L)
+                            result.success(
+                                mapOf(
+                                    "year" to calendar.get(GregorianCalendar.YEAR),
+                                    "month" to calendar.get(GregorianCalendar.MONTH) + 1,
+                                    "day" to calendar.get(GregorianCalendar.DAY_OF_MONTH),
+                                    "hour" to calendar.get(GregorianCalendar.HOUR_OF_DAY),
+                                    "minute" to calendar.get(GregorianCalendar.MINUTE),
+                                ),
+                            )
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (_: Exception) {
+                    result.error(
+                        "ActionTimeZoneUnavailable",
+                        "The device time zone could not be resolved",
+                        null,
+                    )
+                }
+            }
     }
 
     private fun vaultFor(namespace: String?): AndroidDatabaseKeyVault {
@@ -96,5 +135,6 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val KEY_VAULT_CHANNEL = "dev.together.together/database_key_v1"
+        const val ACTION_TIME_CHANNEL = "dev.together.together/action_time_v1"
     }
 }
