@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/calendar_source.dart';
+
 export 'calendar_event_details.dart';
 
 import '../../design_system/design_system.dart';
@@ -128,16 +130,30 @@ class CalendarSourcesSheet extends StatelessWidget {
     required this.onChanged,
     this.sources = const ['Together activities'],
     this.isDemo = false,
+    this.configuredSources = const [],
+    this.onConfiguredSourceChanged,
   });
   final Set<String> selected;
   final void Function(String, bool) onChanged;
   final List<String> sources;
   final bool isDemo;
+  final List<CalendarSourceConfiguration> configuredSources;
+  final void Function(CalendarSourceConfiguration, bool)?
+  onConfiguredSourceChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final visible = sources.where(selected.contains).length;
+    final visible =
+        sources.where(selected.contains).length +
+        configuredSources
+            .where(
+              (source) =>
+                  source.enabled &&
+                  source.state == CalendarSourceState.available,
+            )
+            .length;
+    final total = sources.length + configuredSources.length;
     return SizedBox(
       width: double.infinity,
       child: ConstrainedBox(
@@ -217,9 +233,16 @@ class CalendarSourcesSheet extends StatelessWidget {
                       ],
                     ],
                   ),
+                  for (final source in configuredSources) ...[
+                    const SizedBox(height: 10),
+                    _ConfiguredCalendarSourceRow(
+                      source: source,
+                      onChanged: onConfiguredSourceChanged,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(
-                    '$visible of ${sources.length} calendars visible',
+                    '$visible of $total calendars visible',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
@@ -230,6 +253,72 @@ class CalendarSourcesSheet extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfiguredCalendarSourceRow extends StatelessWidget {
+  const _ConfiguredCalendarSourceRow({
+    required this.source,
+    required this.onChanged,
+  });
+
+  final CalendarSourceConfiguration source;
+  final void Function(CalendarSourceConfiguration, bool)? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final canToggle =
+        source.state == CalendarSourceState.available && onChanged != null;
+    final status = switch (source.state) {
+      CalendarSourceState.available => null,
+      CalendarSourceState.missing => 'Calendar is unavailable',
+      CalendarSourceState.removed => 'Calendar was removed',
+      CalendarSourceState.permissionRevoked => 'Calendar access was revoked',
+      CalendarSourceState.rediscoveredNeedsReview => 'Review before enabling',
+    };
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: canToggle ? () => onChanged!(source, !source.enabled) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.calendar_today_outlined, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(source.displayName, style: theme.textTheme.titleSmall),
+                    if (status != null)
+                      Text(status, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              Switch(
+                key: ValueKey('calendar-source-${source.id.value}'),
+                value: source.enabled && canToggle,
+                onChanged: canToggle
+                    ? (enabled) => onChanged!(source, enabled)
+                    : null,
+              ),
+            ],
           ),
         ),
       ),

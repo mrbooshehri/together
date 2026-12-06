@@ -1,0 +1,508 @@
+import 'dart:async';
+
+import '../../domain/availability_models.dart';
+import '../../domain/calendar_source.dart';
+import '../../domain/planning_models.dart';
+import '../../domain/reminder_models.dart';
+import '../../domain/repository_contracts.dart';
+import '../../domain/value_types.dart';
+
+/// Ephemeral canonical scheduling state used while persistence is closed.
+/// Demo fixtures are never copied into this session.
+final class SchedulingApplicationSession {
+  final List<MomentPlan> _plans = [];
+  final Map<UuidV4, List<PlanStep>> _steps = {};
+  final Map<UuidV4, List<PlanStepDependency>> _dependencies = {};
+  final List<Occasion> _occasions = [];
+  final List<ReminderDefinition> _reminders = [];
+  final List<ReminderOccurrence> _occurrences = [];
+  final Map<UuidV4, ReminderOutcomeHistory> _outcomes = {};
+  AvailabilityRepositorySnapshot _availability =
+      AvailabilityRepositorySnapshot();
+  final List<CalendarSourceConfiguration> _calendarSources = [];
+  final Set<void Function()> _listeners = {};
+
+  Stream<List<MomentPlan>> watchPlans(MomentPlanQuery query) => _watch(
+    () => List.unmodifiable(
+      _plans.where(
+        (plan) =>
+            query.statuses.isEmpty || query.statuses.contains(plan.status),
+      ),
+    ),
+  );
+
+  Stream<List<PlanStep>> watchSteps(UuidV4 planId) =>
+      _watch(() => List.unmodifiable(_steps[planId] ?? const []));
+
+  Stream<List<Occasion>> watchOccasions() =>
+      _watch(() => List.unmodifiable(_occasions));
+
+  Stream<List<ReminderDefinition>> watchReminderDefinitions() =>
+      _watch(() => List.unmodifiable(_reminders));
+
+  Stream<List<ReminderOccurrence>> watchReminderOccurrences(
+    ReminderOccurrenceQuery query,
+  ) => _watch(
+    () => List.unmodifiable(
+      _occurrences.where((occurrence) {
+        final matchesDate = query.dateRange.contains(occurrence.recurrenceDate);
+        return matchesDate &&
+            (query.reminderId == null ||
+                occurrence.reminderId == query.reminderId);
+      }),
+    ),
+  );
+
+  Stream<AvailabilityRepositorySnapshot> watchAvailability() =>
+      _watch(() => _availability);
+
+  Stream<List<CalendarSourceConfiguration>> watchCalendarSources() =>
+      _watch(() => List.unmodifiable(_calendarSources));
+
+  Future<MomentPlan?> findPlan(UuidV4 id) async =>
+      _plans.where((plan) => plan.id == id).firstOrNull;
+  Future<Occasion?> findOccasion(UuidV4 id) async =>
+      _occasions.where((occasion) => occasion.id == id).firstOrNull;
+  Future<ReminderDefinition?> findReminder(UuidV4 id) async =>
+      _reminders.where((reminder) => reminder.id == id).firstOrNull;
+  Future<ReminderOccurrence?> findOccurrence(UuidV4 id) async =>
+      _occurrences.where((occurrence) => occurrence.id == id).firstOrNull;
+  Future<ReminderOutcomeHistory?> findOutcomeHistory(UuidV4 id) async =>
+      _outcomes[id];
+  Future<CalendarSourceConfiguration?> findCalendarSource(UuidV4 id) async =>
+      _calendarSources.where((source) => source.id == id).firstOrNull;
+
+  Future<void> savePlanAggregate({
+    required MomentPlan plan,
+    required List<PlanStep> steps,
+    required List<PlanStepDependency> dependencies,
+  }) async {
+    if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion &&
+        !_occasions.any((item) => item.id == plan.scheduleAnchor.occasionId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    var nextSteps = [...steps];
+    final oldSteps = _steps[plan.id] ?? const <PlanStep>[];
+    for (final old in oldSteps.where(
+      (step) => step.status == PlanStepStatus.completed,
+    )) {
+      final candidate = nextSteps
+          .where((step) => step.id == old.id)
+          .firstOrNull;
+      if (candidate == null) {
+        nextSteps.add(old);
+      } else if (!_sameStep(old, candidate, includeLifecycle: true)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+    }
+    final existing = _plans.where((item) => item.id == plan.id).firstOrNull;
+    try {
+      PlanDependencyGraph(plan.id, dependencies, steps: nextSteps);
+    } on ArgumentError {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (plan.status == MomentPlanStatus.completed &&
+        nextSteps.any(
+          (step) =>
+              step.isRequired &&
+              step.status != PlanStepStatus.completed &&
+              !(step.status == PlanStepStatus.skipped &&
+                  step.requiredSkipApproved),
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (existing != null) _validatePlanTransition(existing, plan);
+    if (existing != null &&
+        (existing.status == MomentPlanStatus.approved ||
+            existing.status == MomentPlanStatus.active) &&
+        _planChanged(
+          existing,
+          plan,
+          oldSteps,
+          nextSteps,
+          _dependencies[plan.id] ?? const [],
+          dependencies,
+        ) &&
+        plan.status != MomentPlanStatus.reviewRequired) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (existing == null) {
+      _plans.add(plan);
+    } else {
+      _plans[_plans.indexOf(existing)] = plan;
+    }
+    _steps[plan.id] = List.unmodifiable(nextSteps);
+    _dependencies[plan.id] = List.unmodifiable(dependencies);
+    _publish();
+  }
+
+  Future<void> saveOccasion(Occasion occasion) async {
+    final existing = _occasions
+        .where((item) => item.id == occasion.id)
+        .firstOrNull;
+    final changed = existing != null && !_sameOccasion(existing, occasion);
+    if (existing == null) {
+      _occasions.add(occasion);
+    } else {
+      _occasions[_occasions.indexOf(existing)] = occasion;
+    }
+    if (changed) {
+      for (var index = 0; index < _plans.length; index++) {
+        final plan = _plans[index];
+        if (plan.scheduleAnchor.occasionId == occasion.id &&
+            (plan.status == MomentPlanStatus.approved ||
+                plan.status == MomentPlanStatus.active)) {
+          _plans[index] = plan.requireReviewForMaterialChange();
+        }
+      }
+    }
+    _publish();
+  }
+
+  Future<void> deleteOccasion(UuidV4 id) async {
+    final linkedPlan = _plans.any(
+      (plan) => plan.scheduleAnchor.occasionId == id,
+    );
+    final linkedReminder = _reminders.any(
+      (reminder) =>
+          reminder.trigger is EventReminderTrigger &&
+          (reminder.trigger as EventReminderTrigger).occasionId == id,
+    );
+    if (linkedPlan || linkedReminder) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final oldLength = _occasions.length;
+    _occasions.removeWhere((occasion) => occasion.id == id);
+    if (_occasions.length == oldLength) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _publish();
+  }
+
+  Future<void> saveReminder(ReminderDefinition reminder) async {
+    final index = _reminders.indexWhere((item) => item.id == reminder.id);
+    if (index < 0) {
+      _reminders.add(reminder);
+    } else {
+      final old = _reminders[index];
+      if (reminder.modifiedAt.compareTo(old.modifiedAt) < 0) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      _reminders[index] = ReminderDefinition(
+        id: reminder.id,
+        title: reminder.title,
+        trigger: reminder.trigger,
+        recurrence: reminder.recurrence,
+        enabled: reminder.enabled,
+        createdAt: old.createdAt,
+        modifiedAt: reminder.modifiedAt,
+      );
+    }
+    _publish();
+  }
+
+  Future<void> disableReminder(UuidV4 id) async {
+    final index = _reminders.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final item = _reminders[index];
+    final disabled = ReminderDefinition(
+      id: item.id,
+      title: item.title,
+      trigger: item.trigger,
+      recurrence: item.recurrence,
+      createdAt: item.createdAt,
+      modifiedAt: item.modifiedAt,
+      enabled: false,
+    );
+    _reminders[index] = disabled;
+    _publish();
+  }
+
+  Future<void> appendOccurrence(ReminderOccurrence occurrence) async {
+    if (!_reminders.any((item) => item.id == occurrence.reminderId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (_occurrences.any(
+      (item) =>
+          item.id == occurrence.id ||
+          item.logicalIdentity == occurrence.logicalIdentity,
+    )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    _occurrences.add(occurrence);
+    _publish();
+  }
+
+  Future<void> updateOccurrence(ReminderOccurrence occurrence) async {
+    final index = _occurrences.indexWhere((item) => item.id == occurrence.id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (_occurrences[index].logicalIdentity != occurrence.logicalIdentity) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final old = _occurrences[index];
+    if (old.notificationId != null &&
+        old.notificationId != occurrence.notificationId) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (old.deliveryState != occurrence.deliveryState) {
+      try {
+        old.transitionDeliveryTo(occurrence.deliveryState);
+      } on StateError {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+    }
+    _occurrences[index] = occurrence;
+    _publish();
+  }
+
+  Future<void> appendOutcome(ReminderOutcomeRevision revision) async {
+    if (!_occurrences.any((item) => item.id == revision.occurrenceId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final existing = _outcomes[revision.occurrenceId];
+    try {
+      _outcomes[revision.occurrenceId] = existing == null
+          ? ReminderOutcomeHistory([revision])
+          : existing.appendCorrection(revision);
+    } on ArgumentError {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    _publish();
+  }
+
+  Future<void> deleteReminderAndHistory(UuidV4 reminderId) async {
+    final index = _reminders.indexWhere((item) => item.id == reminderId);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _reminders.removeAt(index);
+    final occurrenceIds = _occurrences
+        .where((item) => item.reminderId == reminderId)
+        .map((item) => item.id)
+        .toSet();
+    _occurrences.removeWhere((item) => item.reminderId == reminderId);
+    for (final id in occurrenceIds) {
+      _outcomes.remove(id);
+    }
+    _publish();
+  }
+
+  void saveAvailabilityRule(AvailabilityRule value) => _updateAvailability(
+    rules: _replace(_availability.rules, value, (item) => item.id),
+  );
+  void deleteAvailabilityRule(UuidV4 id) => _updateAvailability(
+    rules: _availability.rules.where((item) => item.id != id),
+  );
+  void saveAvailabilityException(AvailabilityException value) =>
+      _updateAvailability(
+        exceptions: _replace(
+          _availability.exceptions,
+          value,
+          (item) => item.id,
+        ),
+      );
+  void deleteAvailabilityException(UuidV4 id) => _updateAvailability(
+    exceptions: _availability.exceptions.where((item) => item.id != id),
+  );
+  void saveCommitment(KnownCommitment value) => _updateAvailability(
+    commitments: _replace(_availability.commitments, value, (item) => item.id),
+  );
+  void deleteCommitment(UuidV4 id) => _updateAvailability(
+    commitments: _availability.commitments.where((item) => item.id != id),
+  );
+
+  void _updateAvailability({
+    Iterable<AvailabilityRule>? rules,
+    Iterable<AvailabilityException>? exceptions,
+    Iterable<KnownCommitment>? commitments,
+  }) {
+    _availability = AvailabilityRepositorySnapshot(
+      rules: rules ?? _availability.rules,
+      exceptions: exceptions ?? _availability.exceptions,
+      commitments: commitments ?? _availability.commitments,
+    );
+    _publish();
+  }
+
+  Future<void> saveCalendarSource(CalendarSourceConfiguration source) async {
+    final duplicate = _calendarSources.any(
+      (item) =>
+          item.id != source.id &&
+          item.providerScopedIdentity == source.providerScopedIdentity,
+    );
+    if (duplicate) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final index = _calendarSources.indexWhere((item) => item.id == source.id);
+    if (index < 0) {
+      _calendarSources.add(source);
+    } else {
+      _calendarSources[index] = source;
+    }
+    _publish();
+  }
+
+  Future<void> setCalendarSourceEnabled(UuidV4 id, bool enabled) async {
+    final index = _calendarSources.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _calendarSources[index] = _calendarSources[index].setEnabled(enabled);
+    _publish();
+  }
+
+  Future<void> removeCalendarSource(UuidV4 id) async {
+    final index = _calendarSources.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _calendarSources[index] = _calendarSources[index].markRemoved();
+    _publish();
+  }
+
+  Stream<T> _watch<T>(T Function() snapshot) => Stream.multi((output) {
+    void publish() => output.add(snapshot());
+    _listeners.add(publish);
+    output.onCancel = () => _listeners.remove(publish);
+    publish();
+  });
+
+  void _publish() {
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+  }
+}
+
+bool _planChanged(
+  MomentPlan oldPlan,
+  MomentPlan nextPlan,
+  List<PlanStep> oldSteps,
+  List<PlanStep> nextSteps,
+  List<PlanStepDependency> oldDependencies,
+  List<PlanStepDependency> nextDependencies,
+) {
+  final planContentChanged =
+      oldPlan.title != nextPlan.title ||
+      oldPlan.description != nextPlan.description ||
+      !_sameAnchor(oldPlan.scheduleAnchor, nextPlan.scheduleAnchor);
+  final oldById = {for (final step in oldSteps) step.id: step};
+  final nextById = {for (final step in nextSteps) step.id: step};
+  final stepsChanged =
+      oldById.length != nextById.length ||
+      oldById.entries.any((entry) {
+        final next = nextById[entry.key];
+        return next == null || !_sameStep(entry.value, next);
+      });
+  final oldDependencySet = oldDependencies.toSet();
+  final nextDependencySet = nextDependencies.toSet();
+  final dependenciesChanged =
+      oldDependencySet.length != nextDependencySet.length ||
+      !oldDependencySet.containsAll(nextDependencySet);
+  return planContentChanged || stepsChanged || dependenciesChanged;
+}
+
+bool _sameAnchor(PlanScheduleAnchor a, PlanScheduleAnchor b) =>
+    a.kind == b.kind &&
+    a.date == b.date &&
+    a.time == b.time &&
+    a.timeZoneId == b.timeZoneId &&
+    a.occasionId == b.occasionId;
+
+void _validatePlanTransition(MomentPlan old, MomentPlan next) {
+  if (old.status == next.status) return;
+  final allowed = switch (old.status) {
+    MomentPlanStatus.draft => {
+      MomentPlanStatus.proposed,
+      MomentPlanStatus.awaitingApproval,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.proposed => {
+      MomentPlanStatus.awaitingApproval,
+      MomentPlanStatus.approved,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.awaitingApproval => {
+      MomentPlanStatus.approved,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.approved => {
+      MomentPlanStatus.active,
+      MomentPlanStatus.reviewRequired,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.active => {
+      MomentPlanStatus.reviewRequired,
+      MomentPlanStatus.completed,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.reviewRequired => {
+      MomentPlanStatus.approved,
+      MomentPlanStatus.cancelled,
+    },
+    MomentPlanStatus.completed ||
+    MomentPlanStatus.cancelled => const <MomentPlanStatus>{},
+  };
+  if (!allowed.contains(next.status)) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+}
+
+bool _sameOccasion(Occasion a, Occasion b) =>
+    a.id == b.id &&
+    a.title == b.title &&
+    a.date == b.date &&
+    a.time == b.time &&
+    a.timeZoneId == b.timeZoneId &&
+    a.origin == b.origin &&
+    a.externalReference?.sourceId == b.externalReference?.sourceId &&
+    a.externalReference?.stableKey == b.externalReference?.stableKey;
+
+bool _sameStep(PlanStep a, PlanStep b, {bool includeLifecycle = false}) {
+  final sameContent =
+      a.id == b.id &&
+      a.planId == b.planId &&
+      a.title == b.title &&
+      a.isRequired == b.isRequired &&
+      a.sequence == b.sequence &&
+      a.relativeOffsetMinutes == b.relativeOffsetMinutes &&
+      _sameScheduleRevisions(a.scheduleRevisions, b.scheduleRevisions);
+  if (!includeLifecycle) return sameContent;
+  return sameContent &&
+      a.status == b.status &&
+      a.requiredSkipApproved == b.requiredSkipApproved &&
+      a.recordedActionId == b.recordedActionId;
+}
+
+bool _sameScheduleRevisions(
+  List<PlanStepScheduleRevision> a,
+  List<PlanStepScheduleRevision> b,
+) {
+  if (a.length != b.length) return false;
+  for (var index = 0; index < a.length; index++) {
+    final left = a[index];
+    final right = b[index];
+    if (left.id != right.id ||
+        left.planId != right.planId ||
+        left.stepId != right.stepId ||
+        left.sequence != right.sequence ||
+        left.date != right.date ||
+        left.time != right.time ||
+        left.timeZoneId != right.timeZoneId ||
+        left.createdAt != right.createdAt ||
+        left.reason != right.reason) {
+      return false;
+    }
+  }
+  return true;
+}
+
+List<T> _replace<T, I>(Iterable<T> values, T next, I Function(T) id) => [
+  for (final value in values)
+    if (id(value) != id(next)) value,
+  next,
+];

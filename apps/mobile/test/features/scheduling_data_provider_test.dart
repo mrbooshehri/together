@@ -1,0 +1,452 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:together/app/application_state.dart';
+import 'package:together/app/demo_configuration.dart';
+import 'package:together/domain/calendar_source.dart';
+import 'package:together/domain/availability_models.dart';
+import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/repository_contracts.dart';
+import 'package:together/domain/value_types.dart';
+import 'package:together/design_system/design_system.dart';
+import 'package:together/features/calendar_page.dart';
+import 'package:together/l10n/app_localizations.dart';
+import 'package:together/features/scheduling/scheduling_data_providers.dart';
+import 'package:together/storage/database_providers.dart';
+import 'package:together/storage/repository_providers.dart';
+
+void main() {
+  ApplicationSessions app([DemoSettings demo = const DemoSettings()]) =>
+      ApplicationSessions.create(
+        clock: () => DateTime.utc(2026, 12, 6),
+        demoSettings: demo,
+      );
+
+  CalendarSourceConfiguration source({bool enabled = false}) =>
+      CalendarSourceConfiguration(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000101'),
+        providerId: 'android.calendar',
+        accountScope: 'account-a',
+        providerCalendarId: 'calendar-7',
+        displayName: 'Family',
+        enabled: enabled,
+      );
+
+  UuidV4 id(int suffix) => UuidV4.parse(
+    '00000000-0000-4000-8000-${suffix.toString().padLeft(12, '0')}',
+  );
+  UtcInstant instant(int second) =>
+      UtcInstant.fromMicrosecondsSinceEpoch(second * 1000000);
+
+  test('closed gate keeps source configuration in its app session', () async {
+    final application = app();
+    final container = ProviderContainer(
+      overrides: [
+        databasePersistenceGateProvider.overrideWithValue(false),
+        calendarSourceRepositoryProvider.overrideWith(
+          (_) => throw StateError('repository must remain closed'),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final first = Completer<List<CalendarSourceConfiguration>>();
+    final subscription = container.listen(
+      calendarSourceConfigurationsProvider(application),
+      (_, next) => next.whenData((value) {
+        if (value.isNotEmpty && !first.isCompleted) first.complete(value);
+      }),
+      fireImmediately: true,
+    );
+    addTearDown(subscription.close);
+
+    await container
+        .read(schedulingCommandsProvider(application))
+        .saveCalendarSource(source());
+
+    expect(
+      (await first.future.timeout(const Duration(seconds: 2))).single.enabled,
+      isFalse,
+    );
+  });
+
+  test(
+    'demo calendar examples do not populate canonical source settings',
+    () async {
+      final application = app(const DemoSettings(calendar: true));
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+
+      final value = Completer<List<CalendarSourceConfiguration>>();
+      final subscription = container.listen(
+        calendarSourceConfigurationsProvider(application),
+        (_, next) => next.whenData((items) {
+          if (!value.isCompleted) value.complete(items);
+        }),
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+
+      expect(await value.future.timeout(const Duration(seconds: 2)), isEmpty);
+    },
+  );
+
+  test(
+    'enabled repository path reads and updates canonical source records',
+    () async {
+      final application = app();
+      final repository = _MemoryCalendarSourceRepository([source()]);
+      final container = ProviderContainer(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(true),
+          calendarSourceRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final enabled = Completer<List<CalendarSourceConfiguration>>();
+      final subscription = container.listen(
+        calendarSourceConfigurationsProvider(application),
+        (_, next) => next.whenData((items) {
+          if (items.length == 1 &&
+              items.single.enabled &&
+              !enabled.isCompleted) {
+            enabled.complete(items);
+          }
+        }),
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+
+      final commands = container.read(schedulingCommandsProvider(application));
+      await commands.setCalendarSourceEnabled(source().id, true);
+
+      expect(
+        (await enabled.future.timeout(const Duration(seconds: 2)))
+            .single
+            .enabled,
+        isTrue,
+      );
+      expect(repository.sources.single.enabled, isTrue);
+    },
+  );
+
+  testWidgets('Calendar source sheet updates the shared app session', (
+    tester,
+  ) async {
+    final application = app();
+    await application.scheduling.saveCalendarSource(source());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: CalendarPage(
+            onProfile: () {},
+            bottomPadding: 160,
+            clock: () => DateTime(2026, 12, 6),
+            sessions: application,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarPage), findsOneWidget);
+    expect(find.byType(Scrollable), findsWidgets);
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(5000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar sources'));
+    await tester.pumpAndSettle();
+    final sourceSwitch = find.byKey(
+      ValueKey('calendar-source-${source().id.value}'),
+    );
+    expect(sourceSwitch, findsOneWidget);
+    await tester.tap(sourceSwitch);
+    await tester.pumpAndSettle();
+
+    expect(
+      (await application.scheduling.findCalendarSource(source().id))?.enabled,
+      isTrue,
+    );
+    expect(find.text('2 of 2 calendars visible'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'closed-gate session commands enforce plan review and dependencies',
+    () async {
+      final application = app();
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final commands = container.read(schedulingCommandsProvider(application));
+      final planId = id(201);
+      final prerequisiteId = id(202);
+      final dependentId = id(203);
+      final anchor = PlanScheduleAnchor.standalone(
+        date: LocalDate(2026, 12, 20),
+      );
+      final plan = MomentPlan(
+        id: planId,
+        title: 'Anniversary preparation',
+        scheduleAnchor: anchor,
+        createdAt: instant(1),
+        modifiedAt: instant(1),
+      );
+      final steps = [
+        PlanStep(
+          id: prerequisiteId,
+          planId: planId,
+          title: 'Choose a card',
+          isRequired: true,
+        ),
+        PlanStep(
+          id: dependentId,
+          planId: planId,
+          title: 'Prepare the message',
+          isRequired: true,
+        ),
+      ];
+      final dependency = PlanStepDependency(
+        planId: planId,
+        prerequisiteStepId: prerequisiteId,
+        dependentStepId: dependentId,
+      );
+      await commands.savePlanAggregate(
+        plan: plan,
+        steps: steps,
+        dependencies: [dependency],
+      );
+      final plans = await application.scheduling
+          .watchPlans(MomentPlanQuery())
+          .first;
+      expect(plans.single.title, 'Anniversary preparation');
+      expect(() => plans.clear(), throwsUnsupportedError);
+
+      await expectLater(
+        commands.savePlanAggregate(
+          plan: plan,
+          steps: steps,
+          dependencies: [
+            dependency,
+            PlanStepDependency(
+              planId: planId,
+              prerequisiteStepId: dependentId,
+              dependentStepId: prerequisiteId,
+            ),
+          ],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+
+      final proposed = MomentPlan(
+        id: planId,
+        title: plan.title,
+        scheduleAnchor: anchor,
+        status: MomentPlanStatus.proposed,
+        createdAt: plan.createdAt,
+        modifiedAt: instant(2),
+      );
+      await commands.savePlanAggregate(
+        plan: proposed,
+        steps: steps,
+        dependencies: [dependency],
+      );
+      final approved = MomentPlan(
+        id: planId,
+        title: plan.title,
+        scheduleAnchor: anchor,
+        status: MomentPlanStatus.approved,
+        createdAt: plan.createdAt,
+        modifiedAt: instant(3),
+        approvedAt: instant(3),
+      );
+      await commands.savePlanAggregate(
+        plan: approved,
+        steps: steps,
+        dependencies: [dependency],
+      );
+      await expectLater(
+        commands.savePlanAggregate(
+          plan: MomentPlan(
+            id: planId,
+            title: 'Changed approved plan',
+            scheduleAnchor: anchor,
+            status: MomentPlanStatus.approved,
+            createdAt: plan.createdAt,
+            modifiedAt: instant(4),
+            approvedAt: instant(3),
+          ),
+          steps: steps,
+          dependencies: [dependency],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await commands.savePlanAggregate(
+        plan: approved.reviseMaterially(
+          title: 'Changed approved plan',
+          modifiedAt: instant(4),
+        ),
+        steps: steps,
+        dependencies: [dependency],
+      );
+      expect(
+        (await application.scheduling.findPlan(planId))?.status,
+        MomentPlanStatus.reviewRequired,
+      );
+    },
+  );
+
+  test(
+    'closed-gate reminder and availability commands keep domain identity',
+    () async {
+      final application = app();
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final commands = container.read(schedulingCommandsProvider(application));
+      final reminderId = id(301);
+      final createdAt = instant(1);
+      final definition = ReminderDefinition(
+        id: reminderId,
+        title: 'A monthly reminder',
+        trigger: HabitReminderTrigger(
+          minimumIntervalDays: 20,
+          maximumIntervalDays: 40,
+        ),
+        recurrence: ReminderRecurrenceRule.monthly(
+          anchorDate: LocalDate(2026, 1, 31),
+        ),
+        createdAt: createdAt,
+        modifiedAt: createdAt,
+      );
+      await commands.saveReminder(definition);
+      await commands.saveReminder(
+        ReminderDefinition(
+          id: reminderId,
+          title: 'Updated monthly reminder',
+          trigger: definition.trigger,
+          recurrence: definition.recurrence,
+          createdAt: instant(2),
+          modifiedAt: instant(2),
+        ),
+      );
+      expect(
+        (await application.scheduling.findReminder(reminderId))?.createdAt,
+        createdAt,
+      );
+
+      final occurrence = ReminderOccurrence(
+        id: id(302),
+        reminderId: reminderId,
+        recurrenceDate: LocalDate(2026, 2, 28),
+        stageId: 'default',
+      );
+      await commands.appendOccurrence(occurrence);
+      await commands.updateOccurrence(
+        occurrence.transitionDeliveryTo(ReminderDeliveryState.scheduled),
+      );
+      final occurrenceAfterSchedule = await application.scheduling
+          .findOccurrence(occurrence.id);
+      expect(
+        occurrenceAfterSchedule?.logicalIdentity,
+        occurrence.logicalIdentity,
+      );
+
+      final unknown = ReminderOutcomeRevision(
+        id: id(303),
+        occurrenceId: occurrence.id,
+        outcome: ReminderOutcome.unknown,
+        recordedAt: instant(3),
+      );
+      await commands.appendReminderOutcome(unknown);
+      final corrected = ReminderOutcomeRevision(
+        id: id(304),
+        occurrenceId: occurrence.id,
+        outcome: ReminderOutcome.followedThrough,
+        recordedAt: instant(4),
+        correctsRevisionId: unknown.id,
+      );
+      await commands.appendReminderOutcome(corrected);
+      expect(
+        (await application.scheduling.findOutcomeHistory(occurrence.id))
+            ?.effectiveRevision
+            ?.outcome,
+        ReminderOutcome.followedThrough,
+      );
+
+      final availability = AvailabilityRule(
+        id: id(305),
+        subject: AvailabilitySubject.user,
+        provenance: AvailabilityProvenance.userEntered,
+        weekdays: const {DateTime.monday},
+        startTime: LocalTime(22, 0),
+        endTime: LocalTime(6, 0),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+      );
+      await commands.saveAvailabilityRule(availability);
+      final snapshot = await application.scheduling.watchAvailability().first;
+      expect(snapshot.rules.single.id, availability.id);
+      expect(
+        availability.appliesAt(LocalDate(2026, 12, 8), LocalTime(2, 0)),
+        isTrue,
+      );
+    },
+  );
+}
+
+final class _MemoryCalendarSourceRepository
+    implements CalendarSourceRepository {
+  _MemoryCalendarSourceRepository(Iterable<CalendarSourceConfiguration> initial)
+    : sources = List.of(initial);
+
+  final List<CalendarSourceConfiguration> sources;
+  final _changes = StreamController<void>.broadcast(sync: true);
+
+  @override
+  Future<CalendarSourceConfiguration?> findById(UuidV4 id) async =>
+      sources.where((source) => source.id == id).firstOrNull;
+
+  @override
+  Stream<List<CalendarSourceConfiguration>> watchAll() =>
+      Stream.multi((output) {
+        output.add(List.unmodifiable(sources));
+        final subscription = _changes.stream.listen(
+          (_) => output.add(List.unmodifiable(sources)),
+        );
+        output.onCancel = subscription.cancel;
+      });
+
+  @override
+  Future<void> save(CalendarSourceConfiguration source) async {
+    final index = sources.indexWhere((value) => value.id == source.id);
+    if (index < 0) {
+      sources.add(source);
+    } else {
+      sources[index] = source;
+    }
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> markRemoved(UuidV4 id) async {
+    final index = sources.indexWhere((value) => value.id == id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    sources[index] = sources[index].markRemoved();
+    _changes.add(null);
+  }
+}

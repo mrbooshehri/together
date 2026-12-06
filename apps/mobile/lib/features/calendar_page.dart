@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design_system/design_system.dart';
 import '../app/demo_configuration.dart';
+import '../app/application_state.dart';
+import '../domain/calendar_source.dart';
+import '../domain/repository_contracts.dart';
+import 'scheduling/scheduling_data_providers.dart';
 import 'calendar/calendar_category.dart';
 import 'calendar/calendar_components.dart';
 import 'calendar/calendar_daily_sheet.dart';
@@ -21,12 +28,14 @@ class CalendarPage extends StatefulWidget {
     this.onAgenda,
     this.clock,
     this.demoSettings,
+    this.sessions,
   });
   final VoidCallback onProfile;
   final void Function(DateTime, AgendaSession)? onAgenda;
   final double bottomPadding;
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
+  final ApplicationSessions? sessions;
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
@@ -67,7 +76,32 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final sessions = widget.sessions;
+    if (sessions == null) return _buildWithSources(context, const []);
+    return Consumer(
+      builder: (context, ref, _) {
+        final sourceState = ref.watch(
+          calendarSourceConfigurationsProvider(sessions),
+        );
+        return _buildWithSources(
+          context,
+          sourceState.asData?.value ?? const [],
+        );
+      },
+    );
+  }
+
+  Widget _buildWithSources(
+    BuildContext context,
+    List<CalendarSourceConfiguration> configuredSources,
+  ) {
     final s = AppLocalizations.of(context)!;
+    final visibleSources = {
+      ...sources,
+      for (final source in configuredSources)
+        if (source.enabled && source.state == CalendarSourceState.available)
+          source.displayName,
+    };
     final sample = demo
         ? CalendarDemoFixtures.events(today)
         : <CalendarEvent>[];
@@ -75,7 +109,7 @@ class _CalendarPageState extends State<CalendarPage> {
         sample
             .where(
               (event) =>
-                  sources.contains(event.source) &&
+                  visibleSources.contains(event.source) &&
                   switch (filter) {
                     'Occasions' => event.category == CalendarCategory.occasion,
                     'Plans' => event.category == CalendarCategory.plan,
@@ -223,26 +257,8 @@ class _CalendarPageState extends State<CalendarPage> {
             if (demo) const CalendarOccasionCard(),
             const SizedBox(height: 12),
             TextButton.icon(
-              onPressed: () => showTogetherModal<void>(
-                context,
-                (_) => StatefulBuilder(
-                  builder: (context, updateSheet) => CalendarSourcesSheet(
-                    sources: availableSources,
-                    isDemo: demo,
-                    selected: sources,
-                    onChanged: (source, enabled) {
-                      setState(() {
-                        if (enabled) {
-                          sources.add(source);
-                        } else {
-                          sources.remove(source);
-                        }
-                      });
-                      updateSheet(() {});
-                    },
-                  ),
-                ),
-              ),
+              onPressed: () =>
+                  showTogetherModal<void>(context, _buildSourcesSheet),
               icon: const Icon(Icons.calendar_month_outlined),
               label: const Text('Calendar sources'),
             ),
@@ -250,5 +266,79 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildSourcesSheet(BuildContext context) {
+    final sessions = widget.sessions;
+    if (sessions == null) {
+      return _sourcesSheetContents(context, const []);
+    }
+    return Consumer(
+      builder: (context, ref, _) {
+        final sourceState = ref.watch(
+          calendarSourceConfigurationsProvider(sessions),
+        );
+        return _sourcesSheetContents(
+          context,
+          sourceState.asData?.value ?? const [],
+        );
+      },
+    );
+  }
+
+  Widget _sourcesSheetContents(
+    BuildContext context,
+    List<CalendarSourceConfiguration> configuredSources,
+  ) => StatefulBuilder(
+    builder: (context, updateSheet) => CalendarSourcesSheet(
+      sources: availableSources,
+      isDemo: demo,
+      selected: sources,
+      configuredSources: configuredSources,
+      onConfiguredSourceChanged: widget.sessions == null
+          ? null
+          : (source, enabled) {
+              _setConfiguredSource(source, enabled);
+              updateSheet(() {});
+            },
+      onChanged: (source, enabled) {
+        setState(() {
+          if (enabled) {
+            sources.add(source);
+          } else {
+            sources.remove(source);
+          }
+        });
+        updateSheet(() {});
+      },
+    ),
+  );
+
+  void _setConfiguredSource(CalendarSourceConfiguration source, bool enabled) {
+    final sessions = widget.sessions;
+    if (sessions == null) return;
+    unawaited(() async {
+      try {
+        await ProviderScope.containerOf(context, listen: false)
+            .read(schedulingCommandsProvider(sessions))
+            .setCalendarSourceEnabled(source.id, enabled);
+      } on RepositoryFailure catch (failure) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Calendar source could not be updated: ${failure.code.name}',
+            ),
+          ),
+        );
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Calendar source could not be updated.'),
+          ),
+        );
+      }
+    }());
   }
 }

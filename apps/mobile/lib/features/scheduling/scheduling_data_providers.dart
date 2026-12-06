@@ -1,0 +1,313 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/application_state.dart';
+import '../../domain/availability_models.dart';
+import '../../domain/calendar_source.dart';
+import '../../domain/planning_models.dart';
+import '../../domain/reminder_models.dart';
+import '../../domain/repository_contracts.dart';
+import '../../domain/value_types.dart';
+import '../../storage/database_providers.dart';
+import '../../storage/repository_providers.dart';
+import 'scheduling_sessions.dart';
+
+final planningPlansProvider =
+    StreamProvider.family<List<MomentPlan>, ApplicationSessions>((ref, app) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchPlans(MomentPlanQuery());
+      }
+      return ref
+          .watch(planningRepositoryProvider)
+          .watchPlans(MomentPlanQuery());
+    });
+
+final planningStepsProvider =
+    StreamProvider.family<List<PlanStep>, (ApplicationSessions, UuidV4)>((
+      ref,
+      key,
+    ) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchSteps(key.$2);
+      }
+      return ref.watch(planningRepositoryProvider).watchSteps(key.$2);
+    });
+
+final planningOccasionsProvider =
+    StreamProvider.family<List<Occasion>, ApplicationSessions>((ref, app) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchOccasions();
+      }
+      return ref.watch(planningRepositoryProvider).watchOccasions();
+    });
+
+final reminderDefinitionsProvider =
+    StreamProvider.family<List<ReminderDefinition>, ApplicationSessions>((
+      ref,
+      app,
+    ) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchReminderDefinitions();
+      }
+      return ref.watch(reminderRepositoryProvider).watchDefinitions();
+    });
+
+final reminderOccurrencesProvider =
+    StreamProvider.family<
+      List<ReminderOccurrence>,
+      (ApplicationSessions, ReminderOccurrenceQuery)
+    >((ref, key) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchReminderOccurrences(key.$2);
+      }
+      return ref.watch(reminderRepositoryProvider).watchOccurrences(key.$2);
+    });
+
+final reminderOutcomeHistoryProvider =
+    StreamProvider.family<
+      ReminderOutcomeHistory?,
+      (ApplicationSessions, UuidV4)
+    >((ref, key) async* {
+      if (_useSession(ref, key.$1)) {
+        yield await key.$1.scheduling.findOutcomeHistory(key.$2);
+        await for (final _ in key.$1.scheduling.watchReminderDefinitions()) {
+          yield await key.$1.scheduling.findOutcomeHistory(key.$2);
+        }
+      } else {
+        final repository = ref.watch(reminderRepositoryProvider);
+        final occurrence = await repository.findOccurrence(key.$2);
+        if (occurrence == null) {
+          yield null;
+          return;
+        }
+        await for (final _ in repository.watchOccurrences(
+          ReminderOccurrenceQuery(
+            dateRange: RepositoryDateRange(
+              occurrence.recurrenceDate,
+              occurrence.recurrenceDate,
+            ),
+            reminderId: occurrence.reminderId,
+          ),
+        )) {
+          yield await repository.findOutcomeHistory(key.$2);
+        }
+      }
+    });
+
+final availabilityConfigurationProvider =
+    StreamProvider.family<AvailabilityRepositorySnapshot, ApplicationSessions>((
+      ref,
+      app,
+    ) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchAvailability();
+      }
+      return ref.watch(availabilityRepositoryProvider).watchConfiguration();
+    });
+
+final calendarSourceConfigurationsProvider =
+    StreamProvider.family<
+      List<CalendarSourceConfiguration>,
+      ApplicationSessions
+    >((ref, app) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchCalendarSources();
+      }
+      return ref.watch(calendarSourceRepositoryProvider).watchAll();
+    });
+
+bool _useSession(Ref ref, ApplicationSessions app) {
+  final demo = ref.watch(demoSettingsProvider);
+  return !ref.watch(databasePersistenceGateProvider) ||
+      demo.calendar ||
+      demo.today ||
+      demo.agenda ||
+      app.demoSettings.calendar ||
+      app.demoSettings.today ||
+      app.demoSettings.agenda;
+}
+
+final schedulingCommandsProvider =
+    Provider.family<SchedulingCommands, ApplicationSessions>((ref, app) {
+      final useSession = _useSession(ref, app);
+      return SchedulingCommands(
+        session: app.scheduling,
+        planningRepository: useSession
+            ? null
+            : () => ref.read(planningRepositoryProvider),
+        reminderRepository: useSession
+            ? null
+            : () => ref.read(reminderRepositoryProvider),
+        availabilityRepository: useSession
+            ? null
+            : () => ref.read(availabilityRepositoryProvider),
+        calendarSourceRepository: useSession
+            ? null
+            : () => ref.read(calendarSourceRepositoryProvider),
+      );
+    });
+
+/// Application command boundary for existing scheduling repositories.
+/// UI drafts remain widget-owned; no fixtures are accepted or migrated here.
+final class SchedulingCommands {
+  const SchedulingCommands({
+    required this.session,
+    required this.planningRepository,
+    required this.reminderRepository,
+    required this.availabilityRepository,
+    required this.calendarSourceRepository,
+  });
+
+  final SchedulingApplicationSession session;
+  final PlanningRepository Function()? planningRepository;
+  final ReminderRepository Function()? reminderRepository;
+  final AvailabilityRepository Function()? availabilityRepository;
+  final CalendarSourceRepository Function()? calendarSourceRepository;
+
+  Future<void> savePlanAggregate({
+    required MomentPlan plan,
+    required List<PlanStep> steps,
+    required List<PlanStepDependency> dependencies,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.savePlanAggregate(
+        plan: plan,
+        steps: steps,
+        dependencies: dependencies,
+      );
+    }
+    await repository.savePlanAggregate(
+      plan: plan,
+      steps: steps,
+      dependencies: dependencies,
+    );
+  }
+
+  Future<void> saveOccasion(Occasion occasion) async {
+    final repository = planningRepository?.call();
+    if (repository == null) return session.saveOccasion(occasion);
+    await repository.saveOccasion(occasion);
+  }
+
+  Future<void> deleteOccasion(UuidV4 id) async {
+    final repository = planningRepository?.call();
+    if (repository == null) return session.deleteOccasion(id);
+    await repository.deleteOccasion(id);
+  }
+
+  Future<void> saveReminder(ReminderDefinition reminder) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.saveReminder(reminder);
+    await repository.saveDefinition(reminder);
+  }
+
+  Future<void> disableReminder(UuidV4 id) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.disableReminder(id);
+    await repository.disableDefinition(id);
+  }
+
+  Future<void> appendOccurrence(ReminderOccurrence occurrence) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.appendOccurrence(occurrence);
+    await repository.appendOccurrence(occurrence);
+  }
+
+  Future<void> updateOccurrence(ReminderOccurrence occurrence) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.updateOccurrence(occurrence);
+    await repository.updateOccurrence(occurrence);
+  }
+
+  Future<void> appendReminderOutcome(ReminderOutcomeRevision revision) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.appendOutcome(revision);
+    await repository.appendOutcomeRevision(revision);
+  }
+
+  Future<void> deleteReminderAndHistory(UuidV4 id) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) return session.deleteReminderAndHistory(id);
+    await repository.deleteReminderAndHistory(id);
+  }
+
+  Future<void> saveAvailabilityRule(AvailabilityRule value) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.saveAvailabilityRule(value);
+    await repository.saveRule(value);
+  }
+
+  Future<void> deleteAvailabilityRule(UuidV4 id) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.deleteAvailabilityRule(id);
+    await repository.deleteRule(id);
+  }
+
+  Future<void> saveAvailabilityException(AvailabilityException value) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.saveAvailabilityException(value);
+    await repository.saveException(value);
+  }
+
+  Future<void> deleteAvailabilityException(UuidV4 id) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.deleteAvailabilityException(id);
+    await repository.deleteException(id);
+  }
+
+  Future<void> saveCommitment(KnownCommitment value) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.saveCommitment(value);
+    await repository.saveCommitment(value);
+  }
+
+  Future<void> deleteCommitment(UuidV4 id) async {
+    final repository = availabilityRepository?.call();
+    if (repository == null) return session.deleteCommitment(id);
+    await repository.deleteCommitment(id);
+  }
+
+  Future<void> saveCalendarSource(CalendarSourceConfiguration source) async {
+    final repository = calendarSourceRepository?.call();
+    if (repository == null) return session.saveCalendarSource(source);
+    await repository.save(source);
+  }
+
+  Future<void> setCalendarSourceEnabled(UuidV4 id, bool enabled) async {
+    final repository = calendarSourceRepository?.call();
+    if (repository == null) {
+      return session.setCalendarSourceEnabled(id, enabled);
+    }
+    final source = await repository.findById(id);
+    if (source == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    await repository.save(source.setEnabled(enabled));
+  }
+
+  Future<void> removeCalendarSource(UuidV4 id) async {
+    final repository = calendarSourceRepository?.call();
+    if (repository == null) return session.removeCalendarSource(id);
+    await repository.markRemoved(id);
+  }
+
+  Future<CompleteAndLogResult> completePlanStep(
+    CompleteAndLogCommand command,
+  ) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    return repository.completeAndLog(command);
+  }
+
+  Future<CompleteAndLogResult> completeReminder(
+    CompleteReminderAndLogCommand command,
+  ) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    return repository.completeAndLog(command);
+  }
+}

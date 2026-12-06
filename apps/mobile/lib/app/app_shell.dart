@@ -177,6 +177,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   bottomPadding: bottom + dockHeight + 48,
                                   clock: sessions.clock,
                                   demoSettings: sessions.demoSettings,
+                                  sessions: sessions,
                                 )
                               : destination == AppDestination.care
                               ? CarePage(
