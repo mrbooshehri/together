@@ -70,8 +70,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("Log a gesture"), findsOneWidget);
     expect(find.text("Save an idea"), findsOneWidget);
-    await tester.tap(find.byTooltip("Close"));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log a gesture'));
+    final viewportHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    var footerVisible = false;
+    for (var frame = 0; frame < 12 && !footerVisible; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final sheet = find.byType(BottomSheet);
+      footerVisible =
+          find.text('Log an action').evaluate().isNotEmpty &&
+          sheet.evaluate().isNotEmpty &&
+          tester.getRect(sheet.last).bottom <= viewportHeight;
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Log an action'), findsOneWidget);
+    expect(footerVisible, isTrue);
+    expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('cancel-action')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
     await tester.tap(find.byTooltip("Profile and settings"));
     await tester.pumpAndSettle();
     expect(find.text("Your space."), findsOneWidget);

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/application_state.dart';
+import 'package:together/app/shell_widgets.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_definition.dart';
@@ -9,6 +12,7 @@ import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/insights/recorded_actions_page.dart';
+import 'package:together/features/insights/recorded_action_providers.dart';
 import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
@@ -52,52 +56,169 @@ void main() {
     activityDefinitionId: activity.id,
   );
 
-  Widget app(ApplicationSessions application, Widget child, {int nextId = 2}) =>
-      ProviderScope(
-        overrides: [
-          databasePersistenceGateProvider.overrideWithValue(false),
-          demoSettingsProvider.overrideWithValue(const DemoSettings()),
-          localTimeZoneIdProvider.overrideWith(
-            (_) async => TimeZoneId.parse('Asia/Tehran'),
-          ),
-          recordedActionLocalTimeFieldsProvider.overrideWith(
-            (_, _) async => const LocalDateTimeFields(
-              year: 2026,
-              month: 12,
-              day: 6,
-              hour: 14,
-              minute: 30,
-            ),
-          ),
-          recordedActionIdGeneratorProvider.overrideWithValue(
-            _SequenceIdGenerator(nextId),
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: TogetherTheme.light(),
-          darkTheme: TogetherTheme.dark(),
-          home: child,
+  Widget app(
+    ApplicationSessions application,
+    Widget child, {
+    int nextId = 2,
+    RecordedActionCommands? commands,
+  }) => ProviderScope(
+    overrides: [
+      databasePersistenceGateProvider.overrideWithValue(false),
+      demoSettingsProvider.overrideWithValue(const DemoSettings()),
+      localTimeZoneIdProvider.overrideWith(
+        (_) async => TimeZoneId.parse('Asia/Tehran'),
+      ),
+      recordedActionLocalTimeFieldsProvider.overrideWith(
+        (_, _) async => const LocalDateTimeFields(
+          year: 2026,
+          month: 12,
+          day: 6,
+          hour: 14,
+          minute: 30,
         ),
-      );
+      ),
+      recordedActionIdGeneratorProvider.overrideWithValue(
+        _SequenceIdGenerator(nextId),
+      ),
+      if (commands != null)
+        recordedActionCommandsProvider(application).overrideWithValue(commands),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: TogetherTheme.light(),
+      darkTheme: TogetherTheme.dark(),
+      home: child,
+    ),
+  );
+
+  Future<void> openCapture(
+    WidgetTester tester,
+    ApplicationSessions application, {
+    RecordedAction? correction,
+    int nextId = 2,
+    RecordedActionCommands? commands,
+  }) async {
+    await tester.pumpWidget(
+      app(
+        application,
+        _CaptureLauncher(application: application, correction: correction),
+        nextId: nextId,
+        commands: commands,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-action-capture')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('capture opens as a protected root modal with fixed actions', (
+    tester,
+  ) async {
+    final application = createApplication();
+    await openCapture(tester, application);
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Log an action'), findsOneWidget);
+    expect(find.byKey(const ValueKey('action-form-footer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cancel-action')), findsOneWidget);
+    expect(find.byKey(const ValueKey('save-action')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('cancel-action')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(application.recordedActions.history, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unsaved action notes require discard confirmation', (
+    tester,
+  ) async {
+    final application = createApplication();
+    await openCapture(tester, application);
+    await tester.enterText(
+      find.byKey(const ValueKey('action-notes')),
+      'Keep this draft',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('cancel-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard action?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('keep-action-editing')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('action-notes')))
+          .controller!
+          .text,
+      'Keep this draft',
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard action?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('discard-action')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(application.recordedActions.history, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('failed save keeps the unsaved action draft in the sheet', (
+    tester,
+  ) async {
+    final application = createApplication();
+    await openCapture(
+      tester,
+      application,
+      commands: RecordedActionCommands(
+        session: application.recordedActions,
+        repository: () => throw StateError('synthetic repository failure'),
+      ),
+    );
+    await tester.tap(find.text('Choose an activity'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prepare a warm drink').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('action-notes')),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('action-notes')),
+      'Preserve this after failure',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('save-action')),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('save-action')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      find.text('The action could not be saved. Try again.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('action-notes')))
+          .controller!
+          .text,
+      'Preserve this after failure',
+    );
+    expect(application.recordedActions.history, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'capture snapshots omit definition notes and retain local provenance',
     (tester) async {
       final application = createApplication();
-      await tester.pumpWidget(
-        app(
-          application,
-          RecordedActionCapturePage(
-            application: application,
-            onBack: () {},
-            onProfile: () {},
-            bottomPadding: 24,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await openCapture(tester, application);
 
       expect(find.text('Log an action'), findsOneWidget);
       expect(find.text('No activities available'), findsNothing);
@@ -153,13 +274,28 @@ void main() {
           onBack: () {},
           onProfile: () {},
           onCapture: () {},
-          onCorrect: (value) => correctionTarget = value,
+          onCorrect: (value) {
+            expect(find.byType(BottomSheet), findsNothing);
+            correctionTarget = value;
+            unawaited(
+              showTogetherModal<void>(
+                tester.element(find.byType(RecordedActionsPage)),
+                (_) => RecordedActionCaptureSheet(
+                  application: application,
+                  correction: value,
+                ),
+                isDismissible: false,
+                enableDrag: false,
+              ),
+            );
+          },
           bottomPadding: 24,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Prepare a warm drink'), findsOneWidget);
     await tester.tap(find.text('Prepare a warm drink'));
     await tester.pumpAndSettle();
@@ -169,6 +305,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('correct-action')));
     await tester.pumpAndSettle();
     expect(correctionTarget, same(original));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Correct action'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cancel-action')));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -186,16 +326,12 @@ void main() {
       await tester.pumpWidget(
         app(
           application,
-          RecordedActionCapturePage(
-            application: application,
-            correction: original,
-            onBack: () {},
-            onProfile: () {},
-            bottomPadding: 24,
-          ),
+          _CaptureLauncher(application: application, correction: original),
           nextId: 3,
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('open-action-capture')));
       await tester.pumpAndSettle();
       expect(find.text('Correct action'), findsOneWidget);
       await tester.scrollUntilVisible(
@@ -252,6 +388,34 @@ void main() {
       expect(find.text('No actions recorded yet'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
+  );
+}
+
+class _CaptureLauncher extends StatelessWidget {
+  const _CaptureLauncher({required this.application, this.correction});
+
+  final ApplicationSessions application;
+  final RecordedAction? correction;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: FilledButton(
+        key: const ValueKey('open-action-capture'),
+        onPressed: () => unawaited(
+          showTogetherModal<void>(
+            context,
+            (_) => RecordedActionCaptureSheet(
+              application: application,
+              correction: correction,
+            ),
+            isDismissible: false,
+            enableDrag: false,
+          ),
+        ),
+        child: const Text('Open action form'),
+      ),
+    ),
   );
 }
 

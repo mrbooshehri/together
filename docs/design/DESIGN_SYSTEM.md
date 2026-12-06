@@ -64,6 +64,8 @@ The current quick-actions sheet still inherits an X from its shared frame; updat
 - Reuse shared Together form fields, selectors, buttons, and date pickers. New interaction patterns require explicit design approval.
 - Application-level sheets use the root modal presentation so they cover the shell and floating controls. Forms retain scrollable content, a stable action footer, keyboard and safe-area handling, and their draft after a failed save.
 
+Quick Log and self-contained Recorded Action corrections follow the same root-level form-sheet pattern as Goals and Care Inventory: external labels, neutral filled fields, shared selectors, rounded top surface and drag handle, scrollable content, and fixed Cancel/Save actions. Dirty drafts require confirmation before dismissal. The action-history collection remains a full page; the existing action-detail sheet is retained.
+
 ## Stage 2.4 accepted shared-control baseline
 
 - `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.

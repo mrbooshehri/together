@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
@@ -100,10 +102,21 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   }
 
   Future<void> showQuickActions() async {
+    final closed = Completer<void>();
     final result = await sheet<QuickAction>(
-      (context) => const QuickActionsSheet(),
+      (context) => QuickActionsSheet(
+        onSelected: (_) {
+          if (!closed.isCompleted) closed.complete();
+        },
+      ),
     );
     if (!mounted || result == null) return;
+    await closed.future;
+    if (mounted) _handleQuickAction(result);
+  }
+
+  void _handleQuickAction(QuickAction result) {
+    if (!mounted) return;
     final s = AppLocalizations.of(context)!;
     if (result == QuickAction.logGesture) {
       openActionCapture();
@@ -138,23 +151,17 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   }
 
   void openActionCapture({RecordedAction? correction}) {
-    final navigator = navigators[selected]!.currentState!;
-    final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/actions/capture'),
-        builder: (_) => RecordedActionCapturePage(
+    unawaited(
+      showTogetherModal<void>(
+        context,
+        (_) => RecordedActionCaptureSheet(
           application: sessions,
           correction: correction,
-          onBack: back,
-          onProfile: showProfile,
-          bottomPadding:
-              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
         ),
+        isDismissible: false,
+        enableDrag: false,
       ),
     );
-    setState(() => nested = true);
   }
 
   void openActionHistory() {
@@ -453,7 +460,17 @@ class SheetFrame extends StatelessWidget {
 }
 
 class QuickActionsSheet extends StatelessWidget {
-  const QuickActionsSheet({super.key});
+  const QuickActionsSheet({super.key, required this.onSelected});
+
+  final ValueChanged<QuickAction> onSelected;
+
+  Future<void> _select(BuildContext context, QuickAction action) async {
+    final route = ModalRoute.of(context);
+    Navigator.of(context).pop(action);
+    await route?.completed;
+    onSelected(action);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
@@ -465,25 +482,25 @@ class QuickActionsSheet extends StatelessWidget {
           title: s.logGesture,
           description: s.logGestureDescription,
           icon: Icons.edit_outlined,
-          onTap: () => Navigator.pop(context, QuickAction.logGesture),
+          onTap: () => _select(context, QuickAction.logGesture),
         ),
         TogetherActionRow(
           title: s.createReminder,
           description: s.createReminderDescription,
           icon: Icons.notifications_none_rounded,
-          onTap: () => Navigator.pop(context, QuickAction.createReminder),
+          onTap: () => _select(context, QuickAction.createReminder),
         ),
         TogetherActionRow(
           title: s.planMoment,
           description: s.planMomentDescription,
           icon: Icons.event_outlined,
-          onTap: () => Navigator.pop(context, QuickAction.planMoment),
+          onTap: () => _select(context, QuickAction.planMoment),
         ),
         TogetherActionRow(
           title: s.saveIdea,
           description: s.saveIdeaDescription,
           icon: Icons.lightbulb_outline_rounded,
-          onTap: () => Navigator.pop(context, QuickAction.saveIdea),
+          onTap: () => _select(context, QuickAction.saveIdea),
         ),
       ],
     );

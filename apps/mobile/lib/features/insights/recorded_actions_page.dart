@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,29 +16,23 @@ import 'recorded_action_providers.dart';
 import 'recorded_action_time_zone.dart';
 
 /// Local form draft for explicitly recording an action that has occurred.
-final class RecordedActionCapturePage extends ConsumerStatefulWidget {
-  const RecordedActionCapturePage({
+final class RecordedActionCaptureSheet extends ConsumerStatefulWidget {
+  const RecordedActionCaptureSheet({
     super.key,
     required this.application,
-    required this.onBack,
-    required this.onProfile,
-    required this.bottomPadding,
     this.correction,
   });
 
   final ApplicationSessions application;
-  final VoidCallback onBack;
-  final VoidCallback onProfile;
-  final double bottomPadding;
   final RecordedAction? correction;
 
   @override
-  ConsumerState<RecordedActionCapturePage> createState() =>
-      _RecordedActionCapturePageState();
+  ConsumerState<RecordedActionCaptureSheet> createState() =>
+      _RecordedActionCaptureSheetState();
 }
 
-class _RecordedActionCapturePageState
-    extends ConsumerState<RecordedActionCapturePage> {
+class _RecordedActionCaptureSheetState
+    extends ConsumerState<RecordedActionCaptureSheet> {
   late final TextEditingController _notes = TextEditingController(
     text: widget.correction?.actionNotes ?? '',
   );
@@ -48,11 +44,22 @@ class _RecordedActionCapturePageState
   UuidV4? _activityId;
   bool _dateChanged = false;
   bool _timeChanged = false;
+  bool _dirty = false;
   bool _saving = false;
+  bool _allowPop = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _notes.addListener(_markDirty);
+  }
+
+  void _markDirty() => _dirty = true;
+
+  @override
   void dispose() {
+    _notes.removeListener(_markDirty);
     _notes.dispose();
     super.dispose();
   }
@@ -68,55 +75,6 @@ class _RecordedActionCapturePageState
         : ref.watch(recordedActionLocalTimeFieldsProvider(widget.correction!));
     final needsCurrentZone =
         widget.correction == null || _dateChanged || _timeChanged;
-
-    if (definitions.hasError) {
-      return _statePage(
-        context,
-        title: 'Activities could not be loaded',
-        description: 'Try again before recording an action.',
-        action: TogetherButton(
-          label: 'Retry',
-          onPressed: () => ref.invalidate(
-            careActivityDefinitionsProvider(widget.application.care.activities),
-          ),
-        ),
-      );
-    }
-    if (needsCurrentZone && zone.hasError) {
-      return _statePage(
-        context,
-        title: 'Time zone unavailable',
-        description: 'The action was not saved because its local time zone could not be verified.',
-        action: TogetherButton(
-          label: 'Retry',
-          onPressed: () => ref.invalidate(localTimeZoneIdProvider),
-        ),
-      );
-    }
-    if (widget.correction != null && correctionFields!.hasError) {
-      return _statePage(
-        context,
-        title: 'Original time could not be resolved',
-        description: 'The correction was not saved. The original action and its history are unchanged.',
-        action: TogetherButton(
-          label: 'Retry',
-          onPressed: () => ref.invalidate(
-            recordedActionLocalTimeFieldsProvider(widget.correction!),
-          ),
-        ),
-      );
-    }
-    if (definitions.isLoading ||
-        (needsCurrentZone && zone.isLoading) ||
-        (correctionFields?.isLoading ?? false)) {
-      return _statePage(
-        context,
-        title: widget.correction == null ? 'Log an action' : 'Correct action',
-        description: 'Preparing the action form…',
-        action: const TogetherLoadingState(label: 'Loading action details'),
-      );
-    }
-
     final activities =
         definitions.asData?.value ?? const <ActivityDefinition>[];
     final correction = widget.correction;
@@ -132,60 +90,108 @@ class _RecordedActionCapturePageState
         .where((activity) => activity.id == correction?.activityDefinitionId)
         .firstOrNull;
     final value = selected ?? originalDefinition;
+    final loading =
+        definitions.isLoading ||
+        (needsCurrentZone && zone.isLoading) ||
+        (correctionFields?.isLoading ?? false);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            TogetherSpacing.x24,
-            TogetherSpacing.x12,
-            TogetherSpacing.x24,
-            widget.bottomPadding,
+    Widget? unavailable;
+    if (definitions.hasError) {
+      unavailable = _stateMessage(
+        context,
+        title: 'Activities could not be loaded',
+        description: 'Try again before recording an action.',
+        action: TogetherButton(
+          label: 'Retry',
+          onPressed: () => ref.invalidate(
+            careActivityDefinitionsProvider(widget.application.care.activities),
           ),
+        ),
+      );
+    } else if (needsCurrentZone && zone.hasError) {
+      unavailable = _stateMessage(
+        context,
+        title: 'Time zone unavailable',
+        description: 'The action was not saved because its local time zone could not be verified.',
+        action: TogetherButton(
+          label: 'Retry',
+          onPressed: () => ref.invalidate(localTimeZoneIdProvider),
+        ),
+      );
+    } else if (correction != null && correctionFields!.hasError) {
+      unavailable = _stateMessage(
+        context,
+        title: 'Original time could not be resolved',
+        description: 'The correction was not saved. The original action and its history are unchanged.',
+        action: TogetherButton(
+          label: 'Retry',
+          onPressed: () =>
+              ref.invalidate(recordedActionLocalTimeFieldsProvider(correction)),
+        ),
+      );
+    } else if (loading) {
+      unavailable = const TogetherLoadingState(
+        label: 'Preparing the action form',
+      );
+    } else if (activities.isEmpty && correction == null) {
+      unavailable = const TogetherEmptyState(
+        icon: Icons.auto_awesome_outlined,
+        title: 'No activities available',
+        description: 'Add an activity in Care before recording an action.',
+      );
+    }
+
+    final canSave =
+        unavailable == null && (correction != null || activities.isNotEmpty);
+    final theme = Theme.of(context);
+    final inputSurface = theme.brightness == Brightness.dark
+        ? TogetherColors.darkCanvas
+        : TogetherColors.canvas;
+    InputDecoration decoration(String hint) => InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: inputSurface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: TogetherSpacing.x16,
+        vertical: TogetherSpacing.x12,
+      ),
+    );
+    Widget field(String label, Widget input) => Padding(
+      padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: theme.textTheme.labelLarge),
+          const SizedBox(height: TogetherSpacing.x4),
+          input,
+        ],
+      ),
+    );
+
+    final body =
+        unavailable ??
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TogetherShellHeader(onProfile: widget.onProfile),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Back'),
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              correction == null ? 'Log an action' : 'Correct action',
-              style: Theme.of(context).textTheme.displayLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              correction == null
-                  ? 'Record something that has already happened.'
-                  : 'A correction adds a new version and keeps the earlier record in history.',
-            ),
             if (correction != null && originalDefinition == null) ...[
-              const SizedBox(height: TogetherSpacing.x16),
               const TogetherCard(
                 child: Text(
                   'The original activity is no longer available. Its saved historical snapshot will be preserved unless you select another activity.',
                 ),
               ),
+              const SizedBox(height: TogetherSpacing.x16),
             ],
-            const SizedBox(height: TogetherSpacing.x24),
-            if (activities.isEmpty && correction == null)
-              TogetherEmptyState(
-                icon: Icons.auto_awesome_outlined,
-                title: 'No activities available',
-                description:
-                    'Add an activity in Care before recording an action.',
-                action: TogetherButton(
-                  label: 'Back to Care',
-                  onPressed: widget.onBack,
-                ),
-              )
-            else ...[
-              TogetherDropdownField<ActivityDefinition>(
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+              child: TogetherDropdownField<ActivityDefinition>(
                 key: const ValueKey('recorded-action-activity'),
                 label: 'Activity',
                 value: value,
@@ -201,19 +207,22 @@ class _RecordedActionCapturePageState
                 onChanged: (activity) => setState(() {
                   _activityId = activity?.id;
                   _error = null;
+                  _markDirty();
                 }),
               ),
-              if (correction != null &&
-                  value == null &&
-                  activities.isNotEmpty) ...[
-                const SizedBox(height: TogetherSpacing.x8),
-                Text(
-                  'Leave this blank to preserve the original activity snapshot.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-              const SizedBox(height: TogetherSpacing.card),
-              TogetherDateField(
+            ),
+            if (correction != null &&
+                value == null &&
+                activities.isNotEmpty) ...[
+              const SizedBox(height: TogetherSpacing.x8),
+              Text(
+                'Leave this blank to preserve the original activity snapshot.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+              child: TogetherDateField(
                 label: 'Action date',
                 value:
                     DateFormat.yMMMMd(
@@ -230,94 +239,193 @@ class _RecordedActionCapturePageState
                 onPressed: _chooseDate,
                 required: true,
               ),
-              const SizedBox(height: TogetherSpacing.card),
-              Text(
-                'Action time',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: TogetherSpacing.x8),
+            ),
+            field(
+              'Action time',
               OutlinedButton.icon(
                 key: const ValueKey('action-time'),
                 onPressed: _chooseTime,
                 icon: const Icon(Icons.schedule_outlined),
                 label: Text(_timeLabel(context, displayTime)),
+                style: OutlinedButton.styleFrom(
+                  alignment: AlignmentDirectional.centerStart,
+                  backgroundColor: inputSurface,
+                  side: BorderSide.none,
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
               ),
-              const SizedBox(height: TogetherSpacing.x8),
-              Semantics(
-                label: 'Action time zone',
+            ),
+            Semantics(
+              label: 'Action time zone',
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
                 child: Text(
                   correction != null && !_dateChanged && !_timeChanged
                       ? 'Original time zone: ${correction.timeZoneId.value}'
                       : zone.asData == null
                       ? 'Device time zone unavailable'
                       : 'Device time zone: ${zone.requireValue.value}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall,
                 ),
               ),
-              const SizedBox(height: TogetherSpacing.card),
+            ),
+            field(
+              'Action notes (optional)',
               TextField(
                 key: const ValueKey('action-notes'),
                 controller: _notes,
                 minLines: 2,
                 maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: 'Action notes (optional)',
-                  hintText: 'Add a note about what happened',
-                ),
+                textCapitalization: TextCapitalization.sentences,
+                decoration: decoration('Add a note about what happened'),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: TogetherSpacing.x12),
-                Semantics(
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+                child: Semantics(
                   liveRegion: true,
                   child: Text(
                     _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    key: const ValueKey('action-save-error'),
+                    style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              ],
-              const SizedBox(height: TogetherSpacing.x24),
-              TogetherButton(
-                key: const ValueKey('save-action'),
-                label: correction == null ? 'Save action' : 'Save correction',
-                leading: Icons.check,
-                fullWidth: true,
-                loading: _saving,
-                onPressed: activities.isEmpty && correction == null
-                    ? null
-                    : () => _save(
-                        activities: activities,
-                        selected: selected,
-                        currentZone: zone.asData?.value,
-                      ),
               ),
-            ],
           ],
-        ),
+        );
+
+    return PopScope(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestClose());
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final media = MediaQuery.of(context);
+          final keyboardInset = media.viewInsets.bottom;
+          final viewportHeight = constraints.maxHeight.isFinite
+              ? constraints.maxHeight.clamp(0, media.size.height).toDouble()
+              : media.size.height;
+          final availableHeight =
+              (viewportHeight - media.padding.top - keyboardInset)
+                  .clamp(0, double.infinity)
+                  .toDouble();
+          return AnimatedPadding(
+            duration: const Duration(milliseconds: 150),
+            padding: EdgeInsets.only(bottom: keyboardInset),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: availableHeight),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        key: const ValueKey('action-form-scroll'),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          TogetherSpacing.x24,
+                          0,
+                          TogetherSpacing.x24,
+                          0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              correction == null
+                                  ? 'Log an action'
+                                  : 'Correct action',
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x8),
+                            Text(
+                              correction == null
+                                  ? 'Record something that has already happened.'
+                                  : 'A correction adds a new version and keeps the earlier record in history.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x24),
+                            body,
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      key: const ValueKey('action-form-footer'),
+                      padding: const EdgeInsets.fromLTRB(
+                        TogetherSpacing.x24,
+                        TogetherSpacing.x16,
+                        TogetherSpacing.x24,
+                        TogetherSpacing.x16,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const ValueKey('cancel-action'),
+                              onPressed: _saving ? null : _requestClose,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                          const SizedBox(width: TogetherSpacing.x12),
+                          Expanded(
+                            child: FilledButton(
+                              key: const ValueKey('save-action'),
+                              onPressed: _saving || !canSave
+                                  ? null
+                                  : () => _save(
+                                      activities: activities,
+                                      selected: selected,
+                                      currentZone: zone.asData?.value,
+                                    ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: Text(
+                                _saving
+                                    ? 'Saving…'
+                                    : correction == null
+                                    ? 'Save action'
+                                    : 'Save correction',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _statePage(
+  Widget _stateMessage(
     BuildContext context, {
     required String title,
     required String description,
     required Widget action,
-  }) => Scaffold(
-    body: SafeArea(
-      child: ListView(
-        padding: EdgeInsets.all(TogetherSpacing.x24),
-        children: [
-          Text(title, style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          Text(description),
-          const SizedBox(height: TogetherSpacing.card),
-          action,
-          const SizedBox(height: TogetherSpacing.x12),
-          TextButton(onPressed: widget.onBack, child: const Text('Back')),
-        ],
-      ),
+  }) => TogetherCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: TogetherSpacing.x8),
+        Text(description),
+        const SizedBox(height: TogetherSpacing.x16),
+        action,
+      ],
     ),
   );
 
@@ -336,6 +444,7 @@ class _RecordedActionCapturePageState
       _date = LocalDate(selected.year, selected.month, selected.day);
       _dateChanged = true;
       _error = null;
+      _markDirty();
     });
   }
 
@@ -359,7 +468,43 @@ class _RecordedActionCapturePageState
       _time = LocalTime(selected.hour, selected.minute);
       _timeChanged = true;
       _error = null;
+      _markDirty();
     });
+  }
+
+  Future<void> _requestClose() async {
+    if (_saving || !mounted) return;
+    if (!_dirty) {
+      await _closeSheet();
+      return;
+    }
+    final discard = await showTogetherDialog<bool>(
+      context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard action?'),
+        content: const Text('Your unsaved action details will be lost.'),
+        actions: [
+          TextButton(
+            key: const ValueKey('keep-action-editing'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            key: const ValueKey('discard-action'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true) await _closeSheet();
+  }
+
+  Future<void> _closeSheet() async {
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) Navigator.of(context, rootNavigator: true).pop();
   }
 
   Future<void> _save({
@@ -479,7 +624,7 @@ class _RecordedActionCapturePageState
           ),
         ),
       );
-      widget.onBack();
+      await _closeSheet();
     } on Object {
       if (!mounted) return;
       setState(() => _error = 'The action could not be saved. Try again.');
@@ -619,7 +764,7 @@ final class RecordedActionsPage extends ConsumerWidget {
   }
 }
 
-enum _ActionDetailResult { deleted }
+enum _ActionDetailResult { deleted, correct }
 
 class _ActionHistoryCard extends ConsumerWidget {
   const _ActionHistoryCard({required this.action, required this.onTap});
@@ -771,10 +916,7 @@ class _RecordedActionDetailsState
               key: const ValueKey('correct-action'),
               label: 'Correct action',
               leading: Icons.edit_outlined,
-              onPressed: () {
-                Navigator.of(context).pop();
-                widget.onCorrect();
-              },
+              onPressed: _correct,
               fullWidth: true,
             ),
             const SizedBox(height: 8),
@@ -788,6 +930,14 @@ class _RecordedActionDetailsState
         ),
       ),
     );
+  }
+
+  Future<void> _correct() async {
+    final route = ModalRoute.of(context);
+    final onCorrect = widget.onCorrect;
+    Navigator.of(context).pop(_ActionDetailResult.correct);
+    await route?.completed;
+    onCorrect();
   }
 
   Future<void> _confirmDelete() async {

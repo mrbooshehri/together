@@ -60,6 +60,10 @@ Collection and management screens remain full pages. Self-contained create/edit 
 
 Final acceptance on 2026-12-02: the 358-test default suite and focused Insights/domain/widget/shell suite (58 tests), analyzer, formatting, and diff checks passed. Managed emulator review covered reporting periods, historical navigation, empty/unavailable/paused/completed goal states, dark mode and 320 dp at 2× text. Runtime review found startup renderer-width-zero notices and skipped frames only; no reproducible Flutter exception or overflow was observed. Production history and reminder logging remain unavailable.
 
+## Stage 3.8.B.2 — Recorded Action form interaction consistency (approved and implemented)
+
+Quick Log and self-contained action correction forms use root-level modal bottom sheets with the shared `showTogetherModal` helper and the Goal/Care Inventory form pattern. Shared selectors/date fields, external labels, neutral filled inputs, scrollable content, fixed Cancel/Save actions, safe-area/keyboard handling, discard confirmation and draft retention after save failure are preserved. Action History remains a full page. The existing action detail sheet remains unchanged; correction waits for its route transition to finish before opening the form, avoiding stacked sheets. No repository, schema, persistence-gate, or action semantics changed.
+
 ## Stage 2.4 — shared control and interaction refinements (accepted)
 
 Stages 2.4.A–G.2 are implemented as the baseline for future screens. The shared segmented control adapts between horizontal and vertical layouts, retains full labels and selected-state semantics, and supports the Care-specific selection animation with reduced-motion behavior. Shared filter pills preserve each feature's filter state. Dropdowns are anchored and match their field width; date fields use the shared native accessible date picker with Together sage selection, bounded dates, and balanced Cancel/Select actions. Open overlays respond to live theme changes. The floating dock has improved dark contrast, the sage FAB remains prominent, and Calendar's merged period control keeps its capsule/divider styling.
