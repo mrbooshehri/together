@@ -198,7 +198,10 @@ class _CarePageState extends ConsumerState<CarePage> {
   Future<void> _openCareActivities() async {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
-        builder: (_) => CareActivitiesPage(session: activityLibrary),
+        builder: (_) => CareActivitiesPage(
+          session: activityLibrary,
+          onProfile: widget.onProfile,
+        ),
       ),
     );
     if (mounted) setState(() {});

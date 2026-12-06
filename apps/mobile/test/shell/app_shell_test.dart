@@ -51,6 +51,9 @@ void main() {
     await tester.tap(manageGoals);
     await tester.pumpAndSettle();
     expect(find.text('Goals'), findsOneWidget);
+    expect(find.byType(TogetherSecondaryPageHeader), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+    expect(find.byTooltip('Back'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('goals-create')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -58,7 +61,7 @@ void main() {
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
     await tester.tap(find.byKey(const ValueKey('goal-cancel')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Today').last);
     await tester.pumpAndSettle();
@@ -170,6 +173,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Activity library'));
       await tester.pumpAndSettle();
+      expect(find.byType(TogetherSecondaryPageHeader), findsOneWidget);
+      expect(find.text('together.'), findsOneWidget);
+      expect(find.byTooltip('Profile and settings'), findsOneWidget);
       final addFirst = find.byKey(const ValueKey('activity-add-first'));
       await tester.ensureVisible(addFirst);
       await tester.tap(addFirst);

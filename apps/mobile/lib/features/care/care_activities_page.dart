@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
-import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_providers.dart';
 import 'care_activity_details.dart';
@@ -21,10 +20,12 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     super.key,
     required this.session,
     this.presentation = ActivityLibraryPresentation.care,
+    this.onProfile,
   });
 
   final CareActivitySession session;
   final ActivityLibraryPresentation presentation;
+  final VoidCallback? onProfile;
 
   @override
   ConsumerState<CareActivitiesPage> createState() => _CareActivitiesPageState();
@@ -76,15 +77,6 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       ref.read(careActivityDefinitionsProvider(widget.session)).value ??
       widget.session.activities;
 
-  String _newDuplicateId() {
-    final generator = SecureUuidV4Generator();
-    var candidate = generator.next().toString();
-    while (_currentActivities.any((item) => item.id.toString() == candidate)) {
-      candidate = generator.next().toString();
-    }
-    return candidate;
-  }
-
   Future<void> _showActivityDetails(ActivityDefinition activity) async {
     final action = await showTogetherModal<String>(
       context,
@@ -103,14 +95,7 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
         if (latest != null) await _showActivityForm(activity: latest);
         return;
       case 'duplicate':
-        final now = DateTime.now();
-        final instant = UtcInstant.fromDateTime(now);
-        final draft = activity.duplicateWith(
-          id: UuidV4.parse(_newDuplicateId()),
-          createdAt: instant,
-          modifiedAt: instant,
-        );
-        await _showActivityForm(duplicateDraft: draft);
+        await _showActivityForm(duplicateDraft: activity);
         return;
       case 'delete':
         final confirmed = await showTogetherModal<bool>(
@@ -189,7 +174,10 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _SecondaryHeader(onBack: () => Navigator.pop(context)),
+                TogetherSecondaryPageHeader(
+                  onBack: () => Navigator.pop(context),
+                  onProfile: widget.onProfile,
+                ),
                 const SizedBox(height: TogetherSpacing.x24),
                 Text(
                   isGeneral
@@ -344,25 +332,6 @@ class _ActivityLibraryError extends StatelessWidget {
       icon: const Icon(Icons.refresh_rounded),
       label: const Text('Try again'),
     ),
-  );
-}
-
-class _SecondaryHeader extends StatelessWidget {
-  const _SecondaryHeader({required this.onBack});
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      IconButton(
-        tooltip: AppLocalizations.of(context)!.back,
-        onPressed: onBack,
-        icon: const Icon(Icons.arrow_back_rounded),
-      ),
-      Expanded(
-        child: Text('together.', style: Theme.of(context).textTheme.titleLarge),
-      ),
-    ],
   );
 }
 

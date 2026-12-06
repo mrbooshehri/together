@@ -28,6 +28,10 @@ The approved Phase 2 Option A shell adds a near-black 64 dp capsule, four equall
 
 Application-level sheets are presented through the root navigator so their barrier and content cover the entire application shell, including the floating navigation dock and global quick-action button. Shared presentation uses safe areas, scrolling, and keyboard insets.
 
+## Secondary-page headers
+
+Secondary pages with ordinary back navigation use one compact header row: a back arrow at the left, the `together.` wordmark immediately beside it, and the circular Profile control at the right when appropriate. The page title and subtitle follow below the row; do not add a separate redundant Back row. Reuse `TogetherSecondaryPageHeader`. Sensitive Care pages may retain their dedicated privacy controls and omit the Profile control when those controls define the page's safe navigation context.
+
 ## Responsive text scaling
 
 Scalable-text components must adapt vertical sizing. Calendar grids preserve seven semantic columns while allowing row heights to grow; accessibility scaling is never disabled to preserve appearance.
@@ -66,6 +70,8 @@ The current quick-actions sheet still inherits an X from its shared frame; updat
 
 Quick Log and self-contained Recorded Action corrections follow the same root-level form-sheet pattern as Goals and Care Inventory: external labels, neutral filled fields, shared selectors, rounded top surface and drag handle, scrollable content, and fixed Cancel/Save actions. Dirty drafts require confirmation before dismissal. The action-history collection remains a full page; the existing action-detail sheet is retained.
 
+Activity forms use the shared single-select dropdown for their current canonical category selector and compact wrapping `TogetherFilterPill` controls for contexts. Context pills expose selected semantics and keep “Any time” exclusive of specific contexts. General category taxonomy remains under architectural review because the canonical model currently stores only one code shared by Care presentation and Insights compatibility.
+
 ### General Activity Library — Stage 3.8.C
 
 The Profile Activity Library is a full-page collection using the established secondary-page header. Its collection surface reuses the Care Activity Library cards, summary, category filters, details, and protected create/edit sheets. General and Care views share one authoritative activity-definition collection; Care is a contextual subset, while Quick Log selects from the full shared collection. Activity definition notes and preparation notes remain definition fields and are not copied into historical action snapshots. Planning availability is a user-controlled definition flag, not a record-logging eligibility rule. Normal mode does not seed fictional activities; demo fixtures remain in-memory and isolated.
@@ -74,6 +80,7 @@ The Profile Activity Library is a full-page collection using the established sec
 
 - `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.
 - `TogetherFilterPill` supplies compact rounded single- or multi-select filters; feature owners retain their category colors, selection behavior and scrolling/wrapping policy.
+- Activity definition forms use `TogetherDropdownField` for the existing category and compact `TogetherFilterPill` context choices. Compact pills size to measured labels, retain 48 dp touch targets, show selected values clearly, and wrap against available width and text scale.
 - `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
 - `TogetherDateField` and `showTogetherDatePicker` retain Flutter's accessible native calendar, year/date-input modes, feature-specific bounds and locale-driven weekday order. The selected date uses a readable sage surface in both themes; action buttons have safe margins and accessible targets. A custom Monday-first calendar is intentionally not introduced.
 - Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.

@@ -90,6 +90,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
         builder: (_) => CareActivitiesPage(
           session: sessions.care.activities,
           presentation: ActivityLibraryPresentation.general,
+          onProfile: showProfile,
         ),
       ),
     );

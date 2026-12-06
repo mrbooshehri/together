@@ -157,10 +157,7 @@ class _CareActivityFormState extends State<CareActivityForm> {
     final existing = widget.activity;
     final durationText = _duration.text.trim();
     final draft = createCareActivityDefinition(
-      id:
-          existing?.id.toString() ??
-          widget.duplicateDraft?.id.toString() ??
-          _newId(),
+      id: existing?.id.toString() ?? _newId(),
       name: _name.text.trim(),
       category: _category,
       contexts: _contexts,
@@ -171,10 +168,7 @@ class _CareActivityFormState extends State<CareActivityForm> {
       requiresPreparation: _requiresPreparation,
       preparationNotes: _requiresPreparation ? _preparationNotes.text : null,
       planningAvailable: _planningAvailable,
-      createdAt:
-          existing?.createdAt.toDateTime() ??
-          widget.duplicateDraft?.createdAt.toDateTime() ??
-          now,
+      createdAt: existing?.createdAt.toDateTime() ?? now,
       lastModifiedAt: now,
     );
     setState(() {
@@ -205,6 +199,28 @@ class _CareActivityFormState extends State<CareActivityForm> {
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     final inputColor = dark ? TogetherColors.darkCanvas : TogetherColors.canvas;
     final titleStyle = theme.textTheme.headlineSmall;
+    final contextOptionMaxWidth = (MediaQuery.sizeOf(context).width - 56).clamp(
+      48.0,
+      double.infinity,
+    );
+
+    double contextOptionWidth(CareContext value) {
+      final selected = _contexts.contains(value);
+      final style = theme.textTheme.labelMedium?.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      );
+      const horizontalPadding = 12.0;
+      final painter = TextPainter(
+        text: TextSpan(text: _contextLabel(strings, value), style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: contextOptionMaxWidth - horizontalPadding);
+      final iconWidth = selected ? 22.0 : 0.0;
+      return (painter.width + horizontalPadding + iconWidth)
+          .clamp(48.0, contextOptionMaxWidth)
+          .toDouble();
+    }
 
     InputDecoration inputDecoration(String hint) => InputDecoration(
       hintText: hint,
@@ -306,43 +322,75 @@ class _CareActivityFormState extends State<CareActivityForm> {
                                       : null,
                                 ),
                               ),
-                              _fieldHeading(
-                                context,
-                                strings.careActivityCategoryLabel,
-                              ),
-                              for (final category in ActivityCategory.values)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _ActivityOption(
-                                    key: ValueKey(
-                                      'activity-category-option-${category.name}',
-                                    ),
-                                    label: _categoryLabel(strings, category),
-                                    selected: _category == category,
-                                    onTap: () => setState(() {
-                                      _category = category;
-                                      _dirty = true;
-                                    }),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: TogetherDropdownField<ActivityCategory>(
+                                  key: const ValueKey(
+                                    'activity-category-dropdown',
                                   ),
+                                  label: strings.careActivityCategoryLabel,
+                                  value: _category,
+                                  options: [
+                                    for (final category
+                                        in ActivityCategory.values)
+                                      TogetherDropdownOption(
+                                        value: category,
+                                        label: _categoryLabel(
+                                          strings,
+                                          category,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (value) {
+                                    if (value == null || value == _category) {
+                                      return;
+                                    }
+                                    setState(() {
+                                      _category = value;
+                                      _dirty = true;
+                                    });
+                                  },
                                 ),
-                              const SizedBox(height: 8),
+                              ),
                               _fieldHeading(
                                 context,
                                 strings.careActivityContextLabel,
                               ),
-                              for (final value in CareContext.values)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _ActivityOption(
-                                    key: ValueKey(
-                                      'activity-context-option-${value.name}',
-                                    ),
-                                    label: _contextLabel(strings, value),
-                                    selected: _contexts.contains(value),
-                                    multiSelect: true,
-                                    onTap: () => _toggleContext(value),
-                                  ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: inputColor,
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
+                                padding: const EdgeInsets.all(4),
+                                child: Wrap(
+                                  key: const ValueKey(
+                                    'activity-context-options',
+                                  ),
+                                  alignment: WrapAlignment.start,
+                                  spacing: TogetherSpacing.x4,
+                                  runSpacing: TogetherSpacing.x4,
+                                  children: [
+                                    for (final value in CareContext.values)
+                                      SizedBox(
+                                        width: contextOptionWidth(value),
+                                        child: TogetherFilterPill(
+                                          key: ValueKey(
+                                            'activity-context-option-${value.name}',
+                                          ),
+                                          label: _contextLabel(strings, value),
+                                          selected: _contexts.contains(value),
+                                          leadingIcon: _contexts.contains(value)
+                                              ? Icons.check_rounded
+                                              : null,
+                                          compact: true,
+                                          maxWidth: contextOptionWidth(value),
+                                          onPressed: () =>
+                                              _toggleContext(value),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                               const SizedBox(height: 8),
                               field(
                                 strings.careActivityDurationLabel,
@@ -464,69 +512,6 @@ Widget _fieldHeading(BuildContext context, String label) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Text(label, style: Theme.of(context).textTheme.labelLarge),
 );
-
-class _ActivityOption extends StatelessWidget {
-  const _ActivityOption({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.multiSelect = false,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool multiSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final background = selected
-        ? (theme.brightness == Brightness.dark
-              ? const Color(0xFF3A5140)
-              : TogetherColors.sage)
-        : theme.colorScheme.surfaceContainerHighest;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: background,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    multiSelect
-                        ? selected
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded
-                        : selected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(label)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _ActivitySwitchCard extends StatelessWidget {
   const _ActivitySwitchCard({

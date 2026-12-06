@@ -328,6 +328,7 @@ class TogetherFilterPill extends StatelessWidget {
     this.leadingIcon,
     this.visualKey,
     this.maxWidth,
+    this.compact = false,
   });
 
   final String label;
@@ -337,6 +338,7 @@ class TogetherFilterPill extends StatelessWidget {
   final IconData? leadingIcon;
   final Key? visualKey;
   final double? maxWidth;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -348,6 +350,64 @@ class TogetherFilterPill extends StatelessWidget {
     final background = selected
         ? (dark ? TogetherColors.darkInk : TogetherColors.ink)
         : theme.colorScheme.surface;
+
+    Widget pillContent() => AnimatedContainer(
+      key: visualKey,
+      duration: TogetherMotion.fast,
+      constraints: const BoxConstraints(minHeight: 32),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: compact ? 6 : 14,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(TogetherRadius.pill),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth == null
+              ? double.infinity
+              : (maxWidth! - (compact ? 12 : 28))
+                    .clamp(0.0, double.infinity)
+                    .toDouble(),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final labelWidget = Text(
+              label,
+              softWrap: true,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: foreground,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            );
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leadingIcon != null)
+                  Icon(leadingIcon, size: 16, color: foreground)
+                else if (indicatorColor != null) ...[
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: indicatorColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                if (constraints.hasBoundedWidth)
+                  Flexible(child: labelWidget)
+                else
+                  labelWidget,
+              ],
+            );
+          },
+        ),
+      ),
+    );
 
     return Semantics(
       label: label,
@@ -361,65 +421,14 @@ class TogetherFilterPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(TogetherRadius.pill),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Center(
-              child: AnimatedContainer(
-                key: visualKey,
-                duration: TogetherMotion.fast,
-                constraints: const BoxConstraints(minHeight: 32),
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: maxWidth == null
-                        ? double.infinity
-                        : (maxWidth! - 28)
-                              .clamp(0.0, double.infinity)
-                              .toDouble(),
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final labelWidget = Text(
-                        label,
-                        softWrap: true,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: foreground,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      );
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (leadingIcon != null)
-                            Icon(leadingIcon, size: 16, color: foreground)
-                          else if (indicatorColor != null) ...[
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: indicatorColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (constraints.hasBoundedWidth)
-                            Flexible(child: labelWidget)
-                          else
-                            labelWidget,
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
+            child: compact
+                ? Align(
+                    alignment: Alignment.center,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: pillContent(),
+                  )
+                : Center(child: pillContent()),
           ),
         ),
       ),

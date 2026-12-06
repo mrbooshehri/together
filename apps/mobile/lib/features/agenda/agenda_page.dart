@@ -80,17 +80,9 @@ class _AgendaPageState extends State<AgendaPage> {
             ),
           ),
           children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: widget.onBack,
-                  icon: const Icon(Icons.arrow_back),
-                ),
-                Expanded(
-                  child: TogetherShellHeader(onProfile: widget.onProfile),
-                ),
-              ],
+            TogetherSecondaryPageHeader(
+              onBack: widget.onBack,
+              onProfile: widget.onProfile,
             ),
             const SizedBox(height: 24),
             Text('Your day.', style: theme.textTheme.displayLarge),

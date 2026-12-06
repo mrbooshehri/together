@@ -210,7 +210,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('goal-mark-complete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back to goals'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('goals-tab-completed')));

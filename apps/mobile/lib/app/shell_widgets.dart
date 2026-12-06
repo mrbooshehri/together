@@ -61,6 +61,48 @@ class TogetherShellHeader extends StatelessWidget {
   );
 }
 
+/// Shared header for secondary pages with back navigation.
+///
+/// The Together wordmark sits beside Back; the optional profile control stays
+/// aligned to the opposite edge. Pages with privacy actions may supply a
+/// trailing control group instead of the profile button.
+class TogetherSecondaryPageHeader extends StatelessWidget {
+  const TogetherSecondaryPageHeader({
+    super.key,
+    required this.onBack,
+    this.onProfile,
+    this.trailing,
+  }) : assert(onProfile == null || trailing == null);
+
+  final VoidCallback onBack;
+  final VoidCallback? onProfile;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      IconButton(
+        tooltip: AppLocalizations.of(context)!.back,
+        onPressed: onBack,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+      Expanded(
+        child: Text('together.', style: Theme.of(context).textTheme.titleLarge),
+      ),
+      if (trailing != null)
+        trailing!
+      else if (onProfile != null)
+        IconButton.filledTonal(
+          onPressed: onProfile,
+          tooltip: AppLocalizations.of(context)!.profileSettings,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const Icon(Icons.person_outline_rounded),
+        ),
+    ],
+  );
+}
+
 class TogetherNavigationDock extends StatelessWidget {
   const TogetherNavigationDock({
     super.key,

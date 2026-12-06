@@ -133,6 +133,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Action history'), findsOneWidget);
+    expect(find.byType(TogetherSecondaryPageHeader), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+    expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.text('No actions recorded yet'), findsOneWidget);
     expect(
       find.text('This feature is awaiting design and implementation.'),

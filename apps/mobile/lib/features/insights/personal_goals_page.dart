@@ -62,16 +62,11 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             widget.bottomPadding,
           ),
           children: [
-            TogetherShellHeader(onProfile: widget.onProfile),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Back'),
-              ),
+            TogetherSecondaryPageHeader(
+              onBack: widget.onBack,
+              onProfile: widget.onProfile,
             ),
-            const SizedBox(height: TogetherSpacing.x8),
+            const SizedBox(height: TogetherSpacing.x24),
             Text('Goals', style: Theme.of(context).textTheme.displayLarge),
             const SizedBox(height: TogetherSpacing.x8),
             Text(
@@ -471,16 +466,8 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
             bottomPadding,
           ),
           children: [
-            TogetherShellHeader(onProfile: onProfile),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Back to goals'),
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
+            TogetherSecondaryPageHeader(onBack: onBack, onProfile: onProfile),
+            const SizedBox(height: TogetherSpacing.x24),
             Text(
               'Goal details',
               style: Theme.of(context).textTheme.displayLarge,

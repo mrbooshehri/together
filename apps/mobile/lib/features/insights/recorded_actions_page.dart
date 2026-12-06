@@ -668,15 +668,8 @@ final class RecordedActionsPage extends ConsumerWidget {
             bottomPadding,
           ),
           children: [
-            TogetherShellHeader(onProfile: onProfile),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Back'),
-              ),
-            ),
+            TogetherSecondaryPageHeader(onBack: onBack, onProfile: onProfile),
+            const SizedBox(height: TogetherSpacing.x24),
             Text(
               'Action history',
               style: Theme.of(context).textTheme.displayLarge,

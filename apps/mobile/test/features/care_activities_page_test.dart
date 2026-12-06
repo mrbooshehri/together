@@ -523,15 +523,11 @@ void main() {
     expect(find.text('Save activity'), findsOneWidget);
     expect(
       tester
-          .getSemantics(
-            find
-                .byKey(const ValueKey('activity-category-option-comfort'))
-                .first,
+          .widget<TogetherDropdownField<ActivityCategory>>(
+            find.byKey(const ValueKey('activity-category-dropdown')),
           )
-          .flagsCollection
-          .isSelected
-          .toString(),
-      'Tristate.isTrue',
+          .value,
+      ActivityCategory.comfort,
     );
     expect(
       tester
@@ -594,12 +590,16 @@ void main() {
       find.byKey(const ValueKey('activity-notes-field')),
       'Bring the board game.',
     );
-    await revealActivityForm(
-      tester,
-      find.byKey(const ValueKey('activity-category-option-qualityTime')),
-    );
-    await tester.tap(
-      find.byKey(const ValueKey('activity-category-option-qualityTime')),
+    final category = find.byKey(const ValueKey('activity-category-dropdown'));
+    await revealActivityForm(tester, category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    expect(find.text('Quality time'), findsAtLeastNWidgets(2));
+    await tester.tap(find.text('Quality time').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TogetherDropdownField<ActivityCategory>>(category).value,
+      ActivityCategory.qualityTime,
     );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
@@ -616,6 +616,69 @@ void main() {
     expect(find.text('1'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'activity form uses compact shared category and context controls',
+    (tester) async {
+      useMobileViewport(tester);
+      await tester.pumpWidget(libraryApp(session: CareActivitySession()));
+      await openActivityForm(tester);
+
+      final category = find.byKey(const ValueKey('activity-category-dropdown'));
+      expect(category, findsOneWidget);
+      expect(
+        find.byType(TogetherDropdownField<ActivityCategory>),
+        findsOneWidget,
+      );
+
+      final anyTime = find.byKey(
+        const ValueKey('activity-context-option-anyTime'),
+      );
+      expect(anyTime, findsOneWidget);
+      expect(
+        tester.getSemantics(anyTime).flagsCollection.isSelected.toString(),
+        'Tristate.isTrue',
+      );
+
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      final qualityTimeOption = find.text('Quality time').last;
+      expect(qualityTimeOption, findsOneWidget);
+      await tester.tap(qualityTimeOption);
+      await tester.pumpAndSettle();
+      expect(find.text('Quality time').first, findsOneWidget);
+
+      await tester.tap(anyTime);
+      await tester.pumpAndSettle();
+      final everyday = find.byKey(
+        const ValueKey('activity-context-option-everydayCare'),
+      );
+      await tester.tap(everyday);
+      await tester.pumpAndSettle();
+      final periodPreparation = find.byKey(
+        const ValueKey('activity-context-option-periodPreparation'),
+      );
+      await tester.tap(periodPreparation);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(everyday).flagsCollection.isSelected.toString(),
+        'Tristate.isTrue',
+      );
+      expect(
+        tester
+            .getSemantics(periodPreparation)
+            .flagsCollection
+            .isSelected
+            .toString(),
+        'Tristate.isTrue',
+      );
+      expect(
+        tester.getSemantics(anyTime).flagsCollection.isSelected.toString(),
+        'Tristate.isFalse',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('general and Care library views react to the same session', (
     tester,
@@ -749,11 +812,57 @@ void main() {
       );
       expect(
         tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('activity-notes-field')),
+            )
+            .controller!
+            .text,
+        'Use her blue mug.',
+      );
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('activity-preparation-notes-field')),
+            )
+            .controller!
+            .text,
+        'Check the pantry first.',
+      );
+      expect(
+        tester
+            .widget<TogetherDropdownField<ActivityCategory>>(
+              find.byKey(const ValueKey('activity-category-dropdown')),
+            )
+            .value,
+        ActivityCategory.comfort,
+      );
+      expect(
+        tester
+            .getSemantics(
+              find.byKey(
+                const ValueKey('activity-context-option-everydayCare'),
+              ),
+            )
+            .flagsCollection
+            .isSelected
+            .toString(),
+        'Tristate.isTrue',
+      );
+      expect(
+        tester
             .widget<Switch>(
               find.byKey(const ValueKey('activity-preparation-switch')),
             )
             .value,
         isTrue,
+      );
+      expect(
+        tester
+            .widget<Switch>(
+              find.byKey(const ValueKey('activity-availability-switch')),
+            )
+            .value,
+        isFalse,
       );
       await tester.enterText(
         find.byKey(const ValueKey('activity-name-field')),
@@ -812,6 +921,21 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await openActivityForm(tester);
+
+    final anyTimePill = find.byKey(
+      const ValueKey('activity-context-option-anyTime'),
+    );
+    final everydayPill = find.byKey(
+      const ValueKey('activity-context-option-everydayCare'),
+    );
+    expect(
+      (tester.getTopLeft(anyTimePill).dy - tester.getTopLeft(everydayPill).dy)
+          .abs(),
+      lessThan(12),
+      reason: 'Compact context choices should share a row when they fit.',
+    );
+    expect(tester.getSize(anyTimePill).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(everydayPill).height, greaterThanOrEqualTo(48));
 
     await tester.tap(
       find.byKey(const ValueKey('activity-context-option-everydayCare')),
@@ -985,9 +1109,11 @@ void main() {
       id: 'duplicate-source',
       name: 'Make her favorite tea',
       category: ActivityCategory.comfort,
-      context: CareContext.everydayCare,
+      contexts: [CareContext.everydayCare, CareContext.periodPreparation],
       estimatedDurationMinutes: 14,
       personalNotes: 'Use the blue cup.',
+      requiresPreparation: true,
+      preparationNotes: 'Check the pantry.',
       planningAvailable: false,
       createdAt: DateTime(2026, 10, 4),
       lastModifiedAt: DateTime(2026, 11, 3),
@@ -1009,6 +1135,79 @@ void main() {
           .controller!
           .text,
       original.name,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('activity-duration-field')),
+          )
+          .controller!
+          .text,
+      '14',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('activity-notes-field')),
+          )
+          .controller!
+          .text,
+      original.personalNotes,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('activity-preparation-notes-field')),
+          )
+          .controller!
+          .text,
+      original.preparationNotes,
+    );
+    expect(
+      tester
+          .widget<TogetherDropdownField<ActivityCategory>>(
+            find.byKey(const ValueKey('activity-category-dropdown')),
+          )
+          .value,
+      original.category,
+    );
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('activity-context-option-everydayCare')),
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isTrue',
+    );
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(
+              const ValueKey('activity-context-option-periodPreparation'),
+            ),
+          )
+          .flagsCollection
+          .isSelected
+          .toString(),
+      'Tristate.isTrue',
+    );
+    expect(
+      tester
+          .widget<Switch>(
+            find.byKey(const ValueKey('activity-preparation-switch')),
+          )
+          .value,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<Switch>(
+            find.byKey(const ValueKey('activity-availability-switch')),
+          )
+          .value,
+      isFalse,
     );
     expect(session.totalCount, 1);
     await tester.tap(find.text('Cancel'));
@@ -1036,6 +1235,10 @@ void main() {
     expect(session.activities.last.createdAt, isNot(original.createdAt));
     expect(session.activities.last.estimatedDurationMinutes, 14);
     expect(session.activities.last.personalNotes, original.personalNotes);
+    expect(session.activities.last.contextCodes, original.contextCodes);
+    expect(session.activities.last.requiresPreparation, isTrue);
+    expect(session.activities.last.preparationNotes, original.preparationNotes);
+    expect(session.activities.last.planningAvailable, isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -1143,27 +1346,26 @@ void main() {
 
       expect(
         tester
-            .getSemantics(
-              find
-                  .byKey(const ValueKey('activity-category-option-comfort'))
-                  .first,
+            .widget<TogetherDropdownField<ActivityCategory>>(
+              find.byKey(const ValueKey('activity-category-dropdown')),
             )
-            .flagsCollection
-            .isSelected
-            .toString(),
-        'Tristate.isTrue',
+            .value,
+        ActivityCategory.comfort,
       );
       await tester.enterText(
         find.byKey(const ValueKey('activity-name-field')),
         'Ask what would help',
       );
-      await revealActivityForm(
-        tester,
-        find.byKey(const ValueKey('activity-category-option-practicalHelp')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('activity-category-option-practicalHelp')),
-      );
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      final category = find.byKey(const ValueKey('activity-category-dropdown'));
+      await revealActivityForm(tester, category);
+      await tester.ensureVisible(category);
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      expect(find.text('Practical help'), findsAtLeastNWidgets(2));
+      await tester.tap(find.text('Practical help').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save activity'));
       await tester.pumpAndSettle();
 
