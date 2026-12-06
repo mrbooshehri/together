@@ -4,12 +4,13 @@ import 'activity_action_tables.dart';
 import 'care_idea_tables.dart';
 import 'database_lifecycle.dart';
 import 'scheduling_planning_tables.dart';
+import 'personal_goal_tables.dart';
 
 part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 4;
+const foundationSchemaVersion = 5;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -42,6 +43,7 @@ const foundationMetadataFormatVersion = 1;
     AvailabilityRules,
     AvailabilityExceptions,
     KnownCommitments,
+    PersonalGoals,
   ],
 )
 final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
@@ -83,6 +85,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         }
         if (from <= 3) {
           await _createVersionFourSchema(migrator);
+        }
+        if (from <= 4) {
+          await _createVersionFiveSchema(migrator);
         }
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
@@ -226,6 +231,18 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
       await customStatement(statement);
     }
     await _createSchedulingPlanningTriggers();
+  }
+
+  Future<void> _createVersionFiveSchema(Migrator migrator) async {
+    await migrator.createTable(personalGoals);
+    await customStatement(
+      'CREATE INDEX idx_personal_goals_status_category '
+      'ON personal_goals(status_code, category_code)',
+    );
+    await customStatement(
+      'CREATE INDEX idx_personal_goals_frequency '
+      'ON personal_goals(frequency_code)',
+    );
   }
 
   Future<void> _createSchedulingPlanningTriggers() async {

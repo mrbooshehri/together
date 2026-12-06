@@ -430,7 +430,7 @@ void main() {
   });
 
   test(
-    'version 1 foundation schema migrates to activity/action schema',
+    'version 1 foundation schema migrates to the current domain schema',
     () async {
       for (final table in [
         'reminder_outcome_revisions',
@@ -446,6 +446,7 @@ void main() {
         'availability_rules',
         'availability_exceptions',
         'known_commitments',
+        'personal_goals',
       ]) {
         await database.customStatement('DROP TABLE $table');
       }

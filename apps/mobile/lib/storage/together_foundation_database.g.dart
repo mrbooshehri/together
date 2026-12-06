@@ -12376,6 +12376,544 @@ class KnownCommitmentsCompanion extends UpdateCompanion<KnownCommitmentRow> {
   }
 }
 
+class $PersonalGoalsTable extends PersonalGoals
+    with TableInfo<$PersonalGoalsTable, PersonalGoalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PersonalGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetCountMeta = const VerificationMeta(
+    'targetCount',
+  );
+  @override
+  late final GeneratedColumn<int> targetCount = GeneratedColumn<int>(
+    'target_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _frequencyCodeMeta = const VerificationMeta(
+    'frequencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> frequencyCode = GeneratedColumn<String>(
+    'frequency_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusCodeMeta = const VerificationMeta(
+    'statusCode',
+  );
+  @override
+  late final GeneratedColumn<String> statusCode = GeneratedColumn<String>(
+    'status_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
+    'createdAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMicros = GeneratedColumn<int>(
+    'created_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    categoryCode,
+    targetCount,
+    frequencyCode,
+    statusCode,
+    createdAtMicros,
+    payloadJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'personal_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonalGoalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_count')) {
+      context.handle(
+        _targetCountMeta,
+        targetCount.isAcceptableOrUnknown(
+          data['target_count']!,
+          _targetCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetCountMeta);
+    }
+    if (data.containsKey('frequency_code')) {
+      context.handle(
+        _frequencyCodeMeta,
+        frequencyCode.isAcceptableOrUnknown(
+          data['frequency_code']!,
+          _frequencyCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_frequencyCodeMeta);
+    }
+    if (data.containsKey('status_code')) {
+      context.handle(
+        _statusCodeMeta,
+        statusCode.isAcceptableOrUnknown(data['status_code']!, _statusCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusCodeMeta);
+    }
+    if (data.containsKey('created_at_micros')) {
+      context.handle(
+        _createdAtMicrosMeta,
+        createdAtMicros.isAcceptableOrUnknown(
+          data['created_at_micros']!,
+          _createdAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMicrosMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonalGoalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonalGoalRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
+      ),
+      targetCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_count'],
+      )!,
+      frequencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency_code'],
+      )!,
+      statusCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_code'],
+      )!,
+      createdAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_micros'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+    );
+  }
+
+  @override
+  $PersonalGoalsTable createAlias(String alias) {
+    return $PersonalGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class PersonalGoalRow extends DataClass implements Insertable<PersonalGoalRow> {
+  final String id;
+  final String title;
+  final String? categoryCode;
+  final int targetCount;
+  final String frequencyCode;
+  final String statusCode;
+  final int createdAtMicros;
+  final String payloadJson;
+  const PersonalGoalRow({
+    required this.id,
+    required this.title,
+    this.categoryCode,
+    required this.targetCount,
+    required this.frequencyCode,
+    required this.statusCode,
+    required this.createdAtMicros,
+    required this.payloadJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || categoryCode != null) {
+      map['category_code'] = Variable<String>(categoryCode);
+    }
+    map['target_count'] = Variable<int>(targetCount);
+    map['frequency_code'] = Variable<String>(frequencyCode);
+    map['status_code'] = Variable<String>(statusCode);
+    map['created_at_micros'] = Variable<int>(createdAtMicros);
+    map['payload_json'] = Variable<String>(payloadJson);
+    return map;
+  }
+
+  PersonalGoalsCompanion toCompanion(bool nullToAbsent) {
+    return PersonalGoalsCompanion(
+      id: Value(id),
+      title: Value(title),
+      categoryCode: categoryCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryCode),
+      targetCount: Value(targetCount),
+      frequencyCode: Value(frequencyCode),
+      statusCode: Value(statusCode),
+      createdAtMicros: Value(createdAtMicros),
+      payloadJson: Value(payloadJson),
+    );
+  }
+
+  factory PersonalGoalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonalGoalRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      categoryCode: serializer.fromJson<String?>(json['categoryCode']),
+      targetCount: serializer.fromJson<int>(json['targetCount']),
+      frequencyCode: serializer.fromJson<String>(json['frequencyCode']),
+      statusCode: serializer.fromJson<String>(json['statusCode']),
+      createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'categoryCode': serializer.toJson<String?>(categoryCode),
+      'targetCount': serializer.toJson<int>(targetCount),
+      'frequencyCode': serializer.toJson<String>(frequencyCode),
+      'statusCode': serializer.toJson<String>(statusCode),
+      'createdAtMicros': serializer.toJson<int>(createdAtMicros),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+    };
+  }
+
+  PersonalGoalRow copyWith({
+    String? id,
+    String? title,
+    Value<String?> categoryCode = const Value.absent(),
+    int? targetCount,
+    String? frequencyCode,
+    String? statusCode,
+    int? createdAtMicros,
+    String? payloadJson,
+  }) => PersonalGoalRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    categoryCode: categoryCode.present ? categoryCode.value : this.categoryCode,
+    targetCount: targetCount ?? this.targetCount,
+    frequencyCode: frequencyCode ?? this.frequencyCode,
+    statusCode: statusCode ?? this.statusCode,
+    createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+    payloadJson: payloadJson ?? this.payloadJson,
+  );
+  PersonalGoalRow copyWithCompanion(PersonalGoalsCompanion data) {
+    return PersonalGoalRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
+      targetCount: data.targetCount.present
+          ? data.targetCount.value
+          : this.targetCount,
+      frequencyCode: data.frequencyCode.present
+          ? data.frequencyCode.value
+          : this.frequencyCode,
+      statusCode: data.statusCode.present
+          ? data.statusCode.value
+          : this.statusCode,
+      createdAtMicros: data.createdAtMicros.present
+          ? data.createdAtMicros.value
+          : this.createdAtMicros,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalGoalRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('targetCount: $targetCount, ')
+          ..write('frequencyCode: $frequencyCode, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('payloadJson: $payloadJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    categoryCode,
+    targetCount,
+    frequencyCode,
+    statusCode,
+    createdAtMicros,
+    payloadJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonalGoalRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.categoryCode == this.categoryCode &&
+          other.targetCount == this.targetCount &&
+          other.frequencyCode == this.frequencyCode &&
+          other.statusCode == this.statusCode &&
+          other.createdAtMicros == this.createdAtMicros &&
+          other.payloadJson == this.payloadJson);
+}
+
+class PersonalGoalsCompanion extends UpdateCompanion<PersonalGoalRow> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String?> categoryCode;
+  final Value<int> targetCount;
+  final Value<String> frequencyCode;
+  final Value<String> statusCode;
+  final Value<int> createdAtMicros;
+  final Value<String> payloadJson;
+  final Value<int> rowid;
+  const PersonalGoalsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    this.targetCount = const Value.absent(),
+    this.frequencyCode = const Value.absent(),
+    this.statusCode = const Value.absent(),
+    this.createdAtMicros = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PersonalGoalsCompanion.insert({
+    required String id,
+    required String title,
+    this.categoryCode = const Value.absent(),
+    required int targetCount,
+    required String frequencyCode,
+    required String statusCode,
+    required int createdAtMicros,
+    required String payloadJson,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       targetCount = Value(targetCount),
+       frequencyCode = Value(frequencyCode),
+       statusCode = Value(statusCode),
+       createdAtMicros = Value(createdAtMicros),
+       payloadJson = Value(payloadJson);
+  static Insertable<PersonalGoalRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? categoryCode,
+    Expression<int>? targetCount,
+    Expression<String>? frequencyCode,
+    Expression<String>? statusCode,
+    Expression<int>? createdAtMicros,
+    Expression<String>? payloadJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (categoryCode != null) 'category_code': categoryCode,
+      if (targetCount != null) 'target_count': targetCount,
+      if (frequencyCode != null) 'frequency_code': frequencyCode,
+      if (statusCode != null) 'status_code': statusCode,
+      if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PersonalGoalsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String?>? categoryCode,
+    Value<int>? targetCount,
+    Value<String>? frequencyCode,
+    Value<String>? statusCode,
+    Value<int>? createdAtMicros,
+    Value<String>? payloadJson,
+    Value<int>? rowid,
+  }) {
+    return PersonalGoalsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      categoryCode: categoryCode ?? this.categoryCode,
+      targetCount: targetCount ?? this.targetCount,
+      frequencyCode: frequencyCode ?? this.frequencyCode,
+      statusCode: statusCode ?? this.statusCode,
+      createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+      payloadJson: payloadJson ?? this.payloadJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (targetCount.present) {
+      map['target_count'] = Variable<int>(targetCount.value);
+    }
+    if (frequencyCode.present) {
+      map['frequency_code'] = Variable<String>(frequencyCode.value);
+    }
+    if (statusCode.present) {
+      map['status_code'] = Variable<String>(statusCode.value);
+    }
+    if (createdAtMicros.present) {
+      map['created_at_micros'] = Variable<int>(createdAtMicros.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('targetCount: $targetCount, ')
+          ..write('frequencyCode: $frequencyCode, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   _$TogetherFoundationDatabase(QueryExecutor e) : super(e);
   $TogetherFoundationDatabaseManager get managers =>
@@ -12430,6 +12968,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   late final $KnownCommitmentsTable knownCommitments = $KnownCommitmentsTable(
     this,
   );
+  late final $PersonalGoalsTable personalGoals = $PersonalGoalsTable(this);
   late final Index idxActivityDefinitionsCategory = Index(
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
@@ -12534,6 +13073,14 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_known_commitments_subject_date',
     'CREATE INDEX idx_known_commitments_subject_date ON known_commitments (subject_code, date, end_date)',
   );
+  late final Index idxPersonalGoalsStatusCategory = Index(
+    'idx_personal_goals_status_category',
+    'CREATE INDEX idx_personal_goals_status_category ON personal_goals (status_code, category_code)',
+  );
+  late final Index idxPersonalGoalsFrequency = Index(
+    'idx_personal_goals_frequency',
+    'CREATE INDEX idx_personal_goals_frequency ON personal_goals (frequency_code)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -12564,6 +13111,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     availabilityRules,
     availabilityExceptions,
     knownCommitments,
+    personalGoals,
     idxActivityDefinitionsCategory,
     idxActivityContextsContext,
     idxRecordedActionsLocalDateCategory,
@@ -12590,6 +13138,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxAvailabilityRulesSubjectExpiry,
     idxAvailabilityExceptionsSubjectDate,
     idxKnownCommitmentsSubjectDate,
+    idxPersonalGoalsStatusCategory,
+    idxPersonalGoalsFrequency,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -22805,6 +23355,294 @@ typedef $$KnownCommitmentsTableProcessedTableManager =
       KnownCommitmentRow,
       PrefetchHooks Function()
     >;
+typedef $$PersonalGoalsTableCreateCompanionBuilder =
+    PersonalGoalsCompanion Function({
+      required String id,
+      required String title,
+      Value<String?> categoryCode,
+      required int targetCount,
+      required String frequencyCode,
+      required String statusCode,
+      required int createdAtMicros,
+      required String payloadJson,
+      Value<int> rowid,
+    });
+typedef $$PersonalGoalsTableUpdateCompanionBuilder =
+    PersonalGoalsCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String?> categoryCode,
+      Value<int> targetCount,
+      Value<String> frequencyCode,
+      Value<String> statusCode,
+      Value<int> createdAtMicros,
+      Value<String> payloadJson,
+      Value<int> rowid,
+    });
+
+class $$PersonalGoalsTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalGoalsTable> {
+  $$PersonalGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetCount => $composableBuilder(
+    column: $table.targetCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequencyCode => $composableBuilder(
+    column: $table.frequencyCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PersonalGoalsTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalGoalsTable> {
+  $$PersonalGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetCount => $composableBuilder(
+    column: $table.targetCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequencyCode => $composableBuilder(
+    column: $table.frequencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PersonalGoalsTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalGoalsTable> {
+  $$PersonalGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get targetCount => $composableBuilder(
+    column: $table.targetCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequencyCode => $composableBuilder(
+    column: $table.frequencyCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+}
+
+class $$PersonalGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PersonalGoalsTable,
+          PersonalGoalRow,
+          $$PersonalGoalsTableFilterComposer,
+          $$PersonalGoalsTableOrderingComposer,
+          $$PersonalGoalsTableAnnotationComposer,
+          $$PersonalGoalsTableCreateCompanionBuilder,
+          $$PersonalGoalsTableUpdateCompanionBuilder,
+          (
+            PersonalGoalRow,
+            BaseReferences<
+              _$TogetherFoundationDatabase,
+              $PersonalGoalsTable,
+              PersonalGoalRow
+            >,
+          ),
+          PersonalGoalRow,
+          PrefetchHooks Function()
+        > {
+  $$PersonalGoalsTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PersonalGoalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PersonalGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PersonalGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PersonalGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> categoryCode = const Value.absent(),
+                Value<int> targetCount = const Value.absent(),
+                Value<String> frequencyCode = const Value.absent(),
+                Value<String> statusCode = const Value.absent(),
+                Value<int> createdAtMicros = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalGoalsCompanion(
+                id: id,
+                title: title,
+                categoryCode: categoryCode,
+                targetCount: targetCount,
+                frequencyCode: frequencyCode,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                Value<String?> categoryCode = const Value.absent(),
+                required int targetCount,
+                required String frequencyCode,
+                required String statusCode,
+                required int createdAtMicros,
+                required String payloadJson,
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalGoalsCompanion.insert(
+                id: id,
+                title: title,
+                categoryCode: categoryCode,
+                targetCount: targetCount,
+                frequencyCode: frequencyCode,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PersonalGoalsTable, PersonalGoalRow>(table),
+                  BaseReferences<
+                    _$TogetherFoundationDatabase,
+                    $PersonalGoalsTable,
+                    PersonalGoalRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PersonalGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PersonalGoalsTable,
+      PersonalGoalRow,
+      $$PersonalGoalsTableFilterComposer,
+      $$PersonalGoalsTableOrderingComposer,
+      $$PersonalGoalsTableAnnotationComposer,
+      $$PersonalGoalsTableCreateCompanionBuilder,
+      $$PersonalGoalsTableUpdateCompanionBuilder,
+      (
+        PersonalGoalRow,
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PersonalGoalsTable,
+          PersonalGoalRow
+        >,
+      ),
+      PersonalGoalRow,
+      PrefetchHooks Function()
+    >;
 
 class $TogetherFoundationDatabaseManager {
   final _$TogetherFoundationDatabase _db;
@@ -22871,4 +23709,6 @@ class $TogetherFoundationDatabaseManager {
       );
   $$KnownCommitmentsTableTableManager get knownCommitments =>
       $$KnownCommitmentsTableTableManager(_db, _db.knownCommitments);
+  $$PersonalGoalsTableTableManager get personalGoals =>
+      $$PersonalGoalsTableTableManager(_db, _db.personalGoals);
 }

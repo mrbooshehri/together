@@ -495,7 +495,7 @@ void main() {
     },
   );
 
-  test('v2 to v3 migration preserves activity and action history', () async {
+  test('v2 database upgrade preserves activity and action history', () async {
     final definition = ActivityDefinition(
       id: _id(50),
       name: 'Synthetic retained activity',
@@ -533,6 +533,7 @@ void main() {
       'availability_rules',
       'availability_exceptions',
       'known_commitments',
+      'personal_goals',
     ]) {
       await database.customStatement('DROP TABLE $table');
     }
@@ -568,7 +569,7 @@ void main() {
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      4,
+      foundationSchemaVersion,
     );
     final indexes = await database
         .customSelect(

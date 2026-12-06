@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current status — Stage 3.5.D Scheduling and Planning repositories
+## Current status — Stage 3.5.E Goals and Settings repositories
+
+Stage 3.5.E advances `TogetherFoundationDatabase` to schema version 5. The transactional v4-to-v5 migration adds only canonical `personal_goals` definitions with status/category/frequency indexes and domain checks; earlier migration edges remain and preserve existing domain rows. `DriftPersonalGoalRepository` supports lookup, filtered observation, identity-preserving edits/status changes, deletion, and derived progress using the shared effective Recorded Actions query and `InsightsGoalCalculator`. It does not persist progress counters. The existing Insights UI still owns its `PersonalGoalSession`; no session migration occurred.
+
+The canonical model does not define a separate general Settings entity or `SettingsRepository`, so no duplicate or speculative settings store was introduced. Sensitive Cycle settings remain within `CycleDataRepository`; non-sensitive appearance remains in `AppearanceSettingsStorage`/`SharedPreferencesAsync`. Cycle settings mutation, withdrawal, and deletion regression coverage passed in the existing Stage 3.5.C integration suite. Automatic consent-driven invalidation of pending scheduling work remains outstanding.
+
+Stage 3.5.E focused encrypted integration results on the existing visible x86_64 16 KB emulator `emulator-5554`: Goals **6 passed**, Preferences/Care/Ideas **11 passed**, Scheduling/Planning **8 passed**, Activities/Actions **13 passed**. Coverage includes goal create/edit/pause/filter/delete and observation, effective action correction/deletion affecting derived progress, creation-time exclusion, measured-zero/paused distinction, encrypted goal reopen, v4-to-v5 migration preserving action history, cycle-setting/consent regressions, and the closed persistence gate. `flutter analyze` reported no issues and formatting verification reported no changes. The full regression suite was intentionally deferred to Stage 3.5.F. Builds reused the command-scoped local Google Maven mirror and existing verified SQLCipher inputs; SEC-008 remains open.
+
+The production persistence gate remains closed. No personal records were migrated or written outside synthetic test namespaces, and no security backlog item was closed or downgraded. Stage 3.5.F repository acceptance is next; automatic consent-driven scheduling invalidation, dependency integrity, ARM64/physical-device behavior, backup/restore and other applicable security gates remain open.
+
+## Historical status — Stage 3.5.D Scheduling and Planning repositories
 
 Stage 3.5.D advances `TogetherFoundationDatabase` to schema version 4. The transactional v3-to-v4 migration adds reminder definitions/occurrences/outcome revisions, Moment Plans/steps/dependencies/schedule revisions, occasions with minimal optional external-event references, availability rules/exceptions/known commitments, calendar source configuration and complete-and-log idempotency records. The migration preserves all prior Activities/Actions and Preferences/Care/Ideas records.
 

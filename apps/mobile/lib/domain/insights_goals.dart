@@ -244,6 +244,63 @@ abstract final class InsightsGoalCalculator {
     required PersonalGoal goal,
     required RecordedActionHistory? history,
     required DateTime now,
+  }) => calculateEffectiveRecorded(
+    goal: goal,
+    actions: history?.effectiveActions,
+    now: now,
+  );
+
+  /// Calculates from a repository query that already contains only effective
+  /// RecordedAction versions. Null means history is unavailable; an empty
+  /// iterable means history is available and measured at zero.
+  static InsightsGoalProgress calculateEffectiveRecorded({
+    required PersonalGoal goal,
+    required Iterable<RecordedAction>? actions,
+    required DateTime now,
+  }) {
+    final date = _dateOnly(now);
+    final window = windowFor(goal: goal, now: now);
+    if (goal.status == PersonalGoalStatus.paused || actions == null) {
+      return InsightsGoalProgress(
+        window: window,
+        targetCount: goal.targetCount,
+        actionCount: null,
+        isPaused: goal.status == PersonalGoalStatus.paused,
+      );
+    }
+    final ids = <UuidV4>{};
+    var count = 0;
+    final today = LocalDate(date.year, date.month, date.day);
+    for (final action in actions) {
+      if (!ids.add(action.id) ||
+          action.occurredAt.compareTo(goal.createdAt) < 0) {
+        continue;
+      }
+      final day = action.originalLocalDate;
+      if (day.compareTo(today) > 0 ||
+          day.compareTo(_localDate(window.start)) < 0 ||
+          day.compareTo(_localDate(window.end)) > 0) {
+        continue;
+      }
+      if (goal.category != null &&
+          insightsCategoryFor(action.categoryCode) != goal.category) {
+        continue;
+      }
+      count++;
+    }
+    return InsightsGoalProgress(
+      window: window,
+      targetCount: goal.targetCount,
+      actionCount: count,
+      isPaused: false,
+    );
+  }
+
+  /// The goal's own current local calendar window, independent of dashboard
+  /// reporting-period selection.
+  static InsightsDateRange windowFor({
+    required PersonalGoal goal,
+    required DateTime now,
   }) {
     final date = _dateOnly(now);
     final start = switch (goal.frequency) {
@@ -256,41 +313,12 @@ abstract final class InsightsGoalCalculator {
       InsightsGoalFrequency.weekly => start.add(const Duration(days: 6)),
       InsightsGoalFrequency.monthly => DateTime(date.year, date.month + 1, 0),
     };
-    if (goal.status == PersonalGoalStatus.paused || history == null) {
-      return InsightsGoalProgress(
-        window: InsightsDateRange(start, end),
-        targetCount: goal.targetCount,
-        actionCount: null,
-        isPaused: goal.status == PersonalGoalStatus.paused,
-      );
-    }
-    final ids = <UuidV4>{};
-    var count = 0;
-    for (final action in history.effectiveActions) {
-      if (!ids.add(action.id) ||
-          action.occurredAt.compareTo(goal.createdAt) < 0) {
-        continue;
-      }
-      final day = action.originalLocalDate;
-      if (day.compareTo(LocalDate(date.year, date.month, date.day)) > 0) {
-        continue;
-      }
-      final actionDate = DateTime(day.year, day.month, day.day);
-      if (actionDate.isBefore(start) || actionDate.isAfter(end)) continue;
-      if (goal.category != null &&
-          insightsCategoryFor(action.categoryCode) != goal.category) {
-        continue;
-      }
-      count++;
-    }
-    return InsightsGoalProgress(
-      window: InsightsDateRange(start, end),
-      targetCount: goal.targetCount,
-      actionCount: count,
-      isPaused: false,
-    );
+    return InsightsDateRange(start, end);
   }
 }
+
+LocalDate _localDate(DateTime value) =>
+    LocalDate(value.year, value.month, value.day);
 
 String _requiredText(String value, String name) {
   final trimmed = value.trim();

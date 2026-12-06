@@ -4,6 +4,7 @@ import 'calendar_source.dart';
 import 'canonical_care_models.dart';
 import 'insights_goals.dart';
 import 'inventory_item.dart';
+import 'insights_models.dart';
 import 'planning_models.dart';
 import 'recorded_actions.dart';
 import 'reminder_models.dart';
@@ -304,6 +305,25 @@ abstract interface class CalendarSourceRepository {
 abstract interface class PersonalGoalRepository {
   Future<PersonalGoal?> findById(UuidV4 id);
   Stream<List<PersonalGoal>> watchAll();
+  Stream<List<PersonalGoal>> watch(PersonalGoalQuery query);
   Future<void> save(PersonalGoal goal);
   Future<void> delete(UuidV4 id);
+  Future<InsightsGoalProgress?> progressFor(UuidV4 id, {required DateTime now});
+  Stream<InsightsGoalProgress?> watchProgress(
+    UuidV4 id, {
+    required DateTime now,
+  });
+}
+
+/// Filters goal definitions without changing their ownership or progress.
+final class PersonalGoalQuery {
+  PersonalGoalQuery({
+    Iterable<PersonalGoalStatus> statuses = const [],
+    this.category,
+    this.frequency,
+  }) : statuses = Set.unmodifiable(statuses);
+
+  final Set<PersonalGoalStatus> statuses;
+  final InsightsCategory? category;
+  final InsightsGoalFrequency? frequency;
 }

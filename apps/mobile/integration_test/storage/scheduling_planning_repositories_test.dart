@@ -573,7 +573,7 @@ void main() {
   );
 
   test(
-    'v3 to v4 migration preserves existing activities and actions',
+    'v3 database upgrade preserves existing activities and actions',
     () async {
       final definition = ActivityDefinition(
         id: _id(79),
@@ -601,6 +601,7 @@ void main() {
         'availability_rules',
         'availability_exceptions',
         'known_commitments',
+        'personal_goals',
       ]) {
         await database.customStatement('DROP TABLE $table');
       }
@@ -640,7 +641,7 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        4,
+        foundationSchemaVersion,
       );
       final names = await database
           .customSelect("SELECT name FROM sqlite_schema WHERE type='table'")
