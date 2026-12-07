@@ -691,7 +691,7 @@ abstract class AppLocalizations {
   /// No description provided for @careActivitiesAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add'**
+  /// **'Add activity'**
   String get careActivitiesAdd;
 
   /// No description provided for @careActivitiesAll.
@@ -853,14 +853,20 @@ abstract class AppLocalizations {
   /// No description provided for @careActivityCategoryLabel.
   ///
   /// In en, this message translates to:
-  /// **'Category'**
+  /// **'General category'**
   String get careActivityCategoryLabel;
 
   /// No description provided for @careActivityContextLabel.
   ///
   /// In en, this message translates to:
-  /// **'When it fits'**
+  /// **'Relevant situations'**
   String get careActivityContextLabel;
+
+  /// No description provided for @careActivityContextDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when this activity is relevant.'**
+  String get careActivityContextDescription;
 
   /// No description provided for @careActivityDurationLabel.
   ///

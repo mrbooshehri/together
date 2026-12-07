@@ -39,6 +39,49 @@ void main() {
     await tester.tap(find.text('Busy'));
     expect(count, 1);
   });
+
+  testWidgets('compact Add button keeps a consistent labeled plus target', (
+    tester,
+  ) async {
+    var pressed = false;
+    await tester.pumpWidget(
+      app(
+        TogetherAddButton(
+          label: 'Add activity',
+          onPressed: () => pressed = true,
+        ),
+      ),
+    );
+
+    expect(find.text('Add activity'), findsOneWidget);
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+    final target = find.descendant(
+      of: find.byType(TogetherAddButton),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+    await tester.tap(target);
+    expect(pressed, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact Add button renders in dark mode', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: const Scaffold(
+          body: TogetherAddButton(label: 'Add item', onPressed: _noop),
+        ),
+      ),
+    );
+    expect(find.text('Add item'), findsOneWidget);
+    final target = find.descendant(
+      of: find.byType(TogetherAddButton),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('cards, icons, inputs and recoverable states render', (
     tester,
   ) async {
@@ -662,3 +705,5 @@ void main() {
     }
   }
 }
+
+void _noop() {}

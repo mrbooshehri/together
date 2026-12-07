@@ -14,6 +14,12 @@ The former initialization screen has been replaced by the approved application s
 
 The development-only design system showcase is implemented for review; its illustrative preview is not an approved Today screen.
 
+## Stage 3.8.C.3 — Activity and Goal interaction refinements
+
+Care Activity details foreground the schema-v6 General category and optional Care subtype, followed by activity name, planning availability, relevant situations, preparation requirements and grouped management actions. The sheet is scrollable and remains a root modal. Activity forms and details consistently use “Relevant situations”; the form includes a contextual helper. Section-level Add actions use compact object-specific `TogetherAddButton` labels, while empty-state actions remain primary.
+
+Goal forms use “Target actions per week” or “Target actions per month,” with corresponding helpers and Reporting period first. Goal Details remains a full page, showing measured zero separately from unavailable history and recent eligible recorded actions when available.
+
 
 ## Daily Agenda — Phase 3.3
 

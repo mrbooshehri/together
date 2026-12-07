@@ -177,23 +177,33 @@ class _CarePreferencesState extends State<CarePreferences> {
           ),
         ),
         const SizedBox(height: 24),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          children: [
-            Text('What matters to her.', style: theme.textTheme.headlineSmall),
-            TextButton.icon(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final title = Text(
+              'What matters to her.',
+              style: theme.textTheme.headlineSmall,
+            );
+            final add = TogetherAddButton(
+              label: 'Add preference',
               onPressed: () => form(),
-              style: TextButton.styleFrom(
-                backgroundColor: TogetherColors.sage,
-                foregroundColor: TogetherColors.ink,
-                shape: const StadiumBorder(),
-              ),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add'),
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 390 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  title,
+                  Align(alignment: AlignmentDirectional.centerEnd, child: add),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: title),
+                add,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 12),
         if (widget.items.isEmpty)
@@ -310,10 +320,9 @@ class _CarePreferencesState extends State<CarePreferences> {
             ],
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
+              child: TogetherAddButton(
+                label: 'Add preference',
                 onPressed: () => form(category: category),
-                icon: const Icon(Icons.add),
-                label: const Text('Add preference'),
               ),
             ),
           ],

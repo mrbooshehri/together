@@ -233,17 +233,15 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                 const SizedBox(height: TogetherSpacing.x24),
                 _LibrarySummary(activities: allActivities, general: isGeneral),
                 const SizedBox(height: TogetherSpacing.x24),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: TogetherSpacing.x12,
-                  children: [
-                    Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final title = Text(
                       strings.careActivitiesSection,
                       style: theme.textTheme.headlineSmall,
-                    ),
-                    _AddPill(
+                    );
+                    final add = TogetherAddButton(
                       key: const ValueKey('activity-add'),
+                      label: strings.careActivitiesAdd,
                       onPressed: () => _showActivityForm(
                         initialCategory: isGeneral
                             ? null
@@ -252,8 +250,27 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                             ? selectedGeneralCategory
                             : ActivityGeneralCategory.care,
                       ),
-                    ),
-                  ],
+                    );
+                    if (constraints.maxWidth < 390 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          title,
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: add,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: title),
+                        add,
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: TogetherSpacing.x12),
                 LayoutBuilder(
@@ -511,55 +528,6 @@ class _Metric extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _AddPill extends StatelessWidget {
-  const _AddPill({super.key, required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
-      label: strings.careActivitiesAdd,
-      child: SizedBox(
-        height: 48,
-        child: Center(
-          widthFactor: 1,
-          child: Material(
-            color: TogetherColors.sage,
-            borderRadius: BorderRadius.circular(TogetherRadius.pill),
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.circular(TogetherRadius.pill),
-              child: SizedBox(
-                height: 32,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.add_rounded,
-                        size: 16,
-                        color: TogetherColors.ink,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        strings.careActivitiesAdd,
-                        style: const TextStyle(color: TogetherColors.ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _ActivityCard extends StatelessWidget {

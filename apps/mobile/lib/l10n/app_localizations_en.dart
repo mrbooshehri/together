@@ -328,7 +328,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get careActivitiesLink => 'Care activities';
 
   @override
-  String get careActivitiesAdd => 'Add';
+  String get careActivitiesAdd => 'Add activity';
 
   @override
   String get careActivitiesAll => 'All';
@@ -416,10 +416,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get careActivityNameRequired => 'Enter an activity name.';
 
   @override
-  String get careActivityCategoryLabel => 'Category';
+  String get careActivityCategoryLabel => 'General category';
 
   @override
-  String get careActivityContextLabel => 'When it fits';
+  String get careActivityContextLabel => 'Relevant situations';
+
+  @override
+  String get careActivityContextDescription =>
+      'Choose when this activity is relevant.';
 
   @override
   String get careActivityDurationLabel => 'Estimated duration (optional)';

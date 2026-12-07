@@ -624,6 +624,114 @@ class TogetherIconButton extends StatelessWidget {
   );
 }
 
+/// Compact, object-labeled action for section headers and grouped collections.
+/// Empty-state and page-level primary actions should continue using
+/// [TogetherButton] so they retain their stronger visual emphasis.
+class TogetherAddButton extends StatelessWidget {
+  const TogetherAddButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final background = dark
+        ? Color.alphaBlend(
+            TogetherColors.sage.withValues(alpha: 0.24),
+            theme.colorScheme.surfaceContainerHighest,
+          )
+        : TogetherColors.sage;
+    final foreground = dark ? theme.colorScheme.onSurface : TogetherColors.ink;
+
+    final disabled = onPressed == null;
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: !disabled,
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxWidth = constraints.maxWidth.isFinite
+                ? constraints.maxWidth.clamp(0, 240).toDouble()
+                : 240.0;
+            final scaledFontSize = MediaQuery.textScalerOf(context)
+                .scale(theme.textTheme.labelMedium?.fontSize ?? 12);
+            final touchHeight = (scaledFontSize * 2 * 1.35 + 16)
+                .clamp(48, double.infinity)
+                .toDouble();
+            return UnconstrainedBox(
+              alignment: AlignmentDirectional.centerStart,
+              constrainedAxis: Axis.vertical,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: SizedBox(
+                  height: touchHeight,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onPressed,
+                      borderRadius: BorderRadius.circular(TogetherRadius.pill),
+                      child: Center(
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 32),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: disabled
+                                ? theme.colorScheme.surfaceContainerHighest
+                                : background,
+                            borderRadius: BorderRadius.circular(
+                              TogetherRadius.pill,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.add_rounded,
+                                size: 16,
+                                color: disabled
+                                    ? theme.colorScheme.onSurfaceVariant
+                                    : foreground,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  label,
+                                  softWrap: true,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: disabled
+                                        ? theme.colorScheme.onSurfaceVariant
+                                        : foreground,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class TogetherPill extends StatelessWidget {
   const TogetherPill({
     super.key,

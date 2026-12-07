@@ -223,11 +223,7 @@ class _CareKitState extends State<CareKit> {
           spacing: 12,
           children: [
             Text('The essentials.', style: theme.textTheme.headlineSmall),
-            _CompactAction(
-              label: 'Add item',
-              icon: Icons.add,
-              onTap: () => form(),
-            ),
+            TogetherAddButton(label: 'Add item', onPressed: () => form()),
           ],
         ),
         const SizedBox(height: 12),
@@ -401,52 +397,6 @@ class _InventoryCard extends StatelessWidget {
           ],
         ),
       ],
-    ),
-  );
-}
-
-class _CompactAction extends StatelessWidget {
-  const _CompactAction({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Center(
-          widthFactor: 1,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: TogetherColors.sage,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: TogetherColors.ink),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: TogetherColors.ink),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     ),
   );
 }

@@ -76,6 +76,100 @@ void main() {
     },
   );
 
+  testWidgets('goal target labels and helper follow the selected period', (
+    tester,
+  ) async {
+    final application = app();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('goals-create')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Target actions per week'), findsOneWidget);
+    expect(
+      find.text('How many actions would you like to record each week?'),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('Reporting period')).dy,
+      lessThan(tester.getTopLeft(find.text('Target actions per week')).dy),
+    );
+    await tester.tap(find.text('Monthly').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Target actions per month'), findsOneWidget);
+    expect(
+      find.text('How many actions would you like to record each month?'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('goal-target-field')),
+          )
+          .controller!
+          .text,
+      '2',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goal details displays available zero history distinctly', (
+    tester,
+  ) async {
+    final application = app();
+    final goal = _goal('A zero action goal', id: _id(12));
+    application.goals.replaceGoals([goal]);
+    final action = _action(_id(13), ActivityCategoryCode.careComfort);
+    application.recordedActions.append(action);
+    application.recordedActions.deleteCorrectionChain(action.id);
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 of 2 actions this week'), findsOneWidget);
+    expect(find.text('No recorded actions yet.'), findsOneWidget);
+    expect(find.textContaining('history is not available'), findsNothing);
+    expect(find.byKey(const ValueKey('goal-details-config')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goal details shows recent eligible recorded actions', (
+    tester,
+  ) async {
+    final application = app();
+    final goal = _goal('A goal with an action', id: _id(15));
+    application.goals.replaceGoals([goal]);
+    application.recordedActions.append(
+      _action(_id(16), ActivityCategoryCode.careComfort),
+    );
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recent recorded actions'), findsOneWidget);
+    expect(find.text('Take a walk'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goal details explains when action history is unavailable', (
+    tester,
+  ) async {
+    final application = app();
+    final goal = _goal('An unmeasured goal', id: _id(14));
+    application.goals.replaceGoals([goal]);
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Progress cannot currently be measured.'), findsOneWidget);
+    expect(find.text('No recorded actions yet.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dirty form protects input from Cancel and system Back', (
     tester,
   ) async {
@@ -156,6 +250,7 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('goal-card-${original.id}')));
     await tester.pumpAndSettle();
+    await _scrollTo(tester, find.byKey(const ValueKey('goal-edit')));
     await tester.tap(find.byKey(const ValueKey('goal-edit')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -185,6 +280,7 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
     await tester.pumpAndSettle();
+    await _scrollTo(tester, find.byKey(const ValueKey('goal-mark-complete')));
     await tester.tap(find.byKey(const ValueKey('goal-mark-complete')));
     await tester.pumpAndSettle();
     expect(application.goals.goals.single.completionMetadata, isNotNull);
@@ -208,7 +304,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
     await tester.pumpAndSettle();
+    await _scrollTo(tester, find.byKey(const ValueKey('goal-mark-complete')));
     await tester.tap(find.byKey(const ValueKey('goal-mark-complete')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, 1200));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

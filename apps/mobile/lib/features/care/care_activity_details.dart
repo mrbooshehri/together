@@ -30,12 +30,11 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
     final theme = Theme.of(context);
     final strings = AppLocalizations.of(context)!;
     final palette = theme.extension<TogetherPalette>()!;
-    final category = widget.activity.category;
     final activity = widget.activity;
-    final categoryLabel =
-        category?.label(strings) ??
-        activity.generalCategory?.label(strings) ??
-        strings.generalActivityUnclassified;
+    final careCategory = activity.category;
+    final generalCategory = activity.generalCategory;
+    final generalCategoryLabel =
+        generalCategory?.label(strings) ?? strings.generalActivityUnclassified;
     final applicableContexts = CareContext.values
         .where(
           (context) =>
@@ -79,6 +78,49 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
       ),
     );
 
+    Widget secondaryActions() => LayoutBuilder(
+      builder: (context, constraints) {
+        final pause = OutlinedButton.icon(
+          key: ValueKey(
+            _available ? 'activity-detail-pause' : 'activity-detail-resume',
+          ),
+          onPressed: () {
+            final next = !_available;
+            widget.onAvailabilityChanged(next);
+            setState(() => _available = next);
+          },
+          icon: Icon(
+            _available
+                ? Icons.pause_circle_outline_rounded
+                : Icons.play_circle_outline_rounded,
+          ),
+          label: Text(
+            _available ? strings.careActivityPause : strings.careActivityResume,
+          ),
+        );
+        final duplicate = OutlinedButton.icon(
+          key: const ValueKey('activity-detail-duplicate'),
+          onPressed: () => Navigator.pop(context, 'duplicate'),
+          icon: const Icon(Icons.copy_outlined),
+          label: Text(strings.careActivityDuplicate),
+        );
+        if (constraints.maxWidth < 360 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [pause, const SizedBox(height: 8), duplicate],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: pause),
+            const SizedBox(width: 8),
+            Expanded(child: duplicate),
+          ],
+        );
+      },
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) => ConstrainedBox(
         constraints: BoxConstraints(maxHeight: constraints.maxHeight),
@@ -98,39 +140,10 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Container(
-                            constraints: const BoxConstraints(minHeight: 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _categoryColor(category),
-                              borderRadius: BorderRadius.circular(
-                                TogetherRadius.pill,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _categoryIcon(category),
-                                  size: 18,
-                                  color: TogetherColors.ink,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    categoryLabel,
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      color: TogetherColors.ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        child: Text(
+                          strings.careActivityCategoryLabel,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: secondary,
                           ),
                         ),
                       ),
@@ -147,6 +160,74 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                       ),
                     ],
                   ),
+                  Container(
+                    key: const ValueKey('activity-detail-general-category'),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    alignment: AlignmentDirectional.centerStart,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _generalCategoryColor(generalCategory),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _generalCategoryIcon(generalCategory),
+                          size: 20,
+                          color: TogetherColors.ink,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            generalCategoryLabel,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: TogetherColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (careCategory != null) ...[
+                    const SizedBox(height: TogetherSpacing.x8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        key: const ValueKey('activity-detail-care-category'),
+                        constraints: const BoxConstraints(minHeight: 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(
+                            TogetherRadius.pill,
+                          ),
+                        ),
+                        child: Wrap(
+                          spacing: TogetherSpacing.x8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              strings.generalActivityCareCategoryLabel,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: secondary,
+                              ),
+                            ),
+                            Text(
+                              careCategory.label(strings),
+                              style: theme.textTheme.labelLarge,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(
                     activity.name,
@@ -249,47 +330,25 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                     child: FilledButton.icon(
                       key: const ValueKey('activity-detail-edit'),
                       onPressed: () => Navigator.pop(context, 'edit'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                      ),
                       icon: const Icon(Icons.edit_outlined),
                       label: Text(strings.careActivityEdit),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    key: ValueKey(
-                      _available
-                          ? 'activity-detail-pause'
-                          : 'activity-detail-resume',
-                    ),
-                    onPressed: () {
-                      final next = !_available;
-                      widget.onAvailabilityChanged(next);
-                      setState(() => _available = next);
-                    },
-                    icon: Icon(
-                      _available
-                          ? Icons.pause_circle_outline_rounded
-                          : Icons.play_circle_outline_rounded,
-                    ),
-                    label: Text(
-                      _available
-                          ? strings.careActivityPause
-                          : strings.careActivityResume,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('activity-detail-duplicate'),
-                    onPressed: () => Navigator.pop(context, 'duplicate'),
-                    icon: const Icon(Icons.copy_outlined),
-                    label: Text(strings.careActivityDuplicate),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: TogetherSpacing.x12),
+                  secondaryActions(),
+                  const SizedBox(height: TogetherSpacing.x16),
+                  Divider(color: palette.border, height: 1),
+                  const SizedBox(height: TogetherSpacing.x8),
                   TextButton.icon(
                     key: const ValueKey('activity-detail-delete'),
                     onPressed: () => Navigator.pop(context, 'delete'),
                     style: TextButton.styleFrom(
                       foregroundColor: theme.colorScheme.error,
-                      minimumSize: const Size.fromHeight(48),
+                      minimumSize: const Size(double.infinity, 48),
                     ),
                     icon: const Icon(Icons.delete_outline_rounded),
                     label: Text(strings.careActivityDelete),
@@ -415,23 +474,28 @@ class _NotesSection extends StatelessWidget {
   }
 }
 
-IconData _categoryIcon(ActivityCategory? category) => switch (category) {
-  null => Icons.favorite_border_rounded,
-  ActivityCategory.comfort => Icons.favorite_border_rounded,
-  ActivityCategory.practicalHelp => Icons.volunteer_activism_outlined,
-  ActivityCategory.preparation => Icons.calendar_month_outlined,
-  ActivityCategory.qualityTime => Icons.schedule_outlined,
-  ActivityCategory.personalGestures => Icons.front_hand_outlined,
-};
+IconData _generalCategoryIcon(ActivityGeneralCategory? category) =>
+    switch (category) {
+      null => Icons.category_outlined,
+      ActivityGeneralCategory.communication =>
+        Icons.chat_bubble_outline_rounded,
+      ActivityGeneralCategory.romance => Icons.favorite_border_rounded,
+      ActivityGeneralCategory.qualityTime => Icons.schedule_outlined,
+      ActivityGeneralCategory.care => Icons.volunteer_activism_outlined,
+      ActivityGeneralCategory.surprises => Icons.card_giftcard_rounded,
+      ActivityGeneralCategory.occasionPreparation => Icons.event_outlined,
+    };
 
-Color _categoryColor(ActivityCategory? category) => switch (category) {
-  null => TogetherColors.sage,
-  ActivityCategory.comfort => TogetherColors.sage,
-  ActivityCategory.practicalHelp => TogetherColors.blue,
-  ActivityCategory.preparation => TogetherColors.cream,
-  ActivityCategory.qualityTime => TogetherColors.blue,
-  ActivityCategory.personalGestures => TogetherColors.sage,
-};
+Color _generalCategoryColor(ActivityGeneralCategory? category) =>
+    switch (category) {
+      null => TogetherColors.sage,
+      ActivityGeneralCategory.communication => TogetherColors.blue,
+      ActivityGeneralCategory.romance => TogetherColors.cream,
+      ActivityGeneralCategory.qualityTime => TogetherColors.blue,
+      ActivityGeneralCategory.care => TogetherColors.sage,
+      ActivityGeneralCategory.surprises => TogetherColors.cream,
+      ActivityGeneralCategory.occasionPreparation => TogetherColors.sage,
+    };
 
 extension on ActivityCategory {
   String label(AppLocalizations strings) => switch (this) {

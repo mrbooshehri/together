@@ -416,6 +416,19 @@ class _CareActivityFormState extends State<CareActivityForm> {
                                 context,
                                 strings.careActivityContextLabel,
                               ),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: TogetherSpacing.x8,
+                                ),
+                                child: Text(
+                                  strings.careActivityContextDescription,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme
+                                        .extension<TogetherPalette>()!
+                                        .secondaryText,
+                                  ),
+                                ),
+                              ),
                               Container(
                                 decoration: BoxDecoration(
                                   color: inputColor,

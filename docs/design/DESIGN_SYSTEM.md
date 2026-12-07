@@ -50,6 +50,14 @@ Calendar Month and Year are coordinated modes of one page. Shared surfaces, even
 
 Insights follows the same 24 dp page margins, editorial headings, rounded surfaces, soft category colors, theme-aware neutral surfaces and floating-dock clearance. Chart bars distinguish elapsed recorded buckets from upcoming dates; upcoming markers are not zero-valued measurements. Heatmap cells distinguish measured zero, activity intensity and unknown coverage. Goal progress uses actual counts and a capped visual indicator without capping the displayed count. Ratios show their eligible numerator/denominator and use an em dash where no denominator is available. The visuals communicate recorded activity, not relationship quality or goal performance scores.
 
+## Stage 3.8.C.3 interaction refinements
+
+Section-header Add actions use the shared compact `TogetherAddButton`: object-specific text plus a plus icon, consistent sage/neutral styling, a compact 32 dp visual pill at normal text scale and at least a 48 dp touch target. Text and target geometry grow as needed for accessibility scaling. Keep empty-state and page-level primary actions visually stronger; do not make compact section actions full-width. Prefer labels such as “Add item,” “Add activity,” “Add idea,” “Add reminder,” and “Add occasion” over an unlabeled “Add.”
+
+Activity context fields and read-only metadata use “Relevant situations”; the editor adds “Choose when this activity is relevant.” Existing context codes and “Any time” exclusivity are unchanged. Care Activity details use the canonical General category as the prominent classification, show the optional Care subtype when present, then the activity name, planning status, relevant information and preparation details. Edit is the primary dark action; pause/resume and duplicate are secondary; confirmed Delete is separated as destructive. The sheet remains a scrollable root modal and adapts to short viewports and text scaling.
+
+Goal forms place Reporting period before the target field and label the target “Target actions per week/month” with a matching helper. Targets count recorded actions, not distinct activity definitions. Goal Details remains a full page ordered as identity/status, progress, reporting target, eligible recent actions, configuration and management. Available zero history is shown as zero progress/empty history; unavailable history says progress cannot currently be measured.
+
 
 ### Modal dismissal and content
 

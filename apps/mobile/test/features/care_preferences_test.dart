@@ -159,9 +159,9 @@ void main() {
           await tester.tap(find.text('Preferences').first);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          await tester.ensureVisible(find.text('Add'));
+          await tester.ensureVisible(find.text('Add preference').first);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Add'));
+          await tester.tap(find.text('Add preference').first);
           await tester.pumpAndSettle();
           expect(find.text('Remember something.'), findsOneWidget);
           expect(tester.takeException(), isNull);

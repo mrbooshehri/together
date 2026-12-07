@@ -485,7 +485,8 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 context,
                 goal,
                 history.asData?.value.history,
-                history.hasError,
+                history.hasError && !history.hasValue,
+                history.isLoading && !history.hasValue,
                 now,
               ),
               const SizedBox(height: TogetherSpacing.x16),
@@ -550,6 +551,7 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
     PersonalGoal goal,
     RecordedActionHistory? history,
     bool historyFailed,
+    bool historyLoading,
     DateTime now,
   ) {
     final progress = InsightsGoalCalculator.calculateRecorded(
@@ -558,68 +560,190 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
       now: now,
     );
     final actionCount = progress.actionCount;
-    return TogetherCard(
-      key: const ValueKey('goal-details-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(goal.title, style: Theme.of(context).textTheme.headlineSmall),
-          if (goal.description != null) ...[
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(goal.description!),
-          ],
-          const SizedBox(height: TogetherSpacing.x16),
-          Wrap(
-            spacing: TogetherSpacing.x8,
-            runSpacing: TogetherSpacing.x8,
+    final recentActions = _recentActionsForGoal(goal, history);
+    final theme = Theme.of(context);
+    final frequency = goal.frequency == InsightsGoalFrequency.weekly
+        ? 'week'
+        : 'month';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TogetherCard(
+          key: const ValueKey('goal-details-card'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _GoalTag(_categoryLabel(goal.category)),
+              Text(goal.title, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: TogetherSpacing.x8),
               _GoalTag(
-                goal.frequency == InsightsGoalFrequency.weekly
-                    ? 'Weekly · ${goal.targetCount} actions'
-                    : 'Monthly · ${goal.targetCount} actions',
+                goal.completionMetadata != null
+                    ? 'Completed'
+                    : goal.status == PersonalGoalStatus.paused
+                    ? 'Paused'
+                    : 'Active',
               ),
-              _GoalTag(
-                goal.status == PersonalGoalStatus.paused ? 'Paused' : 'Active',
-              ),
-              if (goal.completionMetadata != null) const _GoalTag('Completed'),
             ],
           ),
-          const SizedBox(height: TogetherSpacing.x16),
-          if (goal.completionMetadata == null &&
-              goal.status == PersonalGoalStatus.active &&
-              !historyFailed &&
-              actionCount != null) ...[
-            Semantics(
-              label: 'Goal progress',
-              value: '$actionCount of ${goal.targetCount} actions',
-              child: LinearProgressIndicator(
-                value: progress.ratio,
-                minHeight: 8,
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest,
-                color: TogetherColors.sage,
+        ),
+        const SizedBox(height: TogetherSpacing.x12),
+        TogetherCard(
+          key: const ValueKey('goal-details-progress'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Progress', style: theme.textTheme.titleLarge),
+              const SizedBox(height: TogetherSpacing.x12),
+              if (goal.status == PersonalGoalStatus.paused)
+                const Text('Progress is paused.')
+              else if (historyLoading)
+                const Row(
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    SizedBox(width: TogetherSpacing.x12),
+                    Text('Loading recorded actions…'),
+                  ],
+                )
+              else if (historyFailed || actionCount == null)
+                const Text('Progress cannot currently be measured.')
+              else ...[
+                Semantics(
+                  label: 'Goal progress',
+                  value: '$actionCount of ${goal.targetCount} recorded actions',
+                  child: LinearProgressIndicator(
+                    value: progress.ratio,
+                    minHeight: 8,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    color: TogetherColors.sage,
+                  ),
+                ),
+                const SizedBox(height: TogetherSpacing.x8),
+                Text(
+                  '$actionCount of ${goal.targetCount} actions this $frequency',
+                ),
+                if (history?.actions.isEmpty ?? false) ...[
+                  const SizedBox(height: TogetherSpacing.x8),
+                  Text(
+                    'No recorded actions yet.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.extension<TogetherPalette>()!.secondaryText,
+                    ),
+                  ),
+                ],
+              ],
+              if (historyFailed) ...[
+                const SizedBox(height: TogetherSpacing.x8),
+                Text(
+                  'Recorded action history is unavailable right now.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.extension<TogetherPalette>()!.secondaryText,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: TogetherSpacing.x12),
+        TogetherCard(
+          key: const ValueKey('goal-details-target'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Reporting period', style: theme.textTheme.labelLarge),
+              const SizedBox(height: TogetherSpacing.x4),
+              Text(
+                goal.frequency == InsightsGoalFrequency.weekly
+                    ? 'Weekly'
+                    : 'Monthly',
               ),
+              const SizedBox(height: TogetherSpacing.x12),
+              Text('Target', style: theme.textTheme.labelLarge),
+              const SizedBox(height: TogetherSpacing.x4),
+              Text('${goal.targetCount} recorded actions per $frequency'),
+            ],
+          ),
+        ),
+        if (history != null && recentActions.isNotEmpty) ...[
+          const SizedBox(height: TogetherSpacing.x24),
+          const TogetherSectionHeader(title: 'Recent recorded actions'),
+          const SizedBox(height: TogetherSpacing.x12),
+          TogetherCard(
+            key: const ValueKey('goal-details-recent-actions'),
+            child: Column(
+              children: [
+                for (var index = 0; index < recentActions.length; index++) ...[
+                  if (index > 0) const Divider(height: TogetherSpacing.x16),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline_rounded, size: 20),
+                      const SizedBox(width: TogetherSpacing.x12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(recentActions[index].snapshot.activityName),
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Text(
+                              _dateLabel(
+                                context,
+                                DateTime(
+                                  recentActions[index].originalLocalDate.year,
+                                  recentActions[index].originalLocalDate.month,
+                                  recentActions[index].originalLocalDate.day,
+                                ),
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme
+                                    .extension<TogetherPalette>()!
+                                    .secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text('$actionCount of ${goal.targetCount} actions this period'),
-          ] else if (goal.status == PersonalGoalStatus.paused)
-            const Text('Progress is paused.')
-          else if (historyFailed || actionCount == null)
-            Text(
-              historyFailed ? 'Progress is unavailable right now.' : 'Action history is not available, so progress cannot be measured yet.',
-            ),
-          if (goal.completionMetadata != null) ...[
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              'Completed ${_dateLabel(context, goal.completionMetadata!.completedAt.toDateTime())}',
-            ),
-          ],
-          const SizedBox(height: TogetherSpacing.x16),
-          Text('Created ${_dateLabel(context, goal.createdAt.toDateTime())}'),
+          ),
         ],
-      ),
+        const SizedBox(height: TogetherSpacing.x12),
+        TogetherCard(
+          key: const ValueKey('goal-details-config'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Goal configuration', style: theme.textTheme.titleLarge),
+              const SizedBox(height: TogetherSpacing.x12),
+              Text('Category', style: theme.textTheme.labelLarge),
+              const SizedBox(height: TogetherSpacing.x4),
+              Text(_categoryLabel(goal.category)),
+              if (goal.description != null) ...[
+                const SizedBox(height: TogetherSpacing.x12),
+                Text('Description', style: theme.textTheme.labelLarge),
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(goal.description!),
+              ],
+              const SizedBox(height: TogetherSpacing.x12),
+              Text(
+                'Created ${_dateLabel(context, goal.createdAt.toDateTime())}',
+              ),
+              if (goal.completionMetadata != null) ...[
+                const SizedBox(height: TogetherSpacing.x8),
+                Text(
+                  'Completed ${_dateLabel(context, goal.completionMetadata!.completedAt.toDateTime())}',
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -909,24 +1033,6 @@ class _PersonalGoalFormSheetState
                                 decoration: decoration('Description'),
                               ),
                             ),
-                            field(
-                              'Actions per period',
-                              TextFormField(
-                                key: const ValueKey('goal-target-field'),
-                                controller: _target,
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.done,
-                                decoration: decoration('For example, 2'),
-                                validator: (value) {
-                                  final target = int.tryParse(
-                                    value?.trim() ?? '',
-                                  );
-                                  return target != null && target > 0
-                                      ? null
-                                      : 'Enter a number greater than zero.';
-                                },
-                              ),
-                            ),
                             Padding(
                               padding: const EdgeInsets.only(
                                 bottom: TogetherSpacing.x16,
@@ -958,6 +1064,42 @@ class _PersonalGoalFormSheetState
                                         label: 'Monthly',
                                       ),
                                     ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            field(
+                              _frequency == InsightsGoalFrequency.weekly
+                                  ? 'Target actions per week'
+                                  : 'Target actions per month',
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  TextFormField(
+                                    key: const ValueKey('goal-target-field'),
+                                    controller: _target,
+                                    keyboardType: TextInputType.number,
+                                    textInputAction: TextInputAction.done,
+                                    decoration: decoration('For example, 2'),
+                                    validator: (value) {
+                                      final target = int.tryParse(
+                                        value?.trim() ?? '',
+                                      );
+                                      return target != null && target > 0
+                                          ? null
+                                          : 'Enter a number greater than zero.';
+                                    },
+                                  ),
+                                  const SizedBox(height: TogetherSpacing.x4),
+                                  Text(
+                                    _frequency == InsightsGoalFrequency.weekly
+                                        ? 'How many actions would you like to record each week?'
+                                        : 'How many actions would you like to record each month?',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme
+                                          .extension<TogetherPalette>()!
+                                          .secondaryText,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1172,6 +1314,24 @@ _GoalCategoryChoice _choiceFor(InsightsCategory? category) =>
     );
 
 String _categoryLabel(InsightsCategory? category) => _choiceFor(category).label;
+
+List<RecordedAction> _recentActionsForGoal(
+  PersonalGoal goal,
+  RecordedActionHistory? history,
+) {
+  final actions = [...?history?.effectiveActions]
+    ..removeWhere(
+      (action) =>
+          action.occurredAt.compareTo(goal.createdAt) < 0 ||
+          (goal.category != null &&
+              insightsCategoryFor(action.categoryCode) != goal.category),
+    )
+    ..sort((left, right) {
+      final byDate = right.occurredAt.compareTo(left.occurredAt);
+      return byDate != 0 ? byDate : right.id.value.compareTo(left.id.value);
+    });
+  return List.unmodifiable(actions.take(3));
+}
 
 String _goalFailureMessage(RepositoryFailure failure, String action) =>
     failure.code == RepositoryFailureCode.notFound

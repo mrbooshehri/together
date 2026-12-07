@@ -702,6 +702,12 @@ void main() {
       await tester.pumpWidget(libraryApp(session: CareActivitySession()));
       await openActivityForm(tester);
 
+      expect(find.text('Relevant situations'), findsOneWidget);
+      expect(
+        find.text('Choose when this activity is relevant.'),
+        findsOneWidget,
+      );
+
       final category = find.byKey(
         const ValueKey('activity-care-category-dropdown'),
       );
@@ -1250,6 +1256,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('details distinguish General category from Care subtype', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final item = activity('classified-detail', 'Offer a warm drink');
+    final session = CareActivitySession(activities: [item]);
+    await tester.pumpWidget(libraryApp(session: session));
+    await revealLibrary(tester, find.text(item.name));
+    await tester.tap(find.text(item.name));
+    await tester.pumpAndSettle();
+
+    expect(find.text('General category'), findsOneWidget);
+    expect(find.text('Care'), findsOneWidget);
+    expect(find.text('Care category (optional)'), findsOneWidget);
+    expect(find.text('Comfort'), findsWidgets);
+    expect(find.byKey(const ValueKey('activity-detail-edit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('activity-detail-pause')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('activity-detail-duplicate')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('activity-detail-delete')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('pause and resume update details and available summary', (
     tester,
   ) async {
@@ -1297,7 +1331,9 @@ void main() {
     await revealLibrary(tester, find.text(original.name));
     await tester.tap(find.text(original.name));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-detail-duplicate')));
+    final duplicate = find.byKey(const ValueKey('activity-detail-duplicate'));
+    await tester.ensureVisible(duplicate);
+    await tester.tap(duplicate);
     await tester.pumpAndSettle();
 
     expect(find.text('Add a care activity.'), findsOneWidget);
@@ -1392,7 +1428,8 @@ void main() {
     await revealLibrary(tester, find.text(original.name));
     await tester.tap(find.text(original.name));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-detail-duplicate')));
+    await tester.ensureVisible(duplicate);
+    await tester.tap(duplicate);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('activity-name-field')),
