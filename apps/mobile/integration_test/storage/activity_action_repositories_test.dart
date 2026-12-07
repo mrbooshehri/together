@@ -170,7 +170,8 @@ void main() {
       final matched = await activities
           .watchDefinitions(
             ActivityDefinitionQuery(
-              categoryCode: _category,
+              categoryCode: _generalCategory,
+              careCategoryCode: _category,
               contexts: [ActivityContextCode.periodPreparation],
               planningAvailable: false,
             ),
@@ -313,6 +314,78 @@ void main() {
       action.toJson(),
     ]);
     await iterator.cancel();
+  });
+
+  test('encrypted schema-v5 upgrade preserves records and legacy meanings', () async {
+    final definition = _activity(79, name: 'Schema migration synthetic')
+        .copyWith(
+          categoryCode: ActivityCategoryCode.activityRomance,
+          clearCareCategoryCode: true,
+        );
+    final action = _action(790, definition: definition);
+    await activities.save(definition);
+    await actions.append(action);
+
+    final legacyId = _id(791);
+    await database.customStatement(
+      '''INSERT INTO activity_definitions
+         (id, name, category_code, description, estimated_duration_minutes,
+          personal_notes, requires_preparation, preparation_notes,
+          planning_available, created_at_micros, modified_at_micros,
+          care_category_code)
+         VALUES (?, ?, ?, NULL, NULL, NULL, 0, NULL, 1, ?, ?, NULL)''',
+      [
+        legacyId.value,
+        'Legacy care classification',
+        'care.comfort',
+        _instant(791).microsecondsSinceEpoch,
+        _instant(791).microsecondsSinceEpoch,
+      ],
+    );
+    await database.customStatement(
+      'INSERT INTO activity_contexts(activity_id, context_code) VALUES (?, ?)',
+      [legacyId.value, ActivityContextCode.everydayCare.value],
+    );
+
+    await database.customStatement(
+      'DROP INDEX idx_activity_definitions_care_category',
+    );
+    await database.customStatement(
+      'ALTER TABLE activity_definitions DROP COLUMN care_category_code',
+    );
+    await database.customStatement('PRAGMA user_version = 5');
+    await coordinator.close();
+
+    coordinator = DatabaseLifecycleCoordinator(
+      persistenceEnabled: true,
+      keyVault: vault,
+      opener: SqlCipherDatabaseOpener(),
+    );
+    final opened = await coordinator.openExisting();
+    expect(opened.phase, DatabaseLifecyclePhase.ready);
+    database = opened.database! as TogetherFoundationDatabase;
+    accessGuard = RepositoryAccessGuard(
+      persistenceEnabled: () => true,
+      lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+    );
+    activities = DriftActivityRepository(database, accessGuard);
+    actions = DriftRecordedActionRepository(database, accessGuard);
+
+    expect(foundationSchemaVersion, 6);
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      6,
+    );
+    expect(await activities.findById(definition.id), definition);
+    expect(
+      (await actions.findEffectiveForAnyVersionId(action.id))?.toJson(),
+      action.toJson(),
+    );
+    final legacy = await activities.findById(legacyId);
+    expect(legacy?.generalCategory, isNull);
+    expect(legacy?.categoryCode, ActivityCategoryCode.careComfort);
+    expect(legacy?.careCategoryCode, ActivityCategoryCode.careComfort);
   });
 
   test(
@@ -501,6 +574,7 @@ void main() {
         indexes.map((row) => row.read<String>('name')),
         containsAll([
           'idx_activity_definitions_category',
+          'idx_activity_definitions_care_category',
           'idx_activity_contexts_context',
           'idx_recorded_actions_local_date_category',
           'idx_recorded_actions_activity',
@@ -511,6 +585,7 @@ void main() {
 }
 
 final _category = ActivityCategoryCode.careQualityTime;
+final _generalCategory = ActivityCategoryCode.activityCare;
 final _zone = TimeZoneId.parse('America/New_York');
 
 UuidV4 _id(int value) => UuidV4.parse(
@@ -529,7 +604,8 @@ ActivityDefinition _activity(
 }) => ActivityDefinition(
   id: _id(id),
   name: name,
-  categoryCode: _category,
+  categoryCode: _generalCategory,
+  careCategoryCode: _category,
   contextCodes: contexts ?? [ActivityContextCode.everydayCare],
   description: 'Synthetic definition description',
   estimatedDurationMinutes: 20,

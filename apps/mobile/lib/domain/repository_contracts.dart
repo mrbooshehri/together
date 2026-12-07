@@ -69,11 +69,13 @@ final class RepositoryDateRange {
 final class ActivityDefinitionQuery {
   ActivityDefinitionQuery({
     this.categoryCode,
+    this.careCategoryCode,
     Iterable<ActivityContextCode> contexts = const [],
     this.planningAvailable,
   }) : contexts = Set.unmodifiable(contexts);
 
   final ActivityCategoryCode? categoryCode;
+  final ActivityCategoryCode? careCategoryCode;
 
   /// Matches when any requested stable context applies to the definition.
   final Set<ActivityContextCode> contexts;

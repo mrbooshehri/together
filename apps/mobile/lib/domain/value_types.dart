@@ -283,6 +283,18 @@ final class ActivityCategoryCode {
   static final relationshipQualityTime = ActivityCategoryCode(
     'relationship.quality_time',
   );
+  static final activityCommunication = ActivityCategoryCode(
+    'activity.communication',
+  );
+  static final activityRomance = ActivityCategoryCode('activity.romance');
+  static final activityQualityTime = ActivityCategoryCode(
+    'activity.quality_time',
+  );
+  static final activityCare = ActivityCategoryCode('activity.care');
+  static final activitySurprises = ActivityCategoryCode('activity.surprises');
+  static final activityOccasionPreparation = ActivityCategoryCode(
+    'activity.occasion_preparation',
+  );
 
   factory ActivityCategoryCode.fromJson(Object? json) =>
       ActivityCategoryCode(_stringCode(json, 'category'));
@@ -295,6 +307,59 @@ final class ActivityCategoryCode {
       other is ActivityCategoryCode && value == other.value;
   @override
   int get hashCode => value.hashCode;
+}
+
+/// General purpose classification for newly created activity definitions.
+/// The serialized values are stable namespaced codes, never enum ordinals.
+enum ActivityGeneralCategory {
+  communication('activity.communication'),
+  romance('activity.romance'),
+  qualityTime('activity.quality_time'),
+  care('activity.care'),
+  surprises('activity.surprises'),
+  occasionPreparation('activity.occasion_preparation');
+
+  const ActivityGeneralCategory(this.code);
+
+  final String code;
+
+  ActivityCategoryCode get categoryCode => ActivityCategoryCode(code);
+
+  static ActivityGeneralCategory? tryParse(ActivityCategoryCode code) =>
+      switch (code.value) {
+        'activity.communication' => communication,
+        'activity.romance' => romance,
+        'activity.quality_time' => qualityTime,
+        'activity.care' => care,
+        'activity.surprises' => surprises,
+        'activity.occasion_preparation' => occasionPreparation,
+        _ => null,
+      };
+}
+
+/// Specialized Care classification, independent of general activity purpose.
+enum CareActivityCategory {
+  comfort('care.comfort'),
+  practicalHelp('care.practical_help'),
+  preparation('care.preparation'),
+  qualityTime('care.quality_time'),
+  personalGestures('care.personal_gestures');
+
+  const CareActivityCategory(this.code);
+
+  final String code;
+
+  ActivityCategoryCode get categoryCode => ActivityCategoryCode(code);
+
+  static CareActivityCategory? tryParse(ActivityCategoryCode code) =>
+      switch (code.value) {
+        'care.comfort' => comfort,
+        'care.practical_help' => practicalHelp,
+        'care.preparation' => preparation,
+        'care.quality_time' => qualityTime,
+        'care.personal_gestures' => personalGestures,
+        _ => null,
+      };
 }
 
 final class ActivityContextCode {

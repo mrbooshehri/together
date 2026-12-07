@@ -21,20 +21,33 @@ enum InsightsCategory {
 
 /// Explicit opt-in mapping from stable activity taxonomies to the separate
 /// Insights taxonomy. Unknown codes stay unclassified.
-InsightsCategory? insightsCategoryFor(ActivityCategoryCode code) =>
-    switch (code.value) {
-      'insights.communication' => InsightsCategory.communication,
-      'insights.romance' => InsightsCategory.romance,
-      'insights.quality_time' ||
-      'relationship.quality_time' => InsightsCategory.qualityTime,
-      'care.comfort' ||
-      'care.practical_help' ||
-      'care.preparation' ||
-      'care.personal_gestures' => InsightsCategory.care,
-      'insights.surprises' => InsightsCategory.surprises,
-      'insights.occasion_preparation' => InsightsCategory.occasionPreparation,
-      _ => null,
+InsightsCategory? insightsCategoryFor(ActivityCategoryCode code) {
+  final generalCategory = ActivityGeneralCategory.tryParse(code);
+  if (generalCategory != null) {
+    return switch (generalCategory) {
+      ActivityGeneralCategory.communication => InsightsCategory.communication,
+      ActivityGeneralCategory.romance => InsightsCategory.romance,
+      ActivityGeneralCategory.qualityTime => InsightsCategory.qualityTime,
+      ActivityGeneralCategory.care => InsightsCategory.care,
+      ActivityGeneralCategory.surprises => InsightsCategory.surprises,
+      ActivityGeneralCategory.occasionPreparation =>
+        InsightsCategory.occasionPreparation,
     };
+  }
+  return switch (code.value) {
+    'insights.communication' => InsightsCategory.communication,
+    'insights.romance' => InsightsCategory.romance,
+    'insights.quality_time' ||
+    'relationship.quality_time' => InsightsCategory.qualityTime,
+    'care.comfort' ||
+    'care.practical_help' ||
+    'care.preparation' ||
+    'care.personal_gestures' => InsightsCategory.care,
+    'insights.surprises' => InsightsCategory.surprises,
+    'insights.occasion_preparation' => InsightsCategory.occasionPreparation,
+    _ => null,
+  };
+}
 
 enum InsightActionOrigin { selfInitiated, suggested, reminder }
 
@@ -313,6 +326,9 @@ final class InsightsConsistencyWindow {
 /// Explicitly maps only typed Care metadata. It never logs or counts an
 /// activity definition. Ambiguous personal gestures remain unclassified.
 InsightsCategory? insightsCategoryForCareActivity(ActivityDefinition activity) {
+  if (activity.generalCategory != null) {
+    return insightsCategoryFor(activity.categoryCode);
+  }
   return switch (activity.categoryCode.value) {
     'care.comfort' || 'care.practical_help' => InsightsCategory.care,
     'care.quality_time' => InsightsCategory.qualityTime,

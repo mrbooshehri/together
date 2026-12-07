@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
+import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_adapter.dart';
 
@@ -31,6 +32,10 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
     final palette = theme.extension<TogetherPalette>()!;
     final category = widget.activity.category;
     final activity = widget.activity;
+    final categoryLabel =
+        category?.label(strings) ??
+        activity.generalCategory?.label(strings) ??
+        strings.generalActivityUnclassified;
     final applicableContexts = CareContext.values
         .where(
           (context) =>
@@ -118,7 +123,7 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    category.label(strings),
+                                    categoryLabel,
                                     style: theme.textTheme.labelLarge?.copyWith(
                                       color: TogetherColors.ink,
                                     ),
@@ -410,7 +415,8 @@ class _NotesSection extends StatelessWidget {
   }
 }
 
-IconData _categoryIcon(ActivityCategory category) => switch (category) {
+IconData _categoryIcon(ActivityCategory? category) => switch (category) {
+  null => Icons.favorite_border_rounded,
   ActivityCategory.comfort => Icons.favorite_border_rounded,
   ActivityCategory.practicalHelp => Icons.volunteer_activism_outlined,
   ActivityCategory.preparation => Icons.calendar_month_outlined,
@@ -418,7 +424,8 @@ IconData _categoryIcon(ActivityCategory category) => switch (category) {
   ActivityCategory.personalGestures => Icons.front_hand_outlined,
 };
 
-Color _categoryColor(ActivityCategory category) => switch (category) {
+Color _categoryColor(ActivityCategory? category) => switch (category) {
+  null => TogetherColors.sage,
   ActivityCategory.comfort => TogetherColors.sage,
   ActivityCategory.practicalHelp => TogetherColors.blue,
   ActivityCategory.preparation => TogetherColors.cream,
@@ -433,6 +440,21 @@ extension on ActivityCategory {
     ActivityCategory.preparation => strings.careActivityPreparation,
     ActivityCategory.qualityTime => strings.careActivityQualityTime,
     ActivityCategory.personalGestures => strings.careActivityPersonalGestures,
+  };
+}
+
+extension on ActivityGeneralCategory {
+  String label(AppLocalizations strings) => switch (this) {
+    ActivityGeneralCategory.communication =>
+      strings.generalActivityCategoryCommunication,
+    ActivityGeneralCategory.romance => strings.generalActivityCategoryRomance,
+    ActivityGeneralCategory.qualityTime =>
+      strings.generalActivityCategoryQualityTime,
+    ActivityGeneralCategory.care => strings.generalActivityCategoryCare,
+    ActivityGeneralCategory.surprises =>
+      strings.generalActivityCategorySurprises,
+    ActivityGeneralCategory.occasionPreparation =>
+      strings.generalActivityCategoryOccasionPreparation,
   };
 }
 

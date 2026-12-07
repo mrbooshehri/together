@@ -225,6 +225,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generalActivityEditTitle => 'Edit activity.';
 
   @override
+  String get generalActivityCategoryCommunication => 'Communication';
+
+  @override
+  String get generalActivityCategoryRomance => 'Romance';
+
+  @override
+  String get generalActivityCategoryQualityTime => 'Quality time';
+
+  @override
+  String get generalActivityCategoryCare => 'Care';
+
+  @override
+  String get generalActivityCategorySurprises => 'Surprises';
+
+  @override
+  String get generalActivityCategoryOccasionPreparation =>
+      'Occasion preparation';
+
+  @override
+  String get generalActivityCareCategoryLabel => 'Care category (optional)';
+
+  @override
+  String get generalActivityCareCategoryHint => 'Choose a care type';
+
+  @override
+  String get generalActivityCategoryRequired =>
+      'Choose a general activity category.';
+
+  @override
+  String get generalActivityUnclassified => 'Unclassified';
+
+  @override
+  String get generalActivityPlanningDescription =>
+      'Include this activity in future planning suggestions.';
+
+  @override
   String generalActivityDeleteDescription(String activityName) {
     return 'Remove $activityName from your activity library. This can\'t be undone.';
   }

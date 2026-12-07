@@ -266,7 +266,7 @@ void main() {
       final generated = UuidV4.parse('22222222-2222-4222-8222-222222222222');
       final activity = ActivityDefinition.create(
         name: 'Make tea',
-        categoryCode: ActivityCategoryCode.careComfort,
+        generalCategory: ActivityGeneralCategory.care,
         contextCodes: [ActivityContextCode.anyTime],
         idGenerator: _FixedIdGenerator(generated),
         clock: () => DateTime.utc(2025, 1, 2, 3, 4, 5, 6, 789),

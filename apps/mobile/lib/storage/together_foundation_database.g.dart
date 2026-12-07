@@ -251,6 +251,17 @@ class $ActivityDefinitionsTable extends ActivityDefinitions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _careCategoryCodeMeta = const VerificationMeta(
+    'careCategoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> careCategoryCode = GeneratedColumn<String>(
+    'care_category_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -349,6 +360,7 @@ class $ActivityDefinitionsTable extends ActivityDefinitions
     id,
     name,
     categoryCode,
+    careCategoryCode,
     description,
     estimatedDurationMinutes,
     personalNotes,
@@ -393,6 +405,15 @@ class $ActivityDefinitionsTable extends ActivityDefinitions
       );
     } else if (isInserting) {
       context.missing(_categoryCodeMeta);
+    }
+    if (data.containsKey('care_category_code')) {
+      context.handle(
+        _careCategoryCodeMeta,
+        careCategoryCode.isAcceptableOrUnknown(
+          data['care_category_code']!,
+          _careCategoryCodeMeta,
+        ),
+      );
     }
     if (data.containsKey('description')) {
       context.handle(
@@ -495,6 +516,10 @@ class $ActivityDefinitionsTable extends ActivityDefinitions
         DriftSqlType.string,
         data['${effectivePrefix}category_code'],
       )!,
+      careCategoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}care_category_code'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -541,6 +566,7 @@ class ActivityDefinitionRow extends DataClass
   final String id;
   final String name;
   final String categoryCode;
+  final String? careCategoryCode;
   final String? description;
   final int? estimatedDurationMinutes;
   final String? personalNotes;
@@ -553,6 +579,7 @@ class ActivityDefinitionRow extends DataClass
     required this.id,
     required this.name,
     required this.categoryCode,
+    this.careCategoryCode,
     this.description,
     this.estimatedDurationMinutes,
     this.personalNotes,
@@ -568,6 +595,9 @@ class ActivityDefinitionRow extends DataClass
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['category_code'] = Variable<String>(categoryCode);
+    if (!nullToAbsent || careCategoryCode != null) {
+      map['care_category_code'] = Variable<String>(careCategoryCode);
+    }
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
@@ -594,6 +624,9 @@ class ActivityDefinitionRow extends DataClass
       id: Value(id),
       name: Value(name),
       categoryCode: Value(categoryCode),
+      careCategoryCode: careCategoryCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(careCategoryCode),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
@@ -622,6 +655,7 @@ class ActivityDefinitionRow extends DataClass
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       categoryCode: serializer.fromJson<String>(json['categoryCode']),
+      careCategoryCode: serializer.fromJson<String?>(json['careCategoryCode']),
       description: serializer.fromJson<String?>(json['description']),
       estimatedDurationMinutes: serializer.fromJson<int?>(
         json['estimatedDurationMinutes'],
@@ -643,6 +677,7 @@ class ActivityDefinitionRow extends DataClass
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'categoryCode': serializer.toJson<String>(categoryCode),
+      'careCategoryCode': serializer.toJson<String?>(careCategoryCode),
       'description': serializer.toJson<String?>(description),
       'estimatedDurationMinutes': serializer.toJson<int?>(
         estimatedDurationMinutes,
@@ -660,6 +695,7 @@ class ActivityDefinitionRow extends DataClass
     String? id,
     String? name,
     String? categoryCode,
+    Value<String?> careCategoryCode = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<int?> estimatedDurationMinutes = const Value.absent(),
     Value<String?> personalNotes = const Value.absent(),
@@ -672,6 +708,9 @@ class ActivityDefinitionRow extends DataClass
     id: id ?? this.id,
     name: name ?? this.name,
     categoryCode: categoryCode ?? this.categoryCode,
+    careCategoryCode: careCategoryCode.present
+        ? careCategoryCode.value
+        : this.careCategoryCode,
     description: description.present ? description.value : this.description,
     estimatedDurationMinutes: estimatedDurationMinutes.present
         ? estimatedDurationMinutes.value
@@ -694,6 +733,9 @@ class ActivityDefinitionRow extends DataClass
       categoryCode: data.categoryCode.present
           ? data.categoryCode.value
           : this.categoryCode,
+      careCategoryCode: data.careCategoryCode.present
+          ? data.careCategoryCode.value
+          : this.careCategoryCode,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -727,6 +769,7 @@ class ActivityDefinitionRow extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('categoryCode: $categoryCode, ')
+          ..write('careCategoryCode: $careCategoryCode, ')
           ..write('description: $description, ')
           ..write('estimatedDurationMinutes: $estimatedDurationMinutes, ')
           ..write('personalNotes: $personalNotes, ')
@@ -744,6 +787,7 @@ class ActivityDefinitionRow extends DataClass
     id,
     name,
     categoryCode,
+    careCategoryCode,
     description,
     estimatedDurationMinutes,
     personalNotes,
@@ -760,6 +804,7 @@ class ActivityDefinitionRow extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.categoryCode == this.categoryCode &&
+          other.careCategoryCode == this.careCategoryCode &&
           other.description == this.description &&
           other.estimatedDurationMinutes == this.estimatedDurationMinutes &&
           other.personalNotes == this.personalNotes &&
@@ -775,6 +820,7 @@ class ActivityDefinitionsCompanion
   final Value<String> id;
   final Value<String> name;
   final Value<String> categoryCode;
+  final Value<String?> careCategoryCode;
   final Value<String?> description;
   final Value<int?> estimatedDurationMinutes;
   final Value<String?> personalNotes;
@@ -788,6 +834,7 @@ class ActivityDefinitionsCompanion
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.categoryCode = const Value.absent(),
+    this.careCategoryCode = const Value.absent(),
     this.description = const Value.absent(),
     this.estimatedDurationMinutes = const Value.absent(),
     this.personalNotes = const Value.absent(),
@@ -802,6 +849,7 @@ class ActivityDefinitionsCompanion
     required String id,
     required String name,
     required String categoryCode,
+    this.careCategoryCode = const Value.absent(),
     this.description = const Value.absent(),
     this.estimatedDurationMinutes = const Value.absent(),
     this.personalNotes = const Value.absent(),
@@ -822,6 +870,7 @@ class ActivityDefinitionsCompanion
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? categoryCode,
+    Expression<String>? careCategoryCode,
     Expression<String>? description,
     Expression<int>? estimatedDurationMinutes,
     Expression<String>? personalNotes,
@@ -836,6 +885,7 @@ class ActivityDefinitionsCompanion
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (categoryCode != null) 'category_code': categoryCode,
+      if (careCategoryCode != null) 'care_category_code': careCategoryCode,
       if (description != null) 'description': description,
       if (estimatedDurationMinutes != null)
         'estimated_duration_minutes': estimatedDurationMinutes,
@@ -854,6 +904,7 @@ class ActivityDefinitionsCompanion
     Value<String>? id,
     Value<String>? name,
     Value<String>? categoryCode,
+    Value<String?>? careCategoryCode,
     Value<String?>? description,
     Value<int?>? estimatedDurationMinutes,
     Value<String?>? personalNotes,
@@ -868,6 +919,7 @@ class ActivityDefinitionsCompanion
       id: id ?? this.id,
       name: name ?? this.name,
       categoryCode: categoryCode ?? this.categoryCode,
+      careCategoryCode: careCategoryCode ?? this.careCategoryCode,
       description: description ?? this.description,
       estimatedDurationMinutes:
           estimatedDurationMinutes ?? this.estimatedDurationMinutes,
@@ -892,6 +944,9 @@ class ActivityDefinitionsCompanion
     }
     if (categoryCode.present) {
       map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (careCategoryCode.present) {
+      map['care_category_code'] = Variable<String>(careCategoryCode.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -931,6 +986,7 @@ class ActivityDefinitionsCompanion
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('categoryCode: $categoryCode, ')
+          ..write('careCategoryCode: $careCategoryCode, ')
           ..write('description: $description, ')
           ..write('estimatedDurationMinutes: $estimatedDurationMinutes, ')
           ..write('personalNotes: $personalNotes, ')
@@ -12973,6 +13029,10 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
   );
+  late final Index idxActivityDefinitionsCareCategory = Index(
+    'idx_activity_definitions_care_category',
+    'CREATE INDEX idx_activity_definitions_care_category ON activity_definitions (care_category_code)',
+  );
   late final Index idxActivityContextsContext = Index(
     'idx_activity_contexts_context',
     'CREATE INDEX idx_activity_contexts_context ON activity_contexts (context_code)',
@@ -13113,6 +13173,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     knownCommitments,
     personalGoals,
     idxActivityDefinitionsCategory,
+    idxActivityDefinitionsCareCategory,
     idxActivityContextsContext,
     idxRecordedActionsLocalDateCategory,
     idxRecordedActionsActivity,
@@ -13417,6 +13478,7 @@ typedef $$ActivityDefinitionsTableCreateCompanionBuilder =
       required String id,
       required String name,
       required String categoryCode,
+      Value<String?> careCategoryCode,
       Value<String?> description,
       Value<int?> estimatedDurationMinutes,
       Value<String?> personalNotes,
@@ -13432,6 +13494,7 @@ typedef $$ActivityDefinitionsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String> categoryCode,
+      Value<String?> careCategoryCode,
       Value<String?> description,
       Value<int?> estimatedDurationMinutes,
       Value<String?> personalNotes,
@@ -13499,6 +13562,11 @@ class $$ActivityDefinitionsTableFilterComposer
 
   ColumnFilters<String> get categoryCode => $composableBuilder(
     column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get careCategoryCode => $composableBuilder(
+    column: $table.careCategoryCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13592,6 +13660,11 @@ class $$ActivityDefinitionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get careCategoryCode => $composableBuilder(
+    column: $table.careCategoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
@@ -13650,6 +13723,11 @@ class $$ActivityDefinitionsTableAnnotationComposer
 
   GeneratedColumn<String> get categoryCode => $composableBuilder(
     column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get careCategoryCode => $composableBuilder(
+    column: $table.careCategoryCode,
     builder: (column) => column,
   );
 
@@ -13758,6 +13836,7 @@ class $$ActivityDefinitionsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> categoryCode = const Value.absent(),
+                Value<String?> careCategoryCode = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<int?> estimatedDurationMinutes = const Value.absent(),
                 Value<String?> personalNotes = const Value.absent(),
@@ -13771,6 +13850,7 @@ class $$ActivityDefinitionsTableTableManager
                 id: id,
                 name: name,
                 categoryCode: categoryCode,
+                careCategoryCode: careCategoryCode,
                 description: description,
                 estimatedDurationMinutes: estimatedDurationMinutes,
                 personalNotes: personalNotes,
@@ -13786,6 +13866,7 @@ class $$ActivityDefinitionsTableTableManager
                 required String id,
                 required String name,
                 required String categoryCode,
+                Value<String?> careCategoryCode = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<int?> estimatedDurationMinutes = const Value.absent(),
                 Value<String?> personalNotes = const Value.absent(),
@@ -13799,6 +13880,7 @@ class $$ActivityDefinitionsTableTableManager
                 id: id,
                 name: name,
                 categoryCode: categoryCode,
+                careCategoryCode: careCategoryCode,
                 description: description,
                 estimatedDurationMinutes: estimatedDurationMinutes,
                 personalNotes: personalNotes,

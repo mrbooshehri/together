@@ -23,7 +23,8 @@ void main() {
   final activity = ActivityDefinition(
     id: UuidV4.parse('11111111-1111-4111-8111-111111111111'),
     name: 'Prepare a warm drink',
-    categoryCode: ActivityCategoryCode.careComfort,
+    categoryCode: ActivityGeneralCategory.care.categoryCode,
+    careCategoryCode: ActivityCategoryCode.careComfort,
     contextCodes: [ActivityContextCode.anyTime],
     personalNotes: 'Private definition note',
     requiresPreparation: true,

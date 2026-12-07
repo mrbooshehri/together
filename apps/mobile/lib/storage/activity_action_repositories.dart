@@ -56,6 +56,13 @@ final class DriftActivityRepository implements ActivityRepository {
         ),
       );
     }
+    if (query.careCategoryCode != null) {
+      joined.where(
+        database.activityDefinitions.careCategoryCode.equals(
+          query.careCategoryCode!.value,
+        ),
+      );
+    }
     if (query.planningAvailable != null) {
       joined.where(
         database.activityDefinitions.planningAvailable.equals(
@@ -98,6 +105,12 @@ final class DriftActivityRepository implements ActivityRepository {
                 ..where((table) => table.id.equals(activity.id.value)))
               .getSingleOrNull();
 
+      if (existing == null && activity.generalCategory == null) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+
       final value = existing == null
           ? activity
           : _prepareUpdate(activity, existing);
@@ -108,6 +121,7 @@ final class DriftActivityRepository implements ActivityRepository {
               id: Value(value.id.value),
               name: Value(value.name),
               categoryCode: Value(value.categoryCode.value),
+              careCategoryCode: Value(value.careCategoryCode?.value),
               description: Value(value.description),
               estimatedDurationMinutes: Value(value.estimatedDurationMinutes),
               personalNotes: Value(value.personalNotes),
@@ -177,6 +191,9 @@ final class DriftActivityRepository implements ActivityRepository {
     id: UuidV4.fromJson(row.id),
     name: row.name,
     categoryCode: ActivityCategoryCode.fromJson(row.categoryCode),
+    careCategoryCode: row.careCategoryCode == null
+        ? null
+        : ActivityCategoryCode.fromJson(row.careCategoryCode!),
     contextCodes: contextCodes.map(ActivityContextCode.fromJson),
     description: row.description,
     estimatedDurationMinutes: row.estimatedDurationMinutes,

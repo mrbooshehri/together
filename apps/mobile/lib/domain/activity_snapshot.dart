@@ -4,12 +4,15 @@ import 'value_types.dart';
 /// A versioned, immutable copy of the reusable activity details needed for
 /// historical display and analytics. Free-text notes are intentionally omitted.
 final class ActivitySnapshot {
+  static const currentFormatVersion = 2;
+
   factory ActivitySnapshot({
     required String activityName,
     required ActivityCategoryCode categoryCode,
     required Iterable<ActivityContextCode> contextCodes,
     required int? estimatedDurationMinutes,
     required bool requiresPreparation,
+    ActivityCategoryCode? careCategoryCode,
     int formatVersion = currentFormatVersion,
   }) {
     final normalizedName = activityName.trim();
@@ -17,8 +20,15 @@ final class ActivitySnapshot {
     final immutableContexts = Set<ActivityContextCode>.unmodifiable(
       contextList,
     );
-    if (formatVersion != currentFormatVersion) {
+    if (formatVersion != 1 && formatVersion != currentFormatVersion) {
       throw UnsupportedActivitySnapshotVersion(formatVersion, const {});
+    }
+    if (formatVersion == 1 && careCategoryCode != null) {
+      throw ArgumentError('Version-one snapshots cannot contain Care fields.');
+    }
+    if (careCategoryCode != null &&
+        CareActivityCategory.tryParse(careCategoryCode) == null) {
+      throw ArgumentError.value(careCategoryCode, 'careCategoryCode');
     }
     if (normalizedName.isEmpty) {
       throw ArgumentError('Snapshot activity name must not be blank.');
@@ -27,6 +37,14 @@ final class ActivitySnapshot {
       throw ArgumentError.value(
         estimatedDurationMinutes,
         'estimatedDurationMinutes',
+      );
+    }
+    final generalCategory = ActivityGeneralCategory.tryParse(categoryCode);
+    if (careCategoryCode != null &&
+        generalCategory != null &&
+        generalCategory != ActivityGeneralCategory.care) {
+      throw ArgumentError(
+        'A specialized Care snapshot category requires general Care.',
       );
     }
     if (immutableContexts.length != contextList.length) {
@@ -47,6 +65,7 @@ final class ActivitySnapshot {
       contextCodes: immutableContexts,
       estimatedDurationMinutes: estimatedDurationMinutes,
       requiresPreparation: requiresPreparation,
+      careCategoryCode: careCategoryCode,
       formatVersion: formatVersion,
     );
   }
@@ -57,6 +76,7 @@ final class ActivitySnapshot {
     required this.contextCodes,
     required this.estimatedDurationMinutes,
     required this.requiresPreparation,
+    required this.careCategoryCode,
     required this.formatVersion,
   });
 
@@ -67,13 +87,17 @@ final class ActivitySnapshot {
         contextCodes: definition.contextCodes,
         estimatedDurationMinutes: definition.estimatedDurationMinutes,
         requiresPreparation: definition.requiresPreparation,
+        careCategoryCode:
+            definition.careCategoryCode ??
+            (definition.generalCategory == null
+                ? definition.careCategory?.categoryCode
+                : null),
       );
-
-  static const currentFormatVersion = 1;
 
   final int formatVersion;
   final String activityName;
   final ActivityCategoryCode categoryCode;
+  final ActivityCategoryCode? careCategoryCode;
   final Set<ActivityContextCode> contextCodes;
   final int? estimatedDurationMinutes;
   final bool requiresPreparation;
@@ -82,6 +106,7 @@ final class ActivitySnapshot {
     'formatVersion': formatVersion,
     'activityName': activityName,
     'categoryCode': categoryCode.toJson(),
+    'careCategoryCode': careCategoryCode?.toJson(),
     'contextCodes': contextCodes.map((context) => context.toJson()).toList()
       ..sort(),
     'estimatedDurationMinutes': estimatedDurationMinutes,
@@ -93,8 +118,14 @@ final class ActivitySnapshot {
     if (version is! int) {
       throw const FormatException('Snapshot formatVersion must be an integer.');
     }
-    if (version != currentFormatVersion) {
+    if (version != 1 && version != currentFormatVersion) {
       throw UnsupportedActivitySnapshotVersion(version, json);
+    }
+    if (version == currentFormatVersion &&
+        !json.containsKey('careCategoryCode')) {
+      throw const FormatException(
+        'Snapshot careCategoryCode must be present in version 2.',
+      );
     }
     final contexts = json['contextCodes'];
     if (contexts is! List<Object?>) {
@@ -120,6 +151,9 @@ final class ActivitySnapshot {
       formatVersion: version,
       activityName: name,
       categoryCode: ActivityCategoryCode.fromJson(json['categoryCode']),
+      careCategoryCode: version == 1 || json['careCategoryCode'] == null
+          ? null
+          : ActivityCategoryCode.fromJson(json['careCategoryCode']),
       contextCodes: contexts.map(ActivityContextCode.fromJson),
       estimatedDurationMinutes: duration as int?,
       requiresPreparation: preparation,
@@ -132,6 +166,7 @@ final class ActivitySnapshot {
       formatVersion == other.formatVersion &&
       activityName == other.activityName &&
       categoryCode == other.categoryCode &&
+      careCategoryCode == other.careCategoryCode &&
       _sameSet(contextCodes, other.contextCodes) &&
       estimatedDurationMinutes == other.estimatedDurationMinutes &&
       requiresPreparation == other.requiresPreparation;
@@ -141,6 +176,7 @@ final class ActivitySnapshot {
     formatVersion,
     activityName,
     categoryCode,
+    careCategoryCode,
     Object.hashAll(
       contextCodes.map((context) => context.value).toList()..sort(),
     ),

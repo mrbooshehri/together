@@ -28,8 +28,19 @@ void main() {
       name: 'Bring tea',
     );
     final json = activity.toJson();
-    expect(json['schemaVersion'], 1);
+    expect(
+      json['schemaVersion'],
+      ActivityDefinition.currentSerializationVersion,
+    );
     expect(ActivityDefinition.fromJson(json), activity);
+    final legacyPayload = Map<String, Object?>.of(json)
+      ..['schemaVersion'] = 1
+      ..['categoryCode'] = 'care.comfort'
+      ..remove('careCategoryCode');
+    final legacy = ActivityDefinition.fromJson(legacyPayload);
+    expect(legacy.generalCategory, isNull);
+    expect(legacy.categoryCode, ActivityCategoryCode.careComfort);
+    expect(legacy.careCategoryCode, isNull);
     final futurePayload = Map<String, Object?>.of(json)..['schemaVersion'] = 7;
     try {
       ActivityDefinition.fromJson(futurePayload);

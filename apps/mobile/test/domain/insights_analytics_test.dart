@@ -507,22 +507,34 @@ void main() {
   test(
     'typed Care mapping is explicit and definitions are not logged actions',
     () {
-      final comfort = testActivityDefinition(
-        id: 'comfort',
-        name: 'Comfort activity',
-        category: ActivityCategory.comfort,
-      );
-      final preparation = testActivityDefinition(
-        id: 'preparation',
-        name: 'Prepare essentials',
-        category: ActivityCategory.preparation,
-        context: CareContext.periodPreparation,
-      );
-      final ambiguous = testActivityDefinition(
-        id: 'gesture',
-        name: 'Personal gesture',
-        category: ActivityCategory.personalGestures,
-      );
+      final comfort =
+          testActivityDefinition(
+            id: 'comfort',
+            name: 'Comfort activity',
+            category: ActivityCategory.comfort,
+          ).copyWith(
+            categoryCode: ActivityCategoryCode.careComfort,
+            clearCareCategoryCode: true,
+          );
+      final preparation =
+          testActivityDefinition(
+            id: 'preparation',
+            name: 'Prepare essentials',
+            category: ActivityCategory.preparation,
+            context: CareContext.periodPreparation,
+          ).copyWith(
+            categoryCode: ActivityCategoryCode.carePreparation,
+            clearCareCategoryCode: true,
+          );
+      final ambiguous =
+          testActivityDefinition(
+            id: 'gesture',
+            name: 'Personal gesture',
+            category: ActivityCategory.personalGestures,
+          ).copyWith(
+            categoryCode: ActivityCategoryCode.carePersonalGestures,
+            clearCareCategoryCode: true,
+          );
       expect(insightsCategoryForCareActivity(comfort), InsightsCategory.care);
       expect(
         insightsCategoryForCareActivity(preparation),

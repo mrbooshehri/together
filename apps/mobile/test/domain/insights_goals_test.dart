@@ -92,7 +92,8 @@ void main() {
     expect(PersonalGoal.fromJson(canonicalGoal.toJson()).id, id);
     final snapshot = ActivitySnapshot(
       activityName: 'Make tea',
-      categoryCode: ActivityCategoryCode.careComfort,
+      categoryCode: ActivityCategoryCode.activityCare,
+      careCategoryCode: ActivityCategoryCode.careComfort,
       contextCodes: [ActivityContextCode.anyTime],
       estimatedDurationMinutes: null,
       requiresPreparation: false,
@@ -103,7 +104,7 @@ void main() {
       originalLocalDate: LocalDate(2026, 12, 8),
       timeZoneId: TimeZoneId.parse('Asia/Tehran'),
       snapshot: snapshot,
-      categoryCode: ActivityCategoryCode.careComfort,
+      categoryCode: ActivityCategoryCode.activityCare,
       origin: RecordedActionOrigin.selfInitiated,
     );
     final eligible = RecordedAction(
@@ -112,7 +113,7 @@ void main() {
       originalLocalDate: LocalDate(2026, 12, 8),
       timeZoneId: TimeZoneId.parse('Asia/Tehran'),
       snapshot: snapshot,
-      categoryCode: ActivityCategoryCode.careComfort,
+      categoryCode: ActivityCategoryCode.activityCare,
       origin: RecordedActionOrigin.selfInitiated,
     );
     final corrected = eligible.corrected(

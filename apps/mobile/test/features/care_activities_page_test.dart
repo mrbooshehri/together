@@ -279,6 +279,82 @@ void main() {
   });
 
   testWidgets(
+    'General Library filters explicit categories and labels legacy rows',
+    (tester) async {
+      useMobileViewport(tester);
+      final communication = activity('communication', 'Write a thoughtful note')
+          .copyWith(
+            categoryCode: ActivityCategoryCode.activityCommunication,
+            clearCareCategoryCode: true,
+          );
+      final romance = activity('romance', 'Plan a date').copyWith(
+        categoryCode: ActivityCategoryCode.activityRomance,
+        clearCareCategoryCode: true,
+      );
+      final unclassified = ActivityDefinition(
+        id: UuidV4.parse(testActivityId('legacy-unclassified')),
+        name: 'Legacy activity',
+        categoryCode: ActivityCategoryCode.relationshipQualityTime,
+        contextCodes: [ActivityContextCode.anyTime],
+        createdAt: UtcInstant.fromDateTime(DateTime(2026, 11, 1)),
+        modifiedAt: UtcInstant.fromDateTime(DateTime(2026, 11, 1)),
+      );
+      await tester.pumpWidget(
+        libraryApp(
+          session: CareActivitySession(
+            activities: [communication, romance, unclassified],
+          ),
+          presentation: ActivityLibraryPresentation.general,
+        ),
+      );
+
+      await revealLibrary(tester, find.text('Legacy activity'));
+      expect(find.text('Unclassified'), findsOneWidget);
+      final filter = find.byKey(
+        const ValueKey('general-activity-filter-communication'),
+      );
+      await revealLibrary(tester, filter);
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+      await revealLibrary(tester, find.text('Write a thoughtful note'));
+      expect(find.text('Write a thoughtful note'), findsOneWidget);
+      expect(find.text('Plan a date'), findsNothing);
+      expect(find.text('Legacy activity'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Care Library includes non-Care categories with Care contexts', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final romance =
+        activity(
+          'care-context-romance',
+          'Plan a comforting evening',
+          context: CareContext.duringRecordedPeriod,
+        ).copyWith(
+          categoryCode: ActivityCategoryCode.activityRomance,
+          clearCareCategoryCode: true,
+        );
+    final generalOnly = activity('general-only', 'Write a love note').copyWith(
+      categoryCode: ActivityCategoryCode.activityRomance,
+      clearCareCategoryCode: true,
+      contextCodes: [ActivityContextCode.anyTime],
+    );
+    await tester.pumpWidget(
+      libraryApp(
+        session: CareActivitySession(activities: [romance, generalOnly]),
+      ),
+    );
+    await revealLibrary(tester, find.text('Plan a comforting evening'));
+    expect(find.text('Plan a comforting evening'), findsOneWidget);
+    expect(find.text('Write a love note'), findsNothing);
+    expect(find.text('Romance'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
     'category filters scroll horizontally with compact visual pills',
     (tester) async {
       useMobileViewport(tester, size: const Size(320, 900));
@@ -524,7 +600,7 @@ void main() {
     expect(
       tester
           .widget<TogetherDropdownField<ActivityCategory>>(
-            find.byKey(const ValueKey('activity-category-dropdown')),
+            find.byKey(const ValueKey('activity-care-category-dropdown')),
           )
           .value,
       ActivityCategory.comfort,
@@ -590,7 +666,9 @@ void main() {
       find.byKey(const ValueKey('activity-notes-field')),
       'Bring the board game.',
     );
-    final category = find.byKey(const ValueKey('activity-category-dropdown'));
+    final category = find.byKey(
+      const ValueKey('activity-care-category-dropdown'),
+    );
     await revealActivityForm(tester, category);
     await tester.tap(category);
     await tester.pumpAndSettle();
@@ -624,8 +702,18 @@ void main() {
       await tester.pumpWidget(libraryApp(session: CareActivitySession()));
       await openActivityForm(tester);
 
-      final category = find.byKey(const ValueKey('activity-category-dropdown'));
+      final category = find.byKey(
+        const ValueKey('activity-care-category-dropdown'),
+      );
       expect(category, findsOneWidget);
+      expect(
+        tester
+            .widget<TogetherDropdownField<ActivityGeneralCategory>>(
+              find.byKey(const ValueKey('activity-general-category-dropdown')),
+            )
+            .value,
+        ActivityGeneralCategory.care,
+      );
       expect(
         find.byType(TogetherDropdownField<ActivityCategory>),
         findsOneWidget,
@@ -680,6 +768,72 @@ void main() {
     },
   );
 
+  testWidgets(
+    'General form requires purpose and conditionally shows Care type',
+    (tester) async {
+      useMobileViewport(tester);
+      final session = CareActivitySession();
+      await tester.pumpWidget(
+        libraryApp(
+          session: session,
+          presentation: ActivityLibraryPresentation.general,
+        ),
+      );
+      await openActivityForm(tester);
+
+      final general = find.byKey(
+        const ValueKey('activity-general-category-dropdown'),
+      );
+      final care = find.byKey(
+        const ValueKey('activity-care-category-dropdown'),
+      );
+      expect(
+        tester
+            .widget<TogetherDropdownField<ActivityGeneralCategory>>(general)
+            .value,
+        isNull,
+      );
+      expect(care, findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('activity-name-field')),
+        'Prepare a meaningful surprise',
+      );
+      await tester.tap(find.text('Save activity'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a general activity category.'), findsOneWidget);
+
+      await tester.tap(general);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Care').last);
+      await tester.pumpAndSettle();
+      expect(care, findsOneWidget);
+
+      await tester.tap(general);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Romance').last);
+      await tester.pumpAndSettle();
+      expect(care, findsNothing);
+
+      await tester.tap(general);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Care').last);
+      await tester.pumpAndSettle();
+      await tester.tap(care);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preparation').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save activity'));
+      await tester.pumpAndSettle();
+
+      expect(
+        session.activities.single.generalCategory,
+        ActivityGeneralCategory.care,
+      );
+      expect(session.activities.single.category, ActivityCategory.preparation);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('general and Care library views react to the same session', (
     tester,
   ) async {
@@ -711,6 +865,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Offer a warm drink'), findsNothing);
     expect(find.text('Bring a warm drink'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Care eligibility remains context based for General activities', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final contextRelevantRomance =
+        activity('context-romance', 'Synthetic thoughtful walk').copyWith(
+          categoryCode: ActivityCategoryCode.activityRomance,
+          clearCareCategoryCode: true,
+          contextCodes: [ActivityContextCode.everydayCare],
+        );
+    final session = CareActivitySession(activities: [contextRelevantRomance]);
+
+    await tester.pumpWidget(libraryApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Synthetic thoughtful walk'), findsOneWidget);
+    expect(find.text('Romance'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -831,7 +1005,7 @@ void main() {
       expect(
         tester
             .widget<TogetherDropdownField<ActivityCategory>>(
-              find.byKey(const ValueKey('activity-category-dropdown')),
+              find.byKey(const ValueKey('activity-care-category-dropdown')),
             )
             .value,
         ActivityCategory.comfort,
@@ -1166,7 +1340,7 @@ void main() {
     expect(
       tester
           .widget<TogetherDropdownField<ActivityCategory>>(
-            find.byKey(const ValueKey('activity-category-dropdown')),
+            find.byKey(const ValueKey('activity-care-category-dropdown')),
           )
           .value,
       original.category,
@@ -1347,7 +1521,7 @@ void main() {
       expect(
         tester
             .widget<TogetherDropdownField<ActivityCategory>>(
-              find.byKey(const ValueKey('activity-category-dropdown')),
+              find.byKey(const ValueKey('activity-care-category-dropdown')),
             )
             .value,
         ActivityCategory.comfort,
@@ -1358,7 +1532,9 @@ void main() {
       );
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      final category = find.byKey(const ValueKey('activity-category-dropdown'));
+      final category = find.byKey(
+        const ValueKey('activity-care-category-dropdown'),
+      );
       await revealActivityForm(tester, category);
       await tester.ensureVisible(category);
       await tester.tap(category);

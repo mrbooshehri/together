@@ -70,7 +70,7 @@ The current quick-actions sheet still inherits an X from its shared frame; updat
 
 Quick Log and self-contained Recorded Action corrections follow the same root-level form-sheet pattern as Goals and Care Inventory: external labels, neutral filled fields, shared selectors, rounded top surface and drag handle, scrollable content, and fixed Cancel/Save actions. Dirty drafts require confirmation before dismissal. The action-history collection remains a full page; the existing action-detail sheet is retained.
 
-Activity forms use the shared single-select dropdown for their current canonical category selector and compact wrapping `TogetherFilterPill` controls for contexts. Context pills expose selected semantics and keep “Any time” exclusive of specific contexts. General category taxonomy remains under architectural review because the canonical model currently stores only one code shared by Care presentation and Insights compatibility.
+Activity forms use the shared single-select dropdown for the required General category and a conditional shared dropdown for the optional Care subtype when the General category is Care. Compact wrapping `TogetherFilterPill` controls retain multiple context selection; selected semantics and “Any time” exclusivity remain. Library views filter on their respective authoritative classification: General categories in the General Activity Library and specialized Care categories in the Care view. Unclassified legacy definitions are identified as such.
 
 ### General Activity Library — Stage 3.8.C
 

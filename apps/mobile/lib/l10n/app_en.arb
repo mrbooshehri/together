@@ -76,6 +76,17 @@
   "generalActivityLibrarySummaryTitle": "Your activity library.",
   "generalActivityAddTitle": "Add an activity.",
   "generalActivityEditTitle": "Edit activity.",
+  "generalActivityCategoryCommunication": "Communication",
+  "generalActivityCategoryRomance": "Romance",
+  "generalActivityCategoryQualityTime": "Quality time",
+  "generalActivityCategoryCare": "Care",
+  "generalActivityCategorySurprises": "Surprises",
+  "generalActivityCategoryOccasionPreparation": "Occasion preparation",
+  "generalActivityCareCategoryLabel": "Care category (optional)",
+  "generalActivityCareCategoryHint": "Choose a care type",
+  "generalActivityCategoryRequired": "Choose a general activity category.",
+  "generalActivityUnclassified": "Unclassified",
+  "generalActivityPlanningDescription": "Include this activity in future planning suggestions.",
   "generalActivityDeleteDescription": "Remove {activityName} from your activity library. This can't be undone.",
   "@generalActivityDeleteDescription": {
     "placeholders": {

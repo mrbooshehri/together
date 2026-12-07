@@ -502,6 +502,72 @@ abstract class AppLocalizations {
   /// **'Edit activity.'**
   String get generalActivityEditTitle;
 
+  /// No description provided for @generalActivityCategoryCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get generalActivityCategoryCommunication;
+
+  /// No description provided for @generalActivityCategoryRomance.
+  ///
+  /// In en, this message translates to:
+  /// **'Romance'**
+  String get generalActivityCategoryRomance;
+
+  /// No description provided for @generalActivityCategoryQualityTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality time'**
+  String get generalActivityCategoryQualityTime;
+
+  /// No description provided for @generalActivityCategoryCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Care'**
+  String get generalActivityCategoryCare;
+
+  /// No description provided for @generalActivityCategorySurprises.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprises'**
+  String get generalActivityCategorySurprises;
+
+  /// No description provided for @generalActivityCategoryOccasionPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasion preparation'**
+  String get generalActivityCategoryOccasionPreparation;
+
+  /// No description provided for @generalActivityCareCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Care category (optional)'**
+  String get generalActivityCareCategoryLabel;
+
+  /// No description provided for @generalActivityCareCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a care type'**
+  String get generalActivityCareCategoryHint;
+
+  /// No description provided for @generalActivityCategoryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a general activity category.'**
+  String get generalActivityCategoryRequired;
+
+  /// No description provided for @generalActivityUnclassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclassified'**
+  String get generalActivityUnclassified;
+
+  /// No description provided for @generalActivityPlanningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Include this activity in future planning suggestions.'**
+  String get generalActivityPlanningDescription;
+
   /// No description provided for @generalActivityDeleteDescription.
   ///
   /// In en, this message translates to:

@@ -21,6 +21,7 @@ class CareActivityForm extends StatefulWidget {
     this.activity,
     this.duplicateDraft,
     this.initialCategory,
+    this.initialGeneralCategory,
     this.generalLibrary = false,
   });
 
@@ -29,6 +30,7 @@ class CareActivityForm extends StatefulWidget {
   final ActivityDefinition? activity;
   final ActivityDefinition? duplicateDraft;
   final ActivityCategory? initialCategory;
+  final ActivityGeneralCategory? initialGeneralCategory;
   final bool generalLibrary;
 
   @override
@@ -41,7 +43,8 @@ class _CareActivityFormState extends State<CareActivityForm> {
   late final TextEditingController _duration;
   late final TextEditingController _notes;
   late final TextEditingController _preparationNotes;
-  late ActivityCategory _category;
+  ActivityGeneralCategory? _generalCategory;
+  ActivityCategory? _careCategory;
   late Set<CareContext> _contexts;
   late bool _requiresPreparation;
   late bool _planningAvailable;
@@ -49,6 +52,7 @@ class _CareActivityFormState extends State<CareActivityForm> {
   bool _canPop = false;
   bool _saving = false;
   String? _saveError;
+  String? _generalCategoryError;
 
   @override
   void initState() {
@@ -62,10 +66,14 @@ class _CareActivityFormState extends State<CareActivityForm> {
     _preparationNotes = TextEditingController(
       text: activity?.preparationNotes ?? '',
     );
-    _category =
-        activity?.category ??
-        widget.initialCategory ??
-        ActivityCategory.comfort;
+    _generalCategory = activity == null
+        ? widget.initialGeneralCategory ??
+              (widget.generalLibrary ? null : ActivityGeneralCategory.care)
+        : activity.generalCategory;
+    _careCategory = activity == null
+        ? widget.initialCategory ??
+              (widget.generalLibrary ? null : ActivityCategory.comfort)
+        : activity.category;
     _contexts = activity == null
         ? {CareContext.anyTime}
         : activity.contextCodes
@@ -153,14 +161,27 @@ class _CareActivityFormState extends State<CareActivityForm> {
 
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
+    if (_generalCategory == null) {
+      setState(() {
+        _generalCategoryError = AppLocalizations.of(context)!
+            .generalActivityCategoryRequired;
+      });
+      return;
+    }
     final now = DateTime.now();
     final existing = widget.activity;
     final durationText = _duration.text.trim();
-    final draft = createCareActivityDefinition(
-      id: existing?.id.toString() ?? _newId(),
+    final draft = ActivityDefinition(
+      id: existing?.id ?? UuidV4.parse(_newId()),
       name: _name.text.trim(),
-      category: _category,
-      contexts: _contexts,
+      categoryCode: _generalCategory!.categoryCode,
+      careCategoryCode:
+          _generalCategory == ActivityGeneralCategory.care &&
+              _careCategory != null
+          ? categoryCodeForCare(_careCategory!)
+          : null,
+      contextCodes: _contexts.map(contextCodeForCare),
+      description: existing?.description,
       estimatedDurationMinutes: durationText.isEmpty
           ? null
           : int.parse(durationText),
@@ -168,8 +189,8 @@ class _CareActivityFormState extends State<CareActivityForm> {
       requiresPreparation: _requiresPreparation,
       preparationNotes: _requiresPreparation ? _preparationNotes.text : null,
       planningAvailable: _planningAvailable,
-      createdAt: existing?.createdAt.toDateTime() ?? now,
-      lastModifiedAt: now,
+      createdAt: existing?.createdAt ?? UtcInstant.fromDateTime(now),
+      modifiedAt: UtcInstant.fromDateTime(now),
     );
     setState(() {
       _saving = true;
@@ -324,34 +345,73 @@ class _CareActivityFormState extends State<CareActivityForm> {
                               ),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 16),
-                                child: TogetherDropdownField<ActivityCategory>(
-                                  key: const ValueKey(
-                                    'activity-category-dropdown',
-                                  ),
-                                  label: strings.careActivityCategoryLabel,
-                                  value: _category,
-                                  options: [
-                                    for (final category
-                                        in ActivityCategory.values)
-                                      TogetherDropdownOption(
-                                        value: category,
-                                        label: _categoryLabel(
-                                          strings,
-                                          category,
-                                        ),
+                                child:
+                                    TogetherDropdownField<
+                                      ActivityGeneralCategory
+                                    >(
+                                      key: const ValueKey(
+                                        'activity-general-category-dropdown',
                                       ),
-                                  ],
-                                  onChanged: (value) {
-                                    if (value == null || value == _category) {
-                                      return;
-                                    }
-                                    setState(() {
-                                      _category = value;
-                                      _dirty = true;
-                                    });
-                                  },
-                                ),
+                                      label: strings.careActivityCategoryLabel,
+                                      value: _generalCategory,
+                                      required: true,
+                                      error: _generalCategoryError,
+                                      options: [
+                                        for (final category
+                                            in ActivityGeneralCategory.values)
+                                          TogetherDropdownOption(
+                                            value: category,
+                                            label: _generalCategoryLabel(
+                                              strings,
+                                              category,
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (value) {
+                                        if (value == _generalCategory) return;
+                                        setState(() {
+                                          _generalCategory = value;
+                                          if (value !=
+                                              ActivityGeneralCategory.care) {
+                                            _careCategory = null;
+                                          }
+                                          _generalCategoryError = null;
+                                          _dirty = true;
+                                        });
+                                      },
+                                    ),
                               ),
+                              if (_generalCategory ==
+                                  ActivityGeneralCategory.care)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child:
+                                      TogetherDropdownField<ActivityCategory>(
+                                        key: const ValueKey(
+                                          'activity-care-category-dropdown',
+                                        ),
+                                        label: strings
+                                            .generalActivityCareCategoryLabel,
+                                        value: _careCategory,
+                                        hint: strings
+                                            .generalActivityCareCategoryHint,
+                                        options: [
+                                          for (final category
+                                              in ActivityCategory.values)
+                                            TogetherDropdownOption(
+                                              value: category,
+                                              label: _categoryLabel(
+                                                strings,
+                                                category,
+                                              ),
+                                            ),
+                                        ],
+                                        onChanged: (value) => setState(() {
+                                          _careCategory = value;
+                                          _dirty = true;
+                                        }),
+                                      ),
+                                ),
                               _fieldHeading(
                                 context,
                                 strings.careActivityContextLabel,
@@ -469,8 +529,9 @@ class _CareActivityFormState extends State<CareActivityForm> {
                                   'activity-availability-switch',
                                 ),
                                 title: strings.careActivityPlanningTitle,
-                                description:
-                                    strings.careActivityPlanningDescription,
+                                description: widget.generalLibrary
+                                    ? strings.generalActivityPlanningDescription
+                                    : strings.careActivityPlanningDescription,
                                 value: _planningAvailable,
                                 onChanged: (value) => setState(() {
                                   _planningAvailable = value;
@@ -643,6 +704,21 @@ String _categoryLabel(AppLocalizations strings, ActivityCategory category) =>
       ActivityCategory.qualityTime => strings.careActivityQualityTime,
       ActivityCategory.personalGestures => strings.careActivityPersonalGestures,
     };
+
+String _generalCategoryLabel(
+  AppLocalizations strings,
+  ActivityGeneralCategory category,
+) => switch (category) {
+  ActivityGeneralCategory.communication =>
+    strings.generalActivityCategoryCommunication,
+  ActivityGeneralCategory.romance => strings.generalActivityCategoryRomance,
+  ActivityGeneralCategory.qualityTime =>
+    strings.generalActivityCategoryQualityTime,
+  ActivityGeneralCategory.care => strings.generalActivityCategoryCare,
+  ActivityGeneralCategory.surprises => strings.generalActivityCategorySurprises,
+  ActivityGeneralCategory.occasionPreparation =>
+    strings.generalActivityCategoryOccasionPreparation,
+};
 
 String _contextLabel(AppLocalizations strings, CareContext context) =>
     switch (context) {

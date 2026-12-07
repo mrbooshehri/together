@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 5;
+const foundationSchemaVersion = 6;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -88,6 +88,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         }
         if (from <= 4) {
           await _createVersionFiveSchema(migrator);
+        }
+        if (from <= 5) {
+          await _createVersionSixSchema(migrator);
         }
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
@@ -243,6 +246,44 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
       'CREATE INDEX idx_personal_goals_frequency '
       'ON personal_goals(frequency_code)',
     );
+  }
+
+  Future<void> _createVersionSixSchema(Migrator migrator) async {
+    // Older supported schema paths create the activity table through the
+    // current Drift table definition, so the additive column may already be
+    // present when the sequential migration reaches v6.
+    if (!await _hasColumn('activity_definitions', 'care_category_code')) {
+      await migrator.addColumn(
+        activityDefinitions,
+        activityDefinitions.careCategoryCode,
+      );
+    }
+    if (!await _hasIndex(
+      'activity_definitions',
+      'idx_activity_definitions_care_category',
+    )) {
+      await migrator.createIndex(idxActivityDefinitionsCareCategory);
+    }
+    // These values already encoded the specialized Care classification. Copy
+    // only exact known codes; all other historical categories remain unchanged.
+    await customStatement('''
+      UPDATE activity_definitions
+      SET care_category_code = category_code
+      WHERE category_code IN (
+        'care.comfort', 'care.practical_help', 'care.preparation',
+        'care.quality_time', 'care.personal_gestures'
+      )
+    ''');
+  }
+
+  Future<bool> _hasColumn(String table, String column) async {
+    final columns = await customSelect('PRAGMA table_info($table)').get();
+    return columns.any((row) => row.read<String>('name') == column);
+  }
+
+  Future<bool> _hasIndex(String table, String index) async {
+    final indexes = await customSelect('PRAGMA index_list($table)').get();
+    return indexes.any((row) => row.read<String>('name') == index);
   }
 
   Future<void> _createSchedulingPlanningTriggers() async {

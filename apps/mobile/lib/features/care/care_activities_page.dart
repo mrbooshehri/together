@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
+import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_providers.dart';
 import 'care_activity_details.dart';
@@ -32,15 +33,21 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
 }
 
 class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
-  ActivityCategory? selectedCategory;
+  ActivityGeneralCategory? selectedGeneralCategory;
+  ActivityCategory? selectedCareCategory;
   final Map<ActivityCategory, GlobalKey> _categoryFilterKeys = {
     for (final category in ActivityCategory.values) category: GlobalKey(),
+  };
+  final Map<ActivityGeneralCategory, GlobalKey> _generalFilterKeys = {
+    for (final category in ActivityGeneralCategory.values)
+      category: GlobalKey(),
   };
 
   Future<void> _showActivityForm({
     ActivityDefinition? activity,
     ActivityDefinition? duplicateDraft,
     ActivityCategory? initialCategory,
+    ActivityGeneralCategory? initialGeneralCategory,
   }) async {
     final currentActivities = _currentActivities;
     final saved = await showTogetherModal<ActivityDefinition>(
@@ -50,7 +57,14 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
         duplicateDraft: duplicateDraft,
         generalLibrary:
             widget.presentation == ActivityLibraryPresentation.general,
-        initialCategory: initialCategory ?? selectedCategory,
+        initialCategory:
+            widget.presentation == ActivityLibraryPresentation.general
+            ? initialCategory
+            : initialCategory ?? selectedCareCategory,
+        initialGeneralCategory:
+            widget.presentation == ActivityLibraryPresentation.general
+            ? initialGeneralCategory ?? selectedGeneralCategory
+            : initialGeneralCategory ?? ActivityGeneralCategory.care,
         existingIds: currentActivities.map((item) => item.id).toSet(),
         onSave: (value, {required isNew}) => ref
             .read(careActivityCommandsProvider(widget.session))
@@ -60,9 +74,20 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       enableDrag: false,
     );
     if (saved != null && mounted) {
-      setState(() => selectedCategory = saved.category);
+      setState(() {
+        selectedGeneralCategory = saved.generalCategory;
+        selectedCareCategory = saved.category;
+      });
       await WidgetsBinding.instance.endOfFrame;
-      final filterContext = _categoryFilterKeys[saved.category]?.currentContext;
+      final savedFilterKey =
+          widget.presentation == ActivityLibraryPresentation.general
+          ? saved.generalCategory == null
+                ? null
+                : _generalFilterKeys[saved.generalCategory]
+          : saved.category == null
+          ? null
+          : _categoryFilterKeys[saved.category];
+      final filterContext = savedFilterKey?.currentContext;
       if (filterContext != null && filterContext.mounted) {
         await Scrollable.ensureVisible(
           filterContext,
@@ -143,7 +168,11 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
   }
 
   void _selectCategory(ActivityCategory? category) {
-    setState(() => selectedCategory = category);
+    setState(() => selectedCareCategory = category);
+  }
+
+  void _selectGeneralCategory(ActivityGeneralCategory? category) {
+    setState(() => selectedGeneralCategory = category);
   }
 
   @override
@@ -159,10 +188,20 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
     final allActivities = isGeneral
         ? definitions
         : definitions.where(_isCareActivity).toList(growable: false);
-    final activities = selectedCategory == null
+    final selected = isGeneral ? selectedGeneralCategory : selectedCareCategory;
+    final activities = isGeneral
+        ? selectedGeneralCategory == null
+              ? allActivities
+              : allActivities
+                    .where(
+                      (activity) =>
+                          activity.generalCategory == selectedGeneralCategory,
+                    )
+                    .toList(growable: false)
+        : selectedCareCategory == null
         ? allActivities
         : allActivities
-              .where((activity) => activity.category == selectedCategory)
+              .where((activity) => activity.category == selectedCareCategory)
               .toList(growable: false);
 
     return Scaffold(
@@ -205,8 +244,14 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                     ),
                     _AddPill(
                       key: const ValueKey('activity-add'),
-                      onPressed: () =>
-                          _showActivityForm(initialCategory: selectedCategory),
+                      onPressed: () => _showActivityForm(
+                        initialCategory: isGeneral
+                            ? null
+                            : selectedCareCategory,
+                        initialGeneralCategory: isGeneral
+                            ? selectedGeneralCategory
+                            : ActivityGeneralCategory.care,
+                      ),
                     ),
                   ],
                 ),
@@ -221,28 +266,54 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                           key: const ValueKey('activity-filter-all'),
                           visualKey: const ValueKey('activity-filter-chip-All'),
                           label: strings.careActivitiesAll,
-                          selected: selectedCategory == null,
+                          selected: selected == null,
                           maxWidth: constraints.maxWidth,
-                          onPressed: () => _selectCategory(null),
+                          onPressed: () => isGeneral
+                              ? _selectGeneralCategory(null)
+                              : _selectCategory(null),
                         ),
-                        for (final category in ActivityCategory.values) ...[
-                          const SizedBox(width: TogetherSpacing.x8),
-                          KeyedSubtree(
-                            key: ValueKey('activity-filter-${category.name}'),
-                            child: KeyedSubtree(
-                              key: _categoryFilterKeys[category],
-                              child: TogetherFilterPill(
-                                visualKey: ValueKey(
-                                  'activity-filter-chip-${category.label(strings)}',
+                        if (isGeneral)
+                          for (final category
+                              in ActivityGeneralCategory.values) ...[
+                            const SizedBox(width: TogetherSpacing.x8),
+                            KeyedSubtree(
+                              key: ValueKey(
+                                'general-activity-filter-${category.name}',
+                              ),
+                              child: KeyedSubtree(
+                                key: _generalFilterKeys[category],
+                                child: TogetherFilterPill(
+                                  visualKey: ValueKey(
+                                    'activity-filter-chip-${category.label(strings)}',
+                                  ),
+                                  label: category.label(strings),
+                                  selected: selectedGeneralCategory == category,
+                                  maxWidth: constraints.maxWidth,
+                                  onPressed: () =>
+                                      _selectGeneralCategory(category),
                                 ),
-                                label: category.label(strings),
-                                selected: selectedCategory == category,
-                                maxWidth: constraints.maxWidth,
-                                onPressed: () => _selectCategory(category),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        if (!isGeneral)
+                          for (final category in ActivityCategory.values) ...[
+                            const SizedBox(width: TogetherSpacing.x8),
+                            KeyedSubtree(
+                              key: ValueKey('activity-filter-${category.name}'),
+                              child: KeyedSubtree(
+                                key: _categoryFilterKeys[category],
+                                child: TogetherFilterPill(
+                                  visualKey: ValueKey(
+                                    'activity-filter-chip-${category.label(strings)}',
+                                  ),
+                                  label: category.label(strings),
+                                  selected: selectedCareCategory == category,
+                                  maxWidth: constraints.maxWidth,
+                                  onPressed: () => _selectCategory(category),
+                                ),
+                              ),
+                            ),
+                          ],
                       ],
                     ),
                   ),
@@ -266,8 +337,14 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                     description: strings.careActivitiesEmptyDescription,
                     action: FilledButton.icon(
                       key: const ValueKey('activity-add-first'),
-                      onPressed: () =>
-                          _showActivityForm(initialCategory: selectedCategory),
+                      onPressed: () => _showActivityForm(
+                        initialCategory: isGeneral
+                            ? null
+                            : selectedCareCategory,
+                        initialGeneralCategory: isGeneral
+                            ? selectedGeneralCategory
+                            : ActivityGeneralCategory.care,
+                      ),
                       icon: const Icon(Icons.add_rounded),
                       label: Text(strings.careActivitiesAddFirst),
                     ),
@@ -278,7 +355,9 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                     title: strings.careActivitiesFilteredEmpty,
                     description: strings.careActivitiesFilteredEmptyDescription,
                     action: TextButton.icon(
-                      onPressed: () => _selectCategory(null),
+                      onPressed: () => isGeneral
+                          ? _selectGeneralCategory(null)
+                          : _selectCategory(null),
                       icon: const Icon(Icons.grid_view_rounded),
                       label: Text(strings.careActivitiesViewAll),
                     ),
@@ -296,6 +375,7 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                         'activity-card-${activities[index].id.value}',
                       ),
                       activity: activities[index],
+                      general: isGeneral,
                       onTap: () => _showActivityDetails(activities[index]),
                     ),
                   ),
@@ -309,11 +389,13 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
   }
 
   bool _isCareActivity(ActivityDefinition activity) =>
-      activity.categoryCode.value.startsWith('care.') &&
+      activity.generalCategory == ActivityGeneralCategory.care ||
+      activity.careCategory != null ||
       activity.contextCodes.any(
-        (code) => CareContext.values.any(
-          (context) => contextCodeForCare(context) == code,
-        ),
+        (code) =>
+            code == ActivityContextCode.everydayCare ||
+            code == ActivityContextCode.periodPreparation ||
+            code == ActivityContextCode.duringRecordedPeriod,
       );
 }
 
@@ -481,8 +563,14 @@ class _AddPill extends StatelessWidget {
 }
 
 class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({super.key, required this.activity, required this.onTap});
+  const _ActivityCard({
+    super.key,
+    required this.activity,
+    required this.general,
+    required this.onTap,
+  });
   final ActivityDefinition activity;
+  final bool general;
   final VoidCallback onTap;
 
   @override
@@ -490,28 +578,39 @@ class _ActivityCard extends StatelessWidget {
     final theme = Theme.of(context);
     final strings = AppLocalizations.of(context)!;
     final palette = theme.extension<TogetherPalette>()!;
-    final (icon, tileColor) = switch (activity.category) {
-      ActivityCategory.comfort => (
+    final (icon, tileColor) = switch (activity.generalCategory) {
+      ActivityGeneralCategory.communication => (
+        Icons.chat_bubble_outline_rounded,
+        TogetherColors.blue,
+      ),
+      ActivityGeneralCategory.romance => (
         Icons.favorite_border_rounded,
         TogetherColors.sage,
       ),
-      ActivityCategory.practicalHelp => (
-        Icons.volunteer_activism_outlined,
-        TogetherColors.blue,
-      ),
-      ActivityCategory.preparation => (
-        Icons.calendar_month_outlined,
-        TogetherColors.cream,
-      ),
-      ActivityCategory.qualityTime => (
+      ActivityGeneralCategory.qualityTime => (
         Icons.schedule_outlined,
         TogetherColors.blue,
       ),
-      ActivityCategory.personalGestures => (
-        Icons.front_hand_outlined,
+      ActivityGeneralCategory.care => (
+        Icons.volunteer_activism_outlined,
         TogetherColors.sage,
       ),
+      ActivityGeneralCategory.surprises => (
+        Icons.card_giftcard_outlined,
+        TogetherColors.cream,
+      ),
+      ActivityGeneralCategory.occasionPreparation => (
+        Icons.calendar_month_outlined,
+        TogetherColors.cream,
+      ),
+      null => (Icons.favorite_border_rounded, TogetherColors.sage),
     };
+    final categoryLabel = general
+        ? activity.generalCategory?.label(strings) ??
+              strings.generalActivityUnclassified
+        : activity.category?.label(strings) ??
+              activity.generalCategory?.label(strings) ??
+              strings.generalActivityUnclassified;
     final supportingValues = <String>[
       ?activity.personalNotes,
       if (activity.requiresPreparation) ?activity.preparationNotes,
@@ -578,7 +677,7 @@ class _ActivityCard extends StatelessWidget {
             children: [
               _ContextPill(
                 key: const ValueKey('activity-category-meta'),
-                label: activity.category.label(strings),
+                label: categoryLabel,
               ),
               for (final context in contexts)
                 _ContextPill(label: context.label(strings)),
@@ -676,6 +775,21 @@ extension on ActivityCategory {
     ActivityCategory.preparation => strings.careActivityPreparation,
     ActivityCategory.qualityTime => strings.careActivityQualityTime,
     ActivityCategory.personalGestures => strings.careActivityPersonalGestures,
+  };
+}
+
+extension on ActivityGeneralCategory {
+  String label(AppLocalizations strings) => switch (this) {
+    ActivityGeneralCategory.communication =>
+      strings.generalActivityCategoryCommunication,
+    ActivityGeneralCategory.romance => strings.generalActivityCategoryRomance,
+    ActivityGeneralCategory.qualityTime =>
+      strings.generalActivityCategoryQualityTime,
+    ActivityGeneralCategory.care => strings.generalActivityCategoryCare,
+    ActivityGeneralCategory.surprises =>
+      strings.generalActivityCategorySurprises,
+    ActivityGeneralCategory.occasionPreparation =>
+      strings.generalActivityCategoryOccasionPreparation,
   };
 }
 

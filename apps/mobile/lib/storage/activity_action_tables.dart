@@ -20,6 +20,10 @@ class StorageMetadata extends Table {
 
 @DataClassName('ActivityDefinitionRow')
 @TableIndex(name: 'idx_activity_definitions_category', columns: {#categoryCode})
+@TableIndex(
+  name: 'idx_activity_definitions_care_category',
+  columns: {#careCategoryCode},
+)
 class ActivityDefinitions extends Table {
   @override
   String get tableName => 'activity_definitions';
@@ -27,6 +31,7 @@ class ActivityDefinitions extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get categoryCode => text()();
+  TextColumn get careCategoryCode => text().nullable()();
   TextColumn get description => text().nullable()();
   IntColumn get estimatedDurationMinutes => integer().nullable()();
   TextColumn get personalNotes => text().nullable()();

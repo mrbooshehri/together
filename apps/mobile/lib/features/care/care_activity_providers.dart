@@ -53,6 +53,9 @@ final class CareActivityCommands {
   final DateTime Function() clock;
 
   Future<void> save(ActivityDefinition activity, {required bool isNew}) async {
+    if (isNew && activity.generalCategory == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
     final persistentRepository = repository?.call();
     if (persistentRepository == null) {
       final message = isNew

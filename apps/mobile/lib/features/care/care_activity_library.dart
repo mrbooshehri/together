@@ -48,6 +48,9 @@ class CareActivitySession {
   /// Adds an activity if its stable identifier is not already in the library.
   /// Returns a validation message when the identifier is already present.
   String? create(ActivityDefinition activity, {required DateTime now}) {
+    if (activity.generalCategory == null) {
+      return 'A general activity category is required.';
+    }
     if (_activities.any((existing) => existing.id == activity.id)) {
       return 'An activity with this identifier already exists.';
     }

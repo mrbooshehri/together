@@ -7,10 +7,13 @@ import 'serialization_contract.dart';
 /// authorized repository-backed ownership is provided separately.
 /// Localized labels are presentation concerns; taxonomy values are stable codes.
 final class ActivityDefinition {
+  static const currentSerializationVersion = 2;
+
   factory ActivityDefinition({
     required UuidV4 id,
     required String name,
     required ActivityCategoryCode categoryCode,
+    ActivityCategoryCode? careCategoryCode,
     Iterable<ActivityContextCode>? contextCodes,
     String? description,
     int? estimatedDurationMinutes,
@@ -52,10 +55,27 @@ final class ActivityDefinition {
     if (modifiedAt.compareTo(createdAt) < 0) {
       throw ArgumentError('Modification time cannot precede creation time.');
     }
+    final general = ActivityGeneralCategory.tryParse(categoryCode);
+    if (careCategoryCode != null &&
+        CareActivityCategory.tryParse(careCategoryCode) == null) {
+      throw ArgumentError.value(
+        careCategoryCode,
+        'careCategoryCode',
+        'Care category must use a supported care.* code.',
+      );
+    }
+    if (careCategoryCode != null &&
+        general != null &&
+        general != ActivityGeneralCategory.care) {
+      throw ArgumentError(
+        'A specialized Care category requires the general Care category.',
+      );
+    }
     return ActivityDefinition._(
       id: id,
       name: normalizedName,
       categoryCode: categoryCode,
+      careCategoryCode: careCategoryCode,
       contextCodes: normalizedContexts,
       description: _normalizeOptionalText(description),
       estimatedDurationMinutes: estimatedDurationMinutes,
@@ -74,6 +94,7 @@ final class ActivityDefinition {
     required this.id,
     required this.name,
     required this.categoryCode,
+    required this.careCategoryCode,
     required this.contextCodes,
     required this.description,
     required this.estimatedDurationMinutes,
@@ -88,7 +109,8 @@ final class ActivityDefinition {
   /// Constructs a new definition with injectable UUID generation and clock.
   factory ActivityDefinition.create({
     required String name,
-    required ActivityCategoryCode categoryCode,
+    required ActivityGeneralCategory generalCategory,
+    ActivityCategoryCode? careCategoryCode,
     Iterable<ActivityContextCode>? contextCodes,
     String? description,
     int? estimatedDurationMinutes,
@@ -99,11 +121,16 @@ final class ActivityDefinition {
     required UuidV4Generator idGenerator,
     required DateTime Function() clock,
   }) {
+    if (careCategoryCode != null &&
+        CareActivityCategory.tryParse(careCategoryCode) == null) {
+      throw ArgumentError.value(careCategoryCode, 'careCategoryCode');
+    }
     final instant = UtcInstant.fromDateTime(clock());
     return ActivityDefinition(
       id: idGenerator.next(),
       name: name,
-      categoryCode: categoryCode,
+      categoryCode: generalCategory.categoryCode,
+      careCategoryCode: careCategoryCode,
       contextCodes: contextCodes,
       description: description,
       estimatedDurationMinutes: estimatedDurationMinutes,
@@ -118,6 +145,21 @@ final class ActivityDefinition {
 
   final UuidV4 id;
   final String name;
+
+  /// General classification is carried by [categoryCode] for new records.
+  /// Legacy category codes remain unchanged and resolve to null here.
+  ActivityGeneralCategory? get generalCategory =>
+      ActivityGeneralCategory.tryParse(categoryCode);
+
+  /// Optional specialized Care category. Old Care codes remain readable from
+  /// [categoryCode] until the additive schema-v6 migration copies them.
+  final ActivityCategoryCode? careCategoryCode;
+
+  CareActivityCategory? get careCategory =>
+      CareActivityCategory.tryParse(careCategoryCode ?? categoryCode);
+
+  /// Stable category code. Existing values retain their original meaning;
+  /// newly created definitions use the `activity.*` code family.
   final ActivityCategoryCode categoryCode;
   final Set<ActivityContextCode> contextCodes;
   final String? description;
@@ -138,6 +180,8 @@ final class ActivityDefinition {
     UuidV4? id,
     String? name,
     ActivityCategoryCode? categoryCode,
+    ActivityCategoryCode? careCategoryCode,
+    bool clearCareCategoryCode = false,
     Iterable<ActivityContextCode>? contextCodes,
     String? description,
     bool clearDescription = false,
@@ -154,6 +198,9 @@ final class ActivityDefinition {
     id: id ?? this.id,
     name: name ?? this.name,
     categoryCode: categoryCode ?? this.categoryCode,
+    careCategoryCode: clearCareCategoryCode
+        ? null
+        : careCategoryCode ?? this.careCategoryCode,
     contextCodes: contextCodes ?? this.contextCodes,
     description: clearDescription ? null : description ?? this.description,
     estimatedDurationMinutes: clearEstimatedDuration
@@ -181,6 +228,7 @@ final class ActivityDefinition {
     id: id,
     name: name,
     categoryCode: categoryCode,
+    careCategoryCode: careCategoryCode,
     contextCodes: contextCodes,
     description: description,
     estimatedDurationMinutes: estimatedDurationMinutes,
@@ -202,6 +250,7 @@ final class ActivityDefinition {
     id: id,
     name: name,
     categoryCode: categoryCode,
+    careCategoryCode: careCategoryCode,
     contextCodes: contextCodes,
     description: description,
     estimatedDurationMinutes: estimatedDurationMinutes,
@@ -214,10 +263,11 @@ final class ActivityDefinition {
   );
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': SerializationContract.currentVersion,
+    'schemaVersion': currentSerializationVersion,
     'id': id.toJson(),
     'name': name,
     'categoryCode': categoryCode.toJson(),
+    'careCategoryCode': careCategoryCode?.toJson(),
     'contextCodes': contextCodes.map((code) => code.toJson()).toList()..sort(),
     'description': description,
     'estimatedDurationMinutes': estimatedDurationMinutes,
@@ -230,11 +280,25 @@ final class ActivityDefinition {
   };
 
   factory ActivityDefinition.fromJson(Map<String, Object?> json) {
-    SerializationContract.requireVersion(
-      json,
-      entity: 'ActivityDefinition',
-      supportedVersion: SerializationContract.currentVersion,
-    );
+    final version = json['schemaVersion'];
+    if (version is! int) {
+      throw const FormatException(
+        'ActivityDefinition schemaVersion must be an integer.',
+      );
+    }
+    if (version != 1 && version != currentSerializationVersion) {
+      throw UnsupportedEntityVersion(
+        entity: 'ActivityDefinition',
+        version: version,
+        rawPayload: json,
+      );
+    }
+    if (version == currentSerializationVersion &&
+        !json.containsKey('careCategoryCode')) {
+      throw const FormatException(
+        'ActivityDefinition careCategoryCode must be present in version 2.',
+      );
+    }
     final contexts = json['contextCodes'];
     if (contexts is! List<Object?>) {
       throw const FormatException('contextCodes must be a list.');
@@ -243,6 +307,9 @@ final class ActivityDefinition {
       id: UuidV4.fromJson(json['id']),
       name: _requiredString(json['name'], 'name'),
       categoryCode: ActivityCategoryCode.fromJson(json['categoryCode']),
+      careCategoryCode: version == 1
+          ? null
+          : _optionalCategoryCode(json['careCategoryCode']),
       contextCodes: contexts.map(ActivityContextCode.fromJson),
       description: _optionalString(json['description'], 'description'),
       estimatedDurationMinutes: _optionalInt(
@@ -273,6 +340,7 @@ final class ActivityDefinition {
       id == other.id &&
       name == other.name &&
       categoryCode == other.categoryCode &&
+      careCategoryCode == other.careCategoryCode &&
       _setEquals(contextCodes, other.contextCodes) &&
       description == other.description &&
       estimatedDurationMinutes == other.estimatedDurationMinutes &&
@@ -288,6 +356,7 @@ final class ActivityDefinition {
     id,
     name,
     categoryCode,
+    careCategoryCode,
     Object.hashAll(contextCodes.map((code) => code.value).toList()..sort()),
     description,
     estimatedDurationMinutes,
@@ -319,6 +388,9 @@ int? _optionalInt(Object? value, String field) {
   if (value == null || value is int) return value as int?;
   throw FormatException('$field must be an integer or null.');
 }
+
+ActivityCategoryCode? _optionalCategoryCode(Object? value) =>
+    value == null ? null : ActivityCategoryCode.fromJson(value);
 
 bool _requiredBool(Object? value, String field) {
   if (value is bool) return value;
