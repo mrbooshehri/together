@@ -20,6 +20,8 @@ import "../features/insights/recorded_actions_page.dart";
 import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
 import "../features/ideas/saved_ideas_page.dart";
+import "../features/messages/message_treasury_page.dart";
+import "../features/messages/message_treasury_editor_sheet.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -137,11 +139,27 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       openActionCapture();
       return;
     }
+    if (result == QuickAction.writeMessage) {
+      unawaited(
+        showTogetherModal<void>(
+          context,
+          (_) => MessageTreasuryEditorSheet(application: sessions),
+          isDismissible: false,
+          enableDrag: false,
+        ),
+      );
+      return;
+    }
+    if (result == QuickAction.saveIdea) {
+      openSavedIdeas();
+      return;
+    }
     openPlaceholder(switch (result) {
       QuickAction.logGesture => s.logGesture,
       QuickAction.createReminder => s.createReminder,
       QuickAction.planMoment => s.planMoment,
       QuickAction.saveIdea => s.saveIdea,
+      QuickAction.writeMessage => 'Write a message',
     });
   }
 
@@ -163,9 +181,14 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       openSavedIdeas();
       return;
     }
+    if (result == ProfileDestination.messageTreasury) {
+      openMessageTreasury();
+      return;
+    }
     openPlaceholder(switch (result) {
       ProfileDestination.preferences => s.preferences,
       ProfileDestination.giftIdeas => s.giftIdeas,
+      ProfileDestination.messageTreasury => 'Message Treasury',
       ProfileDestination.activityLibrary => s.activityLibrary,
       ProfileDestination.history => s.history,
       ProfileDestination.workingHours => s.workingHours,
@@ -235,6 +258,25 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/ideas/saved'),
         builder: (_) => SavedIdeasPage(
+          application: sessions,
+          onBack: back,
+          onProfile: showProfile,
+          bottomPadding:
+              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
+  void openMessageTreasury() {
+    final navigator = navigators[selected]!.currentState!;
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/messages/treasury'),
+        builder: (_) => MessageTreasuryPage(
           application: sessions,
           onBack: back,
           onProfile: showProfile,
@@ -539,6 +581,12 @@ class QuickActionsSheet extends StatelessWidget {
           onTap: () => _select(context, QuickAction.planMoment),
         ),
         TogetherActionRow(
+          title: 'Write a message',
+          description: 'Return to your own words.',
+          icon: Icons.edit_note_rounded,
+          onTap: () => _select(context, QuickAction.writeMessage),
+        ),
+        TogetherActionRow(
           title: s.saveIdea,
           description: s.saveIdeaDescription,
           icon: Icons.lightbulb_outline_rounded,
@@ -565,6 +613,16 @@ class ProfileSheet extends ConsumerWidget {
           title: s.preferences,
           icon: Icons.tune_rounded,
           onTap: () => Navigator.pop(context, ProfileDestination.preferences),
+        ),
+        const Padding(
+          padding: EdgeInsetsDirectional.only(top: 16, bottom: 4),
+          child: Text('Your Library'),
+        ),
+        TogetherActionRow(
+          title: 'Message Treasury',
+          icon: Icons.mail_outline_rounded,
+          onTap: () =>
+              Navigator.pop(context, ProfileDestination.messageTreasury),
         ),
         TogetherActionRow(
           title: s.giftIdeas,

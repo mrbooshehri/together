@@ -78,3 +78,7 @@ Stage 3.2 validation: official pub.dev resolution, 420 default tests, 18 focused
 ### Stage 3.3.C.1 — shared domain foundations
 
 At C.1 acceptance, the pure-Dart increment provided `UuidV4`, `UtcInstant`, `LocalDate`, `LocalTime`, structural `TimeZoneId`, namespaced activity category/context codes, canonical `ActivityDefinition`, and versioned immutable `ActivitySnapshot`. Existing Care library UI/session ownership remains in place through a focused taxonomy adapter. No new dependencies, database, persistence or sensitive-data storage were added. C.2 and C.3 are now complete as described above.
+
+### Stage 3.8.E2.A–B — Message Treasury collection and writing editor (implemented)
+
+Profile now exposes a session-only Message Treasury collection with search, category/status filters and empty/no-result states. The root modal editor supports built-in/custom categories, saved messages, drafts, optional details, preview and dirty-save protection. E2.C (details, archive management, sharing and reminders) remains pending approval. No schema, repository or persistence-gate change was made.

@@ -71,3 +71,7 @@ Implemented and accepted at session-only analytics scope. The dashboard includes
 The Goals destination is linked from the Insights Personal Goals card. It supports active/completed views, progress summaries, create/edit forms, details, pause/resume, explicit completion/reopen and confirmed deletion. Progress uses effective Recorded Actions and the canonical calculator; no goal action is synthesized. The workflow retains app-session ownership while persistence is gated.
 
 Final acceptance (2026-12-02): 358 default tests passed; the focused Insights/domain/widget/shell suite passed 58 tests; analysis, formatting and diff checks were clean. Emulator review covered all reporting periods, historical navigation, populated and unavailable states, goal scenarios, dark mode and narrow 2× text. Screenshots are under `screenshots/insights-final/` and `screenshots/`.
+
+## Stage 3.8.E2.A–B — Message Treasury
+
+Message Treasury is an implemented Profile secondary destination. It provides session-only collection search, category/status filters, saved and draft cards, and a root writing editor. Details, sharing, archive management and reminders remain deferred.

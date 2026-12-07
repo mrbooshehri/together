@@ -282,3 +282,7 @@ Before persisting sensitive information, verify trusted dependency provenance/in
 ### Canonical entities still deferred from physical storage at Stage 3.3.C.3
 
 At the Stage 3.3.C.3 checkpoint, no canonical feature entities were persisted. Stages 3.5.B–E have since added the gated schema and repository implementations described above. These remain development foundations; sensitive production writes still require the closed lifecycle gate and all applicable security acceptance. Conceptual entities are introduced physically as feature needs require, with related records migrated transactionally; there is no requirement to create every approved table in one initial schema. Database migrations must be non-destructive and recoverable.
+
+## Message Treasury session model (Stage 3.8.E2.A–B)
+
+`PersonalMessage`, `MessageCategory` and `MessageStatus` are implemented as session-only canonical contracts. No physical tables exist yet. A future additive schema/repository revision must define message, custom-category and occasion-association storage only after security acceptance.

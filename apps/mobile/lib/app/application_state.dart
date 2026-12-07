@@ -14,6 +14,7 @@ import '../features/care/care_preferences_fixtures.dart';
 import '../features/care/care_preferences_model.dart';
 import '../features/insights/recorded_action_session.dart';
 import '../features/ideas/saved_idea_session.dart';
+import '../features/messages/message_treasury_session.dart';
 import '../features/scheduling/scheduling_sessions.dart';
 import 'demo_configuration.dart';
 
@@ -206,6 +207,7 @@ final class ApplicationSessions {
     required this.insightsDemo,
     required this.recordedActions,
     required this.savedIdeas,
+    required this.messages,
     required this.scheduling,
   });
 
@@ -229,6 +231,7 @@ final class ApplicationSessions {
       insightsDemo: insightsDemo,
       recordedActions: RecordedActionSession(),
       savedIdeas: SavedIdeaSession(),
+      messages: MessageTreasurySession(),
       scheduling: SchedulingApplicationSession(),
     );
   }
@@ -241,6 +244,7 @@ final class ApplicationSessions {
   final InsightsDemoFixture? insightsDemo;
   final RecordedActionSession recordedActions;
   final SavedIdeaSession savedIdeas;
+  final MessageTreasurySession messages;
   final SchedulingApplicationSession scheduling;
 }
 
