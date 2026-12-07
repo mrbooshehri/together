@@ -93,3 +93,7 @@ Stage 2.4.G.2/current follow-up validation on 2026-12-02: 405 default tests pass
 ## Stage 2.5 — final consolidation
 
 Stage 2 is closed at the approved shell, UI, and current session-functionality scope. This acceptance does not imply persistent storage, production logging, encryption, key management, native Calendar integration, production reminders, or secure lifecycle behavior. Stage 3 begins with technology and security verification.
+
+## Stage 3.8.D — Saved Ideas Concept B (approved)
+
+The approved Saved Ideas design is category-first, with four selectable tiles (Gift, Activity, Message, Other), followed by a required title and optional personal notes. Category-specific title and note hints guide entry without adding unsupported fields. The full-page collection uses All and category filters, compact Add idea actions and simple idea cards; simple details use a sheet, and deletion requires confirmation. Create/edit use root-level protected modal sheets. Existing SavedIdea fields, identity, creation timestamps and provider/gate behavior are retained. The screen uses the existing session path while the production persistence gate remains closed; demo data is not persisted and ideas do not auto-convert to activities, reminders or plans.

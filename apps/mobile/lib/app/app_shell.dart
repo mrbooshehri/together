@@ -19,6 +19,7 @@ import "../features/insights/insights_page.dart";
 import "../features/insights/recorded_actions_page.dart";
 import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
+import "../features/ideas/saved_ideas_page.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -158,6 +159,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       openActionHistory();
       return;
     }
+    if (result == ProfileDestination.giftIdeas) {
+      openSavedIdeas();
+      return;
+    }
     openPlaceholder(switch (result) {
       ProfileDestination.preferences => s.preferences,
       ProfileDestination.giftIdeas => s.giftIdeas,
@@ -211,6 +216,25 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/goals'),
         builder: (_) => PersonalGoalsPage(
+          application: sessions,
+          onBack: back,
+          onProfile: showProfile,
+          bottomPadding:
+              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        ),
+      ),
+    );
+    setState(() => nested = true);
+  }
+
+  void openSavedIdeas() {
+    final navigator = navigators[selected]!.currentState!;
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/ideas/saved'),
+        builder: (_) => SavedIdeasPage(
           application: sessions,
           onBack: back,
           onProfile: showProfile,

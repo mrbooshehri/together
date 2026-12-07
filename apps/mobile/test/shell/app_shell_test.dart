@@ -152,6 +152,30 @@ void main() {
       find.text('This feature is awaiting design and implementation.'),
       findsNothing,
     );
+    await tester.tap(find.byKey(const ValueKey('idea-add-first')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('idea-cancel')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Profile opens the Saved Ideas collection', (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gift ideas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saved ideas.'), findsOneWidget);
+    expect(find.text('A few thoughts to come back to.'), findsOneWidget);
+    expect(find.text('No ideas saved yet'), findsOneWidget);
+    expect(
+      find.text('This feature is awaiting design and implementation.'),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
