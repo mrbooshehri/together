@@ -26,6 +26,16 @@ final class MessageTreasuryCommands {
   Future<void> save(PersonalMessage message, {required bool isNew}) async =>
       session.save(message, isNew: isNew);
 
+  Future<void> markSent(UuidV4 id, UtcInstant at) async =>
+      session.markSent(id, at);
+  Future<void> undoSent(UuidV4 id, UtcInstant at) async =>
+      session.undoSent(id, at);
+  Future<void> archive(UuidV4 id, UtcInstant at) async =>
+      session.archive(id, at);
+  Future<void> restore(UuidV4 id, UtcInstant at) async =>
+      session.restore(id, at);
+  Future<void> delete(UuidV4 id) async => session.delete(id);
+
   MessageCategory addCustomCategory({
     required String name,
     required UuidV4 id,

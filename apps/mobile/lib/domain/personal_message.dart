@@ -65,6 +65,8 @@ final class PersonalMessage {
     required this.status,
     required this.createdAt,
     required this.modifiedAt,
+    this.sentAt,
+    this.archivedFromStatus,
   }) : title = _optionalText(title),
        body = body,
        privateNote = _optionalText(privateNote) {
@@ -92,6 +94,8 @@ final class PersonalMessage {
   final MessageStatus status;
   final UtcInstant createdAt;
   final UtcInstant modifiedAt;
+  final UtcInstant? sentAt;
+  final MessageStatus? archivedFromStatus;
 
   PersonalMessage copyWith({
     String? title,
@@ -102,9 +106,13 @@ final class PersonalMessage {
     MessageStatus? status,
     UtcInstant? createdAt,
     UtcInstant? modifiedAt,
+    UtcInstant? sentAt,
+    MessageStatus? archivedFromStatus,
     bool clearTitle = false,
     bool clearPrivateNote = false,
     bool clearOccasion = false,
+    bool clearSentAt = false,
+    bool clearArchivedFromStatus = false,
   }) => PersonalMessage(
     id: id,
     title: clearTitle ? null : title ?? this.title,
@@ -115,6 +123,10 @@ final class PersonalMessage {
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
     modifiedAt: modifiedAt ?? this.modifiedAt,
+    sentAt: clearSentAt ? null : sentAt ?? this.sentAt,
+    archivedFromStatus: clearArchivedFromStatus
+        ? null
+        : archivedFromStatus ?? this.archivedFromStatus,
   );
 }
 

@@ -286,3 +286,5 @@ At the Stage 3.3.C.3 checkpoint, no canonical feature entities were persisted. S
 ## Message Treasury session model (Stage 3.8.E2.A–B)
 
 `PersonalMessage`, `MessageCategory` and `MessageStatus` are implemented as session-only canonical contracts. No physical tables exist yet. A future additive schema/repository revision must define message, custom-category and occasion-association storage only after security acceptance.
+
+Stage 3.8.E2.C extends the session message contract with optional manual `sentAt` confirmation time and `archivedFromStatus`. Sent state is not delivery verification, and archive/restore preserves the prior Saved or Draft state. Copy/share operate on body text only. No physical schema or durable repository has been added.

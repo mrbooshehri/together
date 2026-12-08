@@ -82,3 +82,7 @@ At C.1 acceptance, the pure-Dart increment provided `UuidV4`, `UtcInstant`, `Loc
 ### Stage 3.8.E2.A–B — Message Treasury collection and writing editor (implemented)
 
 Profile now exposes a session-only Message Treasury collection with search, category/status filters and empty/no-result states. The root modal editor supports built-in/custom categories, saved messages, drafts, optional details, preview and dirty-save protection. E2.C (details, archive management, sharing and reminders) remains pending approval. No schema, repository or persistence-gate change was made.
+
+### Stage 3.8.E2.C — Message Details and lifecycle management (implemented)
+
+Message Details supports body-only copy/share, explicit sent confirmation and undo, archive/restore, edit and confirmed delete. E2.D remains pending for reminder relationships and pending-reminder archive decisions.

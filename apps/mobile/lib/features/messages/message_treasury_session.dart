@@ -55,10 +55,61 @@ final class MessageTreasurySession {
         status: message.status,
         createdAt: original.createdAt,
         modifiedAt: message.modifiedAt,
+        sentAt: message.sentAt,
+        archivedFromStatus: message.archivedFromStatus,
       );
     }
     _publish();
   }
+
+  void markSent(UuidV4 id, UtcInstant at) {
+    final message = _require(id);
+    save(message.copyWith(sentAt: at, modifiedAt: at), isNew: false);
+  }
+
+  void undoSent(UuidV4 id, UtcInstant at) {
+    final message = _require(id);
+    save(message.copyWith(clearSentAt: true, modifiedAt: at), isNew: false);
+  }
+
+  void archive(UuidV4 id, UtcInstant at) {
+    final message = _require(id);
+    if (message.status == MessageStatus.archived) return;
+    save(
+      message.copyWith(
+        status: MessageStatus.archived,
+        archivedFromStatus: message.status,
+        modifiedAt: at,
+      ),
+      isNew: false,
+    );
+  }
+
+  void restore(UuidV4 id, UtcInstant at) {
+    final message = _require(id);
+    if (message.status != MessageStatus.archived) return;
+    save(
+      message.copyWith(
+        status: message.archivedFromStatus ?? MessageStatus.saved,
+        clearArchivedFromStatus: true,
+        modifiedAt: at,
+      ),
+      isNew: false,
+    );
+  }
+
+  void delete(UuidV4 id) {
+    final index = _messages.indexWhere((message) => message.id == id);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _messages.removeAt(index);
+    _publish();
+  }
+
+  PersonalMessage _require(UuidV4 id) =>
+      findById(id) ??
+      (throw const RepositoryFailure(RepositoryFailureCode.notFound));
 
   MessageCategory addCustomCategory({
     required String name,

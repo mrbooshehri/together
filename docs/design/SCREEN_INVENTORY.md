@@ -75,3 +75,5 @@ Final acceptance (2026-12-02): 358 default tests passed; the focused Insights/do
 ## Stage 3.8.E2.A–B — Message Treasury
 
 Message Treasury is an implemented Profile secondary destination. It provides session-only collection search, category/status filters, saved and draft cards, and a root writing editor. Details, sharing, archive management and reminders remain deferred.
+
+Message Treasury cards now open a Message Details sheet for reading and lifecycle actions. Copy/share, sent marking, archive/restore and deletion are session-only; reminder behavior remains deferred.

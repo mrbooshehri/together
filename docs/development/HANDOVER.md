@@ -474,3 +474,7 @@ C.2 validation: focused canonical/foundation/goal domain suite — 66 tests pass
 ## Current status — Stage 3.8.E2.A–B Message Treasury
 
 Message Treasury is available from Profile and the Quick Actions sheet. It provides session-only collection search/filtering, built-in and custom categories, saved/draft editing and a root-level writing sheet with preview, optional private details and occasion association. No message details, sharing, archive management, reminders or durable repository are implemented. Synthetic content is cleared by recreating the application session; production persistence remains closed.
+
+## Stage 3.8.E2.C — Message Details
+
+The Message Treasury collection now opens a root details sheet. Manual sent state, archive/restore, body-only copy/share and confirmed delete are implemented in the session boundary. No automatic sending, reminder creation, durable persistence or secure disk erasure is provided; E2.D will address reminder integration.

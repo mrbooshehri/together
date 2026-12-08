@@ -3,6 +3,7 @@ package dev.together.together
 import dev.together.together.storage.AndroidDatabaseKeyVault
 import dev.together.together.storage.DatabaseKeyFailure
 import android.content.pm.ApplicationInfo
+import android.content.Intent
 import java.util.GregorianCalendar
 import java.util.TimeZone
 import io.flutter.embedding.engine.FlutterEngine
@@ -117,6 +118,24 @@ class MainActivity : FlutterActivity() {
                     )
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MESSAGE_SHARING_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "shareText") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val text = (call.arguments as? Map<*, *>)?.get("text") as? String
+                if (text == null) {
+                    result.error("InvalidShareText", "Message text is required", null)
+                    return@setMethodCallHandler
+                }
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                startActivity(Intent.createChooser(intent, null))
+                result.success(null)
+            }
     }
 
     private fun vaultFor(namespace: String?): AndroidDatabaseKeyVault {
@@ -136,5 +155,6 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val KEY_VAULT_CHANNEL = "dev.together.together/database_key_v1"
         const val ACTION_TIME_CHANNEL = "dev.together.together/action_time_v1"
+        const val MESSAGE_SHARING_CHANNEL = "dev.together.together/message_sharing_v1"
     }
 }

@@ -101,3 +101,7 @@ The approved Saved Ideas design is category-first, with four selectable tiles (G
 ## Stage 3.8.E2.A–B — Message Treasury collection and writing editor
 
 Message Treasury is a Profile-accessible secondary page with the subtitle “Your words, kept close.” It uses search, built-in/custom category filters, Saved/Drafts/Archived status filters, compact Write a message actions and session-only message cards. Writing uses a root-level Concept A sheet with visible category tiles, optional title, multiline body, expandable private details and occasion association, preview, fixed save/draft/cancel actions and dirty-draft protection. This milestone does not add details, sharing, archive management, reminders, sending or persistence; all message content remains in one app-scoped in-memory session while the production gate is closed.
+
+## Stage 3.8.E2.C — Message Details and lifecycle management
+
+Message cards open a root details sheet with category/status, dates, a cream reading surface, body-only copy/share, private-note and occasion sections, explicit sent confirmation/undo, edit, archive/restore and destructive delete. Manual sent state is independent of lifecycle status and does not imply delivery or create Recorded Actions. Pending reminder behavior remains deferred to E2.D.

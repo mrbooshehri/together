@@ -8,6 +8,7 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/personal_message.dart';
 import 'message_treasury_editor_sheet.dart';
+import 'message_details_sheet.dart';
 import 'message_treasury_providers.dart';
 
 class MessageTreasuryPage extends ConsumerStatefulWidget {
@@ -266,7 +267,7 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
   ) => TogetherCard(
     key: ValueKey('message-card-${message.id}'),
     padding: const EdgeInsets.all(TogetherSpacing.x16),
-    onTap: () => unawaited(_openEditor(existing: message)),
+    onTap: () => unawaited(_openDetails(message)),
     semanticLabel:
         '${message.title ?? 'Untitled message'}, ${message.category.name}, ${message.status.label}',
     child: Row(
@@ -338,6 +339,26 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
           ),
         );
       }
+    } finally {
+      _modalOpen = false;
+    }
+  }
+
+  Future<void> _openDetails(PersonalMessage message) async {
+    if (_modalOpen) return;
+    _modalOpen = true;
+    try {
+      final action = await showTogetherModal<MessageDetailsAction>(
+        context,
+        (_) => MessageDetailsSheet(
+          application: widget.application,
+          message: message,
+        ),
+      );
+      if (!mounted || action != MessageDetailsAction.edit) return;
+      await _openEditor(
+        existing: widget.application.messages.findById(message.id) ?? message,
+      );
     } finally {
       _modalOpen = false;
     }
