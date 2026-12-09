@@ -9,6 +9,7 @@ import '../../design_system/design_system.dart';
 import '../../domain/personal_message.dart';
 import 'message_treasury_editor_sheet.dart';
 import 'message_details_sheet.dart';
+import 'message_reminder_editor_sheet.dart';
 import 'message_treasury_providers.dart';
 
 class MessageTreasuryPage extends ConsumerStatefulWidget {
@@ -348,19 +349,40 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
     if (_modalOpen) return;
     _modalOpen = true;
     try {
-      final action = await showTogetherModal<MessageDetailsAction>(
+      final result = await _showDetails(message);
+      if (!mounted || result == null) return;
+      if (result.action == MessageDetailsAction.reminderEditor) {
+        final current = widget.application.messages.findById(message.id);
+        if (current == null) return;
+        await showTogetherModal<bool>(
+          context,
+          (_) => MessageReminderEditorSheet(
+            application: widget.application,
+            message: current,
+            existing: result.reminder,
+          ),
+          isDismissible: false,
+          enableDrag: false,
+        );
+        if (!mounted) return;
+        final refreshed = widget.application.messages.findById(message.id);
+        if (refreshed != null) await _showDetails(refreshed);
+      } else if (result.action == MessageDetailsAction.edit) {
+        await _openEditor(
+          existing: widget.application.messages.findById(message.id) ?? message,
+        );
+      }
+    } finally {
+      _modalOpen = false;
+    }
+  }
+
+  Future<MessageDetailsResult?> _showDetails(PersonalMessage message) =>
+      showTogetherModal<MessageDetailsResult>(
         context,
         (_) => MessageDetailsSheet(
           application: widget.application,
           message: message,
         ),
       );
-      if (!mounted || action != MessageDetailsAction.edit) return;
-      await _openEditor(
-        existing: widget.application.messages.findById(message.id) ?? message,
-      );
-    } finally {
-      _modalOpen = false;
-    }
-  }
 }

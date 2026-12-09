@@ -477,4 +477,9 @@ Message Treasury is available from Profile and the Quick Actions sheet. It provi
 
 ## Stage 3.8.E2.C — Message Details
 
-The Message Treasury collection now opens a root details sheet. Manual sent state, archive/restore, body-only copy/share and confirmed delete are implemented in the session boundary. No automatic sending, reminder creation, durable persistence or secure disk erasure is provided; E2.D will address reminder integration.
+The Message Treasury collection now opens a root details sheet. Manual sent state, archive/restore, body-only copy/share and confirmed delete are implemented in the session boundary. E2.D adds session-only reminders; Android notification delivery, background scheduling, durable persistence and secure disk erasure are not provided.
+### Stage 3.8.E2.D — Message Reminders
+
+Implemented session-only `MessageReminder` records under `SchedulingApplicationSession`, message-filtered Riverpod observation and `SchedulingCommands` mutations. Message Details supports add/edit/pause/resume/cancel, Saved/Draft context copy, and active/inactive reminder surfaces. Specific schedules use local date/time and the Android-reported zone; occasion-relative schedules refer to actual existing occasions and derive the date from the latest occasion date. Deleting an occasion suspends linked pending message reminders. Creating or reactivating in the past is rejected, and a zone mismatch fails closed.
+
+Message sent, archive and delete choices coordinate with pending reminders; completed/cancelled reminders do not reactivate on undo/restore. No message text is sent to notifications or logs. Limitations: records are in-memory only; no Android notification delivery, background scheduler, persistent repository/schema, full DST resolution, or shared Today/Calendar scheduling is implemented. Persistent repository mode currently rejects message-reminder mutations explicitly. E2.D is complete only at this session-only scope; production persistence remains closed.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
+import '../../domain/message_reminder.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/repository_contracts.dart';
@@ -15,6 +16,7 @@ final class SchedulingApplicationSession {
   final Map<UuidV4, List<PlanStepDependency>> _dependencies = {};
   final List<Occasion> _occasions = [];
   final List<ReminderDefinition> _reminders = [];
+  final List<MessageReminder> _messageReminders = [];
   final List<ReminderOccurrence> _occurrences = [];
   final Map<UuidV4, ReminderOutcomeHistory> _outcomes = {};
   AvailabilityRepositorySnapshot _availability =
@@ -39,6 +41,13 @@ final class SchedulingApplicationSession {
 
   Stream<List<ReminderDefinition>> watchReminderDefinitions() =>
       _watch(() => List.unmodifiable(_reminders));
+
+  Stream<List<MessageReminder>> watchMessageReminders(UuidV4 messageId) =>
+      _watch(
+        () => List.unmodifiable(
+          _messageReminders.where((item) => item.messageId == messageId),
+        ),
+      );
 
   Stream<List<ReminderOccurrence>> watchReminderOccurrences(
     ReminderOccurrenceQuery query,
@@ -65,6 +74,12 @@ final class SchedulingApplicationSession {
       _occasions.where((occasion) => occasion.id == id).firstOrNull;
   Future<ReminderDefinition?> findReminder(UuidV4 id) async =>
       _reminders.where((reminder) => reminder.id == id).firstOrNull;
+  Future<MessageReminder?> findMessageReminder(UuidV4 id) async =>
+      _messageReminders.where((reminder) => reminder.id == id).firstOrNull;
+  List<MessageReminder> messageRemindersForMessage(UuidV4 messageId) =>
+      List.unmodifiable(
+        _messageReminders.where((reminder) => reminder.messageId == messageId),
+      );
   Future<ReminderOccurrence?> findOccurrence(UuidV4 id) async =>
       _occurrences.where((occurrence) => occurrence.id == id).firstOrNull;
   Future<ReminderOutcomeHistory?> findOutcomeHistory(UuidV4 id) async =>
@@ -159,7 +174,7 @@ final class SchedulingApplicationSession {
     _publish();
   }
 
-  Future<void> deleteOccasion(UuidV4 id) async {
+  Future<void> deleteOccasion(UuidV4 id, {required UtcInstant at}) async {
     final linkedPlan = _plans.any(
       (plan) => plan.scheduleAnchor.occasionId == id,
     );
@@ -171,11 +186,16 @@ final class SchedulingApplicationSession {
     if (linkedPlan || linkedReminder) {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
     }
-    final oldLength = _occasions.length;
-    _occasions.removeWhere((occasion) => occasion.id == id);
-    if (_occasions.length == oldLength) {
+    if (!_occasions.any((occasion) => occasion.id == id)) {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
+    for (var index = 0; index < _messageReminders.length; index++) {
+      final reminder = _messageReminders[index];
+      if (reminder.occasionId == id && reminder.isPending) {
+        _messageReminders[index] = reminder.suspend(at);
+      }
+    }
+    _occasions.removeWhere((occasion) => occasion.id == id);
     _publish();
   }
 
@@ -197,6 +217,119 @@ final class SchedulingApplicationSession {
         createdAt: old.createdAt,
         modifiedAt: reminder.modifiedAt,
       );
+    }
+    _publish();
+  }
+
+  Future<void> saveMessageReminder(
+    MessageReminder reminder, {
+    required UtcInstant now,
+    required TimeZoneId currentTimeZone,
+  }) async {
+    _validateMessageReminderSchedule(reminder, now, currentTimeZone);
+    final index = _messageReminders.indexWhere(
+      (item) => item.id == reminder.id,
+    );
+    if (index < 0) {
+      _messageReminders.add(reminder);
+    } else {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    _publish();
+  }
+
+  Future<void> updateMessageReminder(
+    MessageReminder reminder, {
+    required UtcInstant now,
+    required TimeZoneId currentTimeZone,
+  }) async {
+    final index = _messageReminders.indexWhere(
+      (item) => item.id == reminder.id,
+    );
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final old = _messageReminders[index];
+    if (reminder.modifiedAt.compareTo(old.modifiedAt) < 0 ||
+        reminder.messageId != old.messageId ||
+        reminder.createdAt != old.createdAt) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (reminder.status == MessageReminderStatus.active) {
+      _validateMessageReminderSchedule(reminder, now, currentTimeZone);
+    }
+    await _replaceMessageReminder(reminder, index);
+  }
+
+  Future<void> _replaceMessageReminder(
+    MessageReminder reminder,
+    int index,
+  ) async {
+    _messageReminders[index] = reminder;
+    _publish();
+  }
+
+  void _validateMessageReminderSchedule(
+    MessageReminder reminder,
+    UtcInstant now,
+    TimeZoneId currentTimeZone,
+  ) {
+    if (reminder.status != MessageReminderStatus.active) return;
+    if (reminder.timeZoneId.value != currentTimeZone.value) {
+      throw const RepositoryFailure(
+        RepositoryFailureCode.temporarilyUnavailable,
+      );
+    }
+    final occasion = reminder.occasionId == null
+        ? null
+        : _occasions
+              .where((item) => item.id == reminder.occasionId)
+              .firstOrNull;
+    if (reminder.occasionId != null && occasion == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final date = reminder.resolveDate(occasion?.date);
+    final target = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      reminder.time.hour,
+      reminder.time.minute,
+    );
+    if (!target.isAfter(now.toDateTime().toLocal())) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+  }
+
+  Future<void> cancelMessageReminders(UuidV4 messageId, UtcInstant at) async {
+    for (var index = 0; index < _messageReminders.length; index++) {
+      final reminder = _messageReminders[index];
+      if (reminder.messageId == messageId && reminder.isPending) {
+        _messageReminders[index] = reminder.cancel(at);
+      }
+    }
+    _publish();
+  }
+
+  Future<void> completeMessageReminders(UuidV4 messageId, UtcInstant at) async {
+    for (var index = 0; index < _messageReminders.length; index++) {
+      final reminder = _messageReminders[index];
+      if (reminder.messageId == messageId && reminder.isPending) {
+        _messageReminders[index] = reminder.complete(at);
+      }
+    }
+    _publish();
+  }
+
+  Future<void> suspendMessageRemindersForOccasion(
+    UuidV4 occasionId,
+    UtcInstant at,
+  ) async {
+    for (var index = 0; index < _messageReminders.length; index++) {
+      final reminder = _messageReminders[index];
+      if (reminder.occasionId == occasionId && reminder.isPending) {
+        _messageReminders[index] = reminder.suspend(at);
+      }
     }
     _publish();
   }

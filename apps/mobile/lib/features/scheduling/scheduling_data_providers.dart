@@ -4,6 +4,7 @@ import '../../app/application_state.dart';
 import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/message_reminder.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
@@ -50,6 +51,18 @@ final reminderDefinitionsProvider =
       }
       return ref.watch(reminderRepositoryProvider).watchDefinitions();
     });
+
+final messageRemindersProvider =
+    StreamProvider.family<List<MessageReminder>, (ApplicationSessions, UuidV4)>(
+      (ref, key) {
+        if (_useSession(ref, key.$1)) {
+          return key.$1.scheduling.watchMessageReminders(key.$2);
+        }
+        return Stream.error(
+          const RepositoryFailure(RepositoryFailureCode.unsupportedOperation),
+        );
+      },
+    );
 
 final reminderOccurrencesProvider =
     StreamProvider.family<
@@ -131,6 +144,7 @@ final schedulingCommandsProvider =
       final useSession = _useSession(ref, app);
       return SchedulingCommands(
         session: app.scheduling,
+        messageExists: (id) => app.messages.findById(id) != null,
         planningRepository: useSession
             ? null
             : () => ref.read(planningRepositoryProvider),
@@ -151,6 +165,7 @@ final schedulingCommandsProvider =
 final class SchedulingCommands {
   const SchedulingCommands({
     required this.session,
+    required this.messageExists,
     required this.planningRepository,
     required this.reminderRepository,
     required this.availabilityRepository,
@@ -158,6 +173,7 @@ final class SchedulingCommands {
   });
 
   final SchedulingApplicationSession session;
+  final bool Function(UuidV4 id) messageExists;
   final PlanningRepository Function()? planningRepository;
   final ReminderRepository Function()? reminderRepository;
   final AvailabilityRepository Function()? availabilityRepository;
@@ -189,9 +205,9 @@ final class SchedulingCommands {
     await repository.saveOccasion(occasion);
   }
 
-  Future<void> deleteOccasion(UuidV4 id) async {
+  Future<void> deleteOccasion(UuidV4 id, {required UtcInstant at}) async {
     final repository = planningRepository?.call();
-    if (repository == null) return session.deleteOccasion(id);
+    if (repository == null) return session.deleteOccasion(id, at: at);
     await repository.deleteOccasion(id);
   }
 
@@ -199,6 +215,56 @@ final class SchedulingCommands {
     final repository = reminderRepository?.call();
     if (repository == null) return session.saveReminder(reminder);
     await repository.saveDefinition(reminder);
+  }
+
+  Future<void> saveMessageReminder(
+    MessageReminder reminder, {
+    required UtcInstant now,
+    required TimeZoneId currentTimeZone,
+  }) async {
+    if (!messageExists(reminder.messageId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (reminderRepository != null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    await session.saveMessageReminder(
+      reminder,
+      now: now,
+      currentTimeZone: currentTimeZone,
+    );
+  }
+
+  Future<void> updateMessageReminder(
+    MessageReminder reminder, {
+    required UtcInstant now,
+    required TimeZoneId currentTimeZone,
+  }) async {
+    if (!messageExists(reminder.messageId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (reminderRepository != null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    await session.updateMessageReminder(
+      reminder,
+      now: now,
+      currentTimeZone: currentTimeZone,
+    );
+  }
+
+  Future<void> cancelMessageReminders(UuidV4 messageId, UtcInstant at) async {
+    if (reminderRepository != null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    await session.cancelMessageReminders(messageId, at);
+  }
+
+  Future<void> completeMessageReminders(UuidV4 messageId, UtcInstant at) async {
+    if (reminderRepository != null) {
+      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    }
+    await session.completeMessageReminders(messageId, at);
   }
 
   Future<void> disableReminder(UuidV4 id) async {

@@ -105,3 +105,6 @@ Message Treasury is a Profile-accessible secondary page with the subtitle “You
 ## Stage 3.8.E2.C — Message Details and lifecycle management
 
 Message cards open a root details sheet with category/status, dates, a cream reading surface, body-only copy/share, private-note and occasion sections, explicit sent confirmation/undo, edit, archive/restore and destructive delete. Manual sent state is independent of lifecycle status and does not imply delivery or create Recorded Actions. Pending reminder behavior remains deferred to E2.D.
+## Stage 3.8.E2.D — Message Reminders
+
+Approved implementation uses a Reminders section in Message Details below Copy/Share and above private metadata. It displays the message-appropriate fixed purpose wording, active count, and compact Add reminder action. Reminder cards use a soft blue connection surface while active and neutral surfaces otherwise; management actions expand in place. The root modal editor supports a specific local date or an actual existing occasion with offsets of on the day, 1, 3, or 7 days before, required local time, resolved summary, privacy note, fixed Cancel/Save footer, and discard protection. This milestone does not implement notification delivery or scheduling infrastructure.

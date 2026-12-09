@@ -593,9 +593,13 @@ class _MessageTreasuryEditorSheetState
         category: _category,
         privateNote: note.isEmpty ? null : note,
         occasionId: _occasionId,
-        status: status,
+        status: existing?.status == MessageStatus.archived
+            ? MessageStatus.archived
+            : status,
         createdAt: existing?.createdAt ?? now,
         modifiedAt: now,
+        sentAt: existing?.sentAt,
+        archivedFromStatus: existing?.archivedFromStatus,
       );
       await ref
           .read(messageTreasuryCommandsProvider(widget.application))

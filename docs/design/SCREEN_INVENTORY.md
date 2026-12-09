@@ -77,3 +77,6 @@ Final acceptance (2026-12-02): 358 default tests passed; the focused Insights/do
 Message Treasury is an implemented Profile secondary destination. It provides session-only collection search, category/status filters, saved and draft cards, and a root writing editor. Details, sharing, archive management and reminders remain deferred.
 
 Message Treasury cards now open a Message Details sheet for reading and lifecycle actions. Copy/share, sent marking, archive/restore and deletion are session-only; reminder behavior remains deferred.
+### Message Details — reminder extension (Stage 3.8.E2.D)
+
+The details sheet includes configured message reminders between Copy/Share and private metadata. Saved messages use “A moment to share”; drafts use “A moment to write.” Users can add, edit, pause, resume, and cancel individual reminders. The editor uses existing root-modal, date-picker and time-picker patterns and selects only actual Together occasions. Configured reminders do not imply notification delivery.

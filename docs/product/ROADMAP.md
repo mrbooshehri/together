@@ -86,3 +86,6 @@ Profile now exposes a session-only Message Treasury collection with search, cate
 ### Stage 3.8.E2.C — Message Details and lifecycle management (implemented)
 
 Message Details supports body-only copy/share, explicit sent confirmation and undo, archive/restore, edit and confirmed delete. E2.D remains pending for reminder relationships and pending-reminder archive decisions.
+### Stage 3.8.E2.D — Message Reminders (session-only)
+
+Message Details can configure multiple specific-date or occasion-relative reminders for Saved and Draft messages. Reminder records remain in the existing scheduling session, and lifecycle decisions for sent/archive/delete are explicit. Notification delivery, background scheduling, durable message/reminder tables, and Today/Calendar integration remain future work. Persistent scheduling explicitly rejects message-reminder writes until the shared repository/schema contract is extended. Production personal-data persistence remains blocked.
