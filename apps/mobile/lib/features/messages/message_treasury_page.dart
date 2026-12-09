@@ -368,6 +368,9 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
         final refreshed = widget.application.messages.findById(message.id);
         if (refreshed != null) await _showDetails(refreshed);
       } else if (result.action == MessageDetailsAction.edit) {
+        // The details sheet has returned, so release its modal guard before
+        // opening the editor, which uses the same guard.
+        _modalOpen = false;
         await _openEditor(
           existing: widget.application.messages.findById(message.id) ?? message,
         );

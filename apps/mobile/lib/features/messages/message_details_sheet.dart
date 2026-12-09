@@ -340,12 +340,24 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
   }
 
   Future<void> _mutateReminder(MessageReminder reminder) async {
-    final timezone = ref.read(localTimeZoneIdProvider).asData?.value;
-    if (reminder.status == MessageReminderStatus.active && timezone == null) {
-      setState(() => _error = 'The device time zone is unavailable.');
-      return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    TimeZoneId? timezone;
+    if (reminder.status == MessageReminderStatus.active) {
+      try {
+        timezone = await ref.read(localTimeZoneIdProvider.future);
+      } on Object {
+        if (mounted) {
+          setState(() {
+            _busy = false;
+            _error = 'The device time zone is unavailable.';
+          });
+        }
+        return;
+      }
     }
-    setState(() => _busy = true);
     try {
       await ref
           .read(schedulingCommandsProvider(widget.application))
