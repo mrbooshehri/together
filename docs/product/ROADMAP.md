@@ -1,6 +1,14 @@
 # Roadmap
 
-Stage 2 is complete and ready for closure. Together is Android-only; Flutter remains the app framework and Kotlin is used for future Android-specific integrations. The iOS scaffold is retained but inactive and is excluded from active release and validation requirements. Stage 3 begins with production data foundations, not further UI redesign. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
+Together is Android-only; Flutter remains the app framework and Kotlin is used for Android-specific integrations. The iOS scaffold is retained but inactive and excluded from active release and validation requirements. Stages 1–3.8.E2 are accepted at their recorded scopes. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
+
+## Current checkpoint — M0 complete, M1 active
+
+The current source baseline is `7d03534` on `feat/stage-3.3-c1-domain-foundations`; Stage 3.8.E2 is complete at its approved session-only scope. M0 is closed by a separate documentation-only commit. M1 Navigation Foundation is authorized and active, but application work is paused at preflight pending clarification of the approved five-item dock target versus the four destinations in source and the unspecified Insights entry. See [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md), [`UI_COMPLETENESS_AUDIT.md`](../design/UI_COMPLETENESS_AUDIT.md), [`USER_JOURNEY_MAP.md`](USER_JOURNEY_MAP.md), [`NAVIGATION_AUDIT.md`](../architecture/NAVIGATION_AUDIT.md), and [`FEATURE_DEPENDENCY_MATRIX.md`](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
+
+M1 adopts independent section stacks, Back-to-Today from non-Today roots, a retained non-tab Planning stack, and one Profile-owned Settings destination. Planning P1 is next after M1 acceptance, not active implementation. The production persistence gate remains closed; `docs/development/SECURITY_BACKLOG.md` is authoritative for all open security requirements.
+
+Historical stage records below are retained. Earlier statements in historical sections may describe the implementation as it existed at that checkpoint; the M0 audit references current source and later accepted milestones where they supersede those notes.
 
 ## Stage 2 — completed
 

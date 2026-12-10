@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## Current checkpoint — M0 complete; M1 preflight
+
+Source baseline: `7d03534` on `feat/stage-3.3-c1-domain-foundations`, tracking the same origin commit before M0 closeout. Stage 3.8.E2 is complete at approved session-only scope. M0 documentation is closed in its own commit; it changed no application behavior, persistence, dependencies, schema, or security configuration. The production persistence gate remains closed.
+
+M1 is authorized and active. Approved behavior is independent retained stacks; tab switching is not Back history; Back pops within the active section and returns non-Today roots to Today; Planning has a retained non-tab stack; generic Preferences/Settings & Privacy become one Profile-owned Settings destination, Appearance storage stays unchanged, Cycle settings stay in Cycle, and Working Hours stays with Availability/Planning. Application implementation is paused because the prompt's five-item target (Today, Agenda, Calendar, Care, Profile) does not match the current four-item `AppDestination` (Today, Calendar, Care, Insights), and it does not name where Insights will be owned/reached. No code change was made pending clarification. Planning P1 remains next after M1 acceptance and is not started.
+
+The application has four retained section Navigators, but Back also traverses a global tab-selection history. Planning, occasions, general reminders and availability have canonical model/repository support without user-facing management screens; Message Treasury and its reminders remain session-only. Historical handover entries below are preserved and should be read as checkpoint-specific, not as the current summary.
+
 ## Current status — Stage 3.8.D Saved Ideas UI
 
 Profile's Gift ideas route opens a Saved Ideas collection with category filters, empty/populated/filtered-empty states, compact Add idea, optional note previews, and an idea details sheet with edit and confirmed delete. Create/edit use the approved Concept B root modal: a two-column Gift/Activity/Message/Other selector, required title, optional personal notes, adaptive hints, scrollable content, fixed Cancel/Save footer, keyboard/safe-area handling and dirty-draft confirmation. The existing SavedIdea model, commands, Riverpod providers and session/repository gate behavior are reused; no schema, repository, dependency or persistence policy changed. Production persistence remains closed, so normal-mode ideas stay in the application session and demo fixtures are not persisted.

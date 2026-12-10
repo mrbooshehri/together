@@ -1,0 +1,67 @@
+# Together Master Development Plan
+
+**Plan status:** M0 accepted; M1 authorized but blocked at preflight by a destination-count conflict
+**Repository checkpoint:** `7d03534` on `feat/stage-3.3-c1-domain-foundations`
+**Current implementation status:** Stage 3.8.E2 complete at its approved session-only scope.
+**Production personal-data persistence:** NO-GO; gate remains closed.
+
+This document is the readable planning index. Historical milestone records remain in `ROADMAP.md`, `HANDOVER.md`, and their original acceptance documents. This plan does not reopen or rewrite accepted work.
+
+## Product vision
+
+Together is an offline-first, completely AI-free companion for an individual who wants to be a more attentive, thoughtful partner. It helps the user remember what they learn, write in their own voice, keep ideas, organize intentions, follow through, record what actually happened, and reflect without scoring the relationship or creating guilt.
+
+The product is human-first: Together may organize and occasionally surface information the user explicitly saved, but it does not infer a partner's feelings, author messages, or turn a suggestion into a commitment. The user decides what to do. Message sending, purchases, calls, bookings, and other external actions are never automatic.
+
+## Baseline and present state
+
+- Android-only Flutter application; Riverpod owns app-level providers and sessions.
+- **Current implementation at M0 checkpoint:** four dock destinations—Today, Calendar, Care, Insights—with Profile as a sheet and Agenda as a secondary route.
+- **M1-approved target:** five dock destinations—Today, Agenda, Calendar, Care, Profile—with a separate retained Planning Navigator. The target does not state where Insights moves.
+- Session-backed, user-facing flows exist for Care, activities, Cycle, action capture/history, Goals, Saved Ideas, Message Treasury, and configured message reminders.
+- Canonical domain entities, Drift repositories, schema v6, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
+- Appearance is the one ordinary setting stored outside the encrypted database, via the existing non-sensitive `AppearanceController`/`SharedPreferencesAsync` path.
+- Planning, occasions, general reminder management, working-hours/availability management, onboarding, and native Android calendar access do not have complete user-facing workflows.
+- See [UI completeness audit](../design/UI_COMPLETENESS_AUDIT.md), [journey map](../product/USER_JOURNEY_MAP.md), [navigation audit](../architecture/NAVIGATION_AUDIT.md), and [feature dependency matrix](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
+
+## Programs and sequence
+
+Status terms: **Accepted** means implementation and acceptance evidence exist at the recorded scope; **Proposed** means sequencing is recommended but implementation is not authorized; **Open** means required work remains; **Blocked** means a stated gate prevents the next action.
+
+| Program | Stage / milestone | Status | Outcome / dependency |
+|---|---|---|---|
+| Product foundations | Stages 1–2.4 | Accepted | Brand/design system, offline/no-AI decisions, four-destination shell, application sessions, appearance setting. |
+| Canonical data and security | Stages 3.1–3.7 | Accepted at their documented scope | Domain model, encrypted database/repository foundation, gated repositories, integration boundaries, and consolidated architecture/product audit. Real personal-data persistence remains blocked by security gates. |
+| Session-backed product workflows | Stages 3.8.A–D | Accepted | Recorded Actions, Goals, shared Activity Library, canonical classification, Saved Ideas. |
+| Message Treasury | Stage 3.8.E2.A–D | Accepted at session-only scope | Collection, editor, details/lifecycle, configured message reminders. No notification delivery or durable message storage. Two automated-test coverage gaps are recorded in E2 closeout. |
+| Master product/development audit | M0 | **Complete — documentation closeout** | Consolidated product, screen, journey, architecture, navigation, security, and sequence audit. No application behavior changed. |
+| Navigation foundation | M1 | **Authorized and active; implementation blocked at preflight** | Independent section histories; section switching does not affect Back; child Back is hierarchical; non-Today roots return to Today; Today root exits; Planning owns a retained non-tab stack; Settings is consolidated. The prompt's “existing five destinations” conflicts with source (four) and leaves Insights ownership unspecified. See `NAVIGATION_AUDIT.md`. |
+| Planning Experience 1.0 | P1 — Planning Foundation | **Next milestone; not started or authorized by M1** | Planning overview, plan list/filters, Simple Plans, Special Plans, dated/undated plans, basic lifecycle. Starts only after M1 acceptance and a dedicated P1 scope. |
+| Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
+| Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
+| Planning Experience 1.0 | P4 — Resource Connections | Proposed | Explicit user linking of Saved Ideas, Message Treasury, and Occasions. Never auto-convert one domain into another. Depends on accepted P1–P3 workflows and message/occasion persistence decisions. |
+| Planning Experience 1.0 | P5 — Scheduling Integration | Proposed | Reminders, Calendar, and Agenda projections. Depends on plan identity/lifecycle, recurrence/time-zone rules, scheduler decisions, consent invalidation, and platform-specific approvals. |
+| Planning Experience 1.0 | P6 — Today Integration | Proposed | Contextual preparation opportunities, upcoming deadlines, and relevant saved information based only on explicit user data. Depends on P1–P5 and approved Today behavior. |
+| Product capability | Message Treasury durable storage and delivery | Open / separately scoped | Session-only message content and reminders today. Requires approved schema/repository extension and all persistence security gates; notification delivery requires its own privacy/permission design. |
+| Product capability | Settings, privacy, and working hours | Consolidation approved; implementation open | One Profile-owned Settings destination with separate App Preferences and Privacy & Data sections; preserve existing appearance storage and keep Working Hours in Availability/Planning. |
+| Production readiness | SEC-001–SEC-021 | Open / blocked as listed | Maintain `docs/development/SECURITY_BACKLOG.md` as authority. SEC-008, SEC-009, SEC-011, SEC-012, SEC-013, SEC-019 and other applicable requirements remain open. No feature milestone may open the persistence gate implicitly. |
+| Release | Manual Android release acceptance | Not started | Requires explicit release scope, security gates, production persistence decision, supported-device verification, privacy review, and manual release authorization. No CI/CD. |
+
+## Recommended next action
+
+1. Resolve the M1 destination conflict: confirm whether Agenda and Profile replace the current Insights dock destination, and where Insights should be reached; or correct the five-destination target.
+2. Complete M1 navigation implementation and acceptance under the approved Back, stack, Planning, and Settings decisions.
+3. Then begin P1 only under a dedicated implementation scope. P1 is next after M1, not part of M1.
+
+## Explicit non-goals and gates
+
+- No AI, LLM, generated or rewritten messages, external AI integration, telemetry, backend, cloud synchronization, or automated external communication.
+- No couple account/collaboration in initial Planning.
+- No relationship score, guilt-driven streaks, or conversion of unlogged actions into failures.
+- No automatic conversion from idea → plan, suggestion → commitment, plan → action, or message → sent state.
+- No production personal-data persistence, session transfer, schema changes, or security-gate relaxation under M1.
+- Planning P1 and all unrelated feature implementation remain out of M1.
+
+## Authority and references
+
+Product and design decisions: `docs/adr/DECISIONS.md`, `docs/product/PRD.md`, `docs/design/DESIGN_APPROVALS.md`. Security status: `docs/development/SECURITY_BACKLOG.md`. Historical acceptance: `docs/development/HANDOVER.md` and `docs/product/ROADMAP.md`. The M0 audit documents are current-state assessment, not authorization to implement their proposals.
