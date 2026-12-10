@@ -77,14 +77,14 @@
 
 ## Product information architecture proposal
 
-M1 navigation approval specifies the dock order as Today, Agenda, Calendar, Care, Profile, plus a separate retained Planning stack. The current checked-in shell instead exposes Today, Calendar, Care, Insights, with Agenda secondary and Profile a sheet. The intended Insights entry after the M1 target change is unresolved; this is a pre-implementation blocker.
+M1 preserves the existing four-destination dock: Today, Calendar, Care and Insights. Agenda remains a secondary child workflow: its root Back returns to Today or Calendar according to the entry point, and child pages pop to Agenda. Profile remains a sheet; Message Treasury, Saved Ideas and Settings opened from it are full-page destinations whose Back returns to Profile, while sheet dismissal returns to the originating section and route. Planning uses a separate retained non-tab stack. M1 does not redesign the information architecture.
 
 ```mermaid
 flowchart TD
   Today[Today — daily overview and entry point]
   Calendar[Calendar — dated plans, occasions and external projections]
   Care[Care — shared preferences, inventory and optional Cycle]
-  Insights[Insights — recorded history and derived personal goals; target entry unresolved]
+  Insights[Insights — recorded history and derived personal goals; existing dock destination]
   Profile[Profile sheet — library links and Settings]
   Planning[Planning — dated or undated intentions and special plans; retained non-tab stack]
   Ideas[Saved Ideas — possibilities]
@@ -118,7 +118,7 @@ flowchart TD
   Settings --> Appearance[Existing appearance controller]
 ```
 
-The M1-approved target bottom navigation is Today, Agenda, Calendar, Care, Profile. Planning remains secondary/non-tab. This approved target supersedes the earlier M0 proposal to retain the current four dock destinations. The target's omission of Insights requires clarification before implementation. Calendar is the dated visualization of Together-owned plans/occasions plus separately sourced external projections; it does not own plan creation by implication. Care → Her Preferences remains separate from app Settings.
+The M1-approved navigation scope preserves the existing bottom navigation—Today, Calendar, Care and Insights. Agenda remains a secondary child workflow from Today or Calendar, with parent-specific root Back behavior and child pages popping to Agenda. Profile remains sheet-based. Planning is a retained non-tab destination. This is a navigation architecture change, not an information-architecture redesign. Calendar is the dated visualization of Together-owned plans/occasions plus separately sourced external projections; it does not own plan creation by implication. Care → Her Preferences remains separate from app Settings.
 
 ## Settings decision recommendation
 

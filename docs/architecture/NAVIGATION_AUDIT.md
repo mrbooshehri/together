@@ -1,13 +1,13 @@
 # Navigation Audit — M0
 
 **Checkpoint:** `7d03534`; source is the current Flutter shell.
-**Status:** M0 baseline plus M1-approved target. M1 implementation is authorized but paused at preflight because the target destination list conflicts with the verified current shell and omits Insights ownership.
+**Status:** M0 baseline plus owner-clarified M1 scope. M1 implementation is not started; this revision is ready for user review.
 
 ## Current architecture
 
 `AppDestination` in `apps/mobile/lib/app/app_destinations.dart` defines four roots: Today, Calendar, Care, Insights. `TogetherAppShell` in `apps/mobile/lib/app/app_shell.dart` owns one `Navigator` and `GlobalKey<NavigatorState>` per destination, renders them in an `IndexedStack`, and disables tickers for inactive branches. This preserves each branch's nested route and page state when switching tabs.
 
-**M1 target differs from this baseline:** the approved M1 prompt names five bottom destinations—Today, Agenda, Calendar, Care, Profile—and a separate retained Planning Navigator. Agenda is currently a secondary `AgendaPage` route; Profile is currently a root modal sheet; Insights is currently a dock destination. M1 must not change this target into application code until the owner clarifies whether Insights is to move out of the dock and where its entry point belongs. The phrase “existing five” is not true of the checked-in source at `7d03534`.
+**M1 scope clarified by the owner:** preserve the existing four dock destinations—Today, Calendar, Care, Insights—without replacement or reordering. Agenda remains a secondary child workflow from Today or Calendar, with parent-specific root Back behavior and child pages popping to Agenda. Profile remains sheet-based and is not promoted to a dock tab; its linked full-page destinations return to the sheet. Planning receives one separate retained non-tab Navigator. M1 is a navigation architecture improvement, not an information-architecture redesign.
 
 The shell also owns a separate `history` list of previously selected tabs:
 
@@ -68,18 +68,16 @@ flowchart TD
   Modal[Root modal route]
   Android -->|modal first| Modal
   Android -->|otherwise| Shell
-  Shell -->|hierarchical Back| Today
-  Shell -->|hierarchical Back| Agenda
-  Shell -->|hierarchical Back| Calendar
-  Shell -->|hierarchical Back| Care
-  Shell -->|hierarchical Back| Profile
-  Shell --> Tabs
-  Tabs --> Today
-  Tabs --> Agenda
-  Tabs --> Calendar
-  Tabs --> Care
-  Tabs --> Profile
-  Shell --> Planning
+  Shell --> Tabs[IndexedStack — four existing destinations]
+  Tabs --> Today[Today Navigator and stack]
+  Tabs --> Calendar[Calendar Navigator and stack]
+  Tabs --> Care[Care Navigator and stack]
+  Tabs --> Insights[Insights Navigator and stack]
+  Today -. child workflow .-> Agenda[Agenda secondary child workflow]
+  Calendar -. child workflow .-> Agenda
+  Shell --> Profile[Profile root sheet]
+  Shell --> Planning[Planning Navigator — retained, non-tab]
+  Shell -->|Back at non-Today section root| Today
   Today -->|explicit Planning entry| Planning
   Agenda -->|explicit Planning entry| Planning
   Calendar -->|explicit Planning entry| Planning
@@ -88,6 +86,7 @@ flowchart TD
 ### M1-approved navigation decisions
 
 - Each major destination retains its own route stack; section switching changes selection only and never appends Back history.
+- The four current dock destinations remain Today, Calendar, Care and Insights. Agenda stays secondary with its existing entry points and behavior; Profile stays a sheet.
 - Back respects Android keyboard/input dismissal, dismisses eligible root modals, pops the active destination hierarchy, returns from any non-Today root to Today, and exits normally at Today root.
 - Planning has one retained non-tab Navigator shared by all Planning entry points.
 - Settings has one owner under Profile. Generic App Preferences and Settings & Privacy are consolidated; Appearance keeps its existing controller/storage source, Cycle settings remain owned by Cycle, and Working Hours belongs to Availability/Planning.
@@ -97,8 +96,9 @@ flowchart TD
 - **Today:** root daily overview and contextual entry points.
 - **Calendar:** month/year and date/event projections; Calendar-owned event/date sheets and daily view entry.
 - **Care:** Care Overview, preferences, inventory, activities and Cycle subroutes (Cycle data remains inside Care ownership; do not make separate bottom destinations).
-- **Profile:** Profile overview and its owned library destinations, Message Treasury and Settings; root modal remains appropriate for the Profile menu entry.
-- **Insights:** current feature remains implemented, but M1's five-destination target omits it. Its destination/entry/stack ownership is unresolved and must be specified before code changes.
+- **Profile:** remains the existing root sheet and is not a dock destination. Opening Message Treasury, Saved Ideas or Settings from Profile opens the appropriate full-page destination; Back returns to the Profile sheet, and dismissing Profile returns to the originating section and route. Reuse existing Navigator/modal ownership and add no Navigator without a demonstrated requirement.
+- **Insights:** remains the fourth existing dock destination and retains its own section stack.
+- **Agenda:** remains a secondary child workflow, opened from Today or Calendar. Today → Agenda → Back returns to Today; Calendar → Agenda → Back returns to Calendar. Agenda child pages pop to Agenda. It is not an independent section root or dock tab.
 - **Planning:** one retained, non-tab Planning Navigator owned by the shell, entered explicitly from Today, Agenda, Calendar or other approved flows. It keeps its route history without a dock item.
 - **Settings:** one Profile-owned destination. It reuses `AppearanceController` and does not add an appearance store; Cycle settings stay in Care/Cycle and Working Hours stay in Availability/Planning.
 
@@ -118,16 +118,16 @@ For cross-feature links, route to the owning destination and select it; then pus
 6. Avoid duplicate routes and stale `nested` values after root routes/modals close.
 7. Deep links/notification entry must wait until targets and privacy behavior are approved; none are currently supported.
 
-## Focused acceptance scenarios for a future implementation
+## Focused acceptance scenarios for M1 implementation
 
-1. Switch through Today → Agenda → Calendar → Care → Profile; Back at Profile root returns to Today, not to the previous dock selection.
+1. Switch through Today → Calendar → Care → Insights; section changes add no Android Back history, and each section's nested route/state is retained.
 2. Push a secondary route inside Care; Back returns to Care Overview; Back at Care root returns to Today.
 3. Open an existing Calendar selection, switch to Care, then return to Calendar; date, month/year mode, filter, scroll and route stack are preserved.
-4. Open Planning from Today, navigate within Planning, switch to another section and return; Planning route context is retained. Back pops Planning children and returns Planning root to Today.
-5. Open Settings from Profile; Back returns to Profile. Appearance continues using the existing controller/storage path.
-6. Open/dismiss root modal from each destination; modal dismissal leaves active destination and stack unchanged.
-7. Open Care Cycle details/settings and General Activity Library; each follows the documented feature owner and one Back returns to its parent.
-8. Repeated section switching creates no route or Back history; tapping the active destination follows the existing no-op behavior.
-9. After owner resolves Insights ownership, confirm it remains reachable and Back follows its documented stack policy.
+4. Open Agenda from Today and press Back; it returns to Today. Open Agenda from Calendar and press Back; it returns to Calendar. Push an Agenda child page and verify Back returns to Agenda.
+5. Open Planning from Today, navigate within Planning, switch to another section and return; Planning route context is retained. Back pops Planning children and returns Planning root to Today.
+6. Open Profile as a sheet, then open Message Treasury, Saved Ideas or Settings; each opens its full-page destination, Back returns to the Profile sheet, and dismissing Profile returns to the original section and route. Appearance continues using the existing controller/storage path.
+7. Open/dismiss root modal from each destination; modal dismissal leaves active destination and stack unchanged.
+8. Open Care Cycle details/settings and General Activity Library; each follows the documented feature owner and one Back returns to its parent.
+9. Repeated section switching creates no route or Back history; tapping the active destination follows the existing no-op behavior.
 
-No routes, stack handling, or tests were changed in M0. M1 application work is blocked until the five-target/current-four discrepancy and Insights ownership are clarified.
+No routes, stack handling, or tests were changed in M0. The owner has clarified M1's four-tab, secondary-Agenda, sheet-based-Profile scope; this document records the revised scope for review. M1 application work has not started.

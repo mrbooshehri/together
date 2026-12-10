@@ -68,7 +68,7 @@ The diagram describes implemented boundaries, not an instruction to open the gat
 
 ## M1 route ownership decisions
 
-Approved target owners are Today, Agenda, Calendar, Care, Profile, Settings under Profile, and a retained non-tab Planning Navigator. Existing feature ownership remains unchanged. The checked-in shell still has four dock destinations (Today, Calendar, Care, Insights), with Agenda secondary and Profile a sheet. Insights ownership after the approved five-item target is unresolved, so M1 route changes must wait for clarification. This conflict affects navigation only; it does not change domain or repository ownership.
+M1 preserves the four existing dock destinations (Today, Calendar, Care, Insights). Agenda is a secondary child workflow: its parent is Today or Calendar, its root Back returns to that parent, and child pages pop to Agenda. Profile remains sheet-based; Message Treasury, Saved Ideas and Settings opened from it are full-page destinations whose Back returns to the sheet, while sheet dismissal returns to the originating section and route. Planning receives a retained non-tab Navigator. Existing feature/domain ownership otherwise remains unchanged; this navigation clarification does not change repositories or state ownership.
 
 ## Test evidence inventory (not rerun in M0)
 

@@ -8,11 +8,14 @@ No routing package is needed for this scope. go_router and external entry routin
 
 ## M0/M1 approved navigation amendments
 
-The following owner-approved decisions supersede Phase 2's tab-history Back behavior and the four-item shell implementation for future M1 work:
+The following owner-approved decisions supersede Phase 2's tab-history Back behavior while preserving the four-item shell and existing information architecture:
 
 - Major destinations retain independent navigation histories. Selecting a different section changes the active destination only and never adds Android Back history.
 - Back dismisses eligible modal/keyboard state, pops the active section hierarchy, returns any non-Today root to Today, and follows normal app exit at Today root.
 - Planning owns one retained non-bottom-tab Navigator shared by its entry points.
+- The four existing bottom-navigation destinations remain Today, Calendar, Care, and Insights. Agenda remains a secondary child workflow from Today or Calendar; Profile remains sheet-based and is not promoted to a tab. Planning is the only new retained non-tab navigation context in M1.
+- Agenda is a secondary child workflow: Today → Agenda → Back returns to Today, Calendar → Agenda → Back returns to Calendar, and Agenda child pages pop to Agenda.
+- Profile opens as the existing sheet. Message Treasury, Saved Ideas and Settings opened from Profile are full-page destinations; Back returns to the Profile sheet, and dismissing Profile returns to the originating section and route. Reuse existing Navigator/modal ownership and add no Navigator without a demonstrated requirement.
 - App Preferences and Settings & Privacy are one Profile-owned Settings destination. Appearance continues using its existing single controller/storage path; Cycle settings remain Cycle-owned; Working Hours belongs to Availability/Planning.
 
-**Verified implementation discrepancy at the M1 source baseline:** `AppDestination` still contains Today, Calendar, Care, Insights; Agenda is secondary and Profile is a sheet. The M1 target names Today, Agenda, Calendar, Care, Profile, but does not state how Insights remains accessible/owned. This target list requires owner clarification before changing the dock or moving Insights. No implementation is implied by this decision record.
+**Owner clarification for M1:** preserve the current `AppDestination` set (Today, Calendar, Care, Insights), keep Agenda secondary with its existing entry points and behavior, and keep Profile sheet-based. M1 must not change the dock destinations or promote Agenda/Profile. It may improve stack ownership and Back behavior, and must add a retained non-tab Planning Navigator. No application implementation is implied by this decision record alone.

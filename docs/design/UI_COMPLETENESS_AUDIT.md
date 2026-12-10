@@ -94,4 +94,4 @@ Screens and domain foundations are ahead of complete user journeys. Existing ind
 
 ## M1 navigation target clarification
 
-The audit inventory is a verified snapshot at `7d03534`: it contains four dock destinations (Today, Calendar, Care, Insights), with Agenda as a route and Profile as a sheet. M1 has since approved a five-item target (Today, Agenda, Calendar, Care, Profile) plus a retained Planning stack. This target supersedes the earlier M0 recommendation to retain the current four dock destinations, but the intended Insights entry point is not specified. No screen status or application code is changed by this note.
+The audit inventory is a verified snapshot at `7d03534`: it contains four dock destinations (Today, Calendar, Care, Insights), with Agenda as a secondary route and Profile as a sheet. M1 preserves these destinations and presentations and adds only a retained non-tab Planning navigation context. No screen status or application code is changed by this note.

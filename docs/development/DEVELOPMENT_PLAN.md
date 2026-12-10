@@ -1,7 +1,7 @@
 # Together Master Development Plan
 
-**Plan status:** M0 accepted; M1 authorized but blocked at preflight by a destination-count conflict
-**Repository checkpoint:** `7d03534` on `feat/stage-3.3-c1-domain-foundations`
+**Plan status:** M0 accepted; M1 scope clarified and ready for review before implementation
+**Repository checkpoint:** M0 closeout `2a03f66` on `feat/stage-3.3-c1-domain-foundations`
 **Current implementation status:** Stage 3.8.E2 complete at its approved session-only scope.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 
@@ -17,7 +17,7 @@ The product is human-first: Together may organize and occasionally surface infor
 
 - Android-only Flutter application; Riverpod owns app-level providers and sessions.
 - **Current implementation at M0 checkpoint:** four dock destinations—Today, Calendar, Care, Insights—with Profile as a sheet and Agenda as a secondary route.
-- **M1-approved target:** five dock destinations—Today, Agenda, Calendar, Care, Profile—with a separate retained Planning Navigator. The target does not state where Insights moves.
+- **M1 target (owner clarification):** preserve the four existing dock destinations—Today, Calendar, Care, Insights. Agenda remains a secondary child workflow whose root Back returns to Today or Calendar according to its entry point; Agenda child pages pop to Agenda. Profile remains a sheet; its Message Treasury, Saved Ideas and Settings links open full-page destinations, whose Back returns to Profile and whose sheet dismissal returns to the originating section and route. Planning receives a separate retained non-tab Navigator.
 - Session-backed, user-facing flows exist for Care, activities, Cycle, action capture/history, Goals, Saved Ideas, Message Treasury, and configured message reminders.
 - Canonical domain entities, Drift repositories, schema v6, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
 - Appearance is the one ordinary setting stored outside the encrypted database, via the existing non-sensitive `AppearanceController`/`SharedPreferencesAsync` path.
@@ -35,7 +35,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Session-backed product workflows | Stages 3.8.A–D | Accepted | Recorded Actions, Goals, shared Activity Library, canonical classification, Saved Ideas. |
 | Message Treasury | Stage 3.8.E2.A–D | Accepted at session-only scope | Collection, editor, details/lifecycle, configured message reminders. No notification delivery or durable message storage. Two automated-test coverage gaps are recorded in E2 closeout. |
 | Master product/development audit | M0 | **Complete — documentation closeout** | Consolidated product, screen, journey, architecture, navigation, security, and sequence audit. No application behavior changed. |
-| Navigation foundation | M1 | **Authorized and active; implementation blocked at preflight** | Independent section histories; section switching does not affect Back; child Back is hierarchical; non-Today roots return to Today; Today root exits; Planning owns a retained non-tab stack; Settings is consolidated. The prompt's “existing five destinations” conflicts with source (four) and leaves Insights ownership unspecified. See `NAVIGATION_AUDIT.md`. |
+| Navigation foundation | M1 | **Authorized; revised scope ready for review, implementation not started** | Preserve four dock destinations and Profile sheet; keep Agenda secondary; add independent retained section histories and Planning stack; implement hierarchical Back and Settings ownership without changing information architecture. See `NAVIGATION_AUDIT.md`. |
 | Planning Experience 1.0 | P1 — Planning Foundation | **Next milestone; not started or authorized by M1** | Planning overview, plan list/filters, Simple Plans, Special Plans, dated/undated plans, basic lifecycle. Starts only after M1 acceptance and a dedicated P1 scope. |
 | Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
@@ -49,8 +49,8 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Recommended next action
 
-1. Resolve the M1 destination conflict: confirm whether Agenda and Profile replace the current Insights dock destination, and where Insights should be reached; or correct the five-destination target.
-2. Complete M1 navigation implementation and acceptance under the approved Back, stack, Planning, and Settings decisions.
+1. Review the clarified M1 scope and navigation ownership in `NAVIGATION_AUDIT.md`.
+2. After scope review, complete M1 navigation implementation and acceptance under the approved Back, stack, Planning, and Settings decisions.
 3. Then begin P1 only under a dedicated implementation scope. P1 is next after M1, not part of M1.
 
 ## Explicit non-goals and gates
