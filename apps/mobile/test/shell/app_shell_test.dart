@@ -11,6 +11,83 @@ import 'package:together/l10n/app_localizations.dart';
 import "package:together/main.dart";
 
 void main() {
+  testWidgets('switching sections does not create Android Back history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Care').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insights').last);
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Make the little things count.'), findsOneWidget);
+    expect(find.text('The little things add up.'), findsNothing);
+  });
+
+  testWidgets('Planning navigator retains its synthetic nested route', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+
+    final planningHost = find.byWidgetPredicate(
+      (widget) =>
+          widget is Offstage &&
+          widget.child is Navigator &&
+          (widget.child as Navigator).key is GlobalKey<NavigatorState>,
+      skipOffstage: false,
+    );
+    expect(planningHost, findsOneWidget);
+    final navigatorWidget =
+        (planningHost.evaluate().single.widget as Offstage).child as Navigator;
+    final planningNavigator = Navigator.of(
+      tester.element(find.byKey(navigatorWidget.key!, skipOffstage: false)),
+    );
+    planningNavigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Synthetic planning child')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(planningNavigator.canPop(), isTrue);
+
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Care').last);
+    await tester.pumpAndSettle();
+    expect(planningNavigator.canPop(), isTrue);
+
+    planningNavigator.pop();
+    await tester.pumpAndSettle();
+    expect(planningNavigator.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Profile full-page destinations return to the Profile sheet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gift ideas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saved ideas.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your space.'), findsOneWidget);
+    expect(find.text('Gift ideas'), findsOneWidget);
+  });
+
   testWidgets("starts on Today and switches destinations", (tester) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
@@ -152,11 +229,13 @@ void main() {
       find.text('This feature is awaiting design and implementation.'),
       findsNothing,
     );
-    await tester.tap(find.byKey(const ValueKey('idea-add-first')));
+    final addFirst = find.byKey(const ValueKey('activity-add-first'));
+    await tester.ensureVisible(addFirst);
+    await tester.tap(addFirst);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('idea-cancel')));
+    await tester.tap(find.text('Cancel').last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -211,16 +290,33 @@ void main() {
         find.byKey(const ValueKey('activity-name-field')),
         'Offer a warm drink',
       );
+      final categoryDropdown = find.byKey(
+        const ValueKey('activity-general-category-dropdown'),
+      );
+      // The shared dropdown interaction is covered by activity-form tests;
+      // this nested-sheet workflow focuses on cross-feature definition reuse.
+      tester
+          .widget<TogetherDropdownField<ActivityGeneralCategory>>(
+            categoryDropdown,
+          )
+          .onChanged!(ActivityGeneralCategory.romance);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save activity'));
       await tester.pumpAndSettle();
       expect(find.text('Offer a warm drink'), findsOneWidget);
 
-      final libraryBack = find.byTooltip('Back');
-      await tester.ensureVisible(libraryBack);
-      await tester.tap(libraryBack);
+      // The library is a full page above the Profile sheet. Back restores the
+      // Profile sheet, and dismissing it restores the originating Today route.
+      final shellContext = tester.element(
+        find.byType(TogetherAppShell, skipOffstage: false),
+      );
+      Navigator.of(shellContext, rootNavigator: true).pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Today').last);
+      expect(find.text('Your space.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
+
       await tester.tap(find.byTooltip('Quick actions'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log a gesture'));
@@ -244,6 +340,7 @@ void main() {
       await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
       expect(find.text('Offer a warm drink'), findsOneWidget);
+
       expect(tester.takeException(), isNull);
     },
   );

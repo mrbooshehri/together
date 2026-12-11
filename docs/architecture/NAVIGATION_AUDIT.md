@@ -1,7 +1,7 @@
 # Navigation Audit — M0
 
 **Checkpoint:** `7d03534`; source is the current Flutter shell.
-**Status:** M0 baseline plus owner-clarified M1 scope. M1 implementation is not started; this revision is ready for user review.
+**Status:** M1 navigation foundation accepted after focused automated and runtime verification.
 
 ## Current architecture
 
@@ -9,7 +9,7 @@
 
 **M1 scope clarified by the owner:** preserve the existing four dock destinations—Today, Calendar, Care, Insights—without replacement or reordering. Agenda remains a secondary child workflow from Today or Calendar, with parent-specific root Back behavior and child pages popping to Agenda. Profile remains sheet-based and is not promoted to a dock tab; its linked full-page destinations return to the sheet. Planning receives one separate retained non-tab Navigator. M1 is a navigation architecture improvement, not an information-architecture redesign.
 
-The shell also owns a separate `history` list of previously selected tabs:
+M1 removes the former global tab-selection history. Section selection changes the active branch only:
 
 ```mermaid
 flowchart TD
@@ -21,30 +21,26 @@ flowchart TD
   Tabs --> C[Calendar Navigator]
   Tabs --> K[Care Navigator]
   Tabs --> I[Insights Navigator]
-  T -. tab selection history .-> H[Global AppDestination history]
-  C -. tab selection history .-> H
-  K -. tab selection history .-> H
-  I -. tab selection history .-> H
   Shell --> Modal[Root modal Navigator: profile, quick actions, forms/details]
-  K -. root push outside branch .-> RootPages[Cycle details/settings and Care Activity Library]
-  Profile[Profile sheet result] --> BranchRoute[Secondary page pushed on currently selected branch]
+  Shell --> Planning[Retained Planning Navigator]
+  Profile[Profile sheet result] --> ProfilePage[Root full-page child]
 ```
 
-`select()` appends the outgoing destination to `history`. `back()` first pops the active destination navigator; if that branch is at root, it pops `history` and switches to the previously selected destination. `PopScope` permits platform exit only at Today root when the tab history is empty. Thus the four branch stacks are independent, but the **Back behavior is globally coupled to tab-switch history**. Example: Today → Calendar → Care → Insights then Back at an Insights root returns to Care, then Calendar, then Today. This is the observed mechanism matching the reported repeated-Back problem.
+`select()` changes only the active branch. `back()` first dismisses an eligible Profile full-page route or pops the active branch; at a non-Today branch root it selects Today, and at Today root it permits normal Android exit. Section switching therefore does not create Android Back history. Agenda remains parent-owned by the Today or Calendar branch, while Profile-linked full pages use a root route that reopens the Profile sheet on return.
 
 ## Route and modal findings
 
 | Route/flow | Current owner | Finding |
 |---|---|---|
-| Today → Calendar/Insights | `select()` | Changes active tab and adds tab history; does not push a nested page. |
-| Profile → Goals/Ideas/Messages/History | Currently selected branch Navigator | Secondary page is attached to whichever section happened to open Profile. Back returns to that branch, but the route identity is not feature-owned. |
-| Profile → General Activity Library | Root Navigator | Unlike other library/history pages, pushed above the shell on root. |
+| Today → Calendar/Insights | `select()` | Changes the active branch only; does not push a nested page or create Back history. |
+| Profile → Goals/Ideas/Messages/History | Profile sheet plus root full-page route | Full-page child returns to the Profile sheet; dismissing the sheet returns to the originating section and route. |
+| Profile → General Activity Library | Profile sheet plus Profile-owned root full-page route | Back returns to the Profile sheet; dismissing it restores the originating section and route. |
 | Care → Cycle Details/Settings and Care Activities | Root Navigator | Bypasses the Care branch stack; root page covers shell/dock. Back returns to shell, but route ownership differs from other Care pages. |
 | Calendar → Daily Agenda | Currently active branch Navigator (usually Calendar) | Agenda is nested under the caller, preserving Calendar branch context; it can also be opened from Today under Today branch. |
 | Quick Log, editor/details forms, Profile, Quick Actions, other sheets | `showTogetherModal` root navigator | Correctly overlays the shell/dock and remains independent from the branch routes. |
 | Deep links | None found | No declarative router/deep-link mapping or notification route target exists. `MaterialPageRoute` and branch `onGenerateRoute` establish roots. |
 
-`nested` is a shell boolean updated by known route-opening handlers and the shell's `back()` implementation. Root Navigator pushes from inside feature pages (Cycle/Care Library) do not use the same nested bookkeeping as branch pushes. Automated shell tests cover destination switching, feature routes, modal dock coverage, and direct navigation flows, but no test was found asserting the approved independent-tab Back contract across a sequence of section switches.
+`nested` is a shell boolean updated by known branch route handlers and the shell's `back()` implementation. Planning has a retained shell-owned Navigator boundary without Planning screens. A synthetic route was pushed into that Navigator in widget-test infrastructure and remained present while other sections were selected. Automated shell tests cover destination switching, Profile return, modal behavior, Agenda and no-tab-history behavior.
 
 The accepted historical ADR 15 explicitly specifies “tab history” in the Back order. The current M0 user direction now requires each section's stack to be independent and switching not to create cross-section Back history. This new requirement supersedes that ADR behavior; the ADR should be amended only in a separately authorized documentation/architecture closeout.
 
@@ -59,24 +55,24 @@ flowchart TD
   Shell[Together shell / active destination]
   Tabs[IndexedStack — retained branches]
   Today[Today Navigator and stack]
-  Agenda[Agenda Navigator and stack]
   Calendar[Calendar Navigator and stack]
   Care[Care Navigator and stack]
-  Profile[Profile Navigator and stack]
-  Insights[Insights entry and owner unresolved]
+  Insights[Insights Navigator and stack]
+  Agenda[Agenda secondary child workflow]
+  Profile[Profile root sheet]
   Planning[Planning Navigator — retained, not a dock tab]
   Modal[Root modal route]
   Android -->|modal first| Modal
   Android -->|otherwise| Shell
-  Shell --> Tabs[IndexedStack — four existing destinations]
-  Tabs --> Today[Today Navigator and stack]
-  Tabs --> Calendar[Calendar Navigator and stack]
-  Tabs --> Care[Care Navigator and stack]
-  Tabs --> Insights[Insights Navigator and stack]
-  Today -. child workflow .-> Agenda[Agenda secondary child workflow]
+  Shell --> Tabs
+  Tabs --> Today
+  Tabs --> Calendar
+  Tabs --> Care
+  Tabs --> Insights
+  Today -. child workflow .-> Agenda
   Calendar -. child workflow .-> Agenda
-  Shell --> Profile[Profile root sheet]
-  Shell --> Planning[Planning Navigator — retained, non-tab]
+  Shell --> Profile
+  Shell --> Planning
   Shell -->|Back at non-Today section root| Today
   Today -->|explicit Planning entry| Planning
   Agenda -->|explicit Planning entry| Planning
@@ -130,4 +126,4 @@ For cross-feature links, route to the owning destination and select it; then pus
 8. Open Care Cycle details/settings and General Activity Library; each follows the documented feature owner and one Back returns to its parent.
 9. Repeated section switching creates no route or Back history; tapping the active destination follows the existing no-op behavior.
 
-No routes, stack handling, or tests were changed in M0. The owner has clarified M1's four-tab, secondary-Agenda, sheet-based-Profile scope; this document records the revised scope for review. M1 application work has not started.
+M1 changed navigation ownership and shell behavior at the approved scope. The four-tab, secondary-Agenda, sheet-based-Profile scope is preserved. Focused shell, Agenda and accessibility tests passed (45); the full suite had 619 passes and two confirmed baseline failures recorded in `docs/product/BACKLOG.md`. Flutter analysis, format verification and diff checks passed. The visible API 36 emulator (`emulator-5554`) ran the current `dev.together.together` debug app at 16384-byte pages. Runtime verified all four tabs, Today-root navigation, Agenda from Today and Calendar (using only compile-time debug synthetic Calendar fixtures), Profile child return/dismissal, modal dismissal and retained Calendar state. Planning retention was verified with a synthetic widget-test route. Screenshots are in ignored local `artifacts/m1-runtime/`; managed logs showed no Flutter exceptions, overflows, duplicate GlobalKeys or navigation assertion errors. The managed session and visible emulator were left on normal Today with demo flags disabled. Production persistence remains closed.

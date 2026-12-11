@@ -1,5 +1,14 @@
 # Backlog
 
+## M1 verification follow-up
+
+Two existing Flutter tests fail on the current branch and were reproduced against pre-M1 `HEAD`; they are not regressions from M1:
+
+- `apps/mobile/test/features/insights_page_test.dart` — `shell preserves selected reporting period after destination switch` expects a fixed December 2026 label while the shell test uses the live application clock.
+- `apps/mobile/test/shell/responsive_test.dart` — `modal and nested route close before returning through tabs` times out at `pumpAndSettle` while opening the Quick Log sheet.
+
+The M1 checkpoint full suite reported 619 passing and these two failing tests. Track remediation independently; do not weaken either assertion as part of navigation work.
+
 ## Stage 2 closure
 
 All approved Stage 2 work is complete and ready for closure, including Stage 2.4.G.2 Calendar navigator reuse and the final Profile Appearance spacing adjustment. The latest full Flutter suite is 405 passing tests from the Stage 2.4.G.2 validation on 2026-12-02; no tests are being rerun for the documentation-only Stage 2.5 closeout. The Care segmented-control midword wrapping reported in Stage 2.3 was resolved by Stage 2.4.A; the dock intentionally wraps into two rows at 320 dp / 2× text, with no clipping observed.

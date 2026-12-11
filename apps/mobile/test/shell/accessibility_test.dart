@@ -111,11 +111,19 @@ void main() {
             findsNothing,
           );
         } else {
-          expect(find.text(label), findsOneWidget);
-          expect(
-            find.text('This feature is awaiting design and implementation.'),
-            findsOneWidget,
-          );
+          if (label == 'Save an idea') {
+            expect(find.text('Saved ideas.'), findsOneWidget);
+            expect(
+              find.text('This feature is awaiting design and implementation.'),
+              findsNothing,
+            );
+          } else {
+            expect(find.text(label), findsOneWidget);
+            expect(
+              find.text('This feature is awaiting design and implementation.'),
+              findsOneWidget,
+            );
+          }
         }
         await tester.pumpWidget(const SizedBox.shrink());
       }

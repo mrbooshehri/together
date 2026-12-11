@@ -1,9 +1,11 @@
 # Together Master Development Plan
 
-**Plan status:** M0 accepted; M1 scope clarified and ready for review before implementation
-**Repository checkpoint:** M0 closeout `2a03f66` on `feat/stage-3.3-c1-domain-foundations`
+**Plan status:** M1 accepted at the approved navigation scope
+**Repository checkpoint:** M1 runtime acceptance completed on `together_api36_16k`; see handover and navigation audit
 **Current implementation status:** Stage 3.8.E2 complete at its approved session-only scope.
 **Production personal-data persistence:** NO-GO; gate remains closed.
+
+**M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
 
 This document is the readable planning index. Historical milestone records remain in `ROADMAP.md`, `HANDOVER.md`, and their original acceptance documents. This plan does not reopen or rewrite accepted work.
 
@@ -35,7 +37,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Session-backed product workflows | Stages 3.8.A–D | Accepted | Recorded Actions, Goals, shared Activity Library, canonical classification, Saved Ideas. |
 | Message Treasury | Stage 3.8.E2.A–D | Accepted at session-only scope | Collection, editor, details/lifecycle, configured message reminders. No notification delivery or durable message storage. Two automated-test coverage gaps are recorded in E2 closeout. |
 | Master product/development audit | M0 | **Complete — documentation closeout** | Consolidated product, screen, journey, architecture, navigation, security, and sequence audit. No application behavior changed. |
-| Navigation foundation | M1 | **Authorized; revised scope ready for review, implementation not started** | Preserve four dock destinations and Profile sheet; keep Agenda secondary; add independent retained section histories and Planning stack; implement hierarchical Back and Settings ownership without changing information architecture. See `NAVIGATION_AUDIT.md`. |
+| Navigation foundation | M1 | **Accepted** | Four dock destinations preserved; section switching no longer creates Back history; Agenda remains a parent-aware secondary child workflow; Profile sheet/full-page lifecycle is explicit; Planning has a retained non-tab Navigator boundary; Settings ownership remains Profile-owned. Focused tests, analysis, formatting, debug build and visible-emulator runtime checks passed. Two baseline suite failures remain documented in `docs/product/BACKLOG.md`. See `NAVIGATION_AUDIT.md`. |
 | Planning Experience 1.0 | P1 — Planning Foundation | **Next milestone; not started or authorized by M1** | Planning overview, plan list/filters, Simple Plans, Special Plans, dated/undated plans, basic lifecycle. Starts only after M1 acceptance and a dedicated P1 scope. |
 | Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
@@ -49,9 +51,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Recommended next action
 
-1. Review the clarified M1 scope and navigation ownership in `NAVIGATION_AUDIT.md`.
-2. After scope review, complete M1 navigation implementation and acceptance under the approved Back, stack, Planning, and Settings decisions.
-3. Then begin P1 only under a dedicated implementation scope. P1 is next after M1, not part of M1.
+1. Begin P1 only under a dedicated implementation scope. P1 is next after M1, not part of M1.
 
 ## Explicit non-goals and gates
 

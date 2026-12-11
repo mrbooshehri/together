@@ -22,11 +22,13 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     required this.session,
     this.presentation = ActivityLibraryPresentation.care,
     this.onProfile,
+    this.onBack,
   });
 
   final CareActivitySession session;
   final ActivityLibraryPresentation presentation;
   final VoidCallback? onProfile;
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<CareActivitiesPage> createState() => _CareActivitiesPageState();
@@ -214,7 +216,7 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TogetherSecondaryPageHeader(
-                  onBack: () => Navigator.pop(context),
+                  onBack: widget.onBack ?? () => Navigator.pop(context),
                   onProfile: widget.onProfile,
                 ),
                 const SizedBox(height: TogetherSpacing.x24),

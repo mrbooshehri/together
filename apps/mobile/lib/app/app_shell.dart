@@ -31,10 +31,11 @@ class TogetherAppShell extends ConsumerStatefulWidget {
 
 class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   AppDestination selected = AppDestination.today;
-  final history = <AppDestination>[];
   final navigators = {
     for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
   };
+  final planningNavigator = GlobalKey<NavigatorState>();
+  TransitionRoute<void>? profileRoute;
   bool modalOpen = false;
   bool nested = false;
   late ApplicationSessions sessions;
@@ -45,23 +46,60 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   void select(AppDestination destination) {
     if (selected == destination) return;
     setState(() {
-      history.add(selected);
       selected = destination;
       nested = navigators[selected]!.currentState?.canPop() ?? false;
     });
   }
 
   Future<void> back() async {
+    if (profileRoute != null) {
+      Navigator.of(context, rootNavigator: true).pop();
+      return;
+    }
     final navigator = navigators[selected]!.currentState!;
     if (navigator.canPop()) {
       navigator.pop();
       setState(() => nested = navigator.canPop());
-    } else if (history.isNotEmpty) {
+    } else if (selected != AppDestination.today) {
       setState(() {
-        selected = history.removeLast();
+        selected = AppDestination.today;
         nested = navigators[selected]!.currentState?.canPop() ?? false;
       });
     }
+  }
+
+  void _pushProfilePage({
+    required String name,
+    required WidgetBuilder builder,
+  }) {
+    final route = MaterialPageRoute<void>(
+      settings: RouteSettings(name: name),
+      builder: (pageContext) => PopScope<Object?>(
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) return;
+          profileRoute = null;
+          if (mounted) {
+            unawaited(
+              Future<void>.delayed(Duration.zero, () {
+                if (mounted) unawaited(showProfile());
+              }),
+            );
+          }
+        },
+        child: builder(pageContext),
+      ),
+    );
+    profileRoute = route;
+    Navigator.of(context, rootNavigator: true).push(route);
+  }
+
+  void _pushRootPage({required String name, required WidgetBuilder builder}) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: builder,
+      ),
+    );
   }
 
   Future<T?> sheet<T>(WidgetBuilder builder) async {
@@ -74,7 +112,15 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     }
   }
 
-  void openPlaceholder(String title) {
+  void openPlaceholder(String title, {bool returnToProfile = false}) {
+    if (returnToProfile) {
+      _pushProfilePage(
+        name: "/placeholder/$title",
+        builder: (_) =>
+            PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
+      );
+      return;
+    }
     final navigator = navigators[selected]!.currentState!;
     navigator.push(
       MaterialPageRoute<void>(
@@ -87,14 +133,13 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   }
 
   void openActivityLibrary() {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: "/activities/library"),
-        builder: (_) => CareActivitiesPage(
-          session: sessions.care.activities,
-          presentation: ActivityLibraryPresentation.general,
-          onProfile: showProfile,
-        ),
+    _pushProfilePage(
+      name: "/activities/library",
+      builder: (_) => CareActivitiesPage(
+        session: sessions.care.activities,
+        presentation: ActivityLibraryPresentation.general,
+        onProfile: showProfile,
+        onBack: back,
       ),
     );
   }
@@ -178,11 +223,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       return;
     }
     if (result == ProfileDestination.giftIdeas) {
-      openSavedIdeas();
+      openSavedIdeas(returnToProfile: true);
       return;
     }
     if (result == ProfileDestination.messageTreasury) {
-      openMessageTreasury();
+      openMessageTreasury(returnToProfile: true);
       return;
     }
     openPlaceholder(switch (result) {
@@ -193,7 +238,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       ProfileDestination.history => s.history,
       ProfileDestination.workingHours => s.workingHours,
       ProfileDestination.settingsPrivacy => s.settingsPrivacy,
-    });
+    }, returnToProfile: true);
   }
 
   void openActionCapture({RecordedAction? correction}) {
@@ -211,24 +256,20 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   }
 
   void openActionHistory() {
-    final navigator = navigators[selected]!.currentState!;
     final safe = MediaQuery.paddingOf(context);
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/actions/history'),
-        builder: (_) => RecordedActionsPage(
-          application: sessions,
-          onBack: back,
-          onProfile: showProfile,
-          onCapture: openActionCapture,
-          onCorrect: (action) => openActionCapture(correction: action),
-          bottomPadding:
-              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
-        ),
+    _pushProfilePage(
+      name: '/actions/history',
+      builder: (_) => RecordedActionsPage(
+        application: sessions,
+        onBack: back,
+        onProfile: showProfile,
+        onCapture: openActionCapture,
+        onCorrect: (action) => openActionCapture(correction: action),
+        bottomPadding:
+            safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
       ),
     );
-    setState(() => nested = true);
   }
 
   void openPersonalGoals() {
@@ -250,42 +291,36 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => nested = true);
   }
 
-  void openSavedIdeas() {
-    final navigator = navigators[selected]!.currentState!;
+  void openSavedIdeas({bool returnToProfile = false}) {
     final safe = MediaQuery.paddingOf(context);
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/ideas/saved'),
-        builder: (_) => SavedIdeasPage(
-          application: sessions,
-          onBack: back,
-          onProfile: showProfile,
-          bottomPadding:
-              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
-        ),
-      ),
+    Widget builder(BuildContext _) => SavedIdeasPage(
+      application: sessions,
+      onBack: back,
+      onProfile: showProfile,
+      bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
     );
-    setState(() => nested = true);
+    if (returnToProfile) {
+      _pushProfilePage(name: '/ideas/saved', builder: builder);
+    } else {
+      _pushRootPage(name: '/ideas/saved', builder: builder);
+    }
   }
 
-  void openMessageTreasury() {
-    final navigator = navigators[selected]!.currentState!;
+  void openMessageTreasury({bool returnToProfile = false}) {
     final safe = MediaQuery.paddingOf(context);
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/messages/treasury'),
-        builder: (_) => MessageTreasuryPage(
-          application: sessions,
-          onBack: back,
-          onProfile: showProfile,
-          bottomPadding:
-              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
-        ),
-      ),
+    Widget builder(BuildContext _) => MessageTreasuryPage(
+      application: sessions,
+      onBack: back,
+      onProfile: showProfile,
+      bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
     );
-    setState(() => nested = true);
+    if (returnToProfile) {
+      _pushProfilePage(name: '/messages/treasury', builder: builder);
+    } else {
+      _pushRootPage(name: '/messages/treasury', builder: builder);
+    }
   }
 
   @override
@@ -301,7 +336,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: PopScope<Object?>(
-        canPop: history.isEmpty && selected == AppDestination.today && !nested,
+        canPop: selected == AppDestination.today && !nested,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) back();
         },
@@ -368,6 +403,16 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                       ),
                     ),
                 ],
+              ),
+              Offstage(
+                offstage: true,
+                child: Navigator(
+                  key: planningNavigator,
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: '/planning'),
+                    builder: (_) => const SizedBox.shrink(),
+                  ),
+                ),
               ),
               if (!keyboard)
                 Positioned(
