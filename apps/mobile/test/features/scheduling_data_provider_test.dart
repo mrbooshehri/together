@@ -200,6 +200,7 @@ void main() {
       final plan = MomentPlan(
         id: planId,
         title: 'Anniversary preparation',
+        planType: PlanType.special,
         scheduleAnchor: anchor,
         createdAt: instant(1),
         modifiedAt: instant(1),
@@ -253,6 +254,7 @@ void main() {
       final proposed = MomentPlan(
         id: planId,
         title: plan.title,
+        planType: plan.planType,
         scheduleAnchor: anchor,
         status: MomentPlanStatus.proposed,
         createdAt: plan.createdAt,
@@ -266,6 +268,7 @@ void main() {
       final approved = MomentPlan(
         id: planId,
         title: plan.title,
+        planType: plan.planType,
         scheduleAnchor: anchor,
         status: MomentPlanStatus.approved,
         createdAt: plan.createdAt,
@@ -282,6 +285,7 @@ void main() {
           plan: MomentPlan(
             id: planId,
             title: 'Changed approved plan',
+            planType: plan.planType,
             scheduleAnchor: anchor,
             status: MomentPlanStatus.approved,
             createdAt: plan.createdAt,

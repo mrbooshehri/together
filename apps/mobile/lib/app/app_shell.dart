@@ -22,6 +22,7 @@ import "../domain/recorded_actions.dart";
 import "../features/ideas/saved_ideas_page.dart";
 import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
+import "../features/scheduling/planning_overview_page.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -36,6 +37,8 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   };
   final planningNavigator = GlobalKey<NavigatorState>();
   TransitionRoute<void>? profileRoute;
+  bool planningVisible = false;
+  bool planningInitialized = false;
   bool modalOpen = false;
   bool nested = false;
   late ApplicationSessions sessions;
@@ -56,6 +59,19 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       Navigator.of(context, rootNavigator: true).pop();
       return;
     }
+    if (planningVisible) {
+      final planning = planningNavigator.currentState;
+      if (planning?.canPop() ?? false) {
+        planning!.pop();
+      } else {
+        setState(() {
+          planningVisible = false;
+          selected = AppDestination.today;
+          nested = navigators[selected]!.currentState?.canPop() ?? false;
+        });
+      }
+      return;
+    }
     final navigator = navigators[selected]!.currentState!;
     if (navigator.canPop()) {
       navigator.pop();
@@ -67,6 +83,27 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       });
     }
   }
+
+  void openPlanning() {
+    final planning = planningNavigator.currentState;
+    if (!planningInitialized && planning != null) {
+      planning.pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/planning'),
+          builder: (_) => PlanningOverviewPage(
+            application: sessions,
+            onBack: back,
+            onProfile: showProfile,
+          ),
+        ),
+      );
+      planningInitialized = true;
+    }
+    setState(() => planningVisible = true);
+  }
+
+  Future<void> openPlanTypeSelection() =>
+      showTogetherModal<void>(context, (_) => const PlanTypeSelectionSheet());
 
   void _pushProfilePage({
     required String name,
@@ -197,6 +234,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     }
     if (result == QuickAction.saveIdea) {
       openSavedIdeas();
+      return;
+    }
+    if (result == QuickAction.planMoment) {
+      unawaited(openPlanTypeSelection());
       return;
     }
     openPlaceholder(switch (result) {
@@ -336,7 +377,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: PopScope<Object?>(
-        canPop: selected == AppDestination.today && !nested,
+        canPop: selected == AppDestination.today && !nested && !planningVisible,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) back();
         },
@@ -366,6 +407,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                       select(AppDestination.calendar),
                                   onInsights: () =>
                                       select(AppDestination.insights),
+                                  onPlanning: openPlanning,
                                 )
                               : destination == AppDestination.calendar
                               ? CalendarPage(
@@ -404,16 +446,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                     ),
                 ],
               ),
-              Offstage(
-                offstage: true,
-                child: Navigator(
-                  key: planningNavigator,
-                  onGenerateRoute: (_) => MaterialPageRoute<void>(
-                    settings: const RouteSettings(name: '/planning'),
-                    builder: (_) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
               if (!keyboard)
                 Positioned(
                   left: 16 + safePadding.left,
@@ -425,6 +457,21 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                     onQuickActions: showQuickActions,
                   ),
                 ),
+              Positioned.fill(
+                child: Offstage(
+                  key: const ValueKey('planning-navigator-layer'),
+                  offstage: !planningVisible,
+                  child: Navigator(
+                    key: planningNavigator,
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      settings: const RouteSettings(
+                        name: '/planning-placeholder',
+                      ),
+                      builder: (_) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

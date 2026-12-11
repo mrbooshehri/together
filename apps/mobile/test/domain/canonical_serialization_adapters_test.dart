@@ -392,6 +392,7 @@ void main() {
         id: id,
         title: 'Anniversary preparations',
         scheduleAnchor: PlanScheduleAnchor.occasion(id),
+        planType: PlanType.simple,
         status: MomentPlanStatus.approved,
         createdAt: now,
         modifiedAt: now,
@@ -403,6 +404,29 @@ void main() {
             .occasionId,
         id,
       );
+      final decodedPlan = CanonicalDeserializer.momentPlan(
+        plan.toCanonicalJson(),
+      );
+      expect(decodedPlan.planType, PlanType.simple);
+
+      final undated = MomentPlan(
+        id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440031'),
+        title: 'An undecided moment',
+        planType: PlanType.special,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: now,
+        modifiedAt: now,
+      );
+      final encodedUndated = undated.toCanonicalJson();
+      expect(((encodedUndated['scheduleAnchor'] as Map)['date']), isNull);
+      expect(
+        CanonicalDeserializer.momentPlan(encodedUndated).planType,
+        PlanType.special,
+      );
+
+      final legacyUndated = Map<String, Object?>.of(encodedUndated)
+        ..remove('planTypeCode');
+      expect(CanonicalDeserializer.momentPlan(legacyUndated).planType, isNull);
 
       final rule = ReminderRecurrenceRule.monthly(
         anchorDate: LocalDate(2024, 1, 31),

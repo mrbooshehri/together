@@ -371,11 +371,11 @@ void main() {
     activities = DriftActivityRepository(database, accessGuard);
     actions = DriftRecordedActionRepository(database, accessGuard);
 
-    expect(foundationSchemaVersion, 6);
+    expect(foundationSchemaVersion, 7);
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      6,
+      7,
     );
     expect(await activities.findById(definition.id), definition);
     expect(

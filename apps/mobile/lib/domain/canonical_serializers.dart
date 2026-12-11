@@ -240,7 +240,7 @@ abstract final class CanonicalDeserializer {
     _version(json, 'PlanScheduleAnchor');
     return switch (json['kind']) {
       'standalone' => PlanScheduleAnchor.standalone(
-        date: LocalDate.fromJson(json['date']),
+        date: json['date'] == null ? null : LocalDate.fromJson(json['date']),
         time: _nullableLocalTime(json['time']),
         timeZoneId: json['timeZoneId'] == null
             ? null
@@ -262,6 +262,7 @@ abstract final class CanonicalDeserializer {
       scheduleAnchor: planAnchor(
         _map(json['scheduleAnchor'], 'scheduleAnchor'),
       ),
+      planType: PlanType.tryParse(_nullableString(json, 'planTypeCode')),
       status: _planStatus(json['status']),
       createdAt: UtcInstant.fromJson(json['createdAtMicros']),
       modifiedAt: UtcInstant.fromJson(json['modifiedAtMicros']),
@@ -742,6 +743,7 @@ extension MomentPlanJson on MomentPlan {
     'title': title,
     'description': description,
     'scheduleAnchor': scheduleAnchor.toCanonicalJson(),
+    'planTypeCode': planType?.code,
     'status': _planStatusCode(status),
     'createdAtMicros': createdAt.toJson(),
     'modifiedAtMicros': modifiedAt.toJson(),

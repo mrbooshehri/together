@@ -70,6 +70,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Today opens retained Planning and Back returns to Today', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
+    expect(find.text('Planning'), findsOneWidget);
+    expect(find.text('Every moment starts somewhere.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('planning-filter-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Your space.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Planning'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Make the little things count.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
+    final simpleFilter = tester.widget<TogetherFilterPill>(
+      find.byKey(const ValueKey('planning-filter-simple')),
+    );
+    expect(simpleFilter.selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Plan a moment opens the shared plan type selection sheet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Quick actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plan a moment'));
+    await tester.pumpAndSettle();
+    expect(find.text('Simple plan'), findsOneWidget);
+    expect(find.text('Special plan'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Choosing a type does not create a plan.'),
+      findsOneWidget,
+    );
+    expect(find.text('Make the little things count.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Profile full-page destinations return to the Profile sheet', (
     tester,
   ) async {

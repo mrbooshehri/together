@@ -17,6 +17,7 @@ void main() {
           onProfile: _noop,
           onCalendar: _noop,
           onInsights: _noop,
+          onPlanning: _noop,
           bottomPadding: 160,
         ),
       ),

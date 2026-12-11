@@ -92,6 +92,7 @@ class MomentPlans extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get statusCode => text()();
+  TextColumn get planTypeCode => text().nullable()();
   TextColumn get anchorKindCode => text()();
   TextColumn get anchorDate => text().nullable()();
   TextColumn get anchorTime => text().nullable()();
@@ -113,8 +114,12 @@ class MomentPlans extends Table {
     'CHECK (length(id) = 36)',
     'CHECK (length(trim(title)) > 0)',
     'CHECK (status_code IN (\'draft\', \'proposed\', \'awaiting_approval\', \'approved\', \'active\', \'review_required\', \'completed\', \'cancelled\'))',
+    'CHECK (plan_type_code IS NULL OR plan_type_code IN (\'simple\', \'special\'))',
     'CHECK (anchor_kind_code IN (\'standalone\', \'occasion\'))',
-    'CHECK ((anchor_kind_code = \'standalone\') = (anchor_date IS NOT NULL AND occasion_id IS NULL))',
+    'CHECK ((anchor_kind_code = \'standalone\' AND occasion_id IS NULL) OR '
+        '(anchor_kind_code = \'occasion\' AND occasion_id IS NOT NULL '
+        'AND anchor_date IS NULL AND anchor_time IS NULL '
+        'AND anchor_time_zone_id IS NULL))',
     'CHECK ((anchor_time IS NULL) = (anchor_time_zone_id IS NULL))',
     'CHECK (modified_at_micros >= created_at_micros)',
   ];

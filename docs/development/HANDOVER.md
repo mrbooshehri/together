@@ -1,6 +1,14 @@
 # Together Calendar Handover
 
-## Current checkpoint — M1 accepted
+## Current checkpoint — M2 P1.1 Planning Overview; review pending
+
+P1.1 implements the Planning Overview and shared Simple/Special type-selection entry points using the retained non-tab Planning Navigator. Today exposes “Your plans”; Quick Actions → “Plan a moment,” the overview’s New plan button and its empty-state action use the same root modal. The type sheet explains that selecting a type does not create a plan. The overview distinguishes empty from filtered-empty, supports All/Simple/Special/Drafts filters, and presents canonical dated/undated plans and lifecycle states without inventing values. Read-only plan details are bounded; creation editors and lifecycle changes are deferred. Production persistence remains closed and normal mode shows no fictional plans.
+
+P1.1 adds stable nullable `PlanType` (`simple`/`special`) and permits undated standalone plan anchors, with timed plans still requiring a date. Schema v7's transactional v6-to-v7 migration preserves existing plan records, steps, dependencies and schedule revisions; absent classifications and dates remain absent. It does not infer legacy values. The migration was verified using synthetic encrypted data on the existing emulator.
+
+Validation: focused domain/widget/provider/shell/Today tests passed (52 tests); the scheduling/planning encrypted integration target passed (9 tests), including migration preservation and undated-plan storage; Flutter analysis and formatting passed. Runtime used the existing visible API 36 x86_64 emulator `emulator-5554` at 16,384-byte pages; package `dev.together.together` remained labeled Together. Today → Planning → Back, empty/filter states, type selection and Quick Actions → Plan a moment were checked. The Special filter was retained when leaving and re-entering Planning. Screenshots are in ignored local `artifacts/p1.1-runtime/`; no session data or synthetic plans were added. Startup runtime logs contained no observed Flutter exception or layout overflow. The managed Flutter session and emulator remain running on Today. Planning P1.2 is not started; no subsequent milestone is active pending review.
+
+M1 was accepted at the approved navigation scope. The historical M1 evidence and Stage 3 records below remain unchanged.
 
 Source baseline: `7d03534` on `feat/stage-3.3-c1-domain-foundations`; M0 documentation closeout is `2a03f66`. Stage 3.8.E2 is complete at approved session-only scope. M0 documentation changed no application behavior, persistence, dependencies, schema, or security configuration. The production persistence gate remains closed.
 
@@ -8,7 +16,7 @@ M1 is accepted. Focused shell, Agenda and accessibility tests pass (45 tests); F
 
 The application has four retained section Navigators and no cross-section Back history after M1. Planning, occasions, general reminders and availability have canonical model/repository support without user-facing management screens; Message Treasury and its reminders remain session-only. Historical handover entries below are preserved and should be read as checkpoint-specific, not as the current summary.
 
-## Current status — Stage 3.8.D Saved Ideas UI
+## Historical status — Stage 3.8.D Saved Ideas UI
 
 Profile's Gift ideas route opens a Saved Ideas collection with category filters, empty/populated/filtered-empty states, compact Add idea, optional note previews, and an idea details sheet with edit and confirmed delete. Create/edit use the approved Concept B root modal: a two-column Gift/Activity/Message/Other selector, required title, optional personal notes, adaptive hints, scrollable content, fixed Cancel/Save footer, keyboard/safe-area handling and dirty-draft confirmation. The existing SavedIdea model, commands, Riverpod providers and session/repository gate behavior are reused; no schema, repository, dependency or persistence policy changed. Production persistence remains closed, so normal-mode ideas stay in the application session and demo fixtures are not persisted.
 

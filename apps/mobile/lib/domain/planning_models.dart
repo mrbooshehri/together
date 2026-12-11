@@ -64,6 +64,26 @@ final class Occasion {
 
 enum PlanAnchorKind { standalone, occasion }
 
+/// The user-selected organization type for a plan.
+///
+/// This remains nullable on [MomentPlan] so records written before type
+/// classification can stay explicitly unclassified instead of being guessed.
+enum PlanType {
+  simple('simple'),
+  special('special');
+
+  const PlanType(this.code);
+
+  final String code;
+
+  static PlanType? tryParse(String? code) => switch (code) {
+    'simple' => PlanType.simple,
+    'special' => PlanType.special,
+    null => null,
+    _ => throw FormatException('Unknown plan type code: $code.'),
+  };
+}
+
 final class PlanScheduleAnchor {
   PlanScheduleAnchor._({
     required this.kind,
@@ -74,12 +94,15 @@ final class PlanScheduleAnchor {
   });
 
   factory PlanScheduleAnchor.standalone({
-    required LocalDate date,
+    LocalDate? date,
     LocalTime? time,
     TimeZoneId? timeZoneId,
   }) {
     if ((time == null) != (timeZoneId == null)) {
       throw ArgumentError('Timed anchors require both time and timezone.');
+    }
+    if (time != null && date == null) {
+      throw ArgumentError('Timed standalone anchors require a date.');
     }
     return PlanScheduleAnchor._(
       kind: PlanAnchorKind.standalone,
@@ -118,6 +141,7 @@ final class MomentPlan {
     required this.id,
     required String title,
     required this.scheduleAnchor,
+    required this.planType,
     required this.createdAt,
     required this.modifiedAt,
     String? description,
@@ -142,6 +166,7 @@ final class MomentPlan {
   final String title;
   final String? description;
   final PlanScheduleAnchor scheduleAnchor;
+  final PlanType? planType;
   final MomentPlanStatus status;
   final UtcInstant createdAt;
   final UtcInstant modifiedAt;
@@ -184,6 +209,7 @@ final class MomentPlan {
     String? description,
     bool clearDescription = false,
     PlanScheduleAnchor? scheduleAnchor,
+    PlanType? planType,
     required UtcInstant modifiedAt,
   }) {
     if (status == MomentPlanStatus.completed ||
@@ -195,6 +221,7 @@ final class MomentPlan {
       title: _required(title ?? this.title, 'title'),
       description: clearDescription ? null : description ?? this.description,
       scheduleAnchor: scheduleAnchor ?? this.scheduleAnchor,
+      planType: planType ?? this.planType,
       status:
           status == MomentPlanStatus.approved ||
               status == MomentPlanStatus.active
@@ -250,6 +277,7 @@ final class MomentPlan {
     title: title,
     description: description,
     scheduleAnchor: scheduleAnchor,
+    planType: planType,
     status: status,
     createdAt: createdAt,
     modifiedAt: modifiedAt,

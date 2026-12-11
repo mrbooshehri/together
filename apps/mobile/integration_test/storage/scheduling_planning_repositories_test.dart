@@ -1,12 +1,15 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/calendar_source.dart';
+import 'package:together/domain/canonical_serializers.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/reminder_models.dart';
@@ -64,6 +67,181 @@ void main() {
     await coordinator.close();
     await vault.cleanupSynthetic();
   });
+
+  test(
+    'schema v6 to v7 preserves unknown type and permits undated plans',
+    () async {
+      final planId = _id(901);
+      final step = PlanStep(
+        id: _id(902),
+        planId: planId,
+        title: 'Keep this step',
+        isRequired: false,
+      );
+      final legacyPlan = MomentPlan(
+        id: planId,
+        title: 'Legacy plan without a type',
+        planType: null,
+        scheduleAnchor: PlanScheduleAnchor.standalone(date: _date),
+        status: MomentPlanStatus.draft,
+        createdAt: _instant(901),
+        modifiedAt: _instant(901),
+      );
+      await planning.savePlanAggregate(
+        plan: legacyPlan,
+        steps: [step],
+        dependencies: const [],
+      );
+      final originalStepRow = await (database.select(
+        database.planSteps,
+      )..where((row) => row.planId.equals(planId.value))).getSingle();
+      expect(
+        CanonicalDeserializer.planStep(
+          (jsonDecode(originalStepRow.payloadJson) as Map)
+              .cast<String, Object?>(),
+        ).id,
+        step.id,
+      );
+
+      final legacyPayload = Map<String, Object?>.of(
+        legacyPlan.toCanonicalJson(),
+      )..remove('planTypeCode');
+      await database.customStatement('PRAGMA foreign_keys = OFF');
+      expect(
+        (await database.customSelect('PRAGMA foreign_keys').getSingle())
+            .read<int>('foreign_keys'),
+        0,
+      );
+      await database.customStatement('DROP TABLE moment_plans');
+      await database.customStatement('''
+      CREATE TABLE moment_plans (
+        id TEXT NOT NULL PRIMARY KEY,
+        title TEXT NOT NULL,
+        status_code TEXT NOT NULL,
+        anchor_kind_code TEXT NOT NULL,
+        anchor_date TEXT,
+        anchor_time TEXT,
+        anchor_time_zone_id TEXT,
+        occasion_id TEXT REFERENCES occasions(id) ON DELETE RESTRICT,
+        created_at_micros INTEGER NOT NULL,
+        modified_at_micros INTEGER NOT NULL,
+        payload_json TEXT NOT NULL,
+        CHECK (length(id) = 36),
+        CHECK (length(trim(title)) > 0),
+        CHECK (status_code IN ('draft', 'proposed', 'awaiting_approval', 'approved', 'active', 'review_required', 'completed', 'cancelled')),
+        CHECK (anchor_kind_code IN ('standalone', 'occasion')),
+        CHECK ((anchor_kind_code = 'standalone') = (anchor_date IS NOT NULL AND occasion_id IS NULL)),
+        CHECK ((anchor_time IS NULL) = (anchor_time_zone_id IS NULL)),
+        CHECK (modified_at_micros >= created_at_micros)
+      )
+    ''');
+      await database.customStatement(
+        'CREATE INDEX idx_moment_plans_status ON moment_plans(status_code, anchor_date)',
+      );
+      await database.customStatement(
+        '''INSERT INTO moment_plans
+         (id, title, status_code, anchor_kind_code, anchor_date, anchor_time,
+          anchor_time_zone_id, occasion_id, created_at_micros,
+          modified_at_micros, payload_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+        [
+          legacyPlan.id.value,
+          legacyPlan.title,
+          'draft',
+          'standalone',
+          _date.toString(),
+          null,
+          null,
+          null,
+          legacyPlan.createdAt.microsecondsSinceEpoch,
+          legacyPlan.modifiedAt.microsecondsSinceEpoch,
+          jsonEncode(legacyPayload),
+        ],
+      );
+      await database.customStatement('PRAGMA foreign_keys = ON');
+      expect(
+        (await database.customSelect('PRAGMA foreign_keys').getSingle())
+            .read<int>('foreign_keys'),
+        1,
+      );
+      expect(
+        (await database
+                .customSelect('SELECT COUNT(*) AS count FROM plan_steps')
+                .getSingle())
+            .read<int>('count'),
+        1,
+      );
+      await database.customStatement('PRAGMA user_version = 6');
+
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final opened = await coordinator.openExisting();
+      expect(opened.phase, DatabaseLifecyclePhase.ready);
+      database = opened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+
+      final migrated = await planning.findPlan(planId);
+      expect(migrated?.title, legacyPlan.title);
+      expect(migrated?.planType, isNull);
+      expect(migrated?.scheduleAnchor.date, _date);
+      final persistedStepRow = await (database.select(
+        database.planSteps,
+      )..where((row) => row.planId.equals(planId.value))).getSingle();
+      expect(
+        CanonicalDeserializer.planStep(
+          (jsonDecode(persistedStepRow.payloadJson) as Map)
+              .cast<String, Object?>(),
+        ).id,
+        step.id,
+      );
+      expect((await planning.watchSteps(planId).first).single.id, step.id);
+      final typeColumn = await database
+          .customSelect(
+            'SELECT plan_type_code FROM moment_plans WHERE id = ?',
+            variables: [Variable.withString(planId.value)],
+          )
+          .getSingle();
+      expect(typeColumn.readNullable<String>('plan_type_code'), isNull);
+
+      final undated = MomentPlan(
+        id: _id(903),
+        title: 'Date to be decided',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(903),
+        modifiedAt: _instant(903),
+      );
+      await planning.savePlanAggregate(
+        plan: undated,
+        steps: [
+          PlanStep(
+            id: _id(904),
+            planId: undated.id,
+            title: 'Decide what to do',
+            isRequired: false,
+          ),
+        ],
+        dependencies: const [],
+      );
+      final storedUndated = await planning.findPlan(undated.id);
+      expect(storedUndated?.planType, PlanType.simple);
+      expect(storedUndated?.scheduleAnchor.date, isNull);
+      expect(
+        (await database.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        7,
+      );
+    },
+  );
 
   test(
     'reminders retain occurrence identity and outcome corrections',
@@ -305,6 +483,7 @@ void main() {
       id: planId,
       title: 'Synthetic anniversary',
       scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
+      planType: PlanType.special,
       createdAt: _instant(41),
       modifiedAt: _instant(41),
       status: MomentPlanStatus.approved,
@@ -324,6 +503,7 @@ void main() {
     final watchedPlans = await planning.watchPlans(MomentPlanQuery()).first;
     expect(watchedPlans.map((stored) => stored.id), [plan.id]);
     expect(watchedPlans.single.title, plan.title);
+    expect(watchedPlans.single.planType, PlanType.special);
     expect((await planning.watchSteps(planId).first).map((s) => s.id), [
       first.id,
       second.id,
@@ -382,6 +562,7 @@ void main() {
     final plan = MomentPlan(
       id: planId,
       title: 'Synthetic plan',
+      planType: PlanType.simple,
       scheduleAnchor: PlanScheduleAnchor.standalone(date: _date),
       createdAt: _instant(50),
       modifiedAt: _instant(50),
@@ -578,7 +759,7 @@ void main() {
       final definition = ActivityDefinition(
         id: _id(79),
         name: 'Synthetic definition for migration',
-        categoryCode: ActivityCategoryCode('insights.communication'),
+        categoryCode: ActivityGeneralCategory.communication.categoryCode,
         contextCodes: [ActivityContextCode.anyTime],
         createdAt: _instant(79),
         modifiedAt: _instant(79),

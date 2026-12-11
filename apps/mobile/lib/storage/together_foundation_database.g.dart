@@ -6903,6 +6903,17 @@ class $MomentPlansTable extends MomentPlans
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _planTypeCodeMeta = const VerificationMeta(
+    'planTypeCode',
+  );
+  @override
+  late final GeneratedColumn<String> planTypeCode = GeneratedColumn<String>(
+    'plan_type_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _anchorKindCodeMeta = const VerificationMeta(
     'anchorKindCode',
   );
@@ -6999,6 +7010,7 @@ class $MomentPlansTable extends MomentPlans
     id,
     title,
     statusCode,
+    planTypeCode,
     anchorKindCode,
     anchorDate,
     anchorTime,
@@ -7040,6 +7052,15 @@ class $MomentPlansTable extends MomentPlans
       );
     } else if (isInserting) {
       context.missing(_statusCodeMeta);
+    }
+    if (data.containsKey('plan_type_code')) {
+      context.handle(
+        _planTypeCodeMeta,
+        planTypeCode.isAcceptableOrUnknown(
+          data['plan_type_code']!,
+          _planTypeCodeMeta,
+        ),
+      );
     }
     if (data.containsKey('anchor_kind_code')) {
       context.handle(
@@ -7133,6 +7154,10 @@ class $MomentPlansTable extends MomentPlans
         DriftSqlType.string,
         data['${effectivePrefix}status_code'],
       )!,
+      planTypeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_type_code'],
+      ),
       anchorKindCode: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}anchor_kind_code'],
@@ -7178,6 +7203,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
   final String id;
   final String title;
   final String statusCode;
+  final String? planTypeCode;
   final String anchorKindCode;
   final String? anchorDate;
   final String? anchorTime;
@@ -7190,6 +7216,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
     required this.id,
     required this.title,
     required this.statusCode,
+    this.planTypeCode,
     required this.anchorKindCode,
     this.anchorDate,
     this.anchorTime,
@@ -7205,6 +7232,9 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     map['status_code'] = Variable<String>(statusCode);
+    if (!nullToAbsent || planTypeCode != null) {
+      map['plan_type_code'] = Variable<String>(planTypeCode);
+    }
     map['anchor_kind_code'] = Variable<String>(anchorKindCode);
     if (!nullToAbsent || anchorDate != null) {
       map['anchor_date'] = Variable<String>(anchorDate);
@@ -7229,6 +7259,9 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
       id: Value(id),
       title: Value(title),
       statusCode: Value(statusCode),
+      planTypeCode: planTypeCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planTypeCode),
       anchorKindCode: Value(anchorKindCode),
       anchorDate: anchorDate == null && nullToAbsent
           ? const Value.absent()
@@ -7257,6 +7290,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       statusCode: serializer.fromJson<String>(json['statusCode']),
+      planTypeCode: serializer.fromJson<String?>(json['planTypeCode']),
       anchorKindCode: serializer.fromJson<String>(json['anchorKindCode']),
       anchorDate: serializer.fromJson<String?>(json['anchorDate']),
       anchorTime: serializer.fromJson<String?>(json['anchorTime']),
@@ -7274,6 +7308,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'statusCode': serializer.toJson<String>(statusCode),
+      'planTypeCode': serializer.toJson<String?>(planTypeCode),
       'anchorKindCode': serializer.toJson<String>(anchorKindCode),
       'anchorDate': serializer.toJson<String?>(anchorDate),
       'anchorTime': serializer.toJson<String?>(anchorTime),
@@ -7289,6 +7324,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
     String? id,
     String? title,
     String? statusCode,
+    Value<String?> planTypeCode = const Value.absent(),
     String? anchorKindCode,
     Value<String?> anchorDate = const Value.absent(),
     Value<String?> anchorTime = const Value.absent(),
@@ -7301,6 +7337,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
     id: id ?? this.id,
     title: title ?? this.title,
     statusCode: statusCode ?? this.statusCode,
+    planTypeCode: planTypeCode.present ? planTypeCode.value : this.planTypeCode,
     anchorKindCode: anchorKindCode ?? this.anchorKindCode,
     anchorDate: anchorDate.present ? anchorDate.value : this.anchorDate,
     anchorTime: anchorTime.present ? anchorTime.value : this.anchorTime,
@@ -7319,6 +7356,9 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
       statusCode: data.statusCode.present
           ? data.statusCode.value
           : this.statusCode,
+      planTypeCode: data.planTypeCode.present
+          ? data.planTypeCode.value
+          : this.planTypeCode,
       anchorKindCode: data.anchorKindCode.present
           ? data.anchorKindCode.value
           : this.anchorKindCode,
@@ -7352,6 +7392,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('statusCode: $statusCode, ')
+          ..write('planTypeCode: $planTypeCode, ')
           ..write('anchorKindCode: $anchorKindCode, ')
           ..write('anchorDate: $anchorDate, ')
           ..write('anchorTime: $anchorTime, ')
@@ -7369,6 +7410,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
     id,
     title,
     statusCode,
+    planTypeCode,
     anchorKindCode,
     anchorDate,
     anchorTime,
@@ -7385,6 +7427,7 @@ class MomentPlanRow extends DataClass implements Insertable<MomentPlanRow> {
           other.id == this.id &&
           other.title == this.title &&
           other.statusCode == this.statusCode &&
+          other.planTypeCode == this.planTypeCode &&
           other.anchorKindCode == this.anchorKindCode &&
           other.anchorDate == this.anchorDate &&
           other.anchorTime == this.anchorTime &&
@@ -7399,6 +7442,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
   final Value<String> id;
   final Value<String> title;
   final Value<String> statusCode;
+  final Value<String?> planTypeCode;
   final Value<String> anchorKindCode;
   final Value<String?> anchorDate;
   final Value<String?> anchorTime;
@@ -7412,6 +7456,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.statusCode = const Value.absent(),
+    this.planTypeCode = const Value.absent(),
     this.anchorKindCode = const Value.absent(),
     this.anchorDate = const Value.absent(),
     this.anchorTime = const Value.absent(),
@@ -7426,6 +7471,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
     required String id,
     required String title,
     required String statusCode,
+    this.planTypeCode = const Value.absent(),
     required String anchorKindCode,
     this.anchorDate = const Value.absent(),
     this.anchorTime = const Value.absent(),
@@ -7446,6 +7492,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? statusCode,
+    Expression<String>? planTypeCode,
     Expression<String>? anchorKindCode,
     Expression<String>? anchorDate,
     Expression<String>? anchorTime,
@@ -7460,6 +7507,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (statusCode != null) 'status_code': statusCode,
+      if (planTypeCode != null) 'plan_type_code': planTypeCode,
       if (anchorKindCode != null) 'anchor_kind_code': anchorKindCode,
       if (anchorDate != null) 'anchor_date': anchorDate,
       if (anchorTime != null) 'anchor_time': anchorTime,
@@ -7476,6 +7524,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
     Value<String>? id,
     Value<String>? title,
     Value<String>? statusCode,
+    Value<String?>? planTypeCode,
     Value<String>? anchorKindCode,
     Value<String?>? anchorDate,
     Value<String?>? anchorTime,
@@ -7490,6 +7539,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
       id: id ?? this.id,
       title: title ?? this.title,
       statusCode: statusCode ?? this.statusCode,
+      planTypeCode: planTypeCode ?? this.planTypeCode,
       anchorKindCode: anchorKindCode ?? this.anchorKindCode,
       anchorDate: anchorDate ?? this.anchorDate,
       anchorTime: anchorTime ?? this.anchorTime,
@@ -7513,6 +7563,9 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
     }
     if (statusCode.present) {
       map['status_code'] = Variable<String>(statusCode.value);
+    }
+    if (planTypeCode.present) {
+      map['plan_type_code'] = Variable<String>(planTypeCode.value);
     }
     if (anchorKindCode.present) {
       map['anchor_kind_code'] = Variable<String>(anchorKindCode.value);
@@ -7550,6 +7603,7 @@ class MomentPlansCompanion extends UpdateCompanion<MomentPlanRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('statusCode: $statusCode, ')
+          ..write('planTypeCode: $planTypeCode, ')
           ..write('anchorKindCode: $anchorKindCode, ')
           ..write('anchorDate: $anchorDate, ')
           ..write('anchorTime: $anchorTime, ')
@@ -18527,6 +18581,7 @@ typedef $$MomentPlansTableCreateCompanionBuilder =
       required String id,
       required String title,
       required String statusCode,
+      Value<String?> planTypeCode,
       required String anchorKindCode,
       Value<String?> anchorDate,
       Value<String?> anchorTime,
@@ -18542,6 +18597,7 @@ typedef $$MomentPlansTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> title,
       Value<String> statusCode,
+      Value<String?> planTypeCode,
       Value<String> anchorKindCode,
       Value<String?> anchorDate,
       Value<String?> anchorTime,
@@ -18670,6 +18726,11 @@ class $$MomentPlansTableFilterComposer
 
   ColumnFilters<String> get statusCode => $composableBuilder(
     column: $table.statusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get planTypeCode => $composableBuilder(
+    column: $table.planTypeCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18833,6 +18894,11 @@ class $$MomentPlansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get planTypeCode => $composableBuilder(
+    column: $table.planTypeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get anchorKindCode => $composableBuilder(
     column: $table.anchorKindCode,
     builder: (column) => ColumnOrderings(column),
@@ -18909,6 +18975,11 @@ class $$MomentPlansTableAnnotationComposer
 
   GeneratedColumn<String> get statusCode => $composableBuilder(
     column: $table.statusCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get planTypeCode => $composableBuilder(
+    column: $table.planTypeCode,
     builder: (column) => column,
   );
 
@@ -19087,6 +19158,7 @@ class $$MomentPlansTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> statusCode = const Value.absent(),
+                Value<String?> planTypeCode = const Value.absent(),
                 Value<String> anchorKindCode = const Value.absent(),
                 Value<String?> anchorDate = const Value.absent(),
                 Value<String?> anchorTime = const Value.absent(),
@@ -19100,6 +19172,7 @@ class $$MomentPlansTableTableManager
                 id: id,
                 title: title,
                 statusCode: statusCode,
+                planTypeCode: planTypeCode,
                 anchorKindCode: anchorKindCode,
                 anchorDate: anchorDate,
                 anchorTime: anchorTime,
@@ -19115,6 +19188,7 @@ class $$MomentPlansTableTableManager
                 required String id,
                 required String title,
                 required String statusCode,
+                Value<String?> planTypeCode = const Value.absent(),
                 required String anchorKindCode,
                 Value<String?> anchorDate = const Value.absent(),
                 Value<String?> anchorTime = const Value.absent(),
@@ -19128,6 +19202,7 @@ class $$MomentPlansTableTableManager
                 id: id,
                 title: title,
                 statusCode: statusCode,
+                planTypeCode: planTypeCode,
                 anchorKindCode: anchorKindCode,
                 anchorDate: anchorDate,
                 anchorTime: anchorTime,

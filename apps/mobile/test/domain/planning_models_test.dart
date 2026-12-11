@@ -16,6 +16,7 @@ void main() {
       final standalone = MomentPlan(
         id: ids.next(),
         title: 'Quiet anniversary evening',
+        planType: PlanType.simple,
         scheduleAnchor: PlanScheduleAnchor.standalone(
           date: today,
           time: LocalTime(19, 0),
@@ -45,8 +46,29 @@ void main() {
             .status,
         MomentPlanStatus.reviewRequired,
       );
+      expect(
+        standalone
+            .reviseMaterially(planType: PlanType.special, modifiedAt: now)
+            .planType,
+        PlanType.special,
+      );
+      expect(standalone.cancel(at: now).planType, PlanType.simple);
     },
   );
+
+  test('standalone plans can leave the date undecided', () {
+    final anchor = PlanScheduleAnchor.standalone();
+    expect(anchor.date, isNull);
+    expect(anchor.time, isNull);
+    expect(anchor.timeZoneId, isNull);
+    expect(
+      () => PlanScheduleAnchor.standalone(
+        time: LocalTime(19, 0),
+        timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+      ),
+      throwsArgumentError,
+    );
+  });
 
   test(
     'anniversary plan links an external occasion, steps, and staged reminder',
@@ -86,6 +108,7 @@ void main() {
       final plan = MomentPlan(
         id: planId,
         title: 'Anniversary evening',
+        planType: PlanType.special,
         scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
         createdAt: now,
         modifiedAt: now,
@@ -130,6 +153,7 @@ void main() {
     final activePlan = MomentPlan(
       id: planId,
       title: 'Anniversary plan',
+      planType: PlanType.special,
       scheduleAnchor: PlanScheduleAnchor.standalone(date: today),
       createdAt: now,
       modifiedAt: now,
@@ -382,6 +406,7 @@ void main() {
     final plan = MomentPlan(
       id: ids.next(),
       title: 'Cancelled plan',
+      planType: null,
       scheduleAnchor: PlanScheduleAnchor.standalone(date: today),
       status: MomentPlanStatus.cancelled,
       createdAt: now,

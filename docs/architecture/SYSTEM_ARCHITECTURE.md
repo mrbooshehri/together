@@ -1,6 +1,6 @@
 # System architecture
 
-Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Stages 3.5.B–E add gated Drift repository adapters for Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar sources, and Personal Goals on the encrypted database foundation. The physical schema is version 5, but the production persistence gate remains closed, so normal startup and feature UI still use session state. No server is planned.
+Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Stages 3.5.B–E add gated Drift repository adapters for Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar sources, and Personal Goals on the encrypted database foundation. The physical schema is version 7, but the production persistence gate remains closed, so normal startup and feature UI still use session state. No server is planned.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
  Result --> Reconcile[Notification reconciliation]
 ```
 
-The application shell and feature UIs and in-memory domain/session models are implemented. Stage 3.5.A defines storage-independent repository contracts across the approved domains; Stages 3.5.B–E implement Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar source configuration, and Personal Goals. No feature migration or normal-mode repository access is enabled, and no real personal data is stored.
+The application shell and feature UIs and in-memory domain/session models are implemented. Stage 3.5.A defines storage-independent repository contracts across the approved domains; Stages 3.5.B–E implement Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar source configuration, and Personal Goals. P1.1 adds a shared-state Planning overview and type-selection boundary; plan editing and plan creation remain deferred. No feature migration or normal-mode repository access is enabled, and no real personal data is stored.
 
 ## Stage 3.5.C — implemented repository boundary
 
@@ -229,6 +229,8 @@ The page's filters are presentation state, and create/edit drafts remain in the 
 `ActivityDefinition.categoryCode` carries one required stable `activity.*` general-purpose classification for new definitions. Optional `careCategoryCode` is a separate specialized `care.*` subtype and is permitted only for general Care. Legacy values are preserved without inferred General classification. The immutable snapshot format is v2; it carries both classifications as captured at action time and v1 payloads remain readable without an inferred subtype. `insightsCategoryFor` is the shared resolver used by Insights and goal calculations; legacy codes retain their existing interpretation. Care eligibility remains context-aware rather than requiring only a Care subtype.
 
 Database schema v6 adds the nullable Care subtype column and index. Its v5-to-v6 migration is transactional and copies only recognized legacy Care codes; it does not classify legacy rows generally or rewrite historical actions. The persistence gate remains closed; all new data and verification are synthetic/session-only.
+
+Schema v7 adds a nullable stable `plan_type_code` (`simple` or `special`) and permits a standalone `MomentPlan` anchor without a date. The v6-to-v7 migration is transactional and preserves plan records and child steps, dependencies, and schedule revisions; missing legacy classifications and dates remain null. A timed standalone plan still requires a date. P1.1's Planning overview reads shared planning providers through the retained Planning Navigator and uses a root-level Simple/Special selection sheet. Selecting a type does not create a plan; the production persistence gate remains closed.
 
 ## Stage 3.5.F — consolidated acceptance
 

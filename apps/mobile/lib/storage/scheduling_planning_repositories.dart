@@ -1042,6 +1042,7 @@ MomentPlansCompanion _planCompanion(MomentPlan value) =>
       id: value.id.value,
       title: value.title,
       statusCode: _planStatus(value.status),
+      planTypeCode: Value(value.planType?.code),
       anchorKindCode: value.scheduleAnchor.toCanonicalJson()['kind']! as String,
       anchorDate: Value(value.scheduleAnchor.date?.toJson()),
       anchorTime: Value(value.scheduleAnchor.time?.toJson()),

@@ -1,8 +1,8 @@
 # Together Master Development Plan
 
-**Plan status:** M1 accepted at the approved navigation scope
-**Repository checkpoint:** M1 runtime acceptance completed on `together_api36_16k`; see handover and navigation audit
-**Current implementation status:** Stage 3.8.E2 complete at its approved session-only scope.
+**Plan status:** M2 P1.1 Planning Overview implemented; review pending
+**Repository checkpoint:** P1.1 runtime acceptance completed on `together_api36_16k`; see handover
+**Current implementation status:** P1.1 is complete at the approved overview and entry-point scope; P1.2 has not started.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
@@ -21,7 +21,7 @@ The product is human-first: Together may organize and occasionally surface infor
 - **Current implementation at M0 checkpoint:** four dock destinations—Today, Calendar, Care, Insights—with Profile as a sheet and Agenda as a secondary route.
 - **M1 target (owner clarification):** preserve the four existing dock destinations—Today, Calendar, Care, Insights. Agenda remains a secondary child workflow whose root Back returns to Today or Calendar according to its entry point; Agenda child pages pop to Agenda. Profile remains a sheet; its Message Treasury, Saved Ideas and Settings links open full-page destinations, whose Back returns to Profile and whose sheet dismissal returns to the originating section and route. Planning receives a separate retained non-tab Navigator.
 - Session-backed, user-facing flows exist for Care, activities, Cycle, action capture/history, Goals, Saved Ideas, Message Treasury, and configured message reminders.
-- Canonical domain entities, Drift repositories, schema v6, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
+- Canonical domain entities, Drift repositories, schema v7, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
 - Appearance is the one ordinary setting stored outside the encrypted database, via the existing non-sensitive `AppearanceController`/`SharedPreferencesAsync` path.
 - Planning, occasions, general reminder management, working-hours/availability management, onboarding, and native Android calendar access do not have complete user-facing workflows.
 - See [UI completeness audit](../design/UI_COMPLETENESS_AUDIT.md), [journey map](../product/USER_JOURNEY_MAP.md), [navigation audit](../architecture/NAVIGATION_AUDIT.md), and [feature dependency matrix](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
@@ -38,7 +38,8 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Message Treasury | Stage 3.8.E2.A–D | Accepted at session-only scope | Collection, editor, details/lifecycle, configured message reminders. No notification delivery or durable message storage. Two automated-test coverage gaps are recorded in E2 closeout. |
 | Master product/development audit | M0 | **Complete — documentation closeout** | Consolidated product, screen, journey, architecture, navigation, security, and sequence audit. No application behavior changed. |
 | Navigation foundation | M1 | **Accepted** | Four dock destinations preserved; section switching no longer creates Back history; Agenda remains a parent-aware secondary child workflow; Profile sheet/full-page lifecycle is explicit; Planning has a retained non-tab Navigator boundary; Settings ownership remains Profile-owned. Focused tests, analysis, formatting, debug build and visible-emulator runtime checks passed. Two baseline suite failures remain documented in `docs/product/BACKLOG.md`. See `NAVIGATION_AUDIT.md`. |
-| Planning Experience 1.0 | P1 — Planning Foundation | **Next milestone; not started or authorized by M1** | Planning overview, plan list/filters, Simple Plans, Special Plans, dated/undated plans, basic lifecycle. Starts only after M1 acceptance and a dedicated P1 scope. |
+| Planning Experience 1.0 | P1.1 — Planning Overview and Entry Points | **Implemented; review pending** | Shared-state overview, type filters and common Simple/Special selection boundary; no plan creation. Schema v7 adds nullable plan classification and undated standalone anchors without guessing legacy values. |
+| Planning Experience 1.0 | P1.2 and later P1 foundation work | **Not started; scope not yet approved** | Requires a separate scope. Editors and plan lifecycle mutation were explicitly deferred from P1.1. |
 | Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
 | Planning Experience 1.0 | P4 — Resource Connections | Proposed | Explicit user linking of Saved Ideas, Message Treasury, and Occasions. Never auto-convert one domain into another. Depends on accepted P1–P3 workflows and message/occasion persistence decisions. |
@@ -49,9 +50,9 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Production readiness | SEC-001–SEC-021 | Open / blocked as listed | Maintain `docs/development/SECURITY_BACKLOG.md` as authority. SEC-008, SEC-009, SEC-011, SEC-012, SEC-013, SEC-019 and other applicable requirements remain open. No feature milestone may open the persistence gate implicitly. |
 | Release | Manual Android release acceptance | Not started | Requires explicit release scope, security gates, production persistence decision, supported-device verification, privacy review, and manual release authorization. No CI/CD. |
 
-## Recommended next action
+## Current checkpoint and next action
 
-1. Begin P1 only under a dedicated implementation scope. P1 is next after M1, not part of M1.
+P1.1 is implemented and awaiting review. No next implementation milestone is active. Await acceptance and a separately approved P1.2 scope before further Planning work.
 
 ## Explicit non-goals and gates
 
@@ -59,8 +60,8 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 - No couple account/collaboration in initial Planning.
 - No relationship score, guilt-driven streaks, or conversion of unlogged actions into failures.
 - No automatic conversion from idea → plan, suggestion → commitment, plan → action, or message → sent state.
-- No production personal-data persistence, session transfer, schema changes, or security-gate relaxation under M1.
-- Planning P1 and all unrelated feature implementation remain out of M1.
+- P1.1 does not create plans, persist personal data, transfer session data, or open the production persistence gate.
+- Plan editors, lifecycle management and all P1.2+ work remain deferred.
 
 ## Authority and references
 

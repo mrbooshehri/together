@@ -16,13 +16,14 @@ class TodayPage extends StatefulWidget {
     required this.bottomPadding,
     required this.onCalendar,
     required this.onInsights,
+    required this.onPlanning,
     this.onAgenda,
     this.clock,
     this.agendaSession,
     this.onSessionChanged,
     this.demoSettings,
   });
-  final VoidCallback onProfile, onCalendar, onInsights;
+  final VoidCallback onProfile, onCalendar, onInsights, onPlanning;
   final void Function(DateTime, AgendaSession?)? onAgenda;
   final double bottomPadding;
   final DateTime Function()? clock;
@@ -77,6 +78,8 @@ class _TodayPageState extends State<TodayPage> {
       TogetherShellHeader(onProfile: widget.onProfile),
       const SizedBox(height: 24),
       _TodayHeading(date: now, onCalendar: widget.onCalendar),
+      const SizedBox(height: 16),
+      _YourPlansEntry(onTap: widget.onPlanning),
       const SizedBox(height: 32),
       _Header(title: s.featuredGesture),
       const SizedBox(height: 12),
@@ -244,6 +247,59 @@ class _TodayPageState extends State<TodayPage> {
       child: Text(
         'Example information: this fictional prompt is not based on personal preferences or confirmed availability.',
       ),
+    ),
+  );
+}
+
+final class _YourPlansEntry extends StatelessWidget {
+  const _YourPlansEntry({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TogetherCard(
+    key: const ValueKey('today-your-plans'),
+    onTap: onTap,
+    padding: const EdgeInsetsDirectional.symmetric(
+      horizontal: TogetherSpacing.x16,
+      vertical: TogetherSpacing.x12,
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: TogetherColors.cream.withValues(
+              alpha: Theme.of(context).brightness == Brightness.dark ? 0.3 : 1,
+            ),
+            borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          ),
+          child: const Icon(
+            Icons.calendar_month_outlined,
+            color: TogetherColors.ink,
+          ),
+        ),
+        const SizedBox(width: TogetherSpacing.x12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your plans',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: TogetherSpacing.x4),
+              Text(
+                'Make time for what matters.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: TogetherSpacing.x8),
+        const Icon(Icons.chevron_right_rounded),
+      ],
     ),
   );
 }

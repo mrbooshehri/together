@@ -127,6 +127,7 @@ void main() {
     final anchoredPlan = MomentPlan(
       id: ids.next(),
       title: 'Prepare together',
+      planType: PlanType.simple,
       scheduleAnchor: PlanScheduleAnchor.occasion(occasionId),
       createdAt: time,
       modifiedAt: time,

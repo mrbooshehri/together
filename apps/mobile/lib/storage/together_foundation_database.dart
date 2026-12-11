@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 6;
+const foundationSchemaVersion = 7;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -64,6 +64,10 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         await _createActivityContextTriggers();
         await _createCareIdeaTriggers();
         await _createSchedulingPlanningTriggers();
+        await customStatement(
+          'CREATE INDEX idx_moment_plans_type_status_date '
+          'ON moment_plans(plan_type_code, status_code, anchor_date)',
+        );
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
     },
@@ -91,6 +95,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         }
         if (from <= 5) {
           await _createVersionSixSchema(migrator);
+        }
+        if (from <= 6) {
+          await _createVersionSevenSchema(migrator);
         }
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
@@ -274,6 +281,81 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         'care.quality_time', 'care.personal_gestures'
       )
     ''');
+  }
+
+  Future<void> _createVersionSevenSchema(Migrator migrator) async {
+    // Rebuilding the table adds plan_type_code and loosens the old standalone
+    // anchor CHECK so an undecided date can remain null. Existing rows are
+    // copied as-is; no type or date is inferred. Preserve dependent rows around
+    // Drift's table rebuild because SQLite's ON DELETE CASCADE would otherwise
+    // remove steps, dependencies, and schedule revisions with the old parent.
+    if (!await _hasColumn('moment_plans', 'plan_type_code')) {
+      final steps = await customSelect('SELECT * FROM plan_steps').get();
+      final dependencies = await customSelect(
+        'SELECT * FROM plan_step_dependencies',
+      ).get();
+      final revisions = await customSelect(
+        'SELECT * FROM plan_step_schedule_revisions',
+      ).get();
+
+      await customStatement('DELETE FROM plan_step_dependencies');
+      await customStatement('DELETE FROM plan_step_schedule_revisions');
+      await customStatement('DELETE FROM plan_steps');
+      await migrator.alterTable(
+        TableMigration(momentPlans, newColumns: [momentPlans.planTypeCode]),
+      );
+
+      for (final step in steps) {
+        await customStatement(
+          'INSERT INTO plan_steps (id, plan_id, title, sequence, is_required, '
+          'status_code, required_skip_approved, relative_offset_minutes, '
+          'recorded_action_id, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            step.read<String>('id'),
+            step.read<String>('plan_id'),
+            step.read<String>('title'),
+            step.read<int>('sequence'),
+            step.read<int>('is_required'),
+            step.read<String>('status_code'),
+            step.read<int>('required_skip_approved'),
+            step.readNullable<int>('relative_offset_minutes'),
+            step.readNullable<String>('recorded_action_id'),
+            step.read<String>('payload_json'),
+          ],
+        );
+      }
+      for (final dependency in dependencies) {
+        await customStatement(
+          'INSERT INTO plan_step_dependencies '
+          '(plan_id, prerequisite_step_id, dependent_step_id) VALUES (?, ?, ?)',
+          [
+            dependency.read<String>('plan_id'),
+            dependency.read<String>('prerequisite_step_id'),
+            dependency.read<String>('dependent_step_id'),
+          ],
+        );
+      }
+      for (final revision in revisions) {
+        await customStatement(
+          'INSERT INTO plan_step_schedule_revisions '
+          '(id, plan_id, step_id, sequence, payload_json) '
+          'VALUES (?, ?, ?, ?, ?)',
+          [
+            revision.read<String>('id'),
+            revision.read<String>('plan_id'),
+            revision.read<String>('step_id'),
+            revision.read<int>('sequence'),
+            revision.read<String>('payload_json'),
+          ],
+        );
+      }
+    }
+    if (!await _hasIndex('moment_plans', 'idx_moment_plans_type_status_date')) {
+      await customStatement(
+        'CREATE INDEX idx_moment_plans_type_status_date '
+        'ON moment_plans(plan_type_code, status_code, anchor_date)',
+      );
+    }
   }
 
   Future<bool> _hasColumn(String table, String column) async {
