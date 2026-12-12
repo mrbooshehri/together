@@ -1,6 +1,20 @@
 # Together Calendar Handover
 
-## Current checkpoint — M2 P1.6 Integration and Acceptance; complete at approved scope
+## Current checkpoint — M3 P2.1 Special Plan Workspace; complete at approved scope
+
+P2.1 locally extends the existing Special Plan Details page into an Overview / Tasks / Progress workspace in the retained Planning Navigator. Section changes use local widget state, do not push routes, and editing returns to the selected section because the workspace route remains mounted. Android Back continues to pop to Planning. Simple Plan Details stays on its original rendering path. The cream Special Plan header, category (including null for legacy unclassified plans), status, optional date, edit and confirmed delete remain available.
+
+Overview shows the intention and a sage preparation summary derived from the canonical step stream; the summary opens Tasks. Tasks are read-only and show canonical status, including approved skip and cancellation. Progress derives completed, pending/in-progress, skipped and cancelled counts from that same list. The ring measures completed/total; skipped/cancelled remain distinct from completion, zero tasks show no percentage, and progress never mutates plan lifecycle. No model, repository, schema or dependency changes were needed.
+
+Focused `plan_details_page_test.dart` and `planning_overview_page_test.dart` passed (**27 tests**), including empty/populated task counts and statuses, legacy-unclassified display, unchanged Simple Details, edit return-section retention, lifecycle/deletion, and dark mode at 2× text. `flutter analyze`, repository-wide Dart formatting and `git diff --check` passed before runtime recovery.
+
+Runtime acceptance used the existing visible `together_api36_16k` AVD, dynamically discovered as `emulator-5554`; `adb shell getconf PAGE_SIZE` returned **16384**. A synthetic Anniversary Special Plan was created through the normal Planning UI. ADB UI hierarchy and screenshots verified Overview, Tasks empty state, Progress empty state (0 total/completed/remaining and no percentage), section switching, and Android Back from workspace to the Planning collection. Reopening the plan returned to its workspace. Light and dark appearance were checked; emulator appearance was restored to light. Screenshots are retained outside the repository at `/tmp/together-p2-1-workspace-overview-light-final.png`, `/tmp/together-p2-1-workspace-overview-dark.png`, `/tmp/together-p2-1-workspace-tasks-empty.png`, `/tmp/together-p2-1-workspace-progress-empty.png`, and `/tmp/together-p2-1-planning-after-back.png`. The emulator is left on the populated workspace Overview and the managed Flutter session remains running.
+
+The normal UI does not provide preparation-task creation or mutation, as task management is out of P2.1 scope. Therefore populated Tasks/Progress states were not exercised on-device; their derivation and status handling remain covered by the existing 27 focused widget tests. Package-filtered `adb logcat` showed no Flutter exception, assertion, or layout-overflow matches during this check. Managed logs contain frame-skip and keyboard-animation jank warnings during app startup/input; these are not investigated in P2.1 and remain a performance follow-up. Production persistence remains closed.
+
+P2.2 and subsequent M3 work are not active.
+
+## Historical checkpoint — M2 P1.6 Integration and Acceptance; complete at approved scope
 
 P1.6 integrated and accepted the Planning Foundation journey from the `09da57d` checkpoint. The full Flutter suite was run once: **650 passed, 4 failed**. Two are the documented M1 baseline failures (date-dependent Insights reporting-period assertion and responsive modal `pumpAndSettle` timeout). The other two were stale/flaky test interactions: the accessibility test still expected the old Plan-a-moment placeholder, and the Agenda test tapped beneath the floating dock after scrolling. The expectations/interactions were corrected without changing app behavior; both targeted tests pass. The full suite was not rerun, so only the original full-run result is asserted here. Focused Planning/model/details/shell tests passed (**50**); encrypted scheduling/planning repository and migration tests passed (**11**). Flutter analysis reported no issues; global Dart formatting and `git diff --check` passed.
 

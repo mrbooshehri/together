@@ -35,6 +35,7 @@ final class PlanDetailsPage extends ConsumerStatefulWidget {
 final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
   bool _mutating = false;
   String? _error;
+  _SpecialWorkspaceSection _specialSection = _SpecialWorkspaceSection.overview;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +83,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     final theme = Theme.of(context);
     final isSpecial = plan.planType == PlanType.special;
     final isSimple = plan.planType == PlanType.simple;
+    if (isSpecial) return _buildSpecialWorkspace(plan, steps, occasion);
     return ListView(
       key: const PageStorageKey<String>('planning-plan-details'),
       padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
@@ -220,6 +222,373 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
       ],
     );
   }
+
+  Widget _buildSpecialWorkspace(
+    MomentPlan plan,
+    AsyncValue<List<PlanStep>> steps,
+    Occasion? occasion,
+  ) {
+    final theme = Theme.of(context);
+    return ListView(
+      key: const PageStorageKey<String>('special-plan-workspace'),
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
+      children: [
+        TogetherSecondaryPageHeader(
+          onBack: () => Navigator.of(context).pop(),
+          trailing: PopupMenuButton<String>(
+            key: const ValueKey('plan-details-overflow'),
+            tooltip: 'Plan options',
+            onSelected: (value) {
+              if (value == 'edit') {
+                unawaited(_edit(plan, steps.value ?? const []));
+              }
+              if (value == 'delete') unawaited(_delete(plan));
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit plan')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete plan')),
+            ],
+          ),
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+        TogetherGradientCard(
+          gradient: TogetherGradient.moments,
+          child: _introductoryLabel(true),
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+        Wrap(
+          spacing: TogetherSpacing.x8,
+          runSpacing: TogetherSpacing.x8,
+          children: [
+            const TogetherPill(
+              label: 'Special plan',
+              style: TogetherPillStyle.moments,
+            ),
+            TogetherPill(
+              label: _statusLabel(plan.status),
+              style: _statusStyle(plan.status),
+            ),
+            if (plan.specialPlanCategory != null)
+              TogetherPill(
+                label: _categoryLabel(plan.specialPlanCategory!),
+                style: TogetherPillStyle.moments,
+              ),
+          ],
+        ),
+        const SizedBox(height: TogetherSpacing.x12),
+        Text(plan.title, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: TogetherSpacing.x8),
+        _infoLine(
+          Icons.calendar_today_outlined,
+          _scheduleLabel(plan, occasion),
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+        TogetherSegmentedControl<_SpecialWorkspaceSection>(
+          key: const ValueKey('special-plan-workspace-sections'),
+          semanticLabel: 'Special Plan sections',
+          selected: _specialSection,
+          onSelected: (section) => setState(() => _specialSection = section),
+          segments: const [
+            TogetherSegmentOption(
+              value: _SpecialWorkspaceSection.overview,
+              label: 'Overview',
+              key: ValueKey('special-plan-section-overview'),
+            ),
+            TogetherSegmentOption(
+              value: _SpecialWorkspaceSection.tasks,
+              label: 'Tasks',
+              key: ValueKey('special-plan-section-tasks'),
+            ),
+            TogetherSegmentOption(
+              value: _SpecialWorkspaceSection.progress,
+              label: 'Progress',
+              key: ValueKey('special-plan-section-progress'),
+            ),
+          ],
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+        switch (_specialSection) {
+          _SpecialWorkspaceSection.overview => _specialOverview(plan, steps),
+          _SpecialWorkspaceSection.tasks => _specialTasks(steps),
+          _SpecialWorkspaceSection.progress => _specialProgress(steps),
+        },
+        if (_specialSection == _SpecialWorkspaceSection.overview) ...[
+          const SizedBox(height: TogetherSpacing.x24),
+          Text('Plan status', style: theme.textTheme.titleLarge),
+          const SizedBox(height: TogetherSpacing.x8),
+          _lifecycleControls(plan, steps.value ?? const []),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: TogetherSpacing.x12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _error!,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _specialOverview(MomentPlan plan, AsyncValue<List<PlanStep>> steps) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (plan.description != null) ...[
+          Text('The intention', style: theme.textTheme.titleLarge),
+          const SizedBox(height: TogetherSpacing.x8),
+          TogetherCard(child: Text(plan.description!)),
+          const SizedBox(height: TogetherSpacing.x24),
+        ],
+        Text('Preparation', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        steps.when(
+          loading: () => const TogetherCard(
+            child: TogetherLoadingState(label: 'Loading preparation tasks'),
+          ),
+          error: (_, _) => const TogetherEmptyState(
+            icon: Icons.checklist_outlined,
+            title: 'Preparation tasks are unavailable.',
+            description: 'You can still view the rest of this plan.',
+          ),
+          data: (items) => Semantics(
+            button: true,
+            label:
+                'Open Tasks. ${_completedTaskCount(items)} of ${items.length} tasks completed.',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => setState(
+                () => _specialSection = _SpecialWorkspaceSection.tasks,
+              ),
+              child: TogetherGradientCard(
+                gradient: TogetherGradient.care,
+                child: Row(
+                  children: [
+                    const Icon(Icons.checklist_rounded),
+                    const SizedBox(width: TogetherSpacing.x12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            items.isEmpty
+                                ? 'No preparation tasks yet'
+                                : 'A little preparation at a time',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: TogetherSpacing.x4),
+                          Text(
+                            '${_completedTaskCount(items)} of ${items.length} tasks completed',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _specialTasks(AsyncValue<List<PlanStep>> steps) => steps.when(
+    loading: () => const Center(
+      child: TogetherLoadingState(label: 'Loading preparation tasks'),
+    ),
+    error: (_, _) => const TogetherEmptyState(
+      icon: Icons.checklist_outlined,
+      title: 'Preparation tasks are unavailable.',
+      description: 'Try again when Planning is available.',
+    ),
+    data: (items) => items.isEmpty
+        ? const TogetherEmptyState(
+            icon: Icons.checklist_outlined,
+            title: 'No preparation tasks yet.',
+            description: 'There is nothing to prepare just yet.',
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Preparation tasks',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: TogetherSpacing.x12),
+              for (final item in items) ...[
+                TogetherCard(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(_taskStatusIcon(item.status)),
+                      const SizedBox(width: TogetherSpacing.x12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Wrap(
+                              spacing: TogetherSpacing.x8,
+                              runSpacing: TogetherSpacing.x4,
+                              children: [
+                                TogetherPill(
+                                  label: _taskStatusLabel(item),
+                                  style: _taskStatusStyle(item.status),
+                                ),
+                                if (item.isRequired)
+                                  const TogetherPill(
+                                    label: 'Required',
+                                    style: TogetherPillStyle.neutral,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: TogetherSpacing.x12),
+              ],
+            ],
+          ),
+  );
+
+  Widget _specialProgress(AsyncValue<List<PlanStep>> steps) => steps.when(
+    loading: () => const Center(
+      child: TogetherLoadingState(label: 'Loading preparation progress'),
+    ),
+    error: (_, _) => const TogetherEmptyState(
+      icon: Icons.insights_outlined,
+      title: 'Preparation progress is unavailable.',
+      description: 'Try again when Planning is available.',
+    ),
+    data: (items) {
+      final total = items.length;
+      final completed = _completedTaskCount(items);
+      final remaining = items
+          .where(
+            (item) =>
+                item.status == PlanStepStatus.pending ||
+                item.status == PlanStepStatus.inProgress,
+          )
+          .length;
+      final skipped = items
+          .where((item) => item.status == PlanStepStatus.skipped)
+          .length;
+      final cancelled = items
+          .where((item) => item.status == PlanStepStatus.cancelled)
+          .length;
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TogetherCard(
+            child: Column(
+              children: [
+                Text('Preparation progress', style: theme.textTheme.titleLarge),
+                const SizedBox(height: TogetherSpacing.x24),
+                SizedBox.square(
+                  dimension: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CircularProgressIndicator(
+                        value: total == 0 ? 0 : completed / total,
+                        strokeWidth: 9,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        color: TogetherColors.sage,
+                        semanticsLabel: 'Completed preparation tasks',
+                      ),
+                      Text(
+                        total == 0 ? '—' : '$completed',
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: TogetherSpacing.x12),
+                Text(
+                  total == 0
+                      ? 'No tasks to measure yet'
+                      : '$completed of $total tasks completed',
+                  style: theme.textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: TogetherSpacing.x24),
+                _progressCount('Total tasks', total),
+                _progressCount('Completed', completed),
+                _progressCount('Remaining', remaining),
+                if (skipped > 0) _progressCount('Skipped', skipped),
+                if (cancelled > 0) _progressCount('Cancelled', cancelled),
+              ],
+            ),
+          ),
+          if (skipped > 0 || cancelled > 0) ...[
+            const SizedBox(height: TogetherSpacing.x12),
+            Text(
+              'Skipped and cancelled tasks are separate from completed tasks.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: TogetherSpacing.x12),
+          Text(
+            'Progress describes preparation only; it does not change this plan’s status.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _progressCount(String label, int count) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x4),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        Text('$count', style: Theme.of(context).textTheme.titleSmall),
+      ],
+    ),
+  );
+
+  int _completedTaskCount(List<PlanStep> items) =>
+      items.where((item) => item.status == PlanStepStatus.completed).length;
+
+  IconData _taskStatusIcon(PlanStepStatus status) => switch (status) {
+    PlanStepStatus.pending => Icons.radio_button_unchecked_rounded,
+    PlanStepStatus.inProgress => Icons.pending_outlined,
+    PlanStepStatus.completed => Icons.check_circle_outline_rounded,
+    PlanStepStatus.skipped => Icons.skip_next_rounded,
+    PlanStepStatus.cancelled => Icons.cancel_outlined,
+  };
+
+  String _taskStatusLabel(PlanStep item) => switch (item.status) {
+    PlanStepStatus.pending => 'Not started',
+    PlanStepStatus.inProgress => 'In progress',
+    PlanStepStatus.completed => 'Completed',
+    PlanStepStatus.skipped =>
+      item.requiredSkipApproved ? 'Skipped · approved' : 'Skipped',
+    PlanStepStatus.cancelled => 'Cancelled',
+  };
+
+  TogetherPillStyle _taskStatusStyle(PlanStepStatus status) => switch (status) {
+    PlanStepStatus.pending => TogetherPillStyle.neutral,
+    PlanStepStatus.inProgress => TogetherPillStyle.connection,
+    PlanStepStatus.completed => TogetherPillStyle.success,
+    PlanStepStatus.skipped => TogetherPillStyle.warning,
+    PlanStepStatus.cancelled => TogetherPillStyle.error,
+  };
 
   Widget _introductoryLabel(bool? isSpecial) {
     final theme = Theme.of(context);
@@ -561,6 +930,8 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     _ => 'This plan could not be updated. Try again.',
   };
 }
+
+enum _SpecialWorkspaceSection { overview, tasks, progress }
 
 String _planTypeLabel(PlanType? type) => switch (type) {
   PlanType.simple => 'Simple plan',

@@ -1,8 +1,8 @@
 # Together Master Development Plan
 
-**Plan status:** M2 P1.6 Integration and Acceptance complete
-**Repository checkpoint:** P1.6 Planning integration acceptance completed from commit `09da57d`; see the current handover section for test, migration and runtime evidence.
-**Current implementation status:** Planning overview, collection, Simple/Special creation, details, editing and explicit lifecycle operations are session-backed. Encrypted repository contracts and schema migration are validated synthetically; production persistence remains closed.
+**Plan status:** M3 P2.1 Special Plan Workspace complete at approved scope; review pending
+**Repository checkpoint:** M2 P1.6 is complete at `349fc48`. P2.1 implementation and runtime acceptance are complete locally; closeout is pending commit and push.
+**Current implementation status:** Planning overview, collection, Simple/Special creation, details, editing, explicit lifecycle operations and the Special Plan workspace are session-backed. Encrypted repository contracts and schema migration are validated synthetically; production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
@@ -44,7 +44,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Planning Experience 1.0 | P1.4 — Special Plan Creation | **Implemented; review pending** | Retained Planning full-page editor requires a category and name; creates undated/date-only Special Plan drafts with optional description and empty checklist. `SpecialPlanCategory` codes and MomentPlan serialization v2 preserve null versus `other`; schema v8 migration preserves plan aggregates. Persistence gate remains closed. |
 | Planning Experience 1.0 | P1.5 — Plan Details and Lifecycle | **Implemented; review pending** | Shared retained-stack details and identity-preserving edits; explicit Draft→Planned→Active→Completed lifecycle, unfinished cancellation and terminal reopening; active empty plans may be explicitly completed. Atomic aggregate deletion preserves independent recorded actions. Schema v9 migration preserves plans and child history while adding the `planned` status constraint. Production persistence remains closed. |
 | Planning Experience 1.0 | P1.6 — Integration and Acceptance | **Complete at approved scope** | Full regression suite run once (650 passed, 4 failed); two documented baseline failures remain. Two stale/flaky test interactions were corrected and their focused tests pass. Focused Planning tests (50) and encrypted scheduling/planning integration/migration tests (11) pass; analysis, format and diff checks pass. Representative Simple and Special journeys passed on the visible 16 KB emulator. Production persistence and security gates remain unchanged. |
-| Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
+| Planning Experience 1.0 | M3 / P2.1 — Special Plan Workspace | **Complete at approved scope** | Extends Special Plan Details with Overview, read-only Tasks and derived Progress sections using existing session/provider state. Focused widget tests (27), analysis, formatting and diff checks passed. A synthetic Special Plan was created through the normal UI on the visible API 36 x86_64 emulator (16 KB pages); Overview, empty Tasks/Progress, section switching, light/dark appearance and Android Back were visually verified. The UI has no preparation-task creation flow, so populated task states were verified by existing widget tests, not runtime. Production persistence remains closed. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
 | Planning Experience 1.0 | P4 — Resource Connections | Proposed | Explicit user linking of Saved Ideas, Message Treasury, and Occasions. Never auto-convert one domain into another. Depends on accepted P1–P3 workflows and message/occasion persistence decisions. |
 | Planning Experience 1.0 | P5 — Scheduling Integration | Proposed | Reminders, Calendar, and Agenda projections. Depends on plan identity/lifecycle, recurrence/time-zone rules, scheduler decisions, consent invalidation, and platform-specific approvals. |
@@ -56,7 +56,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-P1.6 is complete at its approved scope and awaits review. The two documented baseline test failures remain in `docs/product/BACKLOG.md`; no new application regression was identified. No subsequent Planning milestone is active.
+P2.1 is complete at its approved scope and awaits review. Runtime evidence is recorded in `HANDOVER.md`; a synthetic Special Plan is left open in the workspace on the visible 16 KB emulator. Populated preparation-task rendering is covered by existing focused tests but cannot be exercised through the current normal UI because task management is outside P2.1. No task-management capability or P2.2 work was added. Production persistence and all security gates remain unchanged.
 
 ## Explicit non-goals and gates
 

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
+import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/plan_details_page.dart';
+import 'package:together/features/scheduling/scheduling_data_providers.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -31,17 +33,35 @@ void main() {
         completedAt: status == MomentPlanStatus.completed ? now : null,
       );
 
-  Future<void> pumpDetails(WidgetTester tester, ApplicationSessions app) async {
+  Future<void> pumpDetails(
+    WidgetTester tester,
+    ApplicationSessions app, {
+    bool dark = false,
+    double textScale = 1,
+    List<MomentPlan>? plansOverride,
+  }) async {
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: PlanDetailsPage(
-            application: app,
-            planId: planId,
-            onProfile: () {},
+      MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: ProviderScope(
+          overrides: [
+            databasePersistenceGateProvider.overrideWithValue(false),
+            if (plansOverride != null)
+              planningPlansProvider.overrideWith(
+                (ref, _) => Stream.value(plansOverride),
+              ),
+            if (plansOverride != null)
+              planningStepsProvider.overrideWith((ref, _) => Stream.value([])),
+          ],
+          child: MaterialApp(
+            theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: PlanDetailsPage(
+              application: app,
+              planId: planId,
+              onProfile: () {},
+            ),
           ),
         ),
       ),
@@ -62,6 +82,10 @@ void main() {
 
     expect(find.text('A quiet walk'), findsOneWidget);
     expect(find.text('No preparation tasks yet.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('special-plan-workspace-sections')),
+      findsNothing,
+    );
     expect(find.text('Date not decided'), findsOneWidget);
     expect(find.text('Draft'), findsWidgets);
     expect(
@@ -235,11 +259,210 @@ void main() {
     expect(find.text('Special plan'), findsOneWidget);
     expect(find.text('Anniversary'), findsOneWidget);
     expect(find.text('Date not decided'), findsOneWidget);
-    expect(find.text('No preparation tasks yet.'), findsOneWidget);
+    expect(find.text('No preparation tasks yet'), findsOneWidget);
     expect(
       (await application.scheduling.findPlan(planId))?.specialPlanCategory,
       SpecialPlanCategory.anniversary,
     );
+  });
+
+  testWidgets('special workspace derives task sections from canonical steps', (
+    tester,
+  ) async {
+    final application = app();
+    final special = MomentPlan(
+      id: planId,
+      title: 'A garden celebration',
+      description: 'Gather a few things we both enjoy.',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.planned,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final steps = [
+      PlanStep(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000153'),
+        planId: planId,
+        title: 'Choose a garden',
+        isRequired: true,
+        sequence: 0,
+        status: PlanStepStatus.completed,
+      ),
+      PlanStep(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000154'),
+        planId: planId,
+        title: 'Pack a blanket',
+        isRequired: false,
+        sequence: 1,
+      ),
+      PlanStep(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000155'),
+        planId: planId,
+        title: 'Bring flowers',
+        isRequired: true,
+        sequence: 2,
+        status: PlanStepStatus.skipped,
+        requiredSkipApproved: true,
+      ),
+      PlanStep(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000156'),
+        planId: planId,
+        title: 'Set up music',
+        isRequired: false,
+        sequence: 3,
+        status: PlanStepStatus.cancelled,
+      ),
+    ];
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: steps,
+      dependencies: const [],
+    );
+    await pumpDetails(tester, application);
+
+    expect(find.text('The intention'), findsOneWidget);
+    expect(find.text('1 of 4 tasks completed'), findsOneWidget);
+    await tester.ensureVisible(find.text('1 of 4 tasks completed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 of 4 tasks completed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a garden'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Skipped · approved'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total tasks'), findsOneWidget);
+    expect(find.text('Remaining'), findsOneWidget);
+    expect(find.text('Skipped'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
+    expect(
+      (await application.scheduling.findPlan(planId))?.status,
+      MomentPlanStatus.planned,
+    );
+  });
+
+  testWidgets('empty and legacy unclassified Special Plans stay supported', (
+    tester,
+  ) async {
+    final application = app();
+    final unclassified = MomentPlan(
+      id: planId,
+      title: 'A small birthday plan',
+      planType: PlanType.special,
+      scheduleAnchor: PlanScheduleAnchor.standalone(
+        date: LocalDate(2027, 1, 12),
+      ),
+      status: MomentPlanStatus.draft,
+      createdAt: now,
+      modifiedAt: now,
+      allowLegacyUnclassifiedSpecialPlan: true,
+    );
+    await pumpDetails(tester, application, plansOverride: [unclassified]);
+
+    expect(find.text('Special plan'), findsOneWidget);
+    expect(find.text('Birthday'), findsNothing);
+    expect(find.textContaining('January 12, 2027'), findsOneWidget);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('No tasks to measure yet'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(3));
+    expect(find.textContaining('%'), findsNothing);
+  });
+
+  testWidgets('workspace sections render in dark mode at large text scale', (
+    tester,
+  ) async {
+    final application = app();
+    final special = MomentPlan(
+      id: planId,
+      title: 'A dark-mode dinner celebration',
+      description: 'A little plan, with room for every word.',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.planned,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: const [],
+      dependencies: const [],
+    );
+    await pumpDetails(tester, application, dark: true, textScale: 2);
+    await tester.scrollUntilVisible(find.text('Progress'), 100);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('No tasks to measure yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Special Plan lifecycle remains explicit in Overview', (
+    tester,
+  ) async {
+    final application = app();
+    final special = MomentPlan(
+      id: planId,
+      title: 'A synthetic special plan',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.surprise,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.draft,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: const [],
+      dependencies: const [],
+    );
+    await pumpDetails(tester, application);
+
+    await tester.ensureVisible(find.text('Mark as planned'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as planned'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start plan'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cancel plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Cancel plan'));
+    await tester.pumpAndSettle();
+    expect(
+      (await application.scheduling.findPlan(planId))?.status,
+      MomentPlanStatus.cancelled,
+    );
+
+    await tester.ensureVisible(find.text('Reopen as planned'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reopen as planned'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reopen plan'));
+    await tester.pumpAndSettle();
+    expect(
+      (await application.scheduling.findPlan(planId))?.status,
+      MomentPlanStatus.planned,
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, 700));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete plan'));
+    await tester.pumpAndSettle();
+    expect(await application.scheduling.findPlan(planId), isNull);
   });
 
   testWidgets('special edit preserves identity, creation time and category', (
@@ -263,6 +486,8 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application);
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit plan'));
@@ -291,6 +516,8 @@ void main() {
     expect(updated?.title, 'Anniversary dinner');
     expect(updated?.description, 'Updated synthetic description.');
     expect(updated?.specialPlanCategory, SpecialPlanCategory.anniversary);
+    expect(find.text('No preparation tasks yet.'), findsOneWidget);
+    expect(find.text('The intention'), findsNothing);
   });
 
   testWidgets(
