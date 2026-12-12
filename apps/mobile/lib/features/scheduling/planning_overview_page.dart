@@ -6,9 +6,12 @@ import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
 
-enum _PlanCollectionFilter { all, simple, special, drafts }
+enum _PlanTypeFilter { all, simple, special }
+
+enum _PlanSortOption { upcomingFirst, undatedFirst, nameAZ }
 
 final class PlanningOverviewPage extends ConsumerStatefulWidget {
   const PlanningOverviewPage({
@@ -29,7 +32,16 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
 
 final class _PlanningOverviewPageState
     extends ConsumerState<PlanningOverviewPage> {
-  _PlanCollectionFilter _filter = _PlanCollectionFilter.all;
+  final TextEditingController _searchController = TextEditingController();
+  _PlanTypeFilter _typeFilter = _PlanTypeFilter.all;
+  Set<MomentPlanStatus> _statusFilters = {};
+  _PlanSortOption _sortOption = _PlanSortOption.upcomingFirst;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +93,29 @@ final class _PlanningOverviewPageState
     List<Occasion> occasions,
     bool occasionsAvailable,
   ) {
-    final filtered = plans.where(_matchesFilter).toList(growable: false);
+    final now = widget.application.clock();
+    final today = LocalDate(now.year, now.month, now.day);
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = plans.where((plan) {
+      final matchesType = switch (_typeFilter) {
+        _PlanTypeFilter.all => true,
+        _PlanTypeFilter.simple => plan.planType == PlanType.simple,
+        _PlanTypeFilter.special => plan.planType == PlanType.special,
+      };
+      final matchesStatus =
+          _statusFilters.isEmpty || _statusFilters.contains(plan.status);
+      final matchesQuery =
+          query.isEmpty ||
+          plan.title.toLowerCase().contains(query) ||
+          (plan.description?.toLowerCase().contains(query) ?? false);
+      return matchesType && matchesStatus && matchesQuery;
+    }).toList();
+    filtered.sort((a, b) => _comparePlans(a, b, occasions, today));
+    final activeStatuses = MomentPlanStatus.values
+        .where(_statusFilters.contains)
+        .toList(growable: false);
+    final hasActiveFilters =
+        _typeFilter != _PlanTypeFilter.all || _statusFilters.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -96,11 +130,81 @@ final class _PlanningOverviewPageState
           ),
         ),
         const SizedBox(height: TogetherSpacing.x12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('planning-search'),
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search plans',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          key: const ValueKey('planning-clear-search'),
+                          tooltip: 'Clear search',
+                          onPressed: () => setState(_searchController.clear),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: TogetherSpacing.x8),
+            IconButton.filledTonal(
+              key: const ValueKey('planning-filter-sort'),
+              tooltip: 'Filter and sort plans',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () => _openFilters(),
+              icon: Icon(
+                hasActiveFilters || _sortOption != _PlanSortOption.upcomingFirst
+                    ? Icons.filter_alt_rounded
+                    : Icons.tune_rounded,
+              ),
+            ),
+          ],
+        ),
+        if (_statusFilters.isNotEmpty) ...[
+          const SizedBox(height: TogetherSpacing.x8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var index = 0; index < activeStatuses.length; index++) ...[
+                  if (index > 0) const SizedBox(width: TogetherSpacing.x8),
+                  InputChip(
+                    key: ValueKey(
+                      'planning-active-status-${activeStatuses[index].name}',
+                    ),
+                    label: Text(_planStatusLabel(activeStatuses[index])),
+                    deleteIcon: const Icon(Icons.close_rounded),
+                    onDeleted: () => setState(() {
+                      _statusFilters = {..._statusFilters}
+                        ..remove(activeStatuses[index]);
+                    }),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         _PlanFilters(
-          selected: _filter,
-          onSelected: (filter) => setState(() => _filter = filter),
+          selected: _typeFilter,
+          onSelected: (filter) => setState(() => _typeFilter = filter),
         ),
         const SizedBox(height: TogetherSpacing.x16),
+        Semantics(
+          key: const ValueKey('planning-match-count'),
+          liveRegion: true,
+          label: 'Showing ${filtered.length} of ${plans.length} plans',
+          child: Text(
+            'Showing ${filtered.length} of ${plans.length} plans',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        const SizedBox(height: TogetherSpacing.x12),
         if (plans.isEmpty)
           TogetherEmptyState(
             icon: Icons.calendar_month_outlined,
@@ -142,12 +246,75 @@ final class _PlanningOverviewPageState
     return occasions.where((occasion) => occasion.id == id).firstOrNull;
   }
 
-  bool _matchesFilter(MomentPlan plan) => switch (_filter) {
-    _PlanCollectionFilter.all => true,
-    _PlanCollectionFilter.simple => plan.planType == PlanType.simple,
-    _PlanCollectionFilter.special => plan.planType == PlanType.special,
-    _PlanCollectionFilter.drafts => plan.status == MomentPlanStatus.draft,
-  };
+  Future<void> _openFilters() async {
+    final result = await showTogetherModal<_PlanningFilterSheetResult>(
+      context,
+      (_) => _PlanningFilterSheet(
+        initialStatuses: _statusFilters,
+        initialSort: _sortOption,
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _statusFilters = result.statuses;
+      _sortOption = result.sortOption;
+      if (result.clearFilters || result.resetAll) {
+        _typeFilter = _PlanTypeFilter.all;
+        _searchController.clear();
+      }
+    });
+  }
+
+  int _comparePlans(
+    MomentPlan left,
+    MomentPlan right,
+    List<Occasion> occasions,
+    LocalDate today,
+  ) {
+    final leftDate = _resolvedDate(left, occasions);
+    final rightDate = _resolvedDate(right, occasions);
+    var dateOrder = 0;
+    switch (_sortOption) {
+      case _PlanSortOption.upcomingFirst:
+        dateOrder = _compareUpcomingFirst(leftDate, rightDate, today);
+        break;
+      case _PlanSortOption.undatedFirst:
+        if (leftDate == null || rightDate == null) {
+          dateOrder = leftDate == null ? (rightDate == null ? 0 : -1) : 1;
+        } else {
+          dateOrder = leftDate.compareTo(rightDate);
+        }
+        break;
+      case _PlanSortOption.nameAZ:
+        break;
+    }
+    if (dateOrder != 0) return dateOrder;
+    final nameOrder = left.title.toLowerCase().compareTo(
+      right.title.toLowerCase(),
+    );
+    return nameOrder != 0 ? nameOrder : left.id.value.compareTo(right.id.value);
+  }
+
+  int _compareUpcomingFirst(
+    LocalDate? left,
+    LocalDate? right,
+    LocalDate today,
+  ) {
+    if (left == null || right == null) {
+      return left == null ? (right == null ? 0 : 1) : -1;
+    }
+    final leftUpcoming = left.compareTo(today) >= 0;
+    final rightUpcoming = right.compareTo(today) >= 0;
+    if (leftUpcoming != rightUpcoming) return leftUpcoming ? -1 : 1;
+    final order = left.compareTo(right);
+    return leftUpcoming ? order : -order;
+  }
+
+  LocalDate? _resolvedDate(MomentPlan plan, List<Occasion> occasions) {
+    final anchor = plan.scheduleAnchor;
+    if (anchor.kind == PlanAnchorKind.standalone) return anchor.date;
+    return _occasionFor(plan, occasions)?.date;
+  }
 
   Future<void> _openPlanTypeSelection() =>
       showTogetherModal<void>(context, (_) => const PlanTypeSelectionSheet());
@@ -240,24 +407,23 @@ final class _CalendarHeartIcon extends StatelessWidget {
 final class _PlanFilters extends StatelessWidget {
   const _PlanFilters({required this.selected, required this.onSelected});
 
-  final _PlanCollectionFilter selected;
-  final ValueChanged<_PlanCollectionFilter> onSelected;
+  final _PlanTypeFilter selected;
+  final ValueChanged<_PlanTypeFilter> onSelected;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
-        for (final filter in _PlanCollectionFilter.values) ...[
-          if (filter != _PlanCollectionFilter.all)
+        for (final filter in _PlanTypeFilter.values) ...[
+          if (filter != _PlanTypeFilter.all)
             const SizedBox(width: TogetherSpacing.x8),
           TogetherFilterPill(
             key: ValueKey('planning-filter-${filter.name}'),
             label: switch (filter) {
-              _PlanCollectionFilter.all => 'All',
-              _PlanCollectionFilter.simple => 'Simple',
-              _PlanCollectionFilter.special => 'Special',
-              _PlanCollectionFilter.drafts => 'Drafts',
+              _PlanTypeFilter.all => 'All',
+              _PlanTypeFilter.simple => 'Simple',
+              _PlanTypeFilter.special => 'Special',
             },
             selected: selected == filter,
             onPressed: () => onSelected(filter),
@@ -267,6 +433,158 @@ final class _PlanFilters extends StatelessWidget {
     ),
   );
 }
+
+final class _PlanningFilterSheetResult {
+  const _PlanningFilterSheetResult({
+    required this.statuses,
+    required this.sortOption,
+    this.clearFilters = false,
+    this.resetAll = false,
+  });
+
+  final Set<MomentPlanStatus> statuses;
+  final _PlanSortOption sortOption;
+  final bool clearFilters;
+  final bool resetAll;
+}
+
+final class _PlanningFilterSheet extends StatefulWidget {
+  const _PlanningFilterSheet({
+    required this.initialStatuses,
+    required this.initialSort,
+  });
+
+  final Set<MomentPlanStatus> initialStatuses;
+  final _PlanSortOption initialSort;
+
+  @override
+  State<_PlanningFilterSheet> createState() => _PlanningFilterSheetState();
+}
+
+final class _PlanningFilterSheetState extends State<_PlanningFilterSheet> {
+  late final Set<MomentPlanStatus> _statuses = {...widget.initialStatuses};
+  late _PlanSortOption _sortOption = widget.initialSort;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.82,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Filter and sort plans',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Status',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (final status in MomentPlanStatus.values)
+                      CheckboxListTile(
+                        key: ValueKey('planning-status-option-${status.name}'),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(_planStatusLabel(status)),
+                        value: _statuses.contains(status),
+                        onChanged: (selected) => setState(() {
+                          if (selected ?? false) {
+                            _statuses.add(status);
+                          } else {
+                            _statuses.remove(status);
+                          }
+                        }),
+                      ),
+                    const SizedBox(height: TogetherSpacing.x16),
+                    Text(
+                      'Sort by',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    RadioGroup<_PlanSortOption>(
+                      groupValue: _sortOption,
+                      onChanged: (value) {
+                        if (value != null) setState(() => _sortOption = value);
+                      },
+                      child: Column(
+                        children: [
+                          for (final option in _PlanSortOption.values)
+                            RadioListTile<_PlanSortOption>(
+                              key: ValueKey('planning-sort-${option.name}'),
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              title: Text(_sortLabel(option)),
+                              value: option,
+                              selected: option == _sortOption,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    key: const ValueKey('planning-reset'),
+                    onPressed: () => Navigator.of(context).pop(
+                      const _PlanningFilterSheetResult(
+                        statuses: {},
+                        sortOption: _PlanSortOption.upcomingFirst,
+                        resetAll: true,
+                      ),
+                    ),
+                    child: const Text('Reset'),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    key: const ValueKey('planning-clear-filters'),
+                    onPressed: () => Navigator.of(context).pop(
+                      _PlanningFilterSheetResult(
+                        statuses: const {},
+                        sortOption: _sortOption,
+                        clearFilters: true,
+                      ),
+                    ),
+                    child: const Text('Clear filters'),
+                  ),
+                ),
+              ],
+            ),
+            TogetherButton(
+              key: const ValueKey('planning-apply-filters'),
+              label: 'Apply filters',
+              onPressed: () => Navigator.of(context).pop(
+                _PlanningFilterSheetResult(
+                  statuses: Set.unmodifiable(_statuses),
+                  sortOption: _sortOption,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+String _sortLabel(_PlanSortOption option) => switch (option) {
+  _PlanSortOption.upcomingFirst => 'Upcoming first',
+  _PlanSortOption.undatedFirst => 'Undated first',
+  _PlanSortOption.nameAZ => 'Name A–Z',
+};
 
 final class _PlanCard extends StatelessWidget {
   const _PlanCard({

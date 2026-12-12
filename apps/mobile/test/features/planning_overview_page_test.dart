@@ -97,10 +97,22 @@ void main() {
     expect(find.text('A future celebration'), findsOneWidget);
     expect(find.text('A little walk'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('planning-filter-drafts')));
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('planning-status-option-draft')),
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
     await tester.pumpAndSettle();
     expect(find.text('A future celebration'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('planning-status-option-draft')),
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('planning-filter-simple')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('A little walk'));
@@ -139,6 +151,223 @@ void main() {
     expect(find.text('Every moment starts somewhere.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('search matches title and description without case sensitivity', (
+    tester,
+  ) async {
+    final application = _application();
+    await _save(
+      application,
+      _plan(
+        11,
+        title: 'A Quiet Evening',
+        description: 'A walk beneath the moon',
+        type: PlanType.simple,
+        status: MomentPlanStatus.active,
+      ),
+    );
+    await _save(
+      application,
+      _plan(
+        12,
+        title: 'A Small Picnic',
+        description: 'Pack something for the garden',
+        type: PlanType.special,
+        status: MomentPlanStatus.draft,
+      ),
+    );
+
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('planning-search'));
+    await tester.enterText(search, 'EVENING');
+    await tester.pumpAndSettle();
+    expect(find.text('A Quiet Evening'), findsOneWidget);
+    expect(find.text('A Small Picnic'), findsNothing);
+    expect(find.text('Showing 1 of 2 plans'), findsOneWidget);
+
+    await tester.enterText(search, 'MOON');
+    await tester.pumpAndSettle();
+    expect(find.text('A Quiet Evening'), findsOneWidget);
+    expect(find.text('Showing 1 of 2 plans'), findsOneWidget);
+
+    await tester.enterText(search, 'not present');
+    await tester.pumpAndSettle();
+    expect(find.text('No plans match this filter.'), findsOneWidget);
+    expect(find.text('Every moment starts somewhere.'), findsNothing);
+    expect(find.text('Showing 0 of 2 plans'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('planning-clear-search')));
+    await tester.pumpAndSettle();
+    expect(find.text('A Quiet Evening'), findsOneWidget);
+    expect(find.text('A Small Picnic'), findsOneWidget);
+  });
+
+  testWidgets('status filters are multi-select, removable and clearable', (
+    tester,
+  ) async {
+    final application = _application();
+    await _save(
+      application,
+      _plan(21, title: 'Written later', status: MomentPlanStatus.draft),
+    );
+    await _save(
+      application,
+      _plan(22, title: 'In progress plan', status: MomentPlanStatus.active),
+    );
+    await _save(
+      application,
+      _plan(23, title: 'Finished plan', status: MomentPlanStatus.completed),
+    );
+
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('planning-status-option-draft')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('planning-status-option-active')),
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Written later'), findsOneWidget);
+    expect(find.text('In progress plan'), findsOneWidget);
+    expect(find.text('Finished plan'), findsNothing);
+    expect(find.text('Showing 2 of 3 plans'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('planning-active-status-draft')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('planning-active-status-draft')),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Written later'), findsNothing);
+    expect(find.text('In progress plan'), findsOneWidget);
+    expect(find.text('Showing 1 of 3 plans'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('planning-clear-filters')));
+    await tester.pumpAndSettle();
+    expect(find.text('Written later'), findsOneWidget);
+    expect(find.text('In progress plan'), findsOneWidget);
+    expect(find.text('Finished plan'), findsOneWidget);
+    expect(find.text('Showing 3 of 3 plans'), findsOneWidget);
+  });
+
+  testWidgets('sort options are deterministic and keep undated plans', (
+    tester,
+  ) async {
+    final application = _application();
+    for (final plan in [
+      _plan(
+        31,
+        title: 'Zebra future',
+        status: MomentPlanStatus.proposed,
+        date: LocalDate(2026, 12, 3),
+      ),
+      _plan(
+        32,
+        title: 'Alpha future',
+        status: MomentPlanStatus.proposed,
+        date: LocalDate(2026, 12, 2),
+      ),
+      _plan(
+        33,
+        title: 'Recent past',
+        status: MomentPlanStatus.proposed,
+        date: LocalDate(2026, 11, 30),
+      ),
+      _plan(
+        34,
+        title: 'Older past',
+        status: MomentPlanStatus.proposed,
+        date: LocalDate(2026, 11, 20),
+      ),
+      _plan(35, title: 'Zebra undated', status: MomentPlanStatus.proposed),
+      _plan(36, title: 'Alpha undated', status: MomentPlanStatus.proposed),
+    ]) {
+      await _save(application, plan);
+    }
+
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    expect(_visiblePlanOrder(tester), [
+      'Alpha future',
+      'Zebra future',
+      'Recent past',
+      'Older past',
+      'Alpha undated',
+      'Zebra undated',
+    ]);
+
+    await _selectSort(tester, _PlanSortOptionTest.undatedFirst);
+    expect(_visiblePlanOrder(tester), [
+      'Alpha undated',
+      'Zebra undated',
+      'Older past',
+      'Recent past',
+      'Alpha future',
+      'Zebra future',
+    ]);
+
+    await _selectSort(tester, _PlanSortOptionTest.nameAZ);
+    expect(_visiblePlanOrder(tester), [
+      'Alpha future',
+      'Alpha undated',
+      'Older past',
+      'Recent past',
+      'Zebra future',
+      'Zebra undated',
+    ]);
+
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('planning-reset')));
+    await tester.pumpAndSettle();
+    expect(_visiblePlanOrder(tester).first, 'Alpha future');
+    expect(_visiblePlanOrder(tester).last, 'Zebra undated');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+enum _PlanSortOptionTest { undatedFirst, nameAZ }
+
+Future<void> _selectSort(
+  WidgetTester tester,
+  _PlanSortOptionTest option,
+) async {
+  await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+  await tester.pumpAndSettle();
+  final sortOption = find.byKey(ValueKey('planning-sort-${option.name}'));
+  await tester.ensureVisible(sortOption);
+  await tester.tap(sortOption);
+  await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
+  await tester.pumpAndSettle();
+}
+
+List<String> _visiblePlanOrder(WidgetTester tester) {
+  const names = [
+    'Alpha future',
+    'Zebra future',
+    'Recent past',
+    'Older past',
+    'Zebra undated',
+    'Alpha undated',
+  ];
+  final positions = <String, double>{
+    for (final name in names) name: tester.getTopLeft(find.text(name)).dy,
+  };
+  return positions.keys.toList()
+    ..sort((left, right) => positions[left]!.compareTo(positions[right]!));
 }
 
 Widget _app(
@@ -175,11 +404,13 @@ MomentPlan _plan(
   int suffix, {
   required String title,
   PlanType? type,
+  String? description,
   required MomentPlanStatus status,
   LocalDate? date,
 }) => MomentPlan(
   id: _id(suffix),
   title: title,
+  description: description,
   planType: type,
   scheduleAnchor: PlanScheduleAnchor.standalone(date: date),
   status: status,
@@ -197,7 +428,7 @@ Future<void> _save(ApplicationSessions application, MomentPlan plan) =>
           ),
           planId: plan.id,
           title: 'Synthetic planning step',
-          isRequired: true,
+          isRequired: plan.status != MomentPlanStatus.completed,
         ),
       ],
       dependencies: const [],

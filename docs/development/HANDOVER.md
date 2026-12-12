@@ -1,6 +1,14 @@
 # Together Calendar Handover
 
-## Current checkpoint — M2 P1.1 Planning Overview; review pending
+## Current checkpoint — M2 P1.2 Plan Collection, Search and Filters; review pending
+
+P1.2 extends the existing P1.1 overview. The collection supports instant case-insensitive local search over plan titles and descriptions; All/Simple/Special type filters; a separate lifecycle status sheet using canonical plan statuses; removable active-status chips; Reset and Clear filters actions; and Upcoming first, Undated first, and Name A–Z sorting. Upcoming ordering puts future plans first, then past-dated plans, then undated plans, with stable title/UUID tie-breaks. The result count distinguishes matches from total plans, and a populated collection with no matches differs from a truly empty collection. Unknown legacy plan types remain unclassified and do not acquire a guessed type.
+
+Search, type/status filters and sort selection remain in the retained Planning page state when navigating away and reopening Planning. Filtering uses shared canonical planning state; there is no page-owned plan collection. Production persistence remains closed and no fictional plans were entered in normal mode.
+
+Validation: focused Planning page and shell tests passed (19 tests), covering search, filters, sorting, deterministic ordering, Reset/Clear, and state retention. `flutter analyze`, targeted Dart formatting verification and `git diff --check` passed. The managed Flutter session hot-reloaded the updated page. On the existing visible API 36 x86_64 emulator `emulator-5554`, runtime page size was 16,384 bytes. Runtime checked Planning, the lifecycle/sort sheet, removable Draft filter, search/no-match display, Back to Today and reopening Planning with query/filter/sort retained. Since the normal-mode collection had zero plans, the true empty state appeared for a no-match query; populated and filter-no-match behavior was verified with synthetic widget tests, not normal-mode runtime data. Runtime logs showed the successful hot reload and no matching Flutter exception, assertion, or layout overflow. Screenshots are in ignored local `artifacts/p1.2-runtime/`. The managed session and visible emulator are left running on Planning. P1.3 has not started; production persistence remains closed.
+
+## Historical checkpoint — M2 P1.1 Planning Overview
 
 P1.1 implements the Planning Overview and shared Simple/Special type-selection entry points using the retained non-tab Planning Navigator. Today exposes “Your plans”; Quick Actions → “Plan a moment,” the overview’s New plan button and its empty-state action use the same root modal. The type sheet explains that selecting a type does not create a plan. The overview distinguishes empty from filtered-empty, supports All/Simple/Special/Drafts filters, and presents canonical dated/undated plans and lifecycle states without inventing values. Read-only plan details are bounded; creation editors and lifecycle changes are deferred. Production persistence remains closed and normal mode shows no fictional plans.
 

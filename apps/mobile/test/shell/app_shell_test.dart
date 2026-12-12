@@ -83,6 +83,20 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('planning-filter-simple')));
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('planning-search')),
+      'remember this search',
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('planning-status-option-draft')),
+    );
+    final nameSort = find.byKey(const ValueKey('planning-sort-nameAZ'));
+    await tester.ensureVisible(nameSort);
+    await tester.tap(nameSort);
+    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings').last);
     await tester.pumpAndSettle();
     expect(find.text('Your space.'), findsOneWidget);
@@ -95,10 +109,34 @@ void main() {
     expect(find.text('Make the little things count.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('planning-search')))
+          .controller
+          ?.text,
+      'remember this search',
+    );
+    expect(
+      find.byKey(const ValueKey('planning-active-status-draft')),
+      findsOneWidget,
+    );
     final simpleFilter = tester.widget<TogetherFilterPill>(
       find.byKey(const ValueKey('planning-filter-simple')),
     );
     expect(simpleFilter.selected, isTrue);
+    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RadioListTile &&
+            widget.value.toString() == '_PlanSortOption.nameAZ' &&
+            widget.selected,
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
