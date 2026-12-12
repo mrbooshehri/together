@@ -325,23 +325,41 @@ void main() {
     await pumpDetails(tester, application);
 
     expect(find.text('The intention'), findsOneWidget);
-    expect(find.text('1 of 4 tasks completed'), findsOneWidget);
-    await tester.ensureVisible(find.text('1 of 4 tasks completed'));
+    expect(find.text('1 of 4 completed · 1 ready · 0 blocked'), findsOneWidget);
+    await tester.ensureVisible(
+      find.text('1 of 4 completed · 1 ready · 0 blocked'),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('1 of 4 tasks completed'));
+    await tester.tap(find.text('1 of 4 completed · 1 ready · 0 blocked'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a garden'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Completed'), findsWidgets);
     expect(find.text('Skipped · approved'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('plan-task-filter-completed')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a garden'), findsOneWidget);
+    expect(find.text('Pack a blanket'), findsNothing);
 
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('Total tasks'), findsOneWidget);
     expect(find.text('Remaining'), findsOneWidget);
+    expect(find.textContaining('1 of 4 tasks completed'), findsOneWidget);
     expect(find.text('Skipped'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
-    expect(find.textContaining('%'), findsNothing);
+    expect(find.textContaining('25%'), findsOneWidget);
+    expect(find.text('What you can do next'), findsOneWidget);
+    expect(find.text('Needs your attention'), findsOneWidget);
+    await tester.dragFrom(const Offset(400, 550), const Offset(0, -800));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pack a blanket'));
+    await tester.tap(find.text('Pack a blanket'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pack a blanket'), findsWidgets);
+    await tester.tap(find.byTooltip('Close task details'));
+    await tester.pumpAndSettle();
     expect(
       (await application.scheduling.findPlan(planId))?.status,
       MomentPlanStatus.planned,
@@ -372,8 +390,62 @@ void main() {
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('No tasks to measure yet'), findsOneWidget);
-    expect(find.text('0'), findsNWidgets(3));
+    expect(find.text('No required tasks'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
+  });
+
+  testWidgets('Progress reacts to task creation and explicit completion', (
+    tester,
+  ) async {
+    final application = app();
+    final special = MomentPlan(
+      id: planId,
+      title: 'A synthetic celebration',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.planned,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: const [],
+      dependencies: const [],
+    );
+    await pumpDetails(tester, application);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('No tasks to measure yet'), findsOneWidget);
+
+    final taskId = UuidV4.parse('00000000-0000-4000-8000-000000000157');
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: [
+        PlanStep(
+          id: taskId,
+          planId: planId,
+          title: 'Prepare a small surprise',
+          isRequired: true,
+        ),
+      ],
+      dependencies: const [],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0 of 1 tasks completed · 0%'), findsOneWidget);
+    expect(find.text('Prepare a small surprise'), findsOneWidget);
+
+    await application.scheduling.completePlanStep(
+      planId: planId,
+      stepId: taskId,
+      at: now,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('1 of 1 tasks completed · 100%'),
+      findsOneWidget,
+    );
+    expect(find.text('No required tasks'), findsNothing);
   });
 
   testWidgets('workspace sections render in dark mode at large text scale', (

@@ -208,23 +208,19 @@ class _PlanTaskManagementSectionState
     List<PlanStep> items,
     List<PlanStepDependency> dependencies,
   ) {
+    final local = widget.application.clock().toLocal();
+    final progress = PlanPreparationProgress.calculate(
+      planId: widget.plan.id,
+      tasks: items,
+      dependencies: dependencies,
+      today: LocalDate(local.year, local.month, local.day),
+    );
     final graph = PlanDependencyGraph(
       widget.plan.id,
       dependencies,
       steps: items,
     );
     final visible = _visibleSteps(items, graph);
-    final readyCount = items
-        .where((task) => graph.readinessFor(task.id) == PlanStepReadiness.ready)
-        .length;
-    final blockedCount = items
-        .where(
-          (task) => graph.readinessFor(task.id) == PlanStepReadiness.blocked,
-        )
-        .length;
-    final completedCount = items
-        .where((task) => task.status == PlanStepStatus.completed)
-        .length;
     final canReorder =
         _filter == _PlanTaskFilter.all && _sort == _PlanTaskSort.myOrder;
     return Column(
@@ -235,8 +231,8 @@ class _PlanTaskManagementSectionState
             Expanded(
               child: Text(
                 '${visible.length} of ${items.length} tasks · '
-                '$readyCount ready · $blockedCount blocked · '
-                '$completedCount completed',
+                '${progress.ready} ready · ${progress.blocked} blocked · '
+                '${progress.completed} completed',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),

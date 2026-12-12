@@ -357,24 +357,16 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     List<PlanStep> items,
     List<PlanStepDependency> dependencies,
   ) {
-    final graph = PlanDependencyGraph(
-      widget.planId,
-      dependencies,
-      steps: items,
+    final progress = PlanPreparationProgress.calculate(
+      planId: widget.planId,
+      tasks: items,
+      dependencies: dependencies,
+      today: _today,
     );
-    final ready = items
-        .where((task) => graph.readinessFor(task.id) == PlanStepReadiness.ready)
-        .length;
-    final blocked = items
-        .where(
-          (task) => graph.readinessFor(task.id) == PlanStepReadiness.blocked,
-        )
-        .length;
-    final completed = _completedTaskCount(items);
     return Semantics(
       button: true,
       label:
-          'Open Tasks. $ready ready, $blocked blocked, $completed completed.',
+          'Open Tasks. ${progress.ready} ready, ${progress.blocked} blocked, ${progress.completed} completed.',
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () =>
@@ -397,7 +389,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                     ),
                     const SizedBox(height: TogetherSpacing.x4),
                     Text(
-                      '$ready ready · $blocked blocked · $completed completed',
+                      '${progress.completed} of ${progress.total} completed · ${progress.ready} ready · ${progress.blocked} blocked',
                     ),
                   ],
                 ),
@@ -440,38 +432,18 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         description: 'Try again when Planning is available.',
       ),
       data: (edges) {
-        final graph = PlanDependencyGraph(widget.planId, edges, steps: items);
-        final ready = items
-            .where(
-              (task) => graph.readinessFor(task.id) == PlanStepReadiness.ready,
-            )
-            .length;
-        final blocked = items
-            .where(
-              (task) =>
-                  graph.readinessFor(task.id) == PlanStepReadiness.blocked,
-            )
-            .length;
-        final total = items.length;
-        final completed = _completedTaskCount(items);
-        final remaining = items
-            .where(
-              (item) =>
-                  item.status == PlanStepStatus.pending ||
-                  item.status == PlanStepStatus.inProgress,
-            )
-            .length;
-        final skipped = items
-            .where((item) => item.status == PlanStepStatus.skipped)
-            .length;
-        final cancelled = items
-            .where((item) => item.status == PlanStepStatus.cancelled)
-            .length;
+        final progress = PlanPreparationProgress.calculate(
+          planId: widget.planId,
+          tasks: items,
+          dependencies: edges,
+          today: _today,
+        );
         final theme = Theme.of(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TogetherCard(
+            TogetherGradientCard(
+              gradient: TogetherGradient.care,
               child: Column(
                 children: [
                   Text(
@@ -485,7 +457,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                       alignment: Alignment.center,
                       children: [
                         CircularProgressIndicator(
-                          value: total == 0 ? 0 : completed / total,
+                          value: progress.completionFraction ?? 0,
                           strokeWidth: 9,
                           backgroundColor:
                               theme.colorScheme.surfaceContainerHighest,
@@ -493,7 +465,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                           semanticsLabel: 'Completed preparation tasks',
                         ),
                         Text(
-                          total == 0 ? '—' : '$completed',
+                          progress.total == 0 ? '—' : '${progress.completed}',
                           style: theme.textTheme.headlineSmall,
                         ),
                       ],
@@ -501,25 +473,84 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                   ),
                   const SizedBox(height: TogetherSpacing.x12),
                   Text(
-                    total == 0
+                    progress.total == 0
                         ? 'No tasks to measure yet'
-                        : '$completed of $total tasks completed',
+                        : '${progress.completed} of ${progress.total} tasks completed · ${(progress.completionFraction! * 100).round()}%',
                     style: theme.textTheme.bodyLarge,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: TogetherSpacing.x24),
-                  _progressCount('Total tasks', total),
-                  _progressCount('Completed', completed),
-                  _progressCount('Remaining', remaining),
-                  _progressCount('Ready', ready),
-                  _progressCount('Blocked', blocked),
-                  if (skipped > 0) _progressCount('Skipped', skipped),
-                  if (cancelled > 0) _progressCount('Cancelled', cancelled),
+                  if (progress.total > 0) ...[
+                    _progressCount('Total tasks', progress.total),
+                    _progressCount('Remaining', progress.remaining),
+                  ],
+                  _progressCount(
+                    'Required tasks completed',
+                    progress.requiredTotal == 0
+                        ? null
+                        : progress.requiredCompleted,
+                    suffix: progress.requiredTotal == 0
+                        ? 'No required tasks'
+                        : 'of ${progress.requiredTotal}',
+                  ),
                 ],
               ),
             ),
-            if (skipped > 0 || cancelled > 0) ...[
+            if (progress.total > 0) ...[
               const SizedBox(height: TogetherSpacing.x12),
+              TogetherCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Task breakdown', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: TogetherSpacing.x12),
+                    _statusBreakdownBar(progress),
+                    const SizedBox(height: TogetherSpacing.x12),
+                    _progressCount('Completed', progress.completed),
+                    _progressCount('Pending', progress.pending),
+                    _progressCount('In progress', progress.inProgress),
+                    _progressCount('Skipped', progress.skipped),
+                    _progressCount('Cancelled', progress.cancelled),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Needs your attention',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  _progressCount('Past deadline', progress.pastDeadline),
+                  _progressCount('Blocked', progress.blocked),
+                ],
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'What you can do next',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  if (progress.nextTasks.isNotEmpty)
+                    ...progress.nextTasks.map(
+                      (task) => _nextTaskButton(task, items, edges),
+                    ),
+                  if (progress.nextTasks.isEmpty)
+                    Text(_nextTaskEmptyMessage(progress)),
+                ],
+              ),
+            ),
+            if (progress.skipped > 0 || progress.cancelled > 0) ...[
+              const SizedBox(height: TogetherSpacing.x8),
               Text(
                 'Skipped and cancelled tasks are separate from completed tasks.',
                 style: theme.textTheme.bodySmall,
@@ -536,18 +567,144 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     ),
   );
 
-  Widget _progressCount(String label, int count) => Padding(
+  LocalDate get _today {
+    final local = widget.application.clock().toLocal();
+    return LocalDate(local.year, local.month, local.day);
+  }
+
+  String _nextTaskEmptyMessage(PlanPreparationProgress progress) {
+    if (progress.total == 0) {
+      return 'Add preparation tasks when there is something to prepare.';
+    }
+    if (progress.remaining == 0) {
+      return 'All preparation tasks are resolved.';
+    }
+    if (progress.blocked > 0) {
+      return 'Some remaining tasks are waiting for prerequisites.';
+    }
+    if (progress.inProgress > 0) {
+      return 'No new task is ready to begin. Some tasks are already in progress.';
+    }
+    return 'There are no ready tasks right now.';
+  }
+
+  Widget _nextTaskButton(
+    PlanStep task,
+    List<PlanStep> allSteps,
+    List<PlanStepDependency> dependencies,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: TogetherSpacing.x8),
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        key: ValueKey('progress-next-task-${task.id.value}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => showTogetherModal<void>(
+          context,
+          (_) => PlanTaskDetailsSheet(
+            task: task,
+            allSteps: allSteps,
+            dependencies: dependencies,
+            readiness: PlanDependencyGraph(
+              widget.planId,
+              dependencies,
+              steps: allSteps,
+            ).readinessFor(task.id)!,
+            canEdit: false,
+            canStart: false,
+            canComplete: false,
+            canReopen: false,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x12),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.radio_button_unchecked_rounded,
+                color: TogetherColors.sage,
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Text(
+                  task.title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              if (task.deadline != null)
+                Text(
+                  DateFormat.MMMd().format(
+                    DateTime(
+                      task.deadline!.year,
+                      task.deadline!.month,
+                      task.deadline!.day,
+                    ),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _statusBreakdownBar(PlanPreparationProgress progress) {
+    final segments = <(String, int, Color)>[
+      ('Completed', progress.completed, TogetherColors.sage),
+      ('Pending', progress.pending, TogetherColors.blue),
+      ('In progress', progress.inProgress, TogetherColors.cream),
+      (
+        'Skipped',
+        progress.skipped,
+        Theme.of(context).colorScheme.surfaceContainerHighest,
+      ),
+      (
+        'Cancelled',
+        progress.cancelled,
+        Theme.of(context).colorScheme.outlineVariant,
+      ),
+    ].where((segment) => segment.$2 > 0).toList();
+    return Semantics(
+      label: 'Task status breakdown',
+      value: segments
+          .map((segment) => '${segment.$1}: ${segment.$2}')
+          .join(', '),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          height: 12,
+          child: Row(
+            children: [
+              for (final segment in segments)
+                Expanded(
+                  flex: segment.$2,
+                  child: ColoredBox(color: segment.$3),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _progressCount(String label, int? count, {String? suffix}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x4),
     child: Row(
       children: [
         Expanded(child: Text(label)),
-        Text('$count', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          count == null
+              ? suffix!
+              : suffix == null
+              ? '$count'
+              : '$count $suffix',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
       ],
     ),
   );
-
-  int _completedTaskCount(List<PlanStep> items) =>
-      items.where((item) => item.status == PlanStepStatus.completed).length;
 
   Widget _introductoryLabel(bool? isSpecial) {
     final theme = Theme.of(context);

@@ -823,6 +823,120 @@ final class PlanDependencyGraph {
   }
 }
 
+/// A point-in-time view of preparation derived from canonical task records.
+///
+/// The caller supplies [today] so deadline behavior is deterministic in tests
+/// and follows the application's injected local-date source in the UI.
+final class PlanPreparationProgress {
+  PlanPreparationProgress._({
+    required this.tasks,
+    required this.completed,
+    required this.pending,
+    required this.inProgress,
+    required this.skipped,
+    required this.cancelled,
+    required this.requiredCompleted,
+    required this.requiredTotal,
+    required this.ready,
+    required this.blocked,
+    required this.pastDeadline,
+    required this.nextTasks,
+  });
+
+  factory PlanPreparationProgress.calculate({
+    required UuidV4 planId,
+    required Iterable<PlanStep> tasks,
+    required Iterable<PlanStepDependency> dependencies,
+    required LocalDate today,
+  }) {
+    final values = List<PlanStep>.unmodifiable(tasks);
+    final graph = PlanDependencyGraph(planId, dependencies, steps: values);
+    bool isOpen(PlanStep task) =>
+        task.status == PlanStepStatus.pending ||
+        task.status == PlanStepStatus.inProgress;
+    bool isPastDeadline(PlanStep task) =>
+        isOpen(task) &&
+        task.deadline != null &&
+        task.deadline!.compareTo(today) < 0;
+
+    final readiness = {
+      for (final task in values) task.id: graph.readinessFor(task.id),
+    };
+    final readyTasks =
+        values
+            .where(
+              (task) =>
+                  task.status == PlanStepStatus.pending &&
+                  readiness[task.id] == PlanStepReadiness.ready,
+            )
+            .toList()
+          ..sort((a, b) {
+            final overdue = (isPastDeadline(b) ? 1 : 0).compareTo(
+              isPastDeadline(a) ? 1 : 0,
+            );
+            if (overdue != 0) return overdue;
+            final priority = b.priority.index.compareTo(a.priority.index);
+            if (priority != 0) return priority;
+            final aDeadline = a.deadline;
+            final bDeadline = b.deadline;
+            if (aDeadline == null && bDeadline != null) return 1;
+            if (aDeadline != null && bDeadline == null) return -1;
+            if (aDeadline != null && bDeadline != null) {
+              final deadline = aDeadline.compareTo(bDeadline);
+              if (deadline != 0) return deadline;
+            }
+            final sequence = a.sequence.compareTo(b.sequence);
+            return sequence != 0 ? sequence : a.id.value.compareTo(b.id.value);
+          });
+
+    return PlanPreparationProgress._(
+      tasks: values,
+      completed: values
+          .where((t) => t.status == PlanStepStatus.completed)
+          .length,
+      pending: values.where((t) => t.status == PlanStepStatus.pending).length,
+      inProgress: values
+          .where((t) => t.status == PlanStepStatus.inProgress)
+          .length,
+      skipped: values.where((t) => t.status == PlanStepStatus.skipped).length,
+      cancelled: values
+          .where((t) => t.status == PlanStepStatus.cancelled)
+          .length,
+      requiredCompleted: values
+          .where((t) => t.isRequired && t.status == PlanStepStatus.completed)
+          .length,
+      requiredTotal: values.where((t) => t.isRequired).length,
+      ready: values
+          .where((t) => readiness[t.id] == PlanStepReadiness.ready)
+          .length,
+      blocked: values
+          .where((t) => readiness[t.id] == PlanStepReadiness.blocked)
+          .length,
+      pastDeadline: values.where(isPastDeadline).length,
+      nextTasks: List.unmodifiable(readyTasks.take(3)),
+    );
+  }
+
+  final List<PlanStep> tasks;
+  final int completed;
+  final int pending;
+  final int inProgress;
+  final int skipped;
+  final int cancelled;
+  final int requiredCompleted;
+  final int requiredTotal;
+  final int ready;
+  final int blocked;
+  final int pastDeadline;
+  final List<PlanStep> nextTasks;
+
+  int get total => tasks.length;
+  int get remaining => pending + inProgress;
+  double? get completionFraction => total == 0 ? null : completed / total;
+  double? get requiredCompletionFraction =>
+      requiredTotal == 0 ? null : requiredCompleted / requiredTotal;
+}
+
 int _comparePlanSteps(PlanStep a, PlanStep b) {
   final sequence = a.sequence.compareTo(b.sequence);
   return sequence != 0 ? sequence : a.id.value.compareTo(b.id.value);

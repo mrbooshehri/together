@@ -664,6 +664,185 @@ void main() {
       CompleteAndLogResult.alreadyApplied,
     );
   });
+
+  test('preparation progress keeps lifecycle counts, deadlines and readiness distinct', () {
+    final planId = ids.next();
+    final ready = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Overdue high priority',
+      isRequired: true,
+      priority: PlanStepPriority.high,
+      deadline: LocalDate(2026, 12, 2),
+      sequence: 3,
+    );
+    final today = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Due today',
+      isRequired: false,
+      deadline: LocalDate(2026, 12, 3),
+      sequence: 1,
+    );
+    final tomorrow = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Due tomorrow',
+      isRequired: true,
+      deadline: LocalDate(2026, 12, 4),
+      sequence: 2,
+    );
+    final undated = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Undated',
+      isRequired: false,
+      priority: PlanStepPriority.high,
+      sequence: 0,
+    );
+    final inProgress = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'In progress',
+      isRequired: true,
+      status: PlanStepStatus.inProgress,
+      deadline: LocalDate(2026, 12, 2),
+    );
+    final completed = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Complete',
+      isRequired: true,
+      status: PlanStepStatus.completed,
+    );
+    final skipped = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Skipped',
+      isRequired: false,
+      status: PlanStepStatus.skipped,
+    );
+    final cancelled = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Cancelled',
+      isRequired: false,
+      status: PlanStepStatus.cancelled,
+    );
+    final blocked = PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: 'Blocked',
+      isRequired: true,
+    );
+    final progress = PlanPreparationProgress.calculate(
+      planId: planId,
+      tasks: [
+        ready,
+        today,
+        tomorrow,
+        undated,
+        inProgress,
+        completed,
+        skipped,
+        cancelled,
+        blocked,
+      ],
+      dependencies: [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: ready.id,
+          dependentStepId: blocked.id,
+        ),
+      ],
+      today: LocalDate(2026, 12, 3),
+    );
+
+    expect(progress.total, 9);
+    expect(progress.completed, 1);
+    expect(progress.pending, 5);
+    expect(progress.inProgress, 1);
+    expect(progress.skipped, 1);
+    expect(progress.cancelled, 1);
+    expect(progress.remaining, 6);
+    expect(progress.requiredCompleted, 1);
+    expect(progress.requiredTotal, 5);
+    expect(progress.ready, 4);
+    expect(progress.blocked, 1);
+    expect(progress.pastDeadline, 2); // Pending and in-progress; not due today.
+    expect(progress.nextTasks.map((task) => task.title), [
+      'Overdue high priority',
+      'Undated',
+      'Due today',
+    ]);
+    expect(progress.completionFraction, 1 / 9);
+    expect(progress.requiredCompletionFraction, 1 / 5);
+  });
+
+  test(
+    'preparation progress has no ratios for empty or zero-required tasks',
+    () {
+      final planId = ids.next();
+      final empty = PlanPreparationProgress.calculate(
+        planId: planId,
+        tasks: const [],
+        dependencies: const [],
+        today: today,
+      );
+      expect(empty.total, 0);
+      expect(empty.completionFraction, isNull);
+      expect(empty.requiredCompletionFraction, isNull);
+      expect(empty.nextTasks, isEmpty);
+
+      final optional = PlanStep(
+        id: ids.next(),
+        planId: planId,
+        title: 'Optional',
+        isRequired: false,
+      );
+      final progress = PlanPreparationProgress.calculate(
+        planId: planId,
+        tasks: [optional],
+        dependencies: const [],
+        today: today,
+      );
+      expect(progress.completionFraction, 0);
+      expect(progress.requiredTotal, 0);
+      expect(progress.requiredCompletionFraction, isNull);
+      expect(progress.nextTasks, [optional]);
+    },
+  );
+
+  test('next tasks use date order then existing manual sequence', () {
+    final planId = ids.next();
+    PlanStep step(String title, int sequence, LocalDate deadline) => PlanStep(
+      id: ids.next(),
+      planId: planId,
+      title: title,
+      isRequired: false,
+      sequence: sequence,
+      deadline: deadline,
+    );
+    final laterToday = step('Later in manual order', 8, LocalDate(2026, 12, 3));
+    final tomorrow = step('Tomorrow', 0, LocalDate(2026, 12, 4));
+    final earlierToday = step(
+      'Earlier in manual order',
+      2,
+      LocalDate(2026, 12, 3),
+    );
+    final progress = PlanPreparationProgress.calculate(
+      planId: planId,
+      tasks: [laterToday, tomorrow, earlierToday],
+      dependencies: const [],
+      today: LocalDate(2026, 12, 3),
+    );
+
+    expect(progress.nextTasks.map((task) => task.title), [
+      'Earlier in manual order',
+      'Later in manual order',
+      'Tomorrow',
+    ]);
+  });
 }
 
 final class _Ids implements UuidV4Generator {
