@@ -244,12 +244,14 @@ final class MomentPlan {
     if (stepGraph.planId != id) {
       throw ArgumentError('Plan completion received another plan graph.');
     }
-    if (stepGraph.steps.any(
-      (step) =>
-          step.isRequired &&
-          step.status != PlanStepStatus.completed &&
-          !(step.status == PlanStepStatus.skipped && step.requiredSkipApproved),
-    )) {
+    if (stepGraph.steps.isEmpty ||
+        stepGraph.steps.any(
+          (step) =>
+              step.isRequired &&
+              step.status != PlanStepStatus.completed &&
+              !(step.status == PlanStepStatus.skipped &&
+                  step.requiredSkipApproved),
+        )) {
       throw StateError('All required steps must be completed first.');
     }
     return _copy(
@@ -459,9 +461,6 @@ final class PlanDependencyGraph {
     required Iterable<PlanStep> steps,
   }) : dependencies = List.unmodifiable(dependencies),
        steps = List.unmodifiable(steps) {
-    if (this.steps.isEmpty) {
-      throw ArgumentError('A plan must contain at least one step.');
-    }
     final unique = <PlanStepDependency>{};
     final adjacency = <UuidV4, List<UuidV4>>{};
     final stepById = <UuidV4, PlanStep>{};

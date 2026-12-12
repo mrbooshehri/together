@@ -36,6 +36,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
   };
   final planningNavigator = GlobalKey<NavigatorState>();
+  final planningOverviewKey = GlobalKey<PlanningOverviewPageState>();
   TransitionRoute<void>? profileRoute;
   bool planningVisible = false;
   bool planningInitialized = false;
@@ -91,6 +92,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: '/planning'),
           builder: (_) => PlanningOverviewPage(
+            key: planningOverviewKey,
             application: sessions,
             onBack: back,
             onProfile: showProfile,
@@ -102,8 +104,13 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => planningVisible = true);
   }
 
-  Future<void> openPlanTypeSelection() =>
-      showTogetherModal<void>(context, (_) => const PlanTypeSelectionSheet());
+  Future<void> openPlanTypeSelection() async {
+    final plan = await showPlanCreationFlow(context, sessions);
+    if (!mounted || plan == null) return;
+    openPlanning();
+    await WidgetsBinding.instance.endOfFrame;
+    planningOverviewKey.currentState?.revealCreatedPlan(plan);
+  }
 
   void _pushProfilePage({
     required String name,

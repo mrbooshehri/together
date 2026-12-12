@@ -551,6 +551,84 @@ void main() {
     );
   });
 
+  test(
+    'empty Simple and Special plan aggregates persist without completion',
+    () async {
+      for (final entry in [
+        (id: 47, type: PlanType.simple),
+        (id: 48, type: PlanType.special),
+      ]) {
+        final plan = MomentPlan(
+          id: _id(entry.id),
+          title: 'Synthetic empty ${entry.type.name} plan',
+          planType: entry.type,
+          scheduleAnchor: PlanScheduleAnchor.standalone(),
+          status: MomentPlanStatus.draft,
+          createdAt: _instant(entry.id),
+          modifiedAt: _instant(entry.id),
+        );
+        await planning.savePlanAggregate(
+          plan: plan,
+          steps: const [],
+          dependencies: const [],
+        );
+
+        final storedPlan = await planning.findPlan(plan.id);
+        expect(storedPlan?.id, plan.id);
+        expect(storedPlan?.planType, entry.type);
+        expect(await planning.watchSteps(plan.id).first, isEmpty);
+        expect(
+          (await planning.findPlan(plan.id))?.status,
+          MomentPlanStatus.draft,
+        );
+      }
+
+      final invalidPlan = MomentPlan(
+        id: _id(49),
+        title: 'Invalid empty plan',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(49),
+        modifiedAt: _instant(49),
+      );
+      await expectLater(
+        planning.savePlanAggregate(
+          plan: invalidPlan,
+          steps: const [],
+          dependencies: [
+            PlanStepDependency(
+              planId: invalidPlan.id,
+              prerequisiteStepId: _id(50),
+              dependentStepId: _id(51),
+            ),
+          ],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await planning.findPlan(invalidPlan.id), isNull);
+
+      final emptyCompletedPlan = MomentPlan(
+        id: _id(57),
+        title: 'Cannot complete without checklist evidence',
+        planType: PlanType.special,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(57),
+        modifiedAt: _instant(58),
+        status: MomentPlanStatus.completed,
+        completedAt: _instant(58),
+      );
+      await expectLater(
+        planning.savePlanAggregate(
+          plan: emptyCompletedPlan,
+          steps: const [],
+          dependencies: const [],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await planning.findPlan(emptyCompletedPlan.id), isNull);
+    },
+  );
+
   test('plan completion and recorded action commit atomically once', () async {
     final planId = _id(50);
     final step = PlanStep(

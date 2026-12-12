@@ -208,8 +208,10 @@ abstract interface class PlanningRepository {
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId);
 
   /// The aggregate write validates ownership, dependency acyclicity and plan
-  /// lifecycle, and is one repository-level atomic boundary. Material changes
-  /// to approved/active plans must preserve `reviewRequired` semantics.
+  /// lifecycle, and is one repository-level atomic boundary. A plan may have no
+  /// steps or dependencies; dependencies, when present, must reference steps in
+  /// that plan. Material changes to approved/active plans must preserve
+  /// `reviewRequired` semantics.
   Future<void> savePlanAggregate({
     required MomentPlan plan,
     required List<PlanStep> steps,

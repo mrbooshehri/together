@@ -117,13 +117,14 @@ final class SchedulingApplicationSession {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
     }
     if (plan.status == MomentPlanStatus.completed &&
-        nextSteps.any(
-          (step) =>
-              step.isRequired &&
-              step.status != PlanStepStatus.completed &&
-              !(step.status == PlanStepStatus.skipped &&
-                  step.requiredSkipApproved),
-        )) {
+        (nextSteps.isEmpty ||
+            nextSteps.any(
+              (step) =>
+                  step.isRequired &&
+                  step.status != PlanStepStatus.completed &&
+                  !(step.status == PlanStepStatus.skipped &&
+                      step.requiredSkipApproved),
+            ))) {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
     }
     if (existing != null) _validatePlanTransition(existing, plan);

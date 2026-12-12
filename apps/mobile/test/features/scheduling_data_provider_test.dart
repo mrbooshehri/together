@@ -183,6 +183,87 @@ void main() {
   });
 
   test(
+    'closed-gate session stores empty Simple and Special plan aggregates',
+    () async {
+      final application = app();
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final commands = container.read(schedulingCommandsProvider(application));
+
+      for (final entry in [
+        (id: 280, type: PlanType.simple),
+        (id: 281, type: PlanType.special),
+      ]) {
+        final plan = MomentPlan(
+          id: id(entry.id),
+          title: '${entry.type.name} plan without checklist',
+          planType: entry.type,
+          scheduleAnchor: PlanScheduleAnchor.standalone(),
+          createdAt: instant(1),
+          modifiedAt: instant(1),
+        );
+        await commands.savePlanAggregate(
+          plan: plan,
+          steps: const [],
+          dependencies: const [],
+        );
+        expect(await application.scheduling.findPlan(plan.id), plan);
+        expect(await application.scheduling.watchSteps(plan.id).first, isEmpty);
+        expect(plan.status, MomentPlanStatus.draft);
+      }
+
+      final invalidPlan = MomentPlan(
+        id: id(282),
+        title: 'Invalid empty graph',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: instant(1),
+        modifiedAt: instant(1),
+      );
+      await expectLater(
+        commands.savePlanAggregate(
+          plan: invalidPlan,
+          steps: const [],
+          dependencies: [
+            PlanStepDependency(
+              planId: invalidPlan.id,
+              prerequisiteStepId: id(283),
+              dependentStepId: id(284),
+            ),
+          ],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await application.scheduling.findPlan(invalidPlan.id), isNull);
+
+      final emptyCompletedPlan = MomentPlan(
+        id: id(285),
+        title: 'Cannot complete without checklist evidence',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: instant(1),
+        modifiedAt: instant(2),
+        status: MomentPlanStatus.completed,
+        completedAt: instant(2),
+      );
+      await expectLater(
+        commands.savePlanAggregate(
+          plan: emptyCompletedPlan,
+          steps: const [],
+          dependencies: const [],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        await application.scheduling.findPlan(emptyCompletedPlan.id),
+        isNull,
+      );
+    },
+  );
+
+  test(
     'closed-gate session commands enforce plan review and dependencies',
     () async {
       final application = app();

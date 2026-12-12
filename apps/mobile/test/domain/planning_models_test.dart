@@ -307,6 +307,48 @@ void main() {
     );
   });
 
+  test('plans may have empty graphs without inferring completion', () {
+    final planId = ids.next();
+    final plan = MomentPlan(
+      id: planId,
+      title: 'A quiet walk',
+      planType: PlanType.simple,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final graph = PlanDependencyGraph(planId, const [], steps: const []);
+
+    expect(graph.orderedSteps, isEmpty);
+    expect(graph.dependencies, isEmpty);
+    expect(graph.canStart(ids.next(), const []), isFalse);
+    expect(plan.status, MomentPlanStatus.draft);
+    final activePlan = MomentPlan(
+      id: planId,
+      title: plan.title,
+      planType: plan.planType,
+      scheduleAnchor: plan.scheduleAnchor,
+      createdAt: now,
+      modifiedAt: now,
+      status: MomentPlanStatus.active,
+    );
+    expect(
+      () => activePlan.complete(at: now, stepGraph: graph),
+      throwsStateError,
+    );
+
+    expect(
+      () => PlanDependencyGraph(planId, [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: ids.next(),
+          dependentStepId: ids.next(),
+        ),
+      ], steps: const []),
+      throwsArgumentError,
+    );
+  });
+
   test('plan steps have deterministic explicit sequence ordering', () {
     final planId = ids.next();
     final later = PlanStep(

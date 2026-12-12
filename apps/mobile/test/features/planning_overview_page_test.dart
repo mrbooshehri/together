@@ -8,6 +8,8 @@ import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/planning_overview_page.dart';
+import 'package:together/features/scheduling/scheduling_data_providers.dart';
+import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -29,10 +31,11 @@ void main() {
     expect(find.text('Special plan'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Choosing a type does not create a plan.'),
-      findsOneWidget,
-    );
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan a little moment'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('simple-plan-cancel')));
+    await tester.pumpAndSettle();
     expect(
       await application.scheduling.watchPlans(MomentPlanQuery()).first,
       isEmpty,
@@ -337,6 +340,278 @@ void main() {
     expect(_visiblePlanOrder(tester).last, 'Zebra undated');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Simple Plan requires a non-blank name before saving', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+
+    final save = find.byKey(const ValueKey('simple-plan-save'));
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a plan name.'), findsOneWidget);
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('failed repository save retains the entered draft', (
+    tester,
+  ) async {
+    final application = _application();
+    final commands = SchedulingCommands(
+      session: application.scheduling,
+      messageExists: (_) => false,
+      planningRepository: () =>
+          throw const RepositoryFailure(RepositoryFailureCode.storageNotReady),
+      reminderRepository: null,
+      availabilityRepository: null,
+      calendarSourceRepository: null,
+    );
+    await tester.pumpWidget(_app(application, commands: commands));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    final name = find.byKey(const ValueKey('simple-plan-name'));
+    await tester.enterText(name, 'Keep this draft after failure');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(name).controller!.text,
+      'Keep this draft after failure',
+    );
+    expect(
+      find.text('Planning is temporarily unavailable. Try saving again.'),
+      findsOneWidget,
+    );
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('undated Simple Plan saves preparation steps once and is shown', (
+    tester,
+  ) async {
+    final application = _application();
+    await _save(
+      application,
+      _plan(700, title: 'A hidden older plan', status: MomentPlanStatus.draft),
+    );
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('planning-search')),
+      'will not match',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'A quiet walk together',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-description')),
+      'Take the river path after lunch.',
+    );
+    await tester.tap(find.byKey(const ValueKey('simple-plan-add-task')));
+    await tester.pumpAndSettle();
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-task-0')),
+      'Choose a nearby trail',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-add-task')));
+    await tester.pumpAndSettle();
+    final removeSecondTask = find.byKey(
+      const ValueKey('simple-plan-remove-task-1'),
+    );
+    await tester.ensureVisible(removeSecondTask);
+    await tester.tap(find.byKey(const ValueKey('simple-plan-remove-task-1')));
+    await tester.pumpAndSettle();
+
+    final save = find.byKey(const ValueKey('simple-plan-save'));
+    await tester.tap(save);
+    await tester.tap(save, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    final plans = await application.scheduling
+        .watchPlans(MomentPlanQuery())
+        .first;
+    expect(plans, hasLength(2));
+    final plan = plans.singleWhere(
+      (value) => value.title == 'A quiet walk together',
+    );
+    expect(plan.planType, PlanType.simple);
+    expect(plan.status, MomentPlanStatus.draft);
+    expect(plan.description, 'Take the river path after lunch.');
+    expect(plan.scheduleAnchor.date, isNull);
+    expect(plan.scheduleAnchor.time, isNull);
+    expect(plan.scheduleAnchor.timeZoneId, isNull);
+    expect(plan.createdAt, UtcInstant.fromDateTime(DateTime.utc(2026, 12, 1)));
+    expect(plan.modifiedAt, plan.createdAt);
+    expect(plan.id, _id(800000));
+    final steps = await application.scheduling.watchSteps(plan.id).first;
+    expect(steps, hasLength(1));
+    expect(steps.single.id, _id(800001));
+    expect(steps.single.title, 'Choose a nearby trail');
+    expect(steps.single.isRequired, isFalse);
+    expect(find.text('A quiet walk together'), findsOneWidget);
+    expect(find.text('Showing 2 of 2 plans'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date-only Simple Plan preserves its selected date', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'A date-only plan',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-date-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(find.text('December 12, 2026'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan a little moment'), findsNothing);
+    expect(find.text('Choose a target date.'), findsNothing);
+
+    final plans = await application.scheduling
+        .watchPlans(MomentPlanQuery())
+        .first;
+    final dateOnly = plans.single;
+    expect(dateOnly.title, 'A date-only plan');
+    expect(dateOnly.scheduleAnchor.date, LocalDate(2026, 12, 12));
+    expect(dateOnly.scheduleAnchor.time, isNull);
+    expect(dateOnly.scheduleAnchor.timeZoneId, isNull);
+    expect(find.text('Plan a little moment'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('timed Simple Plan stores local time and time-zone ID', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'A timed plan',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-date-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('13').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-time-toggle')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('simple-plan-time')));
+    await tester.tap(find.byKey(const ValueKey('simple-plan-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
+    await tester.pumpAndSettle();
+
+    final timed =
+        (await application.scheduling.watchPlans(MomentPlanQuery()).first)
+            .single;
+    expect(timed.title, 'A timed plan');
+    expect(timed.scheduleAnchor.date, LocalDate(2026, 12, 13));
+    expect(timed.scheduleAnchor.time, LocalTime(12, 0));
+    expect(timed.scheduleAnchor.timeZoneId, TimeZoneId.parse('Asia/Tehran'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cancel protects dirty form and creates no records', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'Unsaved walk',
+    );
+    await tester.tap(find.byKey(const ValueKey('simple-plan-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard plan?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('keep-simple-plan-editing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unsaved walk'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('simple-plan-cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('discard-simple-plan')));
+    await tester.pumpAndSettle();
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 enum _PlanSortOptionTest { undatedFirst, nameAZ }
@@ -374,8 +649,17 @@ Widget _app(
   ApplicationSessions application, {
   bool dark = false,
   double textScale = 1,
+  UuidV4Generator? idGenerator,
+  SchedulingCommands? commands,
 }) => ProviderScope(
-  overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+  overrides: [
+    databasePersistenceGateProvider.overrideWithValue(false),
+    if (commands != null)
+      schedulingCommandsProvider(application).overrideWithValue(commands),
+    localTimeZoneIdProvider.overrideWith(
+      (ref) async => TimeZoneId.parse('Asia/Tehran'),
+    ),
+  ],
   child: MaterialApp(
     theme: TogetherTheme.light(),
     darkTheme: TogetherTheme.dark(),
@@ -391,6 +675,7 @@ Widget _app(
       application: application,
       onBack: () {},
       onProfile: () {},
+      idGenerator: idGenerator ?? _FixedPlanIds(),
     ),
   ),
 );
@@ -437,3 +722,10 @@ Future<void> _save(ApplicationSessions application, MomentPlan plan) =>
 UuidV4 _id(int suffix) => UuidV4.parse(
   '00000000-0000-4000-8000-${suffix.toString().padLeft(12, '0')}',
 );
+
+final class _FixedPlanIds implements UuidV4Generator {
+  var _next = 800000;
+
+  @override
+  UuidV4 next() => _id(_next++);
+}

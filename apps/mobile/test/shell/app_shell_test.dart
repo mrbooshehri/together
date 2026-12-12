@@ -6,6 +6,7 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/value_types.dart';
+import 'package:together/domain/repository_contracts.dart';
 import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
 import "package:together/main.dart";
@@ -156,10 +157,47 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('plan-type-special')));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Choosing a type does not create a plan.'),
+      find.textContaining('Choosing this type does not create a plan.'),
       findsOneWidget,
     );
     expect(find.text('Make the little things count.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Quick Action creates a Simple Plan and opens it in Planning', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Quick actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plan a moment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan a little moment'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'A small shared adventure',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
+    await tester.pumpAndSettle();
+
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      hasLength(1),
+    );
+    expect(find.text('A small shared adventure'), findsOneWidget);
+    expect(find.text('Showing 1 of 1 plans'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

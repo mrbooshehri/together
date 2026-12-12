@@ -1,5 +1,13 @@
 # Acceptance criteria
 
+## M2 P1.3 — Simple Plan Creation (implemented; review pending)
+
+- Simple Plan selection uses the shared root modal flow. The editor requires a non-blank name and supports optional description, standalone date, local time only when a date is set, and zero or more optional preparation tasks. Undated, date-only and date-with-time values retain their distinct canonical semantics; timed plans record the reported local time-zone ID.
+- New plans are explicit Drafts with generated stable IDs and UTC timestamps. Cancel writes nothing. Dirty input requires confirmation before discard, failed repository saves retain the draft, blank task rows are rejected, and rapid duplicate submission creates one aggregate.
+- Empty step/dependency collections are accepted for both Simple and Special plans. Empty steps do not imply completion: checklist completion and aggregate writes reject a Completed plan with zero steps. No placeholder tasks are generated. Invalid graph edges remain rejected. Session validation occurs before publication and encrypted repository saves remain within the existing aggregate transaction. No schema change was required.
+- A successful save reveals the new plan despite prior search/filter/sort presentation state. Session and encrypted integration use their existing repository boundaries; normal mode remains session-only while the production persistence gate is closed.
+- Focused domain/provider/page/shell tests: **44 passed**. Encrypted scheduling/planning integration target on existing visible x86_64 16 KB emulator: **10 passed**. `flutter analyze`: no issues. Existing non-empty dependency/revision/completed-step tests remain passing. Together debug build/install launched through the managed workflow; a synthetic undated no-task plan is displayed in Planning. Runtime page size: **16384**. Flutter runtime errors: none reported. Screenshot files are outside the repository at `$HOME/.local/share/together/p1.3-runtime/`. This does not verify persistent personal-data behavior, release readiness, ARM64 or process-death restoration.
+
 ## Stage 3.8.A — Recorded Actions workflow (implemented; persistence gated)
 
 - Quick Log captures an explicitly selected existing activity with an action date, time, Android-reported zone ID, and optional user-entered action note. The immutable snapshot excludes activity personal/preparation notes.

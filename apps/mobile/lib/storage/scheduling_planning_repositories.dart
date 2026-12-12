@@ -513,13 +513,14 @@ final class DriftPlanningRepository implements PlanningRepository {
         steps: incomingSteps,
       );
       if (plan.status == MomentPlanStatus.completed &&
-          incomingSteps.any(
-            (step) =>
-                step.isRequired &&
-                step.status != PlanStepStatus.completed &&
-                !(step.status == PlanStepStatus.skipped &&
-                    step.requiredSkipApproved),
-          )) {
+          (incomingSteps.isEmpty ||
+              incomingSteps.any(
+                (step) =>
+                    step.isRequired &&
+                    step.status != PlanStepStatus.completed &&
+                    !(step.status == PlanStepStatus.skipped &&
+                        step.requiredSkipApproved),
+              ))) {
         throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
       if (existingRow != null) {

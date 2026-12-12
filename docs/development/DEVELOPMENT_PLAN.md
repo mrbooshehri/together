@@ -1,8 +1,8 @@
 # Together Master Development Plan
 
-**Plan status:** M2 P1.2 Plan Collection, Search and Filters implemented; review pending
-**Repository checkpoint:** P1.2 focused tests and runtime acceptance completed on `together_api36_16k`; see handover
-**Current implementation status:** P1.2 is complete at the approved collection/filter scope; P1.3 has not started.
+**Plan status:** M2 P1.3 Simple Plan Creation implemented; review pending
+**Repository checkpoint:** P1.3 focused unit/widget and encrypted repository integration tests passed; synthetic no-task plan is visible on `together_api36_16k`; see handover
+**Current implementation status:** P1.3 Simple Plan creation is session-backed and accepted at the approved scope; Special Plan creation and later Planning milestones remain unstarted.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
@@ -40,7 +40,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Navigation foundation | M1 | **Accepted** | Four dock destinations preserved; section switching no longer creates Back history; Agenda remains a parent-aware secondary child workflow; Profile sheet/full-page lifecycle is explicit; Planning has a retained non-tab Navigator boundary; Settings ownership remains Profile-owned. Focused tests, analysis, formatting, debug build and visible-emulator runtime checks passed. Two baseline suite failures remain documented in `docs/product/BACKLOG.md`. See `NAVIGATION_AUDIT.md`. |
 | Planning Experience 1.0 | P1.1 — Planning Overview and Entry Points | **Implemented** | Shared-state overview and common Simple/Special selection boundary; no plan creation. Schema v7 adds nullable plan classification and undated standalone anchors without guessing legacy values. |
 | Planning Experience 1.0 | P1.2 — Plan Collection, Search and Filters | **Implemented; review pending** | Local case-insensitive title/description search, type and lifecycle filters, removable status chips, deterministic sorting, result counts and separate empty/no-match states. Collection state survives leaving and reopening the retained Planning Navigator. No schema, repository, persistence or plan lifecycle changes. |
-| Planning Experience 1.0 | P1.3 — Plan Creation | **Not started** | Plan editors and creation workflows require the separately scoped next milestone. |
+| Planning Experience 1.0 | P1.3 — Simple Plan Creation | **Implemented; review pending** | Root modal editor creates undated, date-only or timed Simple Plan drafts with optional description/preparation tasks through the shared aggregate command. Zero-step and zero-dependency aggregates are valid; invalid dependency edges remain rejected. Session and encrypted repositories preserve aggregate validation/atomicity. No schema change; production persistence remains closed. |
 | Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
 | Planning Experience 1.0 | P4 — Resource Connections | Proposed | Explicit user linking of Saved Ideas, Message Treasury, and Occasions. Never auto-convert one domain into another. Depends on accepted P1–P3 workflows and message/occasion persistence decisions. |
@@ -53,7 +53,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-P1.2 is implemented and awaiting review. P1.3 is the next milestone but has not started; await review and explicit authorization before plan creation work.
+P1.3 is implemented at its approved Simple Plan creation scope and awaits review. No subsequent milestone is active; await explicit approval before beginning P1.4.
 
 ## Explicit non-goals and gates
 
@@ -61,8 +61,8 @@ P1.2 is implemented and awaiting review. P1.3 is the next milestone but has not 
 - No couple account/collaboration in initial Planning.
 - No relationship score, guilt-driven streaks, or conversion of unlogged actions into failures.
 - No automatic conversion from idea → plan, suggestion → commitment, plan → action, or message → sent state.
-- P1.1 and P1.2 do not create plans, persist personal data, transfer session data, or open the production persistence gate.
-- Plan editors and lifecycle management remain deferred to later Planning milestones.
+- P1.1 and P1.2 did not create plans or open the production persistence gate. P1.3 creates only session-backed Simple Plan drafts and does not transfer session data or enable real personal-data writes.
+- Special Plan creation, plan editing and lifecycle management remain deferred to later Planning milestones.
 
 ## Authority and references
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +9,7 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
+import 'simple_plan_editor_sheet.dart';
 import 'scheduling_data_providers.dart';
 
 enum _PlanTypeFilter { all, simple, special }
@@ -19,23 +22,28 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
     required this.application,
     required this.onBack,
     required this.onProfile,
+    this.idGenerator,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback onProfile;
+  final UuidV4Generator? idGenerator;
 
   @override
   ConsumerState<PlanningOverviewPage> createState() =>
-      _PlanningOverviewPageState();
+      PlanningOverviewPageState();
 }
 
-final class _PlanningOverviewPageState
+final class PlanningOverviewPageState
     extends ConsumerState<PlanningOverviewPage> {
   final TextEditingController _searchController = TextEditingController();
+  final Map<UuidV4, GlobalKey> _planCardKeys = {};
   _PlanTypeFilter _typeFilter = _PlanTypeFilter.all;
   Set<MomentPlanStatus> _statusFilters = {};
   _PlanSortOption _sortOption = _PlanSortOption.upcomingFirst;
+  UuidV4? _pendingRevealPlanId;
+  UuidV4? _scheduledRevealPlanId;
 
   @override
   void dispose() {
@@ -45,6 +53,13 @@ final class _PlanningOverviewPageState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(planningPlansProvider(widget.application), (previous, next) {
+      final planId = _pendingRevealPlanId;
+      final plans = next.asData?.value;
+      if (planId != null && plans?.any((plan) => plan.id == planId) == true) {
+        _schedulePlanReveal(planId);
+      }
+    });
     final plans = ref.watch(planningPlansProvider(widget.application));
     final occasions = ref.watch(planningOccasionsProvider(widget.application));
     final occasionValues = occasions.value ?? const <Occasion>[];
@@ -116,6 +131,11 @@ final class _PlanningOverviewPageState
         .toList(growable: false);
     final hasActiveFilters =
         _typeFilter != _PlanTypeFilter.all || _statusFilters.isNotEmpty;
+    final pendingId = _pendingRevealPlanId;
+    if (pendingId != null && filtered.any((plan) => plan.id == pendingId)) {
+      _planCardKeys.putIfAbsent(pendingId, GlobalKey.new);
+      _schedulePlanReveal(pendingId);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,6 +246,7 @@ final class _PlanningOverviewPageState
           for (var index = 0; index < filtered.length; index++) ...[
             if (index > 0) const SizedBox(height: TogetherSpacing.x12),
             _PlanCard(
+              key: _planCardKeys.putIfAbsent(filtered[index].id, GlobalKey.new),
               plan: filtered[index],
               occasion: _occasionFor(filtered[index], occasions),
               occasionsAvailable: occasionsAvailable,
@@ -317,7 +338,54 @@ final class _PlanningOverviewPageState
   }
 
   Future<void> _openPlanTypeSelection() =>
-      showTogetherModal<void>(context, (_) => const PlanTypeSelectionSheet());
+      showPlanCreationFlow(
+        context,
+        widget.application,
+        idGenerator: widget.idGenerator,
+      ).then((plan) {
+        if (plan != null) revealCreatedPlan(plan);
+      });
+
+  /// Makes a newly created plan visible without changing the shared plan owner.
+  void revealCreatedPlan(MomentPlan plan) {
+    if (!mounted) return;
+    setState(() {
+      _typeFilter = _PlanTypeFilter.all;
+      _statusFilters = {};
+      _searchController.clear();
+      _sortOption = _PlanSortOption.upcomingFirst;
+      _pendingRevealPlanId = plan.id;
+    });
+    _schedulePlanReveal(plan.id);
+  }
+
+  void _schedulePlanReveal(UuidV4 planId) {
+    if (_scheduledRevealPlanId == planId) return;
+    _scheduledRevealPlanId = planId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _pendingRevealPlanId != planId) {
+        _scheduledRevealPlanId = null;
+        return;
+      }
+      final cardContext = _planCardKeys[planId]?.currentContext;
+      if (cardContext == null) {
+        _scheduledRevealPlanId = null;
+        return;
+      }
+      unawaited(
+        Scrollable.ensureVisible(
+          cardContext,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.12,
+        ).whenComplete(() {
+          if (mounted && _pendingRevealPlanId == planId) {
+            setState(() => _pendingRevealPlanId = null);
+          }
+          _scheduledRevealPlanId = null;
+        }),
+      );
+    });
+  }
 
   Future<void> _showPlanDetails(
     MomentPlan plan,
@@ -588,6 +656,7 @@ String _sortLabel(_PlanSortOption option) => switch (option) {
 
 final class _PlanCard extends StatelessWidget {
   const _PlanCard({
+    super.key,
     required this.plan,
     required this.occasion,
     required this.occasionsAvailable,
@@ -725,6 +794,29 @@ final class _PlanningErrorState extends StatelessWidget {
   );
 }
 
+/// Runs the shared type-selection and editor sheets sequentially on the root
+/// overlay. Special Plan editing remains outside this milestone.
+Future<MomentPlan?> showPlanCreationFlow(
+  BuildContext context,
+  ApplicationSessions application, {
+  UuidV4Generator? idGenerator,
+}) async {
+  final type = await showTogetherModal<PlanType>(
+    context,
+    (_) => const PlanTypeSelectionSheet(),
+  );
+  if (!context.mounted || type != PlanType.simple) return null;
+  return showTogetherModal<MomentPlan>(
+    context,
+    (_) => SimplePlanEditorSheet(
+      application: application,
+      idGenerator: idGenerator,
+    ),
+    isDismissible: false,
+    enableDrag: false,
+  );
+}
+
 final class PlanTypeSelectionSheet extends StatefulWidget {
   const PlanTypeSelectionSheet({super.key});
 
@@ -779,17 +871,24 @@ final class _PlanTypeSelectionSheetState extends State<PlanTypeSelectionSheet> {
               child: TogetherCard(
                 padding: const EdgeInsets.all(TogetherSpacing.x16),
                 child: const Text(
-                  'Plan creation is not available yet. Choosing a type does not create a plan.',
+                  'Special Plan creation is not available yet. Choosing this type does not create a plan.',
                 ),
               ),
             ),
           ],
           const SizedBox(height: TogetherSpacing.x16),
-          TogetherButton(
-            label: 'Close',
-            variant: TogetherButtonVariant.text,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          if (_selected == PlanType.simple)
+            TogetherButton(
+              key: const ValueKey('continue-simple-plan'),
+              label: 'Continue with Simple Plan',
+              onPressed: () => Navigator.of(context).pop(PlanType.simple),
+            )
+          else
+            TogetherButton(
+              label: 'Close',
+              variant: TogetherButtonVariant.text,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
         ],
       ),
     ),
