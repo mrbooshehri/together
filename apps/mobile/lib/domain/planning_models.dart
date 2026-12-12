@@ -153,6 +153,7 @@ final class PlanScheduleAnchor {
 
 enum MomentPlanStatus {
   draft,
+  planned,
   proposed,
   awaitingApproval,
   approved,
@@ -222,14 +223,22 @@ final class MomentPlan {
     }
     return _copy(
       status: MomentPlanStatus.approved,
-      approvedAt: at,
+      approvalTimestamp: at,
       modifiedAt: at,
     );
   }
 
+  MomentPlan plan({required UtcInstant at}) {
+    if (status != MomentPlanStatus.draft) {
+      throw StateError('Only draft plans can be planned directly.');
+    }
+    return _copy(status: MomentPlanStatus.planned, modifiedAt: at);
+  }
+
   MomentPlan activate({required UtcInstant at}) {
-    if (status != MomentPlanStatus.approved) {
-      throw StateError('A plan must be approved before activation.');
+    if (status != MomentPlanStatus.planned &&
+        status != MomentPlanStatus.approved) {
+      throw StateError('A plan must be planned or approved before activation.');
     }
     return _copy(status: MomentPlanStatus.active, modifiedAt: at);
   }
@@ -294,6 +303,10 @@ final class MomentPlan {
     if (planType == PlanType.special && specialPlanCategory == null) {
       throw ArgumentError('New Special Plans require a category.');
     }
+    if (status == MomentPlanStatus.completed ||
+        status == MomentPlanStatus.cancelled) {
+      throw ArgumentError('New plans cannot begin in a terminal state.');
+    }
   }
 
   MomentPlan complete({
@@ -306,20 +319,18 @@ final class MomentPlan {
     if (stepGraph.planId != id) {
       throw ArgumentError('Plan completion received another plan graph.');
     }
-    if (stepGraph.steps.isEmpty ||
-        stepGraph.steps.any(
-          (step) =>
-              step.isRequired &&
-              step.status != PlanStepStatus.completed &&
-              !(step.status == PlanStepStatus.skipped &&
-                  step.requiredSkipApproved),
-        )) {
+    if (stepGraph.steps.any(
+      (step) =>
+          step.isRequired &&
+          step.status != PlanStepStatus.completed &&
+          !(step.status == PlanStepStatus.skipped && step.requiredSkipApproved),
+    )) {
       throw StateError('All required steps must be completed first.');
     }
     return _copy(
       status: MomentPlanStatus.completed,
       modifiedAt: at,
-      completedAt: at,
+      completionTimestamp: at,
     );
   }
 
@@ -331,11 +342,34 @@ final class MomentPlan {
     return _copy(status: MomentPlanStatus.cancelled, modifiedAt: at);
   }
 
+  MomentPlan reopen({required UtcInstant at}) {
+    if (status != MomentPlanStatus.completed &&
+        status != MomentPlanStatus.cancelled) {
+      throw StateError('Only completed or cancelled plans can be reopened.');
+    }
+    return MomentPlan(
+      id: id,
+      title: title,
+      description: description,
+      scheduleAnchor: scheduleAnchor,
+      planType: planType,
+      specialPlanCategory: specialPlanCategory,
+      allowLegacyUnclassifiedSpecialPlan:
+          planType == PlanType.special && specialPlanCategory == null,
+      status: MomentPlanStatus.planned,
+      createdAt: createdAt,
+      modifiedAt: at,
+      // Reopening starts a new lifecycle; prior completion is no longer the
+      // current completion timestamp. Step identity/history is untouched.
+      approvedAt: approvedAt,
+    );
+  }
+
   MomentPlan _copy({
     required MomentPlanStatus status,
     required UtcInstant modifiedAt,
-    UtcInstant? approvedAt,
-    UtcInstant? completedAt,
+    UtcInstant? approvalTimestamp,
+    UtcInstant? completionTimestamp,
   }) => MomentPlan(
     id: id,
     title: title,
@@ -348,8 +382,8 @@ final class MomentPlan {
     status: status,
     createdAt: createdAt,
     modifiedAt: modifiedAt,
-    approvedAt: approvedAt ?? this.approvedAt,
-    completedAt: completedAt ?? this.completedAt,
+    approvedAt: approvalTimestamp ?? approvedAt,
+    completedAt: completionTimestamp ?? completedAt,
   );
 }
 

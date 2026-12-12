@@ -11,6 +11,7 @@ import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
 import 'simple_plan_editor_sheet.dart';
 import 'special_plan_editor_page.dart';
+import 'plan_details_page.dart';
 import 'scheduling_data_providers.dart';
 
 enum _PlanTypeFilter { all, simple, special }
@@ -403,11 +404,14 @@ final class PlanningOverviewPageState
     MomentPlan plan,
     Occasion? occasion,
     bool occasionsAvailable,
-  ) => showTogetherModal<void>(
-    context,
-    (_) => _ReadOnlyPlanDetails(
-      plan: plan,
-      dateLabel: _planDateLabel(plan, occasion, occasionsAvailable),
+  ) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/planning/details'),
+      builder: (_) => PlanDetailsPage(
+        application: widget.application,
+        planId: plan.id,
+        onProfile: widget.onProfile,
+      ),
     ),
   );
 }
@@ -786,6 +790,7 @@ String _planDateLabel(
 
 String _planStatusLabel(MomentPlanStatus status) => switch (status) {
   MomentPlanStatus.draft => 'Draft',
+  MomentPlanStatus.planned => 'Planned',
   MomentPlanStatus.proposed => 'Proposed',
   MomentPlanStatus.awaitingApproval => 'Awaiting approval',
   MomentPlanStatus.approved => 'Approved',
@@ -801,6 +806,7 @@ TogetherPillStyle _planStatusStyle(MomentPlanStatus status) => switch (status) {
   MomentPlanStatus.awaitingApproval ||
   MomentPlanStatus.reviewRequired => TogetherPillStyle.warning,
   MomentPlanStatus.approved ||
+  MomentPlanStatus.planned ||
   MomentPlanStatus.active => TogetherPillStyle.connection,
   MomentPlanStatus.completed => TogetherPillStyle.success,
   MomentPlanStatus.cancelled => TogetherPillStyle.error,
@@ -973,64 +979,6 @@ final class _PlanTypeChoice extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    ),
-  );
-}
-
-final class _ReadOnlyPlanDetails extends StatelessWidget {
-  const _ReadOnlyPlanDetails({required this.plan, required this.dateLabel});
-
-  final MomentPlan plan;
-  final String dateLabel;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TogetherPill(
-            label: _planTypeLabel(plan.planType),
-            style: plan.planType == PlanType.special
-                ? TogetherPillStyle.moments
-                : TogetherPillStyle.connection,
-          ),
-          if (plan.specialPlanCategory != null) ...[
-            const SizedBox(height: TogetherSpacing.x8),
-            TogetherPill(
-              label: _specialPlanCategoryLabel(plan.specialPlanCategory!),
-              style: TogetherPillStyle.moments,
-            ),
-          ],
-          const SizedBox(height: TogetherSpacing.x16),
-          Text(plan.title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherPill(
-            label: _planStatusLabel(plan.status),
-            style: _planStatusStyle(plan.status),
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(dateLabel),
-                if (plan.description != null) ...[
-                  const SizedBox(height: TogetherSpacing.x12),
-                  Text(plan.description!),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherButton(
-            label: 'Close',
-            variant: TogetherButtonVariant.text,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
       ),
     ),
   );

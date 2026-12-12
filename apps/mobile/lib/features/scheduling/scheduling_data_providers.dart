@@ -199,6 +199,22 @@ final class SchedulingCommands {
     );
   }
 
+  Future<void> deletePlanAggregate(UuidV4 planId) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.deletePlanAggregate(planId);
+    }
+    await repository.deletePlanAggregate(planId);
+  }
+
+  Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.dependenciesForPlan(planId);
+    }
+    return repository.dependenciesForPlan(planId);
+  }
+
   Future<void> saveOccasion(Occasion occasion) async {
     final repository = planningRepository?.call();
     if (repository == null) return session.saveOccasion(occasion);

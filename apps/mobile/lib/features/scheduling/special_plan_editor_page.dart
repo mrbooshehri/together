@@ -19,12 +19,18 @@ final class SpecialPlanEditorPage extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onProfile,
     this.idGenerator,
+    this.initialPlan,
+    this.initialSteps = const [],
+    this.initialDependencies = const [],
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback onProfile;
   final UuidV4Generator? idGenerator;
+  final MomentPlan? initialPlan;
+  final List<PlanStep> initialSteps;
+  final List<PlanStepDependency> initialDependencies;
 
   @override
   ConsumerState<SpecialPlanEditorPage> createState() =>
@@ -47,6 +53,20 @@ final class _SpecialPlanEditorPageState
   bool _allowPop = false;
   late final UuidV4Generator _ids =
       widget.idGenerator ?? SecureUuidV4Generator();
+
+  @override
+  void initState() {
+    super.initState();
+    final plan = widget.initialPlan;
+    if (plan == null) return;
+    _name.text = plan.title;
+    _description.text = plan.description ?? '';
+    _category = plan.specialPlanCategory;
+    _dateEnabled =
+        plan.scheduleAnchor.kind == PlanAnchorKind.standalone &&
+        plan.scheduleAnchor.date != null;
+    _date = plan.scheduleAnchor.date;
+  }
 
   @override
   void dispose() {
@@ -89,7 +109,9 @@ final class _SpecialPlanEditorPageState
                             const Icon(Icons.celebration_outlined, size: 28),
                             const SizedBox(height: TogetherSpacing.x12),
                             Text(
-                              'Make it memorable.',
+                              widget.initialPlan == null
+                                  ? 'Make it memorable.'
+                                  : 'Edit special plan.',
                               style: theme.textTheme.headlineSmall,
                             ),
                             const SizedBox(height: TogetherSpacing.x8),
@@ -152,31 +174,38 @@ final class _SpecialPlanEditorPageState
                         ),
                       ),
                       const SizedBox(height: TogetherSpacing.x16),
-                      SwitchListTile.adaptive(
-                        key: const ValueKey('special-plan-date-toggle'),
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Add a target date'),
-                        value: _dateEnabled,
-                        onChanged: _saving ? null : _toggleDate,
-                      ),
-                      if (_dateEnabled) ...[
-                        TogetherDateField(
-                          key: const ValueKey('special-plan-date'),
-                          label: 'Target date',
-                          value: _date == null
-                              ? null
-                              : DateFormat.yMMMMd().format(
-                                  DateTime(
-                                    _date!.year,
-                                    _date!.month,
-                                    _date!.day,
-                                  ),
-                                ),
-                          placeholder: 'Choose a date',
-                          error: _dateError,
-                          onPressed: _saving ? null : _chooseDate,
+                      if (widget.initialPlan?.scheduleAnchor.kind ==
+                          PlanAnchorKind.occasion)
+                        const Text(
+                          'The date is managed by its linked occasion.',
+                        )
+                      else ...[
+                        SwitchListTile.adaptive(
+                          key: const ValueKey('special-plan-date-toggle'),
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Add a target date'),
+                          value: _dateEnabled,
+                          onChanged: _saving ? null : _toggleDate,
                         ),
-                        const SizedBox(height: TogetherSpacing.x16),
+                        if (_dateEnabled) ...[
+                          TogetherDateField(
+                            key: const ValueKey('special-plan-date'),
+                            label: 'Target date',
+                            value: _date == null
+                                ? null
+                                : DateFormat.yMMMMd().format(
+                                    DateTime(
+                                      _date!.year,
+                                      _date!.month,
+                                      _date!.day,
+                                    ),
+                                  ),
+                            placeholder: 'Choose a date',
+                            error: _dateError,
+                            onPressed: _saving ? null : _chooseDate,
+                          ),
+                          const SizedBox(height: TogetherSpacing.x16),
+                        ],
                       ],
                       Container(
                         padding: const EdgeInsets.all(TogetherSpacing.card),
@@ -242,7 +271,9 @@ final class _SpecialPlanEditorPageState
                     Expanded(
                       child: TogetherButton(
                         key: const ValueKey('special-plan-save'),
-                        label: 'Create special plan',
+                        label: widget.initialPlan == null
+                            ? 'Create special plan'
+                            : 'Save changes',
                         fullWidth: true,
                         loading: _saving,
                         onPressed: _saving ? null : _save,
@@ -336,7 +367,9 @@ final class _SpecialPlanEditorPageState
 
   bool _validate() {
     final nameError = _name.text.trim().isEmpty ? 'Enter a plan name.' : null;
-    final categoryError = _category == null ? 'Choose a plan category.' : null;
+    final categoryError = _category == null && widget.initialPlan == null
+        ? 'Choose a plan category.'
+        : null;
     final dateError = _dateEnabled && _date == null
         ? 'Choose a target date.'
         : null;
@@ -359,26 +392,41 @@ final class _SpecialPlanEditorPageState
       return;
     }
     final now = UtcInstant.fromDateTime(widget.application.clock());
-    final plan = MomentPlan(
-      id: _ids.next(),
-      title: _name.text.trim(),
-      description: _description.text.trim().isEmpty
-          ? null
-          : _description.text.trim(),
-      scheduleAnchor: PlanScheduleAnchor.standalone(date: _date),
-      planType: PlanType.special,
-      specialPlanCategory: _category!,
-      status: MomentPlanStatus.draft,
-      createdAt: now,
-      modifiedAt: now,
-    );
+    final existingPlan = widget.initialPlan;
+    final description = _description.text.trim();
+    final scheduleAnchor =
+        existingPlan?.scheduleAnchor.kind == PlanAnchorKind.occasion
+        ? existingPlan!.scheduleAnchor
+        : PlanScheduleAnchor.standalone(date: _date);
+    final plan = existingPlan == null
+        ? MomentPlan(
+            id: _ids.next(),
+            title: _name.text.trim(),
+            description: description.isEmpty ? null : description,
+            scheduleAnchor: scheduleAnchor,
+            planType: PlanType.special,
+            specialPlanCategory: _category!,
+            status: MomentPlanStatus.draft,
+            createdAt: now,
+            modifiedAt: now,
+          )
+        : existingPlan.reviseMaterially(
+            title: _name.text.trim(),
+            description: description.isEmpty ? null : description,
+            clearDescription: description.isEmpty,
+            scheduleAnchor: scheduleAnchor,
+            specialPlanCategory: _category,
+            modifiedAt: now,
+          );
     try {
       await ref
           .read(schedulingCommandsProvider(widget.application))
           .savePlanAggregate(
             plan: plan,
-            steps: const [],
-            dependencies: const [],
+            steps: existingPlan == null ? const [] : widget.initialSteps,
+            dependencies: existingPlan == null
+                ? const []
+                : widget.initialDependencies,
           );
       if (!mounted) return;
       _dirty = false;

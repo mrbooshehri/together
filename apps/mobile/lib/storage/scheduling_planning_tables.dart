@@ -119,7 +119,7 @@ class MomentPlans extends Table {
   List<String> get customConstraints => [
     'CHECK (length(id) = 36)',
     'CHECK (length(trim(title)) > 0)',
-    'CHECK (status_code IN (\'draft\', \'proposed\', \'awaiting_approval\', \'approved\', \'active\', \'review_required\', \'completed\', \'cancelled\'))',
+    'CHECK (status_code IN (\'draft\', \'planned\', \'proposed\', \'awaiting_approval\', \'approved\', \'active\', \'review_required\', \'completed\', \'cancelled\'))',
     'CHECK (plan_type_code IS NULL OR plan_type_code IN (\'simple\', \'special\'))',
     'CHECK (anchor_kind_code IN (\'standalone\', \'occasion\'))',
     'CHECK ((anchor_kind_code = \'standalone\' AND occasion_id IS NULL) OR '

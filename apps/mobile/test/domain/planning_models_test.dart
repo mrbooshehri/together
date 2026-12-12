@@ -110,6 +110,51 @@ void main() {
     },
   );
 
+  test(
+    'canonical planning lifecycle plans, completes, cancels and reopens',
+    () {
+      final draft = MomentPlan(
+        id: ids.next(),
+        title: 'An ordinary evening',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: now,
+        modifiedAt: now,
+      );
+      final planned = draft.plan(at: now);
+      expect(planned.status, MomentPlanStatus.planned);
+      expect(planned.approvedAt, isNull);
+      expect(planned.activate(at: now).status, MomentPlanStatus.active);
+      final active = planned.activate(at: now);
+      final completed = active.complete(
+        at: now,
+        stepGraph: PlanDependencyGraph(active.id, const [], steps: const []),
+      );
+      expect(completed.status, MomentPlanStatus.completed);
+      expect(completed.completedAt, now);
+      expect(completed.reopen(at: now).status, MomentPlanStatus.planned);
+      expect(completed.reopen(at: now).completedAt, isNull);
+      expect(
+        draft.cancel(at: now).reopen(at: now).status,
+        MomentPlanStatus.planned,
+      );
+      expect(() => active.plan(at: now), throwsStateError);
+      expect(() => draft.reopen(at: now), throwsStateError);
+      expect(() => draft.validateForCreation(), returnsNormally);
+      final terminalSeed = MomentPlan(
+        id: ids.next(),
+        title: 'Terminal state cannot be a new plan',
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        planType: PlanType.simple,
+        createdAt: now,
+        modifiedAt: now,
+        status: MomentPlanStatus.completed,
+        completedAt: now,
+      );
+      expect(() => terminalSeed.validateForCreation(), throwsArgumentError);
+    },
+  );
+
   test('standalone plans can leave the date undecided', () {
     final anchor = PlanScheduleAnchor.standalone();
     expect(anchor.date, isNull);
@@ -389,8 +434,8 @@ void main() {
       status: MomentPlanStatus.active,
     );
     expect(
-      () => activePlan.complete(at: now, stepGraph: graph),
-      throwsStateError,
+      activePlan.complete(at: now, stepGraph: graph).status,
+      MomentPlanStatus.completed,
     );
 
     expect(

@@ -317,8 +317,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('A little walk'));
     await tester.pumpAndSettle();
-    expect(find.text('A little walk'), findsNWidgets(2));
-    expect(find.text('New plan'), findsOneWidget);
+    expect(find.text('A little walk'), findsOneWidget);
+    expect(find.text('Preparation checklist'), findsOneWidget);
+    expect(find.text('Synthetic planning step'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -415,9 +416,57 @@ void main() {
       application,
       _plan(22, title: 'In progress plan', status: MomentPlanStatus.active),
     );
-    await _save(
-      application,
-      _plan(23, title: 'Finished plan', status: MomentPlanStatus.completed),
+    final finished = _plan(
+      23,
+      title: 'Finished plan',
+      status: MomentPlanStatus.draft,
+    );
+    final finishedStep = PlanStep(
+      id: _id(100023),
+      planId: finished.id,
+      title: 'Synthetic planning step',
+      isRequired: true,
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: finished,
+      steps: [finishedStep],
+      dependencies: const [],
+    );
+    final plannedFinished = finished.plan(
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        finished.modifiedAt.microsecondsSinceEpoch + 1,
+      ),
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: plannedFinished,
+      steps: [finishedStep],
+      dependencies: const [],
+    );
+    final activeFinished = plannedFinished.activate(
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        plannedFinished.modifiedAt.microsecondsSinceEpoch + 1,
+      ),
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: activeFinished,
+      steps: [finishedStep],
+      dependencies: const [],
+    );
+    final completedStep = finishedStep.complete();
+    final completedFinished = activeFinished.complete(
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        activeFinished.modifiedAt.microsecondsSinceEpoch + 1,
+      ),
+      stepGraph: PlanDependencyGraph(
+        activeFinished.id,
+        const [],
+        steps: [completedStep],
+      ),
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: completedFinished,
+      steps: [completedStep],
+      dependencies: const [],
     );
 
     await tester.pumpWidget(_app(application));

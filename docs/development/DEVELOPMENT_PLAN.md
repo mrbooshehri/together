@@ -1,8 +1,8 @@
 # Together Master Development Plan
 
-**Plan status:** M2 P1.4 Special Plan Creation implemented; review pending
-**Repository checkpoint:** P1.4 category/serialization, UI/session and v7→v8 encrypted migration checks passed; runtime acceptance is recorded in handover.
-**Current implementation status:** Simple and Special Plan creation are session-backed; Special Plans now require explicit structured category for new creations. P1.5 and later remain unstarted.
+**Plan status:** M2 P1.5 Plan Details and Lifecycle implemented; review pending
+**Repository checkpoint:** P1.5 lifecycle contract, schema v9 migration, session/encrypted aggregate behavior and Plan Details runtime acceptance are recorded in handover.
+**Current implementation status:** Planning overview, collection, Simple/Special creation, details, editing and explicit lifecycle operations are session-backed. Encrypted repository contracts and schema migration are validated synthetically; production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
@@ -21,7 +21,7 @@ The product is human-first: Together may organize and occasionally surface infor
 - **Current implementation at M0 checkpoint:** four dock destinations—Today, Calendar, Care, Insights—with Profile as a sheet and Agenda as a secondary route.
 - **M1 target (owner clarification):** preserve the four existing dock destinations—Today, Calendar, Care, Insights. Agenda remains a secondary child workflow whose root Back returns to Today or Calendar according to its entry point; Agenda child pages pop to Agenda. Profile remains a sheet; its Message Treasury, Saved Ideas and Settings links open full-page destinations, whose Back returns to Profile and whose sheet dismissal returns to the originating section and route. Planning receives a separate retained non-tab Navigator.
 - Session-backed, user-facing flows exist for Care, activities, Cycle, action capture/history, Goals, Saved Ideas, Message Treasury, and configured message reminders.
-- Canonical domain entities, Drift repositories, schema v8, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
+- Canonical domain entities, Drift repositories, schema v9, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
 - Appearance is the one ordinary setting stored outside the encrypted database, via the existing non-sensitive `AppearanceController`/`SharedPreferencesAsync` path.
 - Planning, occasions, general reminder management, working-hours/availability management, onboarding, and native Android calendar access do not have complete user-facing workflows.
 - See [UI completeness audit](../design/UI_COMPLETENESS_AUDIT.md), [journey map](../product/USER_JOURNEY_MAP.md), [navigation audit](../architecture/NAVIGATION_AUDIT.md), and [feature dependency matrix](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
@@ -42,6 +42,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 | Planning Experience 1.0 | P1.2 — Plan Collection, Search and Filters | **Implemented; review pending** | Local case-insensitive title/description search, type and lifecycle filters, removable status chips, deterministic sorting, result counts and separate empty/no-match states. Collection state survives leaving and reopening the retained Planning Navigator. No schema, repository, persistence or plan lifecycle changes. |
 | Planning Experience 1.0 | P1.3 — Simple Plan Creation | **Implemented; review pending** | Root modal editor creates undated, date-only or timed Simple Plan drafts with optional description/preparation tasks through the shared aggregate command. Zero-step and zero-dependency aggregates are valid; invalid dependency edges remain rejected. Session and encrypted repositories preserve aggregate validation/atomicity. No schema change; production persistence remains closed. |
 | Planning Experience 1.0 | P1.4 — Special Plan Creation | **Implemented; review pending** | Retained Planning full-page editor requires a category and name; creates undated/date-only Special Plan drafts with optional description and empty checklist. `SpecialPlanCategory` codes and MomentPlan serialization v2 preserve null versus `other`; schema v8 migration preserves plan aggregates. Persistence gate remains closed. |
+| Planning Experience 1.0 | P1.5 — Plan Details and Lifecycle | **Implemented; review pending** | Shared retained-stack details and identity-preserving edits; explicit Draft→Planned→Active→Completed lifecycle, unfinished cancellation and terminal reopening; active empty plans may be explicitly completed. Atomic aggregate deletion preserves independent recorded actions. Schema v9 migration preserves plans and child history while adding the `planned` status constraint. Production persistence remains closed. |
 | Planning Experience 1.0 | P2 — Plan Workspace | Proposed | Plan details, flexible tasks, edit/complete, lifecycle, review. Depends on P1 and canonical plan repository/session boundary. |
 | Planning Experience 1.0 | P3 — Special Plan Organization | Proposed | Optional milestones, preparation timeline, optional budget. Depends on P2; must remain optional and non-pressuring. |
 | Planning Experience 1.0 | P4 — Resource Connections | Proposed | Explicit user linking of Saved Ideas, Message Treasury, and Occasions. Never auto-convert one domain into another. Depends on accepted P1–P3 workflows and message/occasion persistence decisions. |
@@ -54,7 +55,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-P1.4 is implemented at its approved Special Plan creation scope and awaits review. Do not begin P1.5 until separate approval.
+P1.5 is implemented at its approved scope and awaits review. Do not begin P1.6 or later milestones until separately approved.
 
 ## Explicit non-goals and gates
 
@@ -62,8 +63,8 @@ P1.4 is implemented at its approved Special Plan creation scope and awaits revie
 - No couple account/collaboration in initial Planning.
 - No relationship score, guilt-driven streaks, or conversion of unlogged actions into failures.
 - No automatic conversion from idea → plan, suggestion → commitment, plan → action, or message → sent state.
-- P1.1 and P1.2 did not create plans or open the production persistence gate. P1.3 and P1.4 create only session-backed plan drafts and do not transfer session data or enable real personal-data writes. Encrypted repository/migration tests use synthetic records only.
-- Plan editing, workspace/task management and lifecycle mutations remain deferred to later Planning milestones.
+- Planning changes use session-backed feature state while the production persistence gate is closed. Encrypted repository/migration tests use synthetic records only; no session data is transferred and no real personal-data writes are enabled.
+- Advanced task management, milestones, budgets, resource linking, reminder scheduling and Calendar integration remain deferred to separately scoped Planning milestones.
 
 ## Authority and references
 

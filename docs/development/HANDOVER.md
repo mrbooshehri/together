@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current checkpoint — M2 P1.4 Special Plan Creation; review pending
+## Current checkpoint — M2 P1.5 Plan Details and Lifecycle; review pending
+
+P1.5 implements a shared Plan Details page in the retained Planning Navigator for Simple and Special plans. Details show the canonical type, status, Special category where present, date/time, description and read-only preparation history. Both editors open with the selected plan's values; successful edits preserve its ID and creation instant, category and existing preparation records, dependencies and schedule revisions. Terminal plans must be explicitly reopened before editing.
+
+The canonical stable lifecycle includes `planned`: Draft → Planned → Active → Completed, displayed as In progress while Active. Existing Proposed, Awaiting approval, Approved and Review required states retain their distinct semantics. No approval metadata is inferred; formal approval remains required where applicable. Users explicitly complete a plan, including an Active plan with no steps/dependencies. Non-empty plans still require required steps and valid dependencies. Unfinished plans may be cancelled; completed or cancelled plans may be explicitly reopened as Planned. Reopening retains task identity/history and does not reactivate schedules or reminders. `PlanningRepository.deletePlanAggregate` removes the plan and exclusively owned steps, dependencies and schedule revisions atomically, retaining independent Recorded Actions and immutable snapshots; FK or integrity failures reject without partial changes.
+
+Schema v9 transactionally rebuilds the plan table to admit the `planned` stable code. The v8→v9 and v7→v9 migration tests preserve plan rows, steps, dependencies and schedule revisions. Session and encrypted repository contracts align; production persistence remains closed. Validation: focused planning domain/serialization/overview/details/provider suite — **52 tests passed**; encrypted scheduling/planning repository integration — **11 passed**; encrypted activity/action integration — **14 passed**; Flutter analysis — no issues; formatting and `git diff --check` clean. On the existing visible x86_64 API 36 emulator `emulator-5554`, runtime page size was **16384**. A synthetic undated Anniversary Special Plan with no preparation tasks was created and opened in Details; lifecycle changes, Simple Plan editing and special-plan category presentation were exercised. Runtime screenshot: `/tmp/together-p15-special-plan-details.png`. DTD reported no Flutter runtime errors. One synthetic Special Plan is intentionally left visible in the session for review; the other temporary synthetic plan was removed. The managed Flutter session and emulator remain running.
+
+P1.5 is implemented at its approved scope and awaits review. Do not start P1.6 or later milestones.
+
+## Historical checkpoint — M2 P1.4 Special Plan Creation
 
 P1.4 adds a full-page Special Plan editor inside the retained Planning Navigator. It requires a non-blank name and one explicit category: Celebration, Anniversary, Birthday, Trip, Surprise, or Other. Description and standalone target date are optional; the date control starts disabled. The editor creates a Draft with no generated preparation tasks, preserves the approved empty-plan aggregate contract, guards duplicate submissions, confirms dirty dismissal, and retains the draft after failed saves. After a successful shared `SchedulingCommands.savePlanAggregate`, it returns to Planning and reveals the new plan. Existing Simple Plan creation remains available.
 
@@ -8,7 +18,7 @@ The canonical `SpecialPlanCategory` stable codes are `celebration`, `anniversary
 
 Focused domain, serialization, session/provider, Planning editor, and shell tests passed (**59 tests**). Encrypted migration tests passed for both v6-through-v8 and v7-to-v8 on the existing visible x86_64 API 36 16 KB emulator; they verified preserved plan aggregates and null category semantics. `flutter analyze`, targeted format verification and `git diff --check` passed. The managed Together app (`dev.together.together`) was built, installed and launched on the existing visible emulator; `getconf PAGE_SIZE` returned **16384**. Through the UI, a synthetic Birthday Special Plan was created with an undated schedule and zero preparation tasks, and it appeared in Planning with its category and Draft state. The closed persistence gate remained in effect. Screenshots are outside the repository at `$HOME/.local/share/together/p1.4-runtime/` (`special-plan-editor.png`, `special-plan-editor-filled.png`, `planning-special-created.png`). Logs showed no Flutter exception or layout overflow. Startup reported skipped-frame warnings (201 and 235 frames); input-method animations also showed jank. These were not investigated here and are recorded as a performance follow-up in `docs/product/BACKLOG.md`. The visible emulator and managed Flutter session remain running on Planning with the synthetic plan displayed.
 
-P1.4 is implemented at its approved scope and awaits review. Do not begin P1.5 without separate approval.
+P1.4 is a historical milestone. Its implementation and acceptance evidence are retained here; P1.5 supersedes its next-stage statement.
 
 ## Historical checkpoint — M2 P1.3 Simple Plan Creation
 

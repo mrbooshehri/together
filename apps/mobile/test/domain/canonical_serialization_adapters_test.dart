@@ -409,6 +409,21 @@ void main() {
       );
       expect(decodedPlan.planType, PlanType.simple);
 
+      final planned = MomentPlan(
+        id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440038'),
+        title: 'Planned moment',
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        planType: PlanType.simple,
+        status: MomentPlanStatus.planned,
+        createdAt: now,
+        modifiedAt: now,
+      );
+      expect(planned.toCanonicalJson()['status'], 'planned');
+      expect(
+        CanonicalDeserializer.momentPlan(planned.toCanonicalJson()).status,
+        MomentPlanStatus.planned,
+      );
+
       final undated = MomentPlan(
         id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440031'),
         title: 'An undecided moment',

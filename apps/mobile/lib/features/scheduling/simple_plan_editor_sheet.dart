@@ -19,10 +19,16 @@ final class SimplePlanEditorSheet extends ConsumerStatefulWidget {
     super.key,
     required this.application,
     this.idGenerator,
+    this.initialPlan,
+    this.initialSteps = const [],
+    this.initialDependencies = const [],
   });
 
   final ApplicationSessions application;
   final UuidV4Generator? idGenerator;
+  final MomentPlan? initialPlan;
+  final List<PlanStep> initialSteps;
+  final List<PlanStepDependency> initialDependencies;
 
   @override
   ConsumerState<SimplePlanEditorSheet> createState() =>
@@ -48,6 +54,21 @@ final class _SimplePlanEditorSheetState
   String? _error;
   late final UuidV4Generator _ids =
       widget.idGenerator ?? SecureUuidV4Generator();
+
+  @override
+  void initState() {
+    super.initState();
+    final plan = widget.initialPlan;
+    if (plan == null) return;
+    _nameController.text = plan.title;
+    _descriptionController.text = plan.description ?? '';
+    _dateEnabled =
+        plan.scheduleAnchor.kind == PlanAnchorKind.standalone &&
+        plan.scheduleAnchor.date != null;
+    _date = plan.scheduleAnchor.date;
+    _time = plan.scheduleAnchor.time;
+    _timeEnabled = _time != null;
+  }
 
   @override
   void dispose() {
@@ -97,7 +118,9 @@ final class _SimplePlanEditorSheetState
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'Plan a little moment',
+                            widget.initialPlan == null
+                                ? 'Plan a little moment'
+                                : 'Edit plan',
                             style: theme.textTheme.headlineSmall,
                           ),
                           const SizedBox(height: TogetherSpacing.x8),
@@ -136,104 +159,133 @@ final class _SimplePlanEditorSheetState
                             ),
                           ),
                           const SizedBox(height: TogetherSpacing.x16),
-                          SwitchListTile.adaptive(
-                            key: const ValueKey('simple-plan-date-toggle'),
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Add a target date'),
-                            value: _dateEnabled,
-                            onChanged: _saving ? null : _toggleDate,
-                          ),
-                          if (_dateEnabled) ...[
-                            TogetherDateField(
-                              key: const ValueKey('simple-plan-date'),
-                              label: 'Target date',
-                              value: _date == null
-                                  ? null
-                                  : DateFormat.yMMMMd().format(
-                                      DateTime(
-                                        _date!.year,
-                                        _date!.month,
-                                        _date!.day,
-                                      ),
-                                    ),
-                              placeholder: 'Choose a date',
-                              error: _dateError,
-                              required: true,
-                              onPressed: _saving ? null : _chooseDate,
-                            ),
+                          if (widget.initialPlan?.scheduleAnchor.kind ==
+                              PlanAnchorKind.occasion)
+                            const Text(
+                              'The date is managed by its linked occasion.',
+                            )
+                          else ...[
                             SwitchListTile.adaptive(
-                              key: const ValueKey('simple-plan-time-toggle'),
+                              key: const ValueKey('simple-plan-date-toggle'),
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('Add a specific time'),
-                              value: _timeEnabled,
-                              onChanged: _date == null || _saving
-                                  ? null
-                                  : _toggleTime,
+                              title: const Text('Add a target date'),
+                              value: _dateEnabled,
+                              onChanged: _saving ? null : _toggleDate,
                             ),
-                            if (_timeEnabled) _timeField(context),
+                            if (_dateEnabled) ...[
+                              TogetherDateField(
+                                key: const ValueKey('simple-plan-date'),
+                                label: 'Target date',
+                                value: _date == null
+                                    ? null
+                                    : DateFormat.yMMMMd().format(
+                                        DateTime(
+                                          _date!.year,
+                                          _date!.month,
+                                          _date!.day,
+                                        ),
+                                      ),
+                                placeholder: 'Choose a date',
+                                error: _dateError,
+                                required: true,
+                                onPressed: _saving ? null : _chooseDate,
+                              ),
+                              SwitchListTile.adaptive(
+                                key: const ValueKey('simple-plan-time-toggle'),
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('Add a specific time'),
+                                value: _timeEnabled,
+                                onChanged: _date == null || _saving
+                                    ? null
+                                    : _toggleTime,
+                              ),
+                              if (_timeEnabled) _timeField(context),
+                            ],
                           ],
                           const SizedBox(height: TogetherSpacing.x16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Preparation checklist',
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                              ),
-                              TextButton.icon(
-                                key: const ValueKey('simple-plan-add-task'),
-                                onPressed: _saving ? null : _addTask,
-                                icon: const Icon(Icons.add_rounded),
-                                label: const Text('Add task'),
-                              ),
-                            ],
-                          ),
-                          if (_taskControllers.isEmpty)
-                            Text(
-                              'Add optional tasks to help you prepare.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          for (
-                            var index = 0;
-                            index < _taskControllers.length;
-                            index++
-                          ) ...[
-                            const SizedBox(height: TogetherSpacing.x8),
+                          if (widget.initialPlan == null) ...[
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: TextField(
-                                    key: ValueKey('simple-plan-task-$index'),
-                                    controller: _taskControllers[index],
-                                    enabled: !_saving,
-                                    textCapitalization:
-                                        TextCapitalization.sentences,
-                                    onChanged: (_) => setState(() {
-                                      _dirty = true;
-                                      _taskErrors.remove(index);
-                                    }),
-                                    decoration: InputDecoration(
-                                      labelText:
-                                          'Preparation task ${index + 1}',
-                                      hintText: 'e.g. Choose a nearby trail',
-                                      errorText: _taskErrors[index],
-                                    ),
+                                  child: Text(
+                                    'Preparation checklist',
+                                    style: theme.textTheme.titleMedium,
                                   ),
                                 ),
-                                IconButton(
-                                  key: ValueKey(
-                                    'simple-plan-remove-task-$index',
-                                  ),
-                                  tooltip: 'Remove task ${index + 1}',
-                                  onPressed: _saving
-                                      ? null
-                                      : () => _removeTask(index),
-                                  icon: const Icon(Icons.delete_outline),
+                                TextButton.icon(
+                                  key: const ValueKey('simple-plan-add-task'),
+                                  onPressed: _saving ? null : _addTask,
+                                  icon: const Icon(Icons.add_rounded),
+                                  label: const Text('Add task'),
                                 ),
                               ],
                             ),
+                            if (_taskControllers.isEmpty)
+                              Text(
+                                'Add optional tasks to help you prepare.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            for (
+                              var index = 0;
+                              index < _taskControllers.length;
+                              index++
+                            ) ...[
+                              const SizedBox(height: TogetherSpacing.x8),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      key: ValueKey('simple-plan-task-$index'),
+                                      controller: _taskControllers[index],
+                                      enabled: !_saving,
+                                      textCapitalization:
+                                          TextCapitalization.sentences,
+                                      onChanged: (_) => setState(() {
+                                        _dirty = true;
+                                        _taskErrors.remove(index);
+                                      }),
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            'Preparation task ${index + 1}',
+                                        hintText: 'e.g. Choose a nearby trail',
+                                        errorText: _taskErrors[index],
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: ValueKey(
+                                      'simple-plan-remove-task-$index',
+                                    ),
+                                    tooltip: 'Remove task ${index + 1}',
+                                    onPressed: _saving
+                                        ? null
+                                        : () => _removeTask(index),
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ] else ...[
+                            Text(
+                              'Preparation checklist',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x8),
+                            if (widget.initialSteps.isEmpty)
+                              Text(
+                                'No preparation tasks yet.',
+                                style: theme.textTheme.bodySmall,
+                              )
+                            else
+                              for (final step in widget.initialSteps)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.radio_button_unchecked_rounded,
+                                  ),
+                                  title: Text(step.title),
+                                ),
                           ],
                           if (_error != null) ...[
                             const SizedBox(height: TogetherSpacing.x16),
@@ -274,7 +326,9 @@ final class _SimplePlanEditorSheetState
                         Expanded(
                           child: TogetherButton(
                             key: const ValueKey('simple-plan-save'),
-                            label: 'Save plan',
+                            label: widget.initialPlan == null
+                                ? 'Save plan'
+                                : 'Save changes',
                             onPressed: _saving ? null : _save,
                             loading: _saving,
                             fullWidth: true,
@@ -451,8 +505,11 @@ final class _SimplePlanEditorSheetState
       return;
     }
 
-    TimeZoneId? timeZoneId;
-    if (_time != null) {
+    final existingPlan = widget.initialPlan;
+    TimeZoneId? timeZoneId = _time == null
+        ? null
+        : existingPlan?.scheduleAnchor.timeZoneId;
+    if (_time != null && timeZoneId == null) {
       try {
         timeZoneId = await ref.read(localTimeZoneIdProvider.future);
       } catch (_) {
@@ -467,38 +524,57 @@ final class _SimplePlanEditorSheetState
 
     final now = widget.application.clock();
     final timestamp = UtcInstant.fromDateTime(now);
-    final planId = _ids.next();
-    final plan = MomentPlan(
-      id: planId,
-      title: _nameController.text.trim(),
-      description: _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
-      scheduleAnchor: PlanScheduleAnchor.standalone(
-        date: _date,
-        time: _time,
-        timeZoneId: timeZoneId,
-      ),
-      planType: PlanType.simple,
-      status: MomentPlanStatus.draft,
-      createdAt: timestamp,
-      modifiedAt: timestamp,
-    );
-    final steps = [
-      for (var index = 0; index < _taskControllers.length; index++)
-        PlanStep(
-          id: _ids.next(),
-          planId: planId,
-          title: _taskControllers[index].text.trim(),
-          isRequired: false,
-          sequence: index,
-        ),
-    ];
+    final planId = existingPlan?.id ?? _ids.next();
+    final description = _descriptionController.text.trim();
+    final scheduleAnchor =
+        existingPlan?.scheduleAnchor.kind == PlanAnchorKind.occasion
+        ? existingPlan!.scheduleAnchor
+        : PlanScheduleAnchor.standalone(
+            date: _date,
+            time: _time,
+            timeZoneId: timeZoneId,
+          );
+    final plan = existingPlan == null
+        ? MomentPlan(
+            id: planId,
+            title: _nameController.text.trim(),
+            description: description.isEmpty ? null : description,
+            scheduleAnchor: scheduleAnchor,
+            planType: PlanType.simple,
+            status: MomentPlanStatus.draft,
+            createdAt: timestamp,
+            modifiedAt: timestamp,
+          )
+        : existingPlan.reviseMaterially(
+            title: _nameController.text.trim(),
+            description: description.isEmpty ? null : description,
+            clearDescription: description.isEmpty,
+            scheduleAnchor: scheduleAnchor,
+            modifiedAt: timestamp,
+          );
+    final steps = existingPlan != null
+        ? widget.initialSteps
+        : [
+            for (var index = 0; index < _taskControllers.length; index++)
+              PlanStep(
+                id: _ids.next(),
+                planId: planId,
+                title: _taskControllers[index].text.trim(),
+                isRequired: false,
+                sequence: index,
+              ),
+          ];
 
     try {
       await ref
           .read(schedulingCommandsProvider(widget.application))
-          .savePlanAggregate(plan: plan, steps: steps, dependencies: const []);
+          .savePlanAggregate(
+            plan: plan,
+            steps: steps,
+            dependencies: existingPlan == null
+                ? const []
+                : widget.initialDependencies,
+          );
       if (!mounted) return;
       setState(() {
         _dirty = false;

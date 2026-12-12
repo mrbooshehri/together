@@ -218,6 +218,11 @@ abstract interface class PlanningRepository {
     required List<PlanStepDependency> dependencies,
   });
 
+  /// Atomically removes a plan and its exclusively owned preparation
+  /// aggregate. Independent recorded actions remain intact; implementations
+  /// reject deletion if another owned record cannot be safely preserved.
+  Future<void> deletePlanAggregate(UuidV4 planId);
+
   /// Commits step completion and action creation in one idempotent boundary.
   Future<CompleteAndLogResult> completeAndLog(CompleteAndLogCommand command);
 

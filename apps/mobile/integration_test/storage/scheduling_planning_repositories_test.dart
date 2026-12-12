@@ -69,7 +69,7 @@ void main() {
   });
 
   test(
-    'schema v6 through v8 preserves unknown type and permits undated plans',
+    'schema v7 through v9 preserves plans, task revisions and dependencies',
     () async {
       final planId = _id(901);
       final step = PlanStep(
@@ -242,12 +242,12 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        8,
+        9,
       );
     },
   );
 
-  test('schema v7 to v8 preserves plan graph and null category', () async {
+  test('schema v7 through v9 preserves plan graph and null category', () async {
     final planId = _id(910);
     final firstId = _id(911);
     final secondId = _id(912);
@@ -329,7 +329,7 @@ void main() {
     actions = DriftRecordedActionRepository(database, guard);
     planning = DriftPlanningRepository(database, guard, actions);
 
-    expect(foundationSchemaVersion, 8);
+    expect(foundationSchemaVersion, 9);
     final migrated = await planning.findPlan(planId);
     expect(migrated?.planType, PlanType.special);
     expect(migrated?.specialPlanCategory, isNull);
@@ -343,13 +343,6 @@ void main() {
         dependentStepId: secondId,
       ),
     ]);
-    final row = await database
-        .customSelect(
-          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
-          variables: [Variable.withString(planId.value)],
-        )
-        .getSingle();
-    expect(row.readNullable<String>('special_plan_category_code'), isNull);
     expect(
       (await database
               .customSelect(
@@ -358,6 +351,31 @@ void main() {
               .getSingle())
           .read<int>('count'),
       1,
+    );
+    final row = await database
+        .customSelect(
+          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
+          variables: [Variable.withString(planId.value)],
+        )
+        .getSingle();
+    expect(row.readNullable<String>('special_plan_category_code'), isNull);
+    final newlyPlanned = MomentPlan(
+      id: _id(910),
+      title: 'New planned state after migration',
+      planType: PlanType.simple,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.planned,
+      createdAt: _instant(910),
+      modifiedAt: _instant(910),
+    );
+    await planning.savePlanAggregate(
+      plan: newlyPlanned,
+      steps: const [],
+      dependencies: const [],
+    );
+    expect(
+      (await planning.findPlan(newlyPlanned.id))?.status,
+      MomentPlanStatus.planned,
     );
 
     final simple = MomentPlan(
@@ -700,114 +718,175 @@ void main() {
       planning.deleteOccasion(occasion.id),
       throwsA(isA<RepositoryFailure>()),
     );
+
+    await database.customStatement('''
+      CREATE TRIGGER test_plan_delete_rollback
+      AFTER DELETE ON moment_plans
+      BEGIN SELECT RAISE(ABORT, 'test_plan_delete_rollback'); END
+    ''');
+    await expectLater(
+      planning.deletePlanAggregate(planId),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(await planning.findPlan(planId), isNotNull);
+    expect(await planning.watchSteps(planId).first, hasLength(2));
+    await database.customStatement('DROP TRIGGER test_plan_delete_rollback');
+
+    await planning.deletePlanAggregate(planId);
+    expect(await planning.findPlan(planId), isNull);
+    expect(await planning.watchSteps(planId).first, isEmpty);
+    final preservedActions = await actions
+        .watchEffective(
+          RecordedActionQuery(dateRange: RepositoryDateRange(_date, _date)),
+        )
+        .first;
+    final preservedAction = preservedActions.singleWhere(
+      (item) => item.id == _id(43),
+    );
+    // Recorded-action linkage is historical and intentionally has no FK to
+    // plan steps, so aggregate deletion preserves the original reference.
+    expect(preservedAction.planStepId, _id(42));
+    final remainingRevisions = await database
+        .customSelect(
+          'SELECT COUNT(*) AS value FROM plan_step_schedule_revisions WHERE plan_id = ?',
+          variables: [Variable.withString(planId.value)],
+        )
+        .getSingle();
+    expect(remainingRevisions.read<int>('value'), 0);
   });
 
-  test(
-    'empty Simple and Special plan aggregates persist without completion',
-    () async {
-      for (final entry in [
-        (id: 47, type: PlanType.simple),
-        (id: 48, type: PlanType.special),
-      ]) {
-        final plan = MomentPlan(
-          id: _id(entry.id),
-          title: 'Synthetic empty ${entry.type.name} plan',
-          planType: entry.type,
-          specialPlanCategory: entry.type == PlanType.special
-              ? SpecialPlanCategory.other
-              : null,
-          scheduleAnchor: PlanScheduleAnchor.standalone(),
-          status: MomentPlanStatus.draft,
-          createdAt: _instant(entry.id),
-          modifiedAt: _instant(entry.id),
-        );
-        await planning.savePlanAggregate(
-          plan: plan,
-          steps: const [],
-          dependencies: const [],
-        );
-
-        final storedPlan = await planning.findPlan(plan.id);
-        expect(storedPlan?.id, plan.id);
-        expect(storedPlan?.planType, entry.type);
-        expect(await planning.watchSteps(plan.id).first, isEmpty);
-        expect(
-          (await planning.findPlan(plan.id))?.status,
-          MomentPlanStatus.draft,
-        );
-      }
-
-      final invalidPlan = MomentPlan(
-        id: _id(49),
-        title: 'Invalid empty plan',
-        planType: PlanType.simple,
+  test('empty Simple and Special plans complete only after explicit lifecycle transitions', () async {
+    for (final entry in [
+      (id: 47, type: PlanType.simple),
+      (id: 48, type: PlanType.special),
+    ]) {
+      final plan = MomentPlan(
+        id: _id(entry.id),
+        title: 'Synthetic empty ${entry.type.name} plan',
+        planType: entry.type,
+        specialPlanCategory: entry.type == PlanType.special
+            ? SpecialPlanCategory.other
+            : null,
         scheduleAnchor: PlanScheduleAnchor.standalone(),
-        createdAt: _instant(49),
-        modifiedAt: _instant(49),
+        status: MomentPlanStatus.draft,
+        createdAt: _instant(entry.id),
+        modifiedAt: _instant(entry.id),
       );
-      await expectLater(
-        planning.savePlanAggregate(
-          plan: invalidPlan,
-          steps: const [],
-          dependencies: [
-            PlanStepDependency(
-              planId: invalidPlan.id,
-              prerequisiteStepId: _id(50),
-              dependentStepId: _id(51),
-            ),
-          ],
-        ),
-        throwsA(isA<RepositoryFailure>()),
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: const [],
+        dependencies: const [],
       );
-      expect(await planning.findPlan(invalidPlan.id), isNull);
 
-      final missingCategory = MomentPlan(
-        id: _id(56),
-        title: 'New Special Plan without a category',
-        planType: PlanType.special,
-        scheduleAnchor: PlanScheduleAnchor.standalone(),
-        createdAt: _instant(56),
-        modifiedAt: _instant(56),
-        allowLegacyUnclassifiedSpecialPlan: true,
+      final storedPlan = await planning.findPlan(plan.id);
+      expect(storedPlan?.id, plan.id);
+      expect(storedPlan?.planType, entry.type);
+      expect(await planning.watchSteps(plan.id).first, isEmpty);
+      expect(
+        (await planning.findPlan(plan.id))?.status,
+        MomentPlanStatus.draft,
       );
-      await expectLater(
-        planning.savePlanAggregate(
-          plan: missingCategory,
-          steps: const [],
-          dependencies: const [],
-        ),
-        throwsA(
-          isA<RepositoryFailure>().having(
-            (failure) => failure.code,
-            'code',
-            RepositoryFailureCode.constraintViolation,
+      final planned = plan.plan(at: _instant(entry.id + 1));
+      await planning.savePlanAggregate(
+        plan: planned,
+        steps: const [],
+        dependencies: const [],
+      );
+      final active = planned.activate(at: _instant(entry.id + 2));
+      await planning.savePlanAggregate(
+        plan: active,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await planning.findPlan(plan.id))?.status,
+        MomentPlanStatus.active,
+      );
+      final completed = active.complete(
+        at: _instant(entry.id + 3),
+        stepGraph: PlanDependencyGraph(plan.id, const [], steps: const []),
+      );
+      await planning.savePlanAggregate(
+        plan: completed,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await planning.findPlan(plan.id))?.status,
+        MomentPlanStatus.completed,
+      );
+    }
+
+    final invalidPlan = MomentPlan(
+      id: _id(49),
+      title: 'Invalid empty plan',
+      planType: PlanType.simple,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(49),
+      modifiedAt: _instant(49),
+    );
+    await expectLater(
+      planning.savePlanAggregate(
+        plan: invalidPlan,
+        steps: const [],
+        dependencies: [
+          PlanStepDependency(
+            planId: invalidPlan.id,
+            prerequisiteStepId: _id(50),
+            dependentStepId: _id(51),
           ),
-        ),
-      );
-      expect(await planning.findPlan(missingCategory.id), isNull);
+        ],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(await planning.findPlan(invalidPlan.id), isNull);
 
-      final emptyCompletedPlan = MomentPlan(
-        id: _id(57),
-        title: 'Cannot complete without checklist evidence',
-        planType: PlanType.special,
-        specialPlanCategory: SpecialPlanCategory.other,
-        scheduleAnchor: PlanScheduleAnchor.standalone(),
-        createdAt: _instant(57),
-        modifiedAt: _instant(58),
-        status: MomentPlanStatus.completed,
-        completedAt: _instant(58),
-      );
-      await expectLater(
-        planning.savePlanAggregate(
-          plan: emptyCompletedPlan,
-          steps: const [],
-          dependencies: const [],
+    final missingCategory = MomentPlan(
+      id: _id(56),
+      title: 'New Special Plan without a category',
+      planType: PlanType.special,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(56),
+      modifiedAt: _instant(56),
+      allowLegacyUnclassifiedSpecialPlan: true,
+    );
+    await expectLater(
+      planning.savePlanAggregate(
+        plan: missingCategory,
+        steps: const [],
+        dependencies: const [],
+      ),
+      throwsA(
+        isA<RepositoryFailure>().having(
+          (failure) => failure.code,
+          'code',
+          RepositoryFailureCode.constraintViolation,
         ),
-        throwsA(isA<RepositoryFailure>()),
-      );
-      expect(await planning.findPlan(emptyCompletedPlan.id), isNull);
-    },
-  );
+      ),
+    );
+    expect(await planning.findPlan(missingCategory.id), isNull);
+
+    final emptyCompletedPlan = MomentPlan(
+      id: _id(57),
+      title: 'Cannot complete without checklist evidence',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.other,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(57),
+      modifiedAt: _instant(58),
+      status: MomentPlanStatus.completed,
+      completedAt: _instant(58),
+    );
+    await expectLater(
+      planning.savePlanAggregate(
+        plan: emptyCompletedPlan,
+        steps: const [],
+        dependencies: const [],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(await planning.findPlan(emptyCompletedPlan.id), isNull);
+  });
 
   test('plan completion and recorded action commit atomically once', () async {
     final planId = _id(50);

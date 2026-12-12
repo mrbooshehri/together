@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 8;
+const foundationSchemaVersion = 9;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -78,32 +78,52 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         );
       }
 
-      // Drift does not wrap upgrade callbacks in a transaction. Keep all
-      // domain tables, indexes, guards and the version transition atomic.
-      await transaction(() async {
-        if (from <= 1) {
-          await _createVersionTwoSchema(migrator);
-        }
-        if (from <= 2) {
-          await _createVersionThreeSchema(migrator);
-        }
-        if (from <= 3) {
-          await _createVersionFourSchema(migrator);
-        }
-        if (from <= 4) {
-          await _createVersionFiveSchema(migrator);
-        }
-        if (from <= 5) {
-          await _createVersionSixSchema(migrator);
-        }
-        if (from <= 6) {
-          await _createVersionSevenSchema(migrator);
-        }
-        if (from <= 7) {
-          await _createVersionEightSchema(migrator);
-        }
-        await customStatement('PRAGMA user_version = $foundationSchemaVersion');
-      });
+      // The v9 plan status constraint requires a table rebuild. Disable FK
+      // enforcement only for this connection during the atomic migration so
+      // existing exclusively owned children are not cascaded by the rebuild.
+      await customStatement('PRAGMA foreign_keys = OFF');
+      try {
+        // Drift does not wrap upgrade callbacks in a transaction. Keep all
+        // domain tables, indexes, guards and the version transition atomic.
+        await transaction(() async {
+          if (from <= 1) {
+            await _createVersionTwoSchema(migrator);
+          }
+          if (from <= 2) {
+            await _createVersionThreeSchema(migrator);
+          }
+          if (from <= 3) {
+            await _createVersionFourSchema(migrator);
+          }
+          if (from <= 4) {
+            await _createVersionFiveSchema(migrator);
+          }
+          if (from <= 5) {
+            await _createVersionSixSchema(migrator);
+          }
+          if (from <= 6) {
+            await _createVersionSevenSchema(migrator);
+          }
+          if (from <= 7) {
+            await _createVersionEightSchema(migrator);
+          }
+          if (from <= 8) {
+            await _createVersionNineSchema();
+          }
+          await customStatement(
+            'PRAGMA user_version = $foundationSchemaVersion',
+          );
+          final violations = await customSelect('PRAGMA foreign_key_check')
+              .get();
+          if (violations.isNotEmpty) {
+            throw const DatabaseOpenException(
+              DatabaseLifecycleFailureCode.inconsistentStorage,
+            );
+          }
+        });
+      } finally {
+        await customStatement('PRAGMA foreign_keys = ON');
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -376,6 +396,115 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
       await migrator.addColumn(
         momentPlans,
         momentPlans.specialPlanCategoryCode,
+      );
+    }
+  }
+
+  Future<void> _createVersionNineSchema() async {
+    // Keep exclusively owned plan children around the parent-table rebuild.
+    // SQLite may apply ON DELETE CASCADE as the old table is dropped even
+    // while FK enforcement is disabled for this migration connection.
+    final steps = await customSelect('SELECT * FROM plan_steps').get();
+    final dependencies = await customSelect(
+      'SELECT * FROM plan_step_dependencies',
+    ).get();
+    final revisions = await customSelect(
+      'SELECT * FROM plan_step_schedule_revisions',
+    ).get();
+    await customStatement('DELETE FROM plan_step_dependencies');
+    await customStatement('DELETE FROM plan_step_schedule_revisions');
+    await customStatement('DELETE FROM plan_steps');
+
+    await customStatement('''
+      CREATE TABLE moment_plans_v9 (
+        id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        status_code TEXT NOT NULL,
+        plan_type_code TEXT,
+        special_plan_category_code TEXT,
+        anchor_kind_code TEXT NOT NULL,
+        anchor_date TEXT,
+        anchor_time TEXT,
+        anchor_time_zone_id TEXT,
+        occasion_id TEXT,
+        created_at_micros INTEGER NOT NULL,
+        modified_at_micros INTEGER NOT NULL,
+        payload_json TEXT NOT NULL,
+        PRIMARY KEY (id),
+        CHECK (length(id) = 36),
+        CHECK (length(trim(title)) > 0),
+        CHECK (status_code IN ('draft', 'planned', 'proposed', 'awaiting_approval', 'approved', 'active', 'review_required', 'completed', 'cancelled')),
+        CHECK (plan_type_code IS NULL OR plan_type_code IN ('simple', 'special')),
+        CHECK (special_plan_category_code IS NULL OR (special_plan_category_code IN ('celebration', 'anniversary', 'birthday', 'trip', 'surprise', 'other') AND plan_type_code = 'special')),
+        CHECK (anchor_kind_code IN ('standalone', 'occasion')),
+        CHECK ((anchor_kind_code = 'standalone' AND occasion_id IS NULL) OR (anchor_kind_code = 'occasion' AND occasion_id IS NOT NULL AND anchor_date IS NULL AND anchor_time IS NULL AND anchor_time_zone_id IS NULL)),
+        CHECK ((anchor_time IS NULL) = (anchor_time_zone_id IS NULL)),
+        CHECK (modified_at_micros >= created_at_micros),
+        FOREIGN KEY (occasion_id) REFERENCES occasions(id) ON DELETE RESTRICT
+      )
+    ''');
+    await customStatement('''
+      INSERT INTO moment_plans_v9 (
+        id, title, status_code, plan_type_code, special_plan_category_code,
+        anchor_kind_code, anchor_date, anchor_time, anchor_time_zone_id,
+        occasion_id, created_at_micros, modified_at_micros, payload_json
+      ) SELECT
+        id, title, status_code, plan_type_code, special_plan_category_code,
+        anchor_kind_code, anchor_date, anchor_time, anchor_time_zone_id,
+        occasion_id, created_at_micros, modified_at_micros, payload_json
+      FROM moment_plans
+    ''');
+    await customStatement('DROP TABLE moment_plans');
+    await customStatement('ALTER TABLE moment_plans_v9 RENAME TO moment_plans');
+    await customStatement(
+      'CREATE INDEX idx_moment_plans_status ON moment_plans(status_code, anchor_date)',
+    );
+    await customStatement(
+      'CREATE INDEX idx_moment_plans_type_status_date '
+      'ON moment_plans(plan_type_code, status_code, anchor_date)',
+    );
+    for (final step in steps) {
+      await customStatement(
+        'INSERT INTO plan_steps (id, plan_id, title, sequence, is_required, '
+        'status_code, required_skip_approved, relative_offset_minutes, '
+        'recorded_action_id, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          step.read<String>('id'),
+          step.read<String>('plan_id'),
+          step.read<String>('title'),
+          step.read<int>('sequence'),
+          step.read<int>('is_required'),
+          step.read<String>('status_code'),
+          step.read<int>('required_skip_approved'),
+          step.readNullable<int>('relative_offset_minutes'),
+          step.readNullable<String>('recorded_action_id'),
+          step.read<String>('payload_json'),
+        ],
+      );
+    }
+    for (final dependency in dependencies) {
+      await customStatement(
+        'INSERT INTO plan_step_dependencies '
+        '(plan_id, prerequisite_step_id, dependent_step_id) VALUES (?, ?, ?)',
+        [
+          dependency.read<String>('plan_id'),
+          dependency.read<String>('prerequisite_step_id'),
+          dependency.read<String>('dependent_step_id'),
+        ],
+      );
+    }
+    for (final revision in revisions) {
+      await customStatement(
+        'INSERT INTO plan_step_schedule_revisions '
+        '(id, plan_id, step_id, sequence, payload_json) '
+        'VALUES (?, ?, ?, ?, ?)',
+        [
+          revision.read<String>('id'),
+          revision.read<String>('plan_id'),
+          revision.read<String>('step_id'),
+          revision.read<int>('sequence'),
+          revision.read<String>('payload_json'),
+        ],
       );
     }
   }

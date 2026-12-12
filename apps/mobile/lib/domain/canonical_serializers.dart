@@ -1159,6 +1159,7 @@ String _planAnchorCode(PlanAnchorKind value) => switch (value) {
 };
 MomentPlanStatus _planStatus(Object? value) => switch (value) {
   'draft' => MomentPlanStatus.draft,
+  'planned' => MomentPlanStatus.planned,
   'proposed' => MomentPlanStatus.proposed,
   'awaiting_approval' => MomentPlanStatus.awaitingApproval,
   'approved' => MomentPlanStatus.approved,
@@ -1170,6 +1171,7 @@ MomentPlanStatus _planStatus(Object? value) => switch (value) {
 };
 String _planStatusCode(MomentPlanStatus value) => switch (value) {
   MomentPlanStatus.draft => 'draft',
+  MomentPlanStatus.planned => 'planned',
   MomentPlanStatus.proposed => 'proposed',
   MomentPlanStatus.awaitingApproval => 'awaiting_approval',
   MomentPlanStatus.approved => 'approved',

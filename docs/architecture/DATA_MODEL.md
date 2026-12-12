@@ -228,7 +228,13 @@ The following pure-Dart domain contracts are now implemented under `apps/mobile/
 
 ## Planning aggregate with optional steps (M2 P1.3)
 
-`MomentPlan` aggregates may contain zero or more `PlanStep` records and zero or more `PlanStepDependency` edges. An empty dependency graph is valid for both Simple and Special plans. Any supplied edge must still reference unique steps belonging to the same plan; duplicate, self, cross-plan, missing-step and cyclic edges remain invalid. An empty checklist is not completion evidence: the explicit checklist-completion transition rejects an empty graph, and aggregate saves cannot set an empty plan to Completed. The Simple Plan editor creates new plans as Draft. No placeholder tasks are generated. The existing schema has no minimum-child-row constraint, so this change requires no schema migration. Session validation completes before the aggregate is published; the encrypted Drift repository validates and saves the aggregate in its existing transaction.
+`MomentPlan` aggregates may contain zero or more `PlanStep` records and zero or more `PlanStepDependency` edges. An empty dependency graph is valid for both Simple and Special plans. Any supplied edge must still reference unique steps belonging to the same plan; duplicate, self, cross-plan, missing-step and cyclic edges remain invalid. An empty checklist is not completion evidence: a zero-step plan can be completed only through an explicit transition from Active, while non-empty plans retain required-step completion and dependency validation. No placeholder tasks are generated. Session validation completes before aggregate publication; encrypted aggregate writes are transactional.
+
+## Planning lifecycle and aggregate deletion (M2 P1.5)
+
+`MomentPlanStatus.planned` uses the stable serialized code `planned`. The ordinary lifecycle is Draft → Planned → Active → Completed; Active is presented as “In progress”. Existing Proposed, Awaiting approval, Approved and Review required states retain their separate approval/review semantics. Approval metadata is never inferred. A plan that requires formal schedule approval must still satisfy that requirement before activation. Any unfinished plan may be cancelled; Completed or Cancelled may be explicitly reopened to Planned. Reopening retains task identity and history and does not reactivate prior schedules or reminders. Completion is always an explicit user command.
+
+`PlanningRepository.deletePlanAggregate` deletes the plan and exclusively owned preparation steps, dependencies and schedule revisions atomically. Referential integrity is enforced; if a linked record cannot be preserved or safely detached, the operation fails without partial deletion. Independent recorded actions and immutable historical snapshots remain intact. Physical encrypted schema v9 updates the accepted plan status constraint through a transactional v8→v9 rebuild that preserves existing plan rows and children. Production persistence remains closed.
 
 At C.2 acceptance, serialization was partial. Stage 3.3.C.3 adds explicit canonical JSON contracts; none of them imply a database or durable personal data.
 
@@ -268,7 +274,7 @@ Cycle records now carry an optional `consentEventId`. Null means unverified hist
 
 ### Physical-schema readiness matrix — conceptual only
 
-The conceptual entities below are introduced physically in dependency order as features are approved. Current physical schema v8 contains the foundation plus all bundles through Personal Goals and additive Planning type, undated-anchor, and Special Plan category fields; these tables have only synthetic encrypted test data and remain behind the closed production gate. This is not authorization for live personal data. Cycle settings stay in the Care/Cycle aggregate; appearance remains separate and non-sensitive. No general Settings table is defined.
+The conceptual entities below are introduced physically in dependency order as features are approved. Current physical schema v9 contains the foundation plus all bundles through Personal Goals and additive Planning type, undated-anchor, Special Plan category and planned lifecycle status fields; tests use synthetic encrypted data and normal application access remains behind the closed production gate. This is not authorization for live personal data. Cycle settings stay in the Care/Cycle aggregate; appearance remains separate and non-sensitive. No general Settings table is defined.
 
 | Bundle / order | Entities | Keys, constraints and indexes | Transaction and deletion behavior |
 | --- | --- | --- | --- |

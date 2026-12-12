@@ -70,6 +70,8 @@ final class SchedulingApplicationSession {
 
   Future<MomentPlan?> findPlan(UuidV4 id) async =>
       _plans.where((plan) => plan.id == id).firstOrNull;
+  Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId) async =>
+      List.unmodifiable(_dependencies[planId] ?? const []);
   Future<Occasion?> findOccasion(UuidV4 id) async =>
       _occasions.where((occasion) => occasion.id == id).firstOrNull;
   Future<ReminderDefinition?> findReminder(UuidV4 id) async =>
@@ -126,14 +128,13 @@ final class SchedulingApplicationSession {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
     }
     if (plan.status == MomentPlanStatus.completed &&
-        (nextSteps.isEmpty ||
-            nextSteps.any(
-              (step) =>
-                  step.isRequired &&
-                  step.status != PlanStepStatus.completed &&
-                  !(step.status == PlanStepStatus.skipped &&
-                      step.requiredSkipApproved),
-            ))) {
+        nextSteps.any(
+          (step) =>
+              step.isRequired &&
+              step.status != PlanStepStatus.completed &&
+              !(step.status == PlanStepStatus.skipped &&
+                  step.requiredSkipApproved),
+        )) {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
     }
     if (existing != null) _validatePlanTransition(existing, plan);
@@ -158,6 +159,19 @@ final class SchedulingApplicationSession {
     }
     _steps[plan.id] = List.unmodifiable(nextSteps);
     _dependencies[plan.id] = List.unmodifiable(dependencies);
+    _publish();
+  }
+
+  Future<void> deletePlanAggregate(UuidV4 planId) async {
+    final index = _plans.indexWhere((item) => item.id == planId);
+    if (index < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    // Preparation records belong exclusively to the plan. Recorded actions
+    // referenced by completed steps are independent and remain untouched.
+    _plans.removeAt(index);
+    _steps.remove(planId);
+    _dependencies.remove(planId);
     _publish();
   }
 
@@ -560,6 +574,7 @@ void _validatePlanTransition(MomentPlan old, MomentPlan next) {
   if (old.status == next.status) return;
   final allowed = switch (old.status) {
     MomentPlanStatus.draft => {
+      MomentPlanStatus.planned,
       MomentPlanStatus.proposed,
       MomentPlanStatus.awaitingApproval,
       MomentPlanStatus.cancelled,
@@ -587,8 +602,12 @@ void _validatePlanTransition(MomentPlan old, MomentPlan next) {
       MomentPlanStatus.approved,
       MomentPlanStatus.cancelled,
     },
+    MomentPlanStatus.planned => {
+      MomentPlanStatus.active,
+      MomentPlanStatus.cancelled,
+    },
     MomentPlanStatus.completed ||
-    MomentPlanStatus.cancelled => const <MomentPlanStatus>{},
+    MomentPlanStatus.cancelled => {MomentPlanStatus.planned},
   };
   if (!allowed.contains(next.status)) {
     throw const RepositoryFailure(RepositoryFailureCode.conflict);

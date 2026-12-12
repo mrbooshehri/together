@@ -517,14 +517,13 @@ final class DriftPlanningRepository implements PlanningRepository {
         steps: incomingSteps,
       );
       if (plan.status == MomentPlanStatus.completed &&
-          (incomingSteps.isEmpty ||
-              incomingSteps.any(
-                (step) =>
-                    step.isRequired &&
-                    step.status != PlanStepStatus.completed &&
-                    !(step.status == PlanStepStatus.skipped &&
-                        step.requiredSkipApproved),
-              ))) {
+          incomingSteps.any(
+            (step) =>
+                step.isRequired &&
+                step.status != PlanStepStatus.completed &&
+                !(step.status == PlanStepStatus.skipped &&
+                    step.requiredSkipApproved),
+          )) {
         throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
       if (existingRow != null) {
@@ -609,6 +608,28 @@ final class DriftPlanningRepository implements PlanningRepository {
       });
     });
   });
+
+  @override
+  Future<void> deletePlanAggregate(UuidV4 planId) =>
+      _guarded(accessGuard, () async {
+        await database.transaction(() async {
+          final row = await (database.select(
+            database.momentPlans,
+          )..where((item) => item.id.equals(planId.value))).getSingleOrNull();
+          if (row == null) {
+            throw const RepositoryFailure(RepositoryFailureCode.notFound);
+          }
+          // Plan-step, dependency and schedule-revision rows are exclusively
+          // owned and cascade atomically. Recorded-action links use SET NULL,
+          // preserving those independent historical records.
+          final deleted = await (database.delete(
+            database.momentPlans,
+          )..where((item) => item.id.equals(planId.value))).go();
+          if (deleted != 1) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+        });
+      });
 
   @override
   Future<CompleteAndLogResult> completeAndLog(
@@ -1228,6 +1249,7 @@ String _outcomeCode(ReminderOutcome value) => switch (value) {
 
 String _planStatus(MomentPlanStatus value) => switch (value) {
   MomentPlanStatus.draft => 'draft',
+  MomentPlanStatus.planned => 'planned',
   MomentPlanStatus.proposed => 'proposed',
   MomentPlanStatus.awaitingApproval => 'awaiting_approval',
   MomentPlanStatus.approved => 'approved',
@@ -1268,6 +1290,7 @@ void _validatePlanTransition(MomentPlan old, MomentPlan next) {
   if (old.status == next.status) return;
   final allowed = switch (old.status) {
     MomentPlanStatus.draft => {
+      MomentPlanStatus.planned,
       MomentPlanStatus.proposed,
       MomentPlanStatus.awaitingApproval,
       MomentPlanStatus.cancelled,
@@ -1295,8 +1318,12 @@ void _validatePlanTransition(MomentPlan old, MomentPlan next) {
       MomentPlanStatus.approved,
       MomentPlanStatus.cancelled,
     },
+    MomentPlanStatus.planned => {
+      MomentPlanStatus.active,
+      MomentPlanStatus.cancelled,
+    },
     MomentPlanStatus.completed ||
-    MomentPlanStatus.cancelled => const <MomentPlanStatus>{},
+    MomentPlanStatus.cancelled => {MomentPlanStatus.planned},
   };
   if (!allowed.contains(next.status)) {
     throw const RepositoryFailure(RepositoryFailureCode.conflict);

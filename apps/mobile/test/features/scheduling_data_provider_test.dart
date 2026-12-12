@@ -241,27 +241,72 @@ void main() {
       );
       expect(await application.scheduling.findPlan(invalidPlan.id), isNull);
 
-      final emptyCompletedPlan = MomentPlan(
+      final emptyDraftPlan = MomentPlan(
         id: id(285),
-        title: 'Cannot complete without checklist evidence',
+        title: 'Explicitly complete an empty plan',
         planType: PlanType.simple,
         scheduleAnchor: PlanScheduleAnchor.standalone(),
         createdAt: instant(1),
-        modifiedAt: instant(2),
-        status: MomentPlanStatus.completed,
-        completedAt: instant(2),
+        modifiedAt: instant(1),
       );
-      await expectLater(
-        commands.savePlanAggregate(
-          plan: emptyCompletedPlan,
-          steps: const [],
-          dependencies: const [],
-        ),
-        throwsA(isA<RepositoryFailure>()),
+      await commands.savePlanAggregate(
+        plan: emptyDraftPlan,
+        steps: const [],
+        dependencies: const [],
       );
       expect(
-        await application.scheduling.findPlan(emptyCompletedPlan.id),
+        (await application.scheduling.findPlan(emptyDraftPlan.id))?.status,
+        MomentPlanStatus.draft,
+      );
+      final planned = emptyDraftPlan.plan(at: instant(2));
+      await commands.savePlanAggregate(
+        plan: planned,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await application.scheduling.findPlan(planned.id))?.status,
+        MomentPlanStatus.planned,
+      );
+      final active = planned.activate(at: instant(3));
+      await commands.savePlanAggregate(
+        plan: active,
+        steps: const [],
+        dependencies: const [],
+      );
+      final completed = active.complete(
+        at: instant(4),
+        stepGraph: PlanDependencyGraph(active.id, const [], steps: const []),
+      );
+      await commands.savePlanAggregate(
+        plan: completed,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await application.scheduling.findPlan(completed.id))?.status,
+        MomentPlanStatus.completed,
+      );
+      final reopened = completed.reopen(at: instant(5));
+      await commands.savePlanAggregate(
+        plan: reopened,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await application.scheduling.findPlan(reopened.id))?.status,
+        MomentPlanStatus.planned,
+      );
+      expect(
+        (await application.scheduling.findPlan(reopened.id))?.completedAt,
         isNull,
+      );
+
+      await commands.deletePlanAggregate(reopened.id);
+      expect(await application.scheduling.findPlan(reopened.id), isNull);
+      await expectLater(
+        commands.deletePlanAggregate(reopened.id),
+        throwsA(isA<RepositoryFailure>()),
       );
     },
   );
@@ -397,6 +442,10 @@ void main() {
         (await application.scheduling.findPlan(planId))?.status,
         MomentPlanStatus.reviewRequired,
       );
+      await commands.deletePlanAggregate(planId);
+      expect(await application.scheduling.findPlan(planId), isNull);
+      expect(await application.scheduling.watchSteps(planId).first, isEmpty);
+      expect(await application.scheduling.dependenciesForPlan(planId), isEmpty);
     },
   );
 
