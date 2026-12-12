@@ -475,7 +475,7 @@ void main() {
     expect(later.complete().sequence, 20);
   });
 
-  test('required skipped prerequisites do not satisfy dependent steps', () {
+  test('only completed prerequisites satisfy dependent steps', () {
     final planId = ids.next();
     final preparationId = ids.next();
     final dinnerId = ids.next();
@@ -520,7 +520,9 @@ void main() {
       title: 'Dinner',
       isRequired: true,
     );
-    expect(graph.canStart(dinnerId, [approvedSkip, dinner]), isTrue);
+    expect(graph.canStart(dinnerId, [approvedSkip, dinner]), isFalse);
+    expect(graph.canStart(dinnerId, [preparation.cancel(), dinner]), isFalse);
+    expect(graph.readinessFor(dinnerId), PlanStepReadiness.blocked);
     expect(
       graph.canStart(dinnerId, [
         approvedSkip,
@@ -542,6 +544,56 @@ void main() {
         status: PlanStepStatus.skipped,
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('dependency readiness and cycle candidates are derived', () {
+    final planId = ids.next();
+    final first = ids.next();
+    final second = ids.next();
+    final third = ids.next();
+    final graph = PlanDependencyGraph(
+      planId,
+      [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: first,
+          dependentStepId: second,
+        ),
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: second,
+          dependentStepId: third,
+        ),
+      ],
+      steps: [
+        PlanStep(id: first, planId: planId, title: 'First', isRequired: true),
+        PlanStep(id: second, planId: planId, title: 'Second', isRequired: true),
+        PlanStep(id: third, planId: planId, title: 'Third', isRequired: true),
+      ],
+    );
+    expect(graph.readinessFor(first), PlanStepReadiness.ready);
+    expect(graph.readinessFor(second), PlanStepReadiness.blocked);
+    expect(
+      graph.wouldIntroduceCycle(
+        prerequisiteStepId: third,
+        dependentStepId: first,
+      ),
+      isTrue,
+    );
+    expect(
+      graph.wouldIntroduceCycle(
+        prerequisiteStepId: first,
+        dependentStepId: third,
+      ),
+      isFalse,
+    );
+    expect(
+      graph.wouldIntroduceCycle(
+        prerequisiteStepId: first,
+        dependentStepId: first,
+      ),
+      isTrue,
     );
   });
 

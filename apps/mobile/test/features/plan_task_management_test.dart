@@ -40,13 +40,14 @@ void main() {
 
   Future<void> pumpPage(
     WidgetTester tester,
-    ApplicationSessions application,
-  ) async {
+    ApplicationSessions application, {
+    ThemeData? theme,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
         child: MaterialApp(
-          theme: TogetherTheme.light(),
+          theme: theme ?? TogetherTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: PlanDetailsPage(
@@ -64,6 +65,19 @@ void main() {
     of: find.byKey(ValueKey(key)),
     matching: find.byType(TextField),
   );
+
+  Future<void> scrollEditorTo(WidgetTester tester, Finder target) async {
+    await tester.scrollUntilVisible(
+      target,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('plan-task-editor-content')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
 
   testWidgets(
     'shared task workflow creates edits completes reopens and deletes',
@@ -131,6 +145,7 @@ void main() {
       await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.text('Somewhere quiet'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('edit-plan-task')));
       await tester.tap(find.byKey(const ValueKey('edit-plan-task')));
       await tester.pumpAndSettle();
       expect(
@@ -315,6 +330,67 @@ void main() {
     expect(steps.single.hasCompletionHistory, isTrue);
   });
 
+  testWidgets('Simple Plan shows dependency readiness in dark appearance', (
+    tester,
+  ) async {
+    final application = app();
+    final dependentId = UuidV4.parse('00000000-0000-4000-8000-000000000224');
+    await application.scheduling.savePlanAggregate(
+      plan: MomentPlan(
+        id: planId,
+        title: 'A little walk',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        status: MomentPlanStatus.draft,
+        createdAt: createdAt,
+        modifiedAt: createdAt,
+      ),
+      steps: [
+        PlanStep(
+          id: taskId,
+          planId: planId,
+          title: 'Choose a route',
+          isRequired: true,
+        ),
+        PlanStep(
+          id: dependentId,
+          planId: planId,
+          title: 'Pack water',
+          isRequired: false,
+          sequence: 1,
+        ),
+      ],
+      dependencies: [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: taskId,
+          dependentStepId: dependentId,
+        ),
+      ],
+    );
+    await pumpPage(tester, application, theme: TogetherTheme.dark());
+    expect(find.text('Waiting for prerequisites'), findsOneWidget);
+    expect(
+      find.textContaining('1 ready · 1 blocked · 0 completed'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey('plan-task-card-${dependentId.value}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey('plan-task-toggle-${dependentId.value}')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(ValueKey('plan-task-toggle-${taskId.value}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for prerequisites'), findsNothing);
+    expect(
+      find.textContaining('1 ready · 0 blocked · 1 completed'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'failed save keeps task draft and cancel asks before discarding',
     (tester) async {
@@ -456,7 +532,7 @@ void main() {
       find.byKey(const ValueKey('plan-task-filter-highPriority')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.textContaining('1 of 2 tasks'), findsOneWidget);
     expect(find.text('Choose a place'), findsOneWidget);
     expect(find.text('Pack a blanket'), findsNothing);
     await tester.ensureVisible(
@@ -465,7 +541,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-task-filter-open')));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.textContaining('1 of 2 tasks'), findsOneWidget);
     expect(find.text('Choose a place'), findsOneWidget);
     expect(find.text('Pack a blanket'), findsNothing);
     await tester.ensureVisible(
@@ -474,7 +550,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-task-filter-completed')));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.textContaining('1 of 2 tasks'), findsOneWidget);
     expect(find.text('Pack a blanket'), findsOneWidget);
     expect(find.text('Choose a place'), findsNothing);
     await tester.ensureVisible(
@@ -489,12 +565,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-plan-task')));
     await tester.pumpAndSettle();
     await tester.enterText(editorTextField('plan-task-title'), 'Bring flowers');
-    await tester.drag(
-      find.byKey(const ValueKey('plan-task-editor-content')),
-      const Offset(0, -420),
+    await scrollEditorTo(
+      tester,
+      find.byKey(const ValueKey('task-organization-section')),
     );
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('task-organization-section')));
     await tester.pumpAndSettle();
     await tester.drag(
@@ -577,4 +651,212 @@ void main() {
       lessThan(tester.getTopLeft(taskCard(packId)).dy),
     );
   });
+
+  testWidgets(
+    'prerequisite readiness is reactive and cycle choices are disabled',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final application = app();
+      final prerequisite = PlanStep(
+        id: taskId,
+        planId: planId,
+        title: 'Choose a place',
+        isRequired: true,
+        createdAt: createdAt,
+        updatedAt: createdAt,
+      );
+      final dependentId = UuidV4.parse('00000000-0000-4000-8000-000000000223');
+      final dependent = PlanStep(
+        id: dependentId,
+        planId: planId,
+        title: 'Set the table',
+        isRequired: true,
+        sequence: 1,
+        createdAt: createdAt,
+        updatedAt: createdAt,
+      );
+      await application.scheduling.savePlanAggregate(
+        plan: specialPlan(status: MomentPlanStatus.draft),
+        steps: [prerequisite, dependent],
+        dependencies: [
+          PlanStepDependency(
+            planId: planId,
+            prerequisiteStepId: taskId,
+            dependentStepId: dependentId,
+          ),
+        ],
+      );
+      await pumpPage(tester, application);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('special-plan-section-tasks')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('special-plan-section-tasks')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waiting for prerequisites'), findsOneWidget);
+      final blockedCard = find.byKey(
+        ValueKey('plan-task-card-${dependentId.value}'),
+      );
+      await tester.ensureVisible(blockedCard);
+      await tester.pumpAndSettle();
+      await tester.tap(blockedCard);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a place').last, findsOneWidget);
+      expect(find.textContaining('Waiting for prerequisites.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('start-plan-task')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('toggle-plan-task-status')),
+        findsNothing,
+      );
+      await tester.ensureVisible(find.text('Close').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('plan-task-filter-blocked')),
+      );
+      await tester.tap(find.byKey(const ValueKey('plan-task-filter-blocked')));
+      await tester.pumpAndSettle();
+      expect(blockedCard, findsOneWidget);
+      expect(
+        find.byKey(ValueKey('plan-task-card-${taskId.value}')),
+        findsNothing,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('plan-task-filter-ready')),
+      );
+      await tester.tap(find.byKey(const ValueKey('plan-task-filter-ready')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('plan-task-card-${taskId.value}')),
+        findsOneWidget,
+      );
+      expect(blockedCard, findsNothing);
+
+      await tester.tap(find.byKey(ValueKey('plan-task-card-${taskId.value}')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('edit-plan-task')));
+      await tester.tap(find.byKey(const ValueKey('edit-plan-task')));
+      await tester.pumpAndSettle();
+      await scrollEditorTo(
+        tester,
+        find.byKey(const ValueKey('task-prerequisites-section')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('task-prerequisites-section')),
+      );
+      await tester.pumpAndSettle();
+      final circularChoice = tester.widget<CheckboxListTile>(
+        find.byKey(ValueKey('task-prerequisite-${dependentId.value}')),
+      );
+      expect(circularChoice.onChanged, isNull);
+      expect(find.text('Would create a circular dependency.'), findsOneWidget);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('plan-task-filter-all')),
+      );
+      await tester.tap(find.byKey(const ValueKey('plan-task-filter-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('plan-task-toggle-${taskId.value}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for prerequisites'), findsNothing);
+      expect(
+        (await application.scheduling.watchSteps(planId).first)
+            .singleWhere((step) => step.id == dependentId)
+            .status,
+        PlanStepStatus.pending,
+      );
+      final readyDependentCard = find.byKey(
+        ValueKey('plan-task-card-${dependentId.value}'),
+      );
+      await tester.ensureVisible(readyDependentCard);
+      await tester.pumpAndSettle();
+      await tester.tap(readyDependentCard);
+      await tester.pumpAndSettle();
+      expect(find.text('Ready').last, findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('start-plan-task')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('start-plan-task')), findsOneWidget);
+      await tester.ensureVisible(find.text('Close').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('add-plan-task')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('add-plan-task')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        editorTextField('plan-task-title'),
+        'Prepare dessert',
+      );
+      await scrollEditorTo(
+        tester,
+        find.byKey(const ValueKey('task-prerequisites-section')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('task-prerequisites-section')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('task-prerequisite-${taskId.value}')),
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('save-plan-task')));
+      await tester.tap(find.byKey(const ValueKey('save-plan-task')));
+      await tester.pumpAndSettle();
+      final newTask = (await application.scheduling.watchSteps(planId).first)
+          .singleWhere((step) => step.title == 'Prepare dessert');
+      expect(
+        (await application.scheduling.dependenciesForPlan(planId)).any(
+          (edge) =>
+              edge.prerequisiteStepId == taskId &&
+              edge.dependentStepId == newTask.id,
+        ),
+        isTrue,
+      );
+      await tester.ensureVisible(
+        find.byKey(ValueKey('plan-task-card-${newTask.id.value}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('plan-task-card-${newTask.id.value}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('edit-plan-task')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('edit-plan-task')));
+      await tester.pumpAndSettle();
+      await scrollEditorTo(
+        tester,
+        find.byKey(const ValueKey('task-prerequisites-section')),
+      );
+      // Editing a task with prerequisites opens this section automatically.
+      // Leave it expanded so the selected prerequisite can be removed.
+      await scrollEditorTo(
+        tester,
+        find.byKey(ValueKey('task-prerequisite-${taskId.value}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('task-prerequisite-${taskId.value}')),
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('save-plan-task')));
+      await tester.tap(find.byKey(const ValueKey('save-plan-task')));
+      await tester.pumpAndSettle();
+      expect(
+        (await application.scheduling.dependenciesForPlan(planId))
+            .any((edge) => edge.dependentStepId == newTask.id),
+        isFalse,
+      );
+    },
+  );
 }

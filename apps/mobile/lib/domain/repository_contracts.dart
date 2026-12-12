@@ -205,6 +205,7 @@ abstract interface class PlanningRepository {
   Future<MomentPlan?> findPlan(UuidV4 id);
   Stream<List<MomentPlan>> watchPlans(MomentPlanQuery query);
   Stream<List<PlanStep>> watchSteps(UuidV4 planId);
+  Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId);
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId);
 
   /// Adds a task to an editable plan. Implementations assign its next stable
@@ -215,6 +216,14 @@ abstract interface class PlanningRepository {
   /// schedule, dependency and historical relationships.
   Future<PlanStep> updatePlanStep(PlanStep step);
 
+  /// Creates or edits one task and replaces only its prerequisite set in the
+  /// same atomic aggregate mutation. Existing task identity, history and all
+  /// relationships outside this task's prerequisite set are preserved.
+  Future<PlanStep> savePlanStepAndDependencies({
+    required PlanStep step,
+    required List<UuidV4> prerequisiteStepIds,
+  });
+
   /// Atomically changes only presentation sequence for this exact task set.
   /// Dependencies, task content and historical records are unchanged.
   Future<void> reorderPlanSteps({
@@ -224,6 +233,13 @@ abstract interface class PlanningRepository {
 
   /// Explicitly completes a task without creating a Recorded Action.
   Future<PlanStep> completePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  });
+
+  /// Starts a pending task only when every prerequisite is completed.
+  Future<PlanStep> startPlanStep({
     required UuidV4 planId,
     required UuidV4 stepId,
     required UtcInstant at,

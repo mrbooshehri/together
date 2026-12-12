@@ -36,6 +36,9 @@ final class SchedulingApplicationSession {
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) =>
       _watch(() => List.unmodifiable(_steps[planId] ?? const []));
 
+  Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId) =>
+      _watch(() => List.unmodifiable(_dependencies[planId] ?? const []));
+
   Stream<List<Occasion>> watchOccasions() =>
       _watch(() => List.unmodifiable(_occasions));
 
@@ -151,6 +154,108 @@ final class SchedulingApplicationSession {
     return updated;
   }
 
+  Future<PlanStep> savePlanStepAndDependencies({
+    required PlanStep step,
+    required List<UuidV4> prerequisiteStepIds,
+  }) async {
+    final plan = _planForTaskMutation(_plans, step.planId);
+    final oldSteps = _steps[step.planId] ?? const <PlanStep>[];
+    final oldDependencies =
+        _dependencies[step.planId] ?? const <PlanStepDependency>[];
+    final existing = oldSteps.where((item) => item.id == step.id).firstOrNull;
+    final List<PlanStep> nextSteps;
+    final PlanStep saved;
+    if (existing == null) {
+      if (step.status != PlanStepStatus.pending ||
+          step.createdAt == null ||
+          step.updatedAt == null ||
+          step.createdAt != step.updatedAt ||
+          step.scheduleRevisions.isNotEmpty ||
+          step.recordedActionId != null) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+      final sequence = oldSteps.isEmpty
+          ? 0
+          : oldSteps
+                    .map((item) => item.sequence)
+                    .reduce((a, b) => a > b ? a : b) +
+                1;
+      saved = PlanStep(
+        id: step.id,
+        planId: step.planId,
+        title: step.title,
+        isRequired: step.isRequired,
+        sequence: sequence,
+        notes: step.notes,
+        priority: step.priority,
+        deadline: step.deadline,
+        createdAt: step.createdAt,
+        updatedAt: step.updatedAt,
+      );
+      nextSteps = [...oldSteps, saved];
+    } else {
+      if (!_editablePlanStep(existing) ||
+          existing.createdAt != step.createdAt ||
+          existing.sequence != step.sequence ||
+          existing.status != step.status ||
+          existing.requiredSkipApproved != step.requiredSkipApproved ||
+          existing.relativeOffsetMinutes != step.relativeOffsetMinutes ||
+          !_samePlanStepHistory(existing, step) ||
+          step.updatedAt == null ||
+          !_monotonicTaskTime(existing, step.updatedAt!)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      saved = existing.edit(
+        title: step.title,
+        notes: step.notes,
+        isRequired: step.isRequired,
+        at: step.updatedAt!,
+        priority: step.priority,
+        deadline: step.deadline,
+        clearDeadline: step.deadline == null,
+      );
+      nextSteps = [
+        for (final item in oldSteps)
+          if (item.id == existing.id) saved else item,
+      ];
+    }
+    final previousPrerequisites = oldDependencies
+        .where((edge) => edge.dependentStepId == step.id)
+        .map((edge) => edge.prerequisiteStepId)
+        .toSet();
+    final nextPrerequisites = prerequisiteStepIds.toSet();
+    if (nextPrerequisites.length != prerequisiteStepIds.length) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    final prerequisitesChanged =
+        previousPrerequisites.length != nextPrerequisites.length ||
+        !previousPrerequisites.containsAll(nextPrerequisites);
+    if (existing != null &&
+        prerequisitesChanged &&
+        (existing.status != PlanStepStatus.pending ||
+            existing.hasCompletionHistory ||
+            existing.recordedActionId != null ||
+            existing.scheduleRevisions.isNotEmpty)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final nextDependencies = [
+      ...oldDependencies.where((edge) => edge.dependentStepId != step.id),
+      for (final prerequisiteId in prerequisiteStepIds)
+        PlanStepDependency(
+          planId: step.planId,
+          prerequisiteStepId: prerequisiteId,
+          dependentStepId: step.id,
+        ),
+    ];
+    _validatePlanStepGraph(plan.id, nextSteps, nextDependencies);
+    _steps[step.planId] = List.unmodifiable(nextSteps);
+    _dependencies[step.planId] = List.unmodifiable(nextDependencies);
+    _publish();
+    return saved;
+  }
+
   Future<void> reorderPlanSteps({
     required UuidV4 planId,
     required List<UuidV4> orderedStepIds,
@@ -193,6 +298,33 @@ final class SchedulingApplicationSession {
     return updated;
   }
 
+  Future<PlanStep> startPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    _planForTaskMutation(_plans, planId, allowActive: true);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    final old = _requirePlanStep(steps, stepId);
+    final edges = _dependencies[planId] ?? const <PlanStepDependency>[];
+    if (old.status != PlanStepStatus.pending ||
+        !_monotonicTaskTime(old, at) ||
+        !PlanDependencyGraph(
+          planId,
+          edges,
+          steps: steps,
+        ).canStart(stepId, steps)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final updated = old.start(at: at);
+    _steps[planId] = List.unmodifiable([
+      for (final item in steps)
+        if (item.id == stepId) updated else item,
+    ]);
+    _publish();
+    return updated;
+  }
+
   Future<PlanStep> reopenPlanStep({
     required UuidV4 planId,
     required UuidV4 stepId,
@@ -213,7 +345,10 @@ final class SchedulingApplicationSession {
               steps.any(
                 (item) =>
                     item.id == edge.dependentStepId &&
-                    item.status != PlanStepStatus.pending,
+                    (item.status != PlanStepStatus.pending ||
+                        item.hasCompletionHistory ||
+                        item.recordedActionId != null ||
+                        item.scheduleRevisions.isNotEmpty),
               ),
         )) {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);

@@ -389,6 +389,17 @@ final class MomentPlan {
 
 enum PlanStepStatus { pending, inProgress, completed, skipped, cancelled }
 
+/// Derived from a task's canonical status and its current prerequisites.
+/// `blocked` is never persisted as a PlanStepStatus.
+enum PlanStepReadiness {
+  ready,
+  blocked,
+  inProgress,
+  completed,
+  skipped,
+  cancelled,
+}
+
 enum PlanStepPriority { low, normal, high }
 
 extension PlanStepPriorityCode on PlanStepPriority {
@@ -557,11 +568,11 @@ final class PlanStep {
     return _copy(status: PlanStepStatus.pending, updatedAt: at);
   }
 
-  PlanStep start() {
+  PlanStep start({required UtcInstant at}) {
     if (status != PlanStepStatus.pending) {
       throw StateError('Only pending steps can start.');
     }
-    return _copy(status: PlanStepStatus.inProgress);
+    return _copy(status: PlanStepStatus.inProgress, updatedAt: at);
   }
 
   PlanStep cancel() {
@@ -747,14 +758,50 @@ final class PlanDependencyGraph {
     )) {
       final prerequisite = byId[edge.prerequisiteStepId];
       if (prerequisite == null) return false;
-      if (prerequisite.status == PlanStepStatus.completed) continue;
-      if (prerequisite.status == PlanStepStatus.skipped &&
-          (!prerequisite.isRequired || prerequisite.requiredSkipApproved)) {
-        continue;
-      }
-      return false;
+      if (prerequisite.status != PlanStepStatus.completed) return false;
     }
     return true;
+  }
+
+  PlanStepReadiness? readinessFor(UuidV4 stepId) {
+    final step = steps.where((item) => item.id == stepId).firstOrNull;
+    if (step == null) return null;
+    return switch (step.status) {
+      PlanStepStatus.pending =>
+        canStart(stepId, steps)
+            ? PlanStepReadiness.ready
+            : PlanStepReadiness.blocked,
+      PlanStepStatus.inProgress =>
+        canStart(stepId, steps)
+            ? PlanStepReadiness.inProgress
+            : PlanStepReadiness.blocked,
+      PlanStepStatus.completed => PlanStepReadiness.completed,
+      PlanStepStatus.skipped => PlanStepReadiness.skipped,
+      PlanStepStatus.cancelled => PlanStepReadiness.cancelled,
+    };
+  }
+
+  /// Whether adding prerequisite -> dependent would create a directed cycle.
+  bool wouldIntroduceCycle({
+    required UuidV4 prerequisiteStepId,
+    required UuidV4 dependentStepId,
+  }) {
+    if (prerequisiteStepId == dependentStepId) return true;
+    final adjacency = <UuidV4, List<UuidV4>>{};
+    for (final edge in dependencies) {
+      adjacency
+          .putIfAbsent(edge.prerequisiteStepId, () => [])
+          .add(edge.dependentStepId);
+    }
+    final pending = <UuidV4>[dependentStepId];
+    final visited = <UuidV4>{};
+    while (pending.isNotEmpty) {
+      final current = pending.removeLast();
+      if (current == prerequisiteStepId) return true;
+      if (!visited.add(current)) continue;
+      pending.addAll(adjacency[current] ?? const <UuidV4>[]);
+    }
+    return false;
   }
 
   static void _assertAcyclic(Map<UuidV4, List<UuidV4>> graph) {

@@ -356,6 +356,266 @@ void main() {
     },
   );
 
+  test('dependency mutations, readiness and task start are atomic', () async {
+    final application = app();
+    final container = containerFor(application);
+    addTearDown(container.dispose);
+    await application.scheduling.savePlanAggregate(
+      plan: draft(),
+      steps: const [],
+      dependencies: const [],
+    );
+    final commands = container.read(schedulingCommandsProvider(application));
+
+    Future<PlanStep> add(UuidV4 id, String title, {int sequence = 0}) =>
+        commands.savePlanStepAndDependencies(
+          step: PlanStep(
+            id: id,
+            planId: planId,
+            title: title,
+            isRequired: true,
+            sequence: sequence,
+            createdAt: start,
+            updatedAt: start,
+          ),
+          prerequisiteStepIds: const [],
+        );
+
+    final first = await add(firstTaskId, 'Prepare the place');
+    final second = await commands.savePlanStepAndDependencies(
+      step: PlanStep(
+        id: secondTaskId,
+        planId: planId,
+        title: 'Set the table',
+        isRequired: true,
+        sequence: 1,
+        createdAt: start,
+        updatedAt: start,
+      ),
+      prerequisiteStepIds: [firstTaskId],
+    );
+    final third = await commands.savePlanStepAndDependencies(
+      step: PlanStep(
+        id: thirdTaskId,
+        planId: planId,
+        title: 'Serve dinner',
+        isRequired: true,
+        sequence: 2,
+        createdAt: start,
+        updatedAt: start,
+      ),
+      prerequisiteStepIds: [secondTaskId],
+    );
+    var steps = await application.scheduling.watchSteps(planId).first;
+    var edges = await commands.dependenciesForPlan(planId);
+    var graph = PlanDependencyGraph(planId, edges, steps: steps);
+    expect(graph.readinessFor(first.id), PlanStepReadiness.ready);
+    expect(graph.readinessFor(second.id), PlanStepReadiness.blocked);
+    expect(graph.readinessFor(third.id), PlanStepReadiness.blocked);
+
+    final attemptedCycle = first.edit(
+      title: first.title,
+      notes: null,
+      isRequired: first.isRequired,
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 1,
+      ),
+    );
+    await expectLater(
+      commands.savePlanStepAndDependencies(
+        step: attemptedCycle,
+        prerequisiteStepIds: [thirdTaskId],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    await expectLater(
+      commands.savePlanStepAndDependencies(
+        step: third.edit(
+          title: third.title,
+          notes: null,
+          isRequired: third.isRequired,
+          at: UtcInstant.fromMicrosecondsSinceEpoch(
+            start.microsecondsSinceEpoch + 1,
+          ),
+        ),
+        prerequisiteStepIds: [thirdTaskId],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    final otherPlanId = UuidV4.parse('00000000-0000-4000-8000-000000000215');
+    final otherTaskId = UuidV4.parse('00000000-0000-4000-8000-000000000216');
+    await application.scheduling.savePlanAggregate(
+      plan: MomentPlan(
+        id: otherPlanId,
+        title: 'Another plan',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        status: MomentPlanStatus.draft,
+        createdAt: start,
+        modifiedAt: start,
+      ),
+      steps: [
+        PlanStep(
+          id: otherTaskId,
+          planId: otherPlanId,
+          title: 'Different plan task',
+          isRequired: true,
+        ),
+      ],
+      dependencies: const [],
+    );
+    await expectLater(
+      commands.savePlanStepAndDependencies(
+        step: third.edit(
+          title: third.title,
+          notes: null,
+          isRequired: third.isRequired,
+          at: UtcInstant.fromMicrosecondsSinceEpoch(
+            start.microsecondsSinceEpoch + 1,
+          ),
+        ),
+        prerequisiteStepIds: [otherTaskId],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    await expectLater(
+      commands.savePlanStepAndDependencies(
+        step: third.edit(
+          title: third.title,
+          notes: null,
+          isRequired: third.isRequired,
+          at: UtcInstant.fromMicrosecondsSinceEpoch(
+            start.microsecondsSinceEpoch + 1,
+          ),
+        ),
+        prerequisiteStepIds: [secondTaskId, secondTaskId],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(await commands.dependenciesForPlan(planId), edges);
+
+    await expectLater(
+      commands.startPlanStep(planId: planId, stepId: secondTaskId, at: start),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    await expectLater(
+      commands.completePlanStep(planId: planId, stepId: thirdTaskId, at: start),
+      throwsA(isA<RepositoryFailure>()),
+    );
+
+    final later = UtcInstant.fromMicrosecondsSinceEpoch(
+      start.microsecondsSinceEpoch + 1,
+    );
+    await commands.completePlanStep(
+      planId: planId,
+      stepId: firstTaskId,
+      at: later,
+    );
+    steps = await application.scheduling.watchSteps(planId).first;
+    edges = await commands.dependenciesForPlan(planId);
+    graph = PlanDependencyGraph(planId, edges, steps: steps);
+    expect(graph.readinessFor(secondTaskId), PlanStepReadiness.ready);
+    expect(graph.readinessFor(thirdTaskId), PlanStepReadiness.blocked);
+
+    final started = await commands.startPlanStep(
+      planId: planId,
+      stepId: secondTaskId,
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 2,
+      ),
+    );
+    expect(started.status, PlanStepStatus.inProgress);
+    await commands.completePlanStep(
+      planId: planId,
+      stepId: secondTaskId,
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 3,
+      ),
+    );
+    steps = await application.scheduling.watchSteps(planId).first;
+    graph = PlanDependencyGraph(
+      planId,
+      await commands.dependenciesForPlan(planId),
+      steps: steps,
+    );
+    expect(graph.readinessFor(thirdTaskId), PlanStepReadiness.ready);
+
+    await commands.savePlanStepAndDependencies(
+      step: third.edit(
+        title: third.title,
+        notes: null,
+        isRequired: third.isRequired,
+        at: UtcInstant.fromMicrosecondsSinceEpoch(
+          start.microsecondsSinceEpoch + 5,
+        ),
+      ),
+      prerequisiteStepIds: const [],
+    );
+    expect(
+      (await commands.dependenciesForPlan(planId))
+          .where((edge) => edge.dependentStepId == thirdTaskId),
+      isEmpty,
+    );
+  });
+
+  test(
+    'reopening a prerequisite preserves dependent schedule history',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      final revision = PlanStepScheduleRevision(
+        id: thirdTaskId,
+        planId: planId,
+        stepId: secondTaskId,
+        sequence: 1,
+        date: LocalDate(2027, 1, 2),
+        time: null,
+        timeZoneId: null,
+        createdAt: start,
+        reason: 'Existing task schedule',
+      );
+      final prerequisite = task(
+        firstTaskId,
+        'Prepare the place',
+      ).complete(at: start);
+      final dependent = PlanStep(
+        id: secondTaskId,
+        planId: planId,
+        title: 'Set the table',
+        isRequired: true,
+        sequence: 1,
+        scheduleRevisions: [revision],
+      );
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: [prerequisite, dependent],
+        dependencies: [
+          PlanStepDependency(
+            planId: planId,
+            prerequisiteStepId: firstTaskId,
+            dependentStepId: secondTaskId,
+          ),
+        ],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+      await expectLater(
+        commands.reopenPlanStep(
+          planId: planId,
+          stepId: firstTaskId,
+          at: UtcInstant.fromMicrosecondsSinceEpoch(
+            start.microsecondsSinceEpoch + 1,
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await application.scheduling.watchSteps(planId).first, [
+        prerequisite,
+        dependent,
+      ]);
+    },
+  );
+
   test('closed persistence gate keeps task commands session-backed', () async {
     final application = app();
     final container = ProviderContainer(

@@ -33,6 +33,19 @@ final planningStepsProvider =
       return ref.watch(planningRepositoryProvider).watchSteps(key.$2);
     });
 
+final planningDependenciesProvider =
+    StreamProvider.family<
+      List<PlanStepDependency>,
+      (ApplicationSessions, UuidV4)
+    >((ref, key) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchDependenciesForPlan(key.$2);
+      }
+      return ref
+          .watch(planningRepositoryProvider)
+          .watchDependenciesForPlan(key.$2);
+    });
+
 final planningOccasionsProvider =
     StreamProvider.family<List<Occasion>, ApplicationSessions>((ref, app) {
       if (_useSession(ref, app)) {
@@ -215,6 +228,31 @@ final class SchedulingCommands {
     return repository.dependenciesForPlan(planId);
   }
 
+  Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId) {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.watchDependenciesForPlan(planId);
+    }
+    return repository.watchDependenciesForPlan(planId);
+  }
+
+  Future<PlanStep> savePlanStepAndDependencies({
+    required PlanStep step,
+    required List<UuidV4> prerequisiteStepIds,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.savePlanStepAndDependencies(
+        step: step,
+        prerequisiteStepIds: prerequisiteStepIds,
+      );
+    }
+    return repository.savePlanStepAndDependencies(
+      step: step,
+      prerequisiteStepIds: prerequisiteStepIds,
+    );
+  }
+
   Future<PlanStep> createPlanStep(PlanStep step) async {
     final repository = planningRepository?.call();
     if (repository == null) return session.createPlanStep(step);
@@ -254,6 +292,18 @@ final class SchedulingCommands {
       return session.completePlanStep(planId: planId, stepId: stepId, at: at);
     }
     return repository.completePlanStep(planId: planId, stepId: stepId, at: at);
+  }
+
+  Future<PlanStep> startPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.startPlanStep(planId: planId, stepId: stepId, at: at);
+    }
+    return repository.startPlanStep(planId: planId, stepId: stepId, at: at);
   }
 
   Future<PlanStep> reopenPlanStep({

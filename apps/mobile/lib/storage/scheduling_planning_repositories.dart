@@ -463,6 +463,30 @@ final class DriftPlanningRepository implements PlanningRepository {
       });
 
   @override
+  Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId) {
+    accessGuard.ensureReady();
+    return _safeStream(
+      accessGuard,
+      (database.select(database.planStepDependencies)
+            ..where((row) => row.planId.equals(planId.value))
+            ..orderBy([
+              (row) => OrderingTerm.asc(row.dependentStepId),
+              (row) => OrderingTerm.asc(row.prerequisiteStepId),
+            ]))
+          .watch(),
+      (rows) => List.unmodifiable(
+        rows.map(
+          (row) => PlanStepDependency(
+            planId: UuidV4.fromJson(row.planId),
+            prerequisiteStepId: UuidV4.fromJson(row.prerequisiteStepId),
+            dependentStepId: UuidV4.fromJson(row.dependentStepId),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<PlanStep> createPlanStep(PlanStep step) => _guarded(
     accessGuard,
     () => database.transaction(() async {
@@ -542,6 +566,137 @@ final class DriftPlanningRepository implements PlanningRepository {
   );
 
   @override
+  Future<PlanStep> savePlanStepAndDependencies({
+    required PlanStep step,
+    required List<UuidV4> prerequisiteStepIds,
+  }) => _guarded(
+    accessGuard,
+    () => database.transaction(() async {
+      final context = await _readPlanStepContext(database, step.planId);
+      _requireTaskPlanEditable(context.plan);
+      final existing = context.steps
+          .where((item) => item.id == step.id)
+          .firstOrNull;
+      final PlanStep saved;
+      if (existing == null) {
+        if (step.status != PlanStepStatus.pending ||
+            step.createdAt == null ||
+            step.updatedAt == null ||
+            step.createdAt != step.updatedAt ||
+            step.scheduleRevisions.isNotEmpty ||
+            step.recordedActionId != null) {
+          throw const RepositoryFailure(
+            RepositoryFailureCode.constraintViolation,
+          );
+        }
+        final sequence = context.steps.isEmpty
+            ? 0
+            : context.steps
+                      .map((item) => item.sequence)
+                      .reduce((a, b) => a > b ? a : b) +
+                  1;
+        saved = PlanStep(
+          id: step.id,
+          planId: step.planId,
+          title: step.title,
+          isRequired: step.isRequired,
+          sequence: sequence,
+          notes: step.notes,
+          priority: step.priority,
+          deadline: step.deadline,
+          createdAt: step.createdAt,
+          updatedAt: step.updatedAt,
+        );
+      } else {
+        if (!_editableTask(existing) ||
+            existing.createdAt != step.createdAt ||
+            existing.sequence != step.sequence ||
+            existing.status != step.status ||
+            existing.requiredSkipApproved != step.requiredSkipApproved ||
+            existing.relativeOffsetMinutes != step.relativeOffsetMinutes ||
+            !_sameTaskHistory(existing, step) ||
+            step.updatedAt == null ||
+            !_taskTimestampIsMonotonic(existing, step.updatedAt!)) {
+          throw const RepositoryFailure(RepositoryFailureCode.conflict);
+        }
+        saved = existing.edit(
+          title: step.title,
+          notes: step.notes,
+          isRequired: step.isRequired,
+          at: step.updatedAt!,
+          priority: step.priority,
+          deadline: step.deadline,
+          clearDeadline: step.deadline == null,
+        );
+      }
+
+      final oldPrerequisites = context.dependencies
+          .where((edge) => edge.dependentStepId == step.id)
+          .map((edge) => edge.prerequisiteStepId)
+          .toSet();
+      final nextPrerequisites = prerequisiteStepIds.toSet();
+      if (nextPrerequisites.length != prerequisiteStepIds.length) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+      final prerequisitesChanged =
+          oldPrerequisites.length != nextPrerequisites.length ||
+          !oldPrerequisites.containsAll(nextPrerequisites);
+      if (existing != null &&
+          prerequisitesChanged &&
+          (existing.status != PlanStepStatus.pending ||
+              existing.hasCompletionHistory ||
+              existing.recordedActionId != null ||
+              existing.scheduleRevisions.isNotEmpty)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      final nextSteps = [
+        for (final item in context.steps)
+          if (item.id == step.id) saved else item,
+        if (existing == null) saved,
+      ];
+      final nextDependencies = [
+        ...context.dependencies.where(
+          (edge) => edge.dependentStepId != step.id,
+        ),
+        for (final prerequisiteId in prerequisiteStepIds)
+          PlanStepDependency(
+            planId: step.planId,
+            prerequisiteStepId: prerequisiteId,
+            dependentStepId: step.id,
+          ),
+      ];
+      _validateTaskGraph(step.planId, nextSteps, nextDependencies);
+
+      await database
+          .into(database.planSteps)
+          .insertOnConflictUpdate(_stepCompanion(saved));
+      await (database.delete(database.planStepDependencies)..where(
+            (row) =>
+                row.planId.equals(step.planId.value) &
+                row.dependentStepId.equals(step.id.value),
+          ))
+          .go();
+      if (prerequisiteStepIds.isNotEmpty) {
+        await database.batch((batch) {
+          batch.insertAll(
+            database.planStepDependencies,
+            prerequisiteStepIds.map(
+              (prerequisiteId) => PlanStepDependenciesCompanion.insert(
+                planId: step.planId.value,
+                prerequisiteStepId: prerequisiteId.value,
+                dependentStepId: step.id.value,
+              ),
+            ),
+          );
+        });
+      }
+      return saved;
+    }),
+  );
+
+  @override
   Future<void> reorderPlanSteps({
     required UuidV4 planId,
     required List<UuidV4> orderedStepIds,
@@ -572,6 +727,34 @@ final class DriftPlanningRepository implements PlanningRepository {
             .into(database.planSteps)
             .insertOnConflictUpdate(_stepCompanion(ordered));
       }
+    }),
+  );
+
+  @override
+  Future<PlanStep> startPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) => _guarded(
+    accessGuard,
+    () => database.transaction(() async {
+      final context = await _readPlanStepContext(database, planId);
+      _requireTaskPlanCanChangeStatus(context.plan);
+      final old = _requireTask(context.steps, stepId);
+      if (old.status != PlanStepStatus.pending ||
+          !_taskTimestampIsMonotonic(old, at) ||
+          !PlanDependencyGraph(
+            planId,
+            context.dependencies,
+            steps: context.steps,
+          ).canStart(stepId, context.steps)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      final updated = old.start(at: at);
+      await database
+          .into(database.planSteps)
+          .insertOnConflictUpdate(_stepCompanion(updated));
+      return updated;
     }),
   );
 
@@ -623,7 +806,11 @@ final class DriftPlanningRepository implements PlanningRepository {
         final dependent = context.steps
             .where((item) => item.id == edge.dependentStepId)
             .firstOrNull;
-        return dependent != null && dependent.status != PlanStepStatus.pending;
+        return dependent != null &&
+            (dependent.status != PlanStepStatus.pending ||
+                dependent.hasCompletionHistory ||
+                dependent.recordedActionId != null ||
+                dependent.scheduleRevisions.isNotEmpty);
       });
       if (context.plan.status == MomentPlanStatus.approved ||
           context.plan.status == MomentPlanStatus.completed ||

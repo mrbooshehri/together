@@ -44,7 +44,10 @@ class _PlanTaskManagementSectionState
   _PlanTaskSort _sort = _PlanTaskSort.myOrder;
   String? _error;
 
-  List<PlanStep> _visibleSteps(List<PlanStep> source) {
+  List<PlanStep> _visibleSteps(
+    List<PlanStep> source,
+    PlanDependencyGraph graph,
+  ) {
     final items = source.toList()
       ..sort((a, b) => a.sequence.compareTo(b.sequence));
     final filtered = items
@@ -58,6 +61,10 @@ class _PlanTaskManagementSectionState
               task.status == PlanStepStatus.completed,
             _PlanTaskFilter.highPriority =>
               task.priority == PlanStepPriority.high,
+            _PlanTaskFilter.ready =>
+              graph.readinessFor(task.id) == PlanStepReadiness.ready,
+            _PlanTaskFilter.blocked =>
+              graph.readinessFor(task.id) == PlanStepReadiness.blocked,
           },
         )
         .toList();
@@ -122,6 +129,9 @@ class _PlanTaskManagementSectionState
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final dependencyState = ref.watch(
+      planningDependenciesProvider((widget.application, widget.plan.id)),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -161,7 +171,24 @@ class _PlanTaskManagementSectionState
                   description:
                       'Add a task whenever there is something to prepare.',
                 )
-              : _taskCollection(items),
+              : dependencyState.when(
+                  data: (edges) => _taskCollection(items, edges),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: TogetherSpacing.x16,
+                    ),
+                    child: Center(
+                      child: TogetherLoadingState(
+                        label: 'Loading task prerequisites',
+                      ),
+                    ),
+                  ),
+                  error: (_, _) => const TogetherEmptyState(
+                    icon: Icons.link_off_rounded,
+                    title: 'Task relationships are unavailable.',
+                    description: 'Try again when Planning is available.',
+                  ),
+                ),
         ),
         if (_error case final error?) ...[
           const SizedBox(height: TogetherSpacing.x8),
@@ -177,8 +204,27 @@ class _PlanTaskManagementSectionState
     );
   }
 
-  Widget _taskCollection(List<PlanStep> items) {
-    final visible = _visibleSteps(items);
+  Widget _taskCollection(
+    List<PlanStep> items,
+    List<PlanStepDependency> dependencies,
+  ) {
+    final graph = PlanDependencyGraph(
+      widget.plan.id,
+      dependencies,
+      steps: items,
+    );
+    final visible = _visibleSteps(items, graph);
+    final readyCount = items
+        .where((task) => graph.readinessFor(task.id) == PlanStepReadiness.ready)
+        .length;
+    final blockedCount = items
+        .where(
+          (task) => graph.readinessFor(task.id) == PlanStepReadiness.blocked,
+        )
+        .length;
+    final completedCount = items
+        .where((task) => task.status == PlanStepStatus.completed)
+        .length;
     final canReorder =
         _filter == _PlanTaskFilter.all && _sort == _PlanTaskSort.myOrder;
     return Column(
@@ -188,7 +234,9 @@ class _PlanTaskManagementSectionState
           children: [
             Expanded(
               child: Text(
-                '${visible.length} of ${items.length} tasks',
+                '${visible.length} of ${items.length} tasks · '
+                '$readyCount ready · $blockedCount blocked · '
+                '$completedCount completed',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -273,6 +321,9 @@ class _PlanTaskManagementSectionState
                 padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
                 child: _taskCard(
                   items.singleWhere((item) => item.id == _reorderDraft[index]),
+                  readiness: graph.readinessFor(_reorderDraft[index])!,
+                  allSteps: items,
+                  dependencies: dependencies,
                   reorderIndex: index,
                   itemCount: visible.length,
                 ),
@@ -283,7 +334,12 @@ class _PlanTaskManagementSectionState
           Column(
             children: [
               for (final item in visible) ...[
-                _taskCard(item),
+                _taskCard(
+                  item,
+                  readiness: graph.readinessFor(item.id)!,
+                  allSteps: items,
+                  dependencies: dependencies,
+                ),
                 const SizedBox(height: TogetherSpacing.x12),
               ],
             ],
@@ -341,121 +397,148 @@ class _PlanTaskManagementSectionState
     }
   }
 
-  Widget _taskCard(PlanStep task, {int? reorderIndex, int? itemCount}) =>
-      TogetherCard(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          key: ValueKey('plan-task-card-${task.id.value}'),
-          borderRadius: BorderRadius.circular(TogetherRadius.large),
-          onTap: _busy ? null : () => unawaited(_showDetails(task)),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-            child: Row(
-              children: [
-                if (reorderIndex != null)
-                  ReorderableDragStartListener(
-                    index: reorderIndex,
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Icon(Icons.drag_handle_rounded),
-                    ),
-                  )
-                else if ((task.status == PlanStepStatus.completed
-                        ? _canReopenTask
-                        : _canCompleteTask) &&
-                    (task.status == PlanStepStatus.pending ||
-                        task.status == PlanStepStatus.inProgress ||
-                        task.status == PlanStepStatus.completed))
-                  Checkbox(
-                    key: ValueKey('plan-task-toggle-${task.id.value}'),
-                    value: task.status == PlanStepStatus.completed,
-                    onChanged: _busy
-                        ? null
-                        : (_) => unawaited(
-                            task.status == PlanStepStatus.completed
-                                ? _canReopenTask
-                                      ? _reopen(task)
-                                      : Future<void>.value()
-                                : _canCompleteTask
-                                ? _complete(task)
-                                : Future<void>.value(),
-                          ),
-                  )
-                else
-                  Icon(_statusIcon(task.status)),
-                const SizedBox(width: TogetherSpacing.x8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _taskCard(
+    PlanStep task, {
+    required PlanStepReadiness readiness,
+    required List<PlanStep> allSteps,
+    required List<PlanStepDependency> dependencies,
+    int? reorderIndex,
+    int? itemCount,
+  }) => TogetherCard(
+    padding: EdgeInsets.zero,
+    child: InkWell(
+      key: ValueKey('plan-task-card-${task.id.value}'),
+      borderRadius: BorderRadius.circular(TogetherRadius.large),
+      onTap: _busy
+          ? null
+          : () => unawaited(
+              _showDetails(task, allSteps, dependencies, readiness),
+            ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            if (reorderIndex != null)
+              ReorderableDragStartListener(
+                index: reorderIndex,
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.drag_handle_rounded),
+                ),
+              )
+            else if (readiness == PlanStepReadiness.blocked)
+              Semantics(
+                label: 'Blocked while waiting for prerequisites',
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(Icons.lock_outline_rounded),
+                ),
+              )
+            else if ((task.status == PlanStepStatus.completed
+                    ? _canReopenTask
+                    : _canCompleteTask) &&
+                (task.status == PlanStepStatus.pending ||
+                    task.status == PlanStepStatus.inProgress ||
+                    task.status == PlanStepStatus.completed))
+              Checkbox(
+                key: ValueKey('plan-task-toggle-${task.id.value}'),
+                value: task.status == PlanStepStatus.completed,
+                onChanged: _busy
+                    ? null
+                    : (_) => unawaited(
+                        task.status == PlanStepStatus.completed
+                            ? _canReopenTask
+                                  ? _reopen(task)
+                                  : Future<void>.value()
+                            : _canCompleteTask
+                            ? _complete(task)
+                            : Future<void>.value(),
+                      ),
+              )
+            else
+              Icon(_statusIcon(task.status)),
+            const SizedBox(width: TogetherSpacing.x8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x4),
+                  Wrap(
+                    spacing: TogetherSpacing.x8,
+                    runSpacing: TogetherSpacing.x4,
                     children: [
-                      Text(
-                        task.title,
-                        style: Theme.of(context).textTheme.titleSmall,
+                      TogetherPill(
+                        label: _statusLabel(task),
+                        style: _statusStyle(task.status),
                       ),
-                      const SizedBox(height: TogetherSpacing.x4),
-                      Wrap(
-                        spacing: TogetherSpacing.x8,
-                        runSpacing: TogetherSpacing.x4,
-                        children: [
-                          TogetherPill(
-                            label: _statusLabel(task),
-                            style: _statusStyle(task.status),
-                          ),
-                          if (task.isRequired)
-                            const TogetherPill(
-                              label: 'Required',
-                              style: TogetherPillStyle.neutral,
-                            ),
-                          TogetherPill(
-                            label: _priorityLabel(task.priority),
-                            style: _priorityStyle(task.priority),
-                          ),
-                          if (task.deadline != null)
-                            TogetherPill(
-                              label: DateFormat.yMMMd().format(
-                                DateTime(
-                                  task.deadline!.year,
-                                  task.deadline!.month,
-                                  task.deadline!.day,
-                                ),
-                              ),
-                              style: TogetherPillStyle.connection,
-                            ),
-                        ],
+                      if (task.isRequired)
+                        const TogetherPill(
+                          label: 'Required',
+                          style: TogetherPillStyle.neutral,
+                        ),
+                      TogetherPill(
+                        label: _priorityLabel(task.priority),
+                        style: _priorityStyle(task.priority),
                       ),
+                      if (task.deadline != null)
+                        TogetherPill(
+                          label: DateFormat.yMMMd().format(
+                            DateTime(
+                              task.deadline!.year,
+                              task.deadline!.month,
+                              task.deadline!.day,
+                            ),
+                          ),
+                          style: TogetherPillStyle.connection,
+                        ),
+                      if (readiness == PlanStepReadiness.blocked)
+                        const TogetherPill(
+                          label: 'Blocked',
+                          style: TogetherPillStyle.warning,
+                        ),
                     ],
                   ),
-                ),
-                if (reorderIndex != null && itemCount != null)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Move task up',
-                        onPressed: reorderIndex == 0
-                            ? null
-                            : () => _moveTask(reorderIndex, reorderIndex - 1),
-                        icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                      ),
-                      IconButton(
-                        tooltip: 'Move task down',
-                        onPressed: reorderIndex == itemCount - 1
-                            ? null
-                            : () => _moveTask(reorderIndex, reorderIndex + 1),
-                        icon: const Icon(
-                          Icons.arrow_downward_rounded,
-                          size: 18,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  const Icon(Icons.chevron_right_rounded),
-              ],
+                  if (readiness == PlanStepReadiness.blocked) ...[
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Text(
+                      'Waiting for prerequisites',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+            if (reorderIndex != null && itemCount != null)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Move task up',
+                    onPressed: reorderIndex == 0
+                        ? null
+                        : () => _moveTask(reorderIndex, reorderIndex - 1),
+                    icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                  ),
+                  IconButton(
+                    tooltip: 'Move task down',
+                    onPressed: reorderIndex == itemCount - 1
+                        ? null
+                        : () => _moveTask(reorderIndex, reorderIndex + 1),
+                    icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+                  ),
+                ],
+              )
+            else
+              const Icon(Icons.chevron_right_rounded),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> _editTask({PlanStep? existing}) async {
     final saved = await showTogetherModal<bool>(
@@ -472,13 +555,22 @@ class _PlanTaskManagementSectionState
     if (saved == true && mounted) setState(() => _error = null);
   }
 
-  Future<void> _showDetails(PlanStep task) async {
+  Future<void> _showDetails(
+    PlanStep task,
+    List<PlanStep> allSteps,
+    List<PlanStepDependency> dependencies,
+    PlanStepReadiness readiness,
+  ) async {
     final action = await showTogetherModal<_PlanTaskAction>(
       context,
       (_) => PlanTaskDetailsSheet(
         task: task,
+        allSteps: allSteps,
+        dependencies: dependencies,
+        readiness: readiness,
         canEdit: _canEditTask(task),
         canComplete: _canCompleteTask,
+        canStart: _canCompleteTask && readiness == PlanStepReadiness.ready,
         canReopen: _canReopenTask,
       ),
     );
@@ -486,6 +578,8 @@ class _PlanTaskManagementSectionState
     switch (action) {
       case _PlanTaskAction.edit:
         await _editTask(existing: task);
+      case _PlanTaskAction.start:
+        await _start(task);
       case _PlanTaskAction.complete:
         await _complete(task);
       case _PlanTaskAction.reopen:
@@ -501,6 +595,19 @@ class _PlanTaskManagementSectionState
       () => ref
           .read(schedulingCommandsProvider(widget.application))
           .completePlanStep(
+            planId: task.planId,
+            stepId: task.id,
+            at: UtcInstant.fromDateTime(widget.application.clock()),
+          ),
+    );
+  }
+
+  Future<void> _start(PlanStep task) async {
+    if (!_canCompleteTask) return;
+    await _mutate(
+      () => ref
+          .read(schedulingCommandsProvider(widget.application))
+          .startPlanStep(
             planId: task.planId,
             stepId: task.id,
             at: UtcInstant.fromDateTime(widget.application.clock()),
@@ -583,19 +690,27 @@ class _PlanTaskManagementSectionState
   };
 }
 
-enum _PlanTaskAction { edit, complete, reopen, delete }
+enum _PlanTaskAction { edit, start, complete, reopen, delete }
 
 final class PlanTaskDetailsSheet extends StatelessWidget {
   const PlanTaskDetailsSheet({
     super.key,
     required this.task,
+    required this.allSteps,
+    required this.dependencies,
+    required this.readiness,
     required this.canEdit,
+    required this.canStart,
     required this.canComplete,
     required this.canReopen,
   });
 
   final PlanStep task;
+  final List<PlanStep> allSteps;
+  final List<PlanStepDependency> dependencies;
+  final PlanStepReadiness readiness;
   final bool canEdit;
+  final bool canStart;
   final bool canComplete;
   final bool canReopen;
 
@@ -630,6 +745,18 @@ final class PlanTaskDetailsSheet extends StatelessWidget {
                 label: _statusLabel(task),
                 style: _statusStyle(task.status),
               ),
+              if (readiness == PlanStepReadiness.ready ||
+                  readiness == PlanStepReadiness.blocked) ...[
+                const SizedBox(height: TogetherSpacing.x8),
+                TogetherPill(
+                  label: readiness == PlanStepReadiness.ready
+                      ? 'Ready'
+                      : 'Blocked',
+                  style: readiness == PlanStepReadiness.ready
+                      ? TogetherPillStyle.connection
+                      : TogetherPillStyle.warning,
+                ),
+              ],
               const SizedBox(height: TogetherSpacing.x12),
               Text(task.title, style: theme.textTheme.headlineSmall),
               const SizedBox(height: TogetherSpacing.x16),
@@ -658,6 +785,19 @@ final class PlanTaskDetailsSheet extends StatelessWidget {
                     ),
                 ],
               ),
+              const SizedBox(height: TogetherSpacing.x24),
+              Text('Prerequisites', style: theme.textTheme.titleMedium),
+              const SizedBox(height: TogetherSpacing.x8),
+              _prerequisiteDetails(),
+              if (readiness == PlanStepReadiness.blocked) ...[
+                const SizedBox(height: TogetherSpacing.x12),
+                const TogetherCard(
+                  child: Text(
+                    'Waiting for prerequisites. Complete every prerequisite '
+                    'before starting or completing this task.',
+                  ),
+                ),
+              ],
               if (task.notes?.trim().isNotEmpty == true) ...[
                 const SizedBox(height: TogetherSpacing.x24),
                 Text('Notes', style: theme.textTheme.titleMedium),
@@ -682,12 +822,23 @@ final class PlanTaskDetailsSheet extends StatelessWidget {
                   fullWidth: true,
                   onPressed: () => Navigator.pop(context, _PlanTaskAction.edit),
                 ),
-              if ((task.status == PlanStepStatus.completed
-                      ? canReopen
-                      : canComplete) &&
-                  (task.status == PlanStepStatus.pending ||
-                      task.status == PlanStepStatus.inProgress ||
-                      task.status == PlanStepStatus.completed)) ...[
+              if (task.status == PlanStepStatus.pending && canStart) ...[
+                const SizedBox(height: TogetherSpacing.x8),
+                TogetherButton(
+                  key: const ValueKey('start-plan-task'),
+                  label: 'Start task',
+                  variant: TogetherButtonVariant.secondary,
+                  leading: Icons.play_arrow_rounded,
+                  fullWidth: true,
+                  onPressed: () =>
+                      Navigator.pop(context, _PlanTaskAction.start),
+                ),
+              ],
+              if ((task.status == PlanStepStatus.completed && canReopen) ||
+                  ((task.status == PlanStepStatus.pending ||
+                          task.status == PlanStepStatus.inProgress) &&
+                      canComplete &&
+                      readiness != PlanStepReadiness.blocked)) ...[
                 const SizedBox(height: TogetherSpacing.x8),
                 TogetherButton(
                   key: const ValueKey('toggle-plan-task-status'),
@@ -736,6 +887,45 @@ final class PlanTaskDetailsSheet extends StatelessWidget {
       ),
     );
   }
+
+  Widget _prerequisiteDetails() {
+    final prerequisites =
+        dependencies
+            .where((edge) => edge.dependentStepId == task.id)
+            .map(
+              (edge) => allSteps
+                  .where((step) => step.id == edge.prerequisiteStepId)
+                  .firstOrNull,
+            )
+            .whereType<PlanStep>()
+            .toList()
+          ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    if (prerequisites.isEmpty) {
+      return const Text('No prerequisites for this task.');
+    }
+    return Column(
+      children: [
+        for (final prerequisite in prerequisites)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TogetherSpacing.x8),
+            child: TogetherCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(_statusIcon(prerequisite.status), size: 20),
+                  const SizedBox(width: TogetherSpacing.x8),
+                  Expanded(child: Text(prerequisite.title)),
+                  TogetherPill(
+                    label: _statusLabel(prerequisite),
+                    style: _statusStyle(prerequisite.status),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 final class PlanTaskEditorSheet extends ConsumerStatefulWidget {
@@ -760,6 +950,10 @@ final class PlanTaskEditorSheet extends ConsumerStatefulWidget {
 class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
+  late final UuidV4 _draftId;
+  Set<UuidV4> _selectedPrerequisites = {};
+  bool _prerequisitesInitialized = false;
+  bool _prerequisitesExpanded = false;
   bool _required = true;
   PlanStepPriority _priority = PlanStepPriority.normal;
   LocalDate? _deadline;
@@ -770,10 +964,20 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
   String? _titleError;
   String? _error;
 
+  bool get _canChangePrerequisites {
+    final task = widget.existing;
+    return task == null ||
+        (task.status == PlanStepStatus.pending &&
+            !task.hasCompletionHistory &&
+            task.recordedActionId == null &&
+            task.scheduleRevisions.isEmpty);
+  }
+
   @override
   void initState() {
     super.initState();
     final task = widget.existing;
+    _draftId = task?.id ?? widget.idGenerator.next();
     if (task != null) {
       _title.text = task.title;
       _notes.text = task.notes ?? '';
@@ -807,6 +1011,21 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final insets = MediaQuery.viewInsetsOf(context).bottom;
+    final allStepsState = ref.watch(
+      planningStepsProvider((widget.application, widget.plan.id)),
+    );
+    final dependencyState = ref.watch(
+      planningDependenciesProvider((widget.application, widget.plan.id)),
+    );
+    final currentDependencies = dependencyState.asData?.value;
+    if (!_prerequisitesInitialized && currentDependencies != null) {
+      _selectedPrerequisites = currentDependencies
+          .where((edge) => edge.dependentStepId == _draftId)
+          .map((edge) => edge.prerequisiteStepId)
+          .toSet();
+      _prerequisitesInitialized = true;
+      _prerequisitesExpanded = _selectedPrerequisites.isNotEmpty;
+    }
     return PopScope<bool>(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -883,6 +1102,56 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                         ),
                         const SizedBox(height: TogetherSpacing.x8),
                         ExpansionTile(
+                          key: const ValueKey('task-prerequisites-section'),
+                          initiallyExpanded: _prerequisitesExpanded,
+                          onExpansionChanged: (value) =>
+                              setState(() => _prerequisitesExpanded = value),
+                          title: const Text('Prerequisites (optional)'),
+                          subtitle: Text(
+                            _selectedPrerequisites.isEmpty
+                                ? 'Choose tasks that need to be completed first.'
+                                : '${_selectedPrerequisites.length} prerequisite${_selectedPrerequisites.length == 1 ? '' : 's'} selected',
+                          ),
+                          childrenPadding: const EdgeInsets.only(
+                            bottom: TogetherSpacing.x12,
+                          ),
+                          children: [
+                            if (!_prerequisitesInitialized)
+                              const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: LinearProgressIndicator(),
+                              )
+                            else
+                              allStepsState.when(
+                                data: (allSteps) => dependencyState.when(
+                                  data: (edges) =>
+                                      _prerequisiteChoices(allSteps, edges),
+                                  loading: () => const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: LinearProgressIndicator(),
+                                  ),
+                                  error: (_, _) => const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: Text(
+                                      'Task prerequisites are unavailable. Try again.',
+                                    ),
+                                  ),
+                                ),
+                                loading: () => const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: LinearProgressIndicator(),
+                                ),
+                                error: (_, _) => const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Text(
+                                    'Plan tasks are unavailable. Try again.',
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        ExpansionTile(
                           key: const ValueKey('task-organization-section'),
                           initiallyExpanded: _organizationExpanded,
                           onExpansionChanged: (value) =>
@@ -956,16 +1225,6 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                             ],
                           ],
                         ),
-                        if (_error case final error?) ...[
-                          const SizedBox(height: TogetherSpacing.x12),
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              error,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -973,23 +1232,43 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                      child: Row(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: TogetherButton(
-                              label: 'Cancel',
-                              variant: TogetherButtonVariant.outlined,
-                              onPressed: _saving ? null : _requestClose,
+                          if (_error case final error?) ...[
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                error,
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: TogetherSpacing.x12),
-                          Expanded(
-                            child: TogetherButton(
-                              key: const ValueKey('save-plan-task'),
-                              label: 'Save task',
-                              loading: _saving,
-                              onPressed: _saving ? null : _save,
-                            ),
+                            const SizedBox(height: TogetherSpacing.x8),
+                          ],
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TogetherButton(
+                                  label: 'Cancel',
+                                  variant: TogetherButtonVariant.outlined,
+                                  onPressed: _saving ? null : _requestClose,
+                                ),
+                              ),
+                              const SizedBox(width: TogetherSpacing.x12),
+                              Expanded(
+                                child: TogetherButton(
+                                  key: const ValueKey('save-plan-task'),
+                                  label: 'Save task',
+                                  loading: _saving,
+                                  onPressed:
+                                      _saving || !_prerequisitesInitialized
+                                      ? null
+                                      : _save,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -1001,6 +1280,84 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _prerequisiteChoices(
+    List<PlanStep> allSteps,
+    List<PlanStepDependency> dependencies,
+  ) {
+    final graphSteps = allSteps.any((step) => step.id == _draftId)
+        ? allSteps
+        : [
+            ...allSteps,
+            PlanStep(
+              id: _draftId,
+              planId: widget.plan.id,
+              title: _title.text.trim().isEmpty
+                  ? 'New task'
+                  : _title.text.trim(),
+              isRequired: _required,
+            ),
+          ];
+    final graph = PlanDependencyGraph(
+      widget.plan.id,
+      dependencies,
+      steps: graphSteps,
+    );
+    final candidates =
+        allSteps
+            .where(
+              (step) => step.planId == widget.plan.id && step.id != _draftId,
+            )
+            .toList()
+          ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    if (candidates.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Text('Add another task in this plan to set a prerequisite.'),
+      );
+    }
+    return Column(
+      children: [
+        for (final candidate in candidates)
+          Builder(
+            builder: (context) {
+              final selected = _selectedPrerequisites.contains(candidate.id);
+              final circular =
+                  !selected &&
+                  graph.wouldIntroduceCycle(
+                    prerequisiteStepId: candidate.id,
+                    dependentStepId: _draftId,
+                  );
+              return CheckboxListTile(
+                key: ValueKey('task-prerequisite-${candidate.id.value}'),
+                value: selected,
+                onChanged: _saving || circular || !_canChangePrerequisites
+                    ? null
+                    : (value) => setState(() {
+                        if (value == true) {
+                          _selectedPrerequisites.add(candidate.id);
+                        } else {
+                          _selectedPrerequisites.remove(candidate.id);
+                        }
+                        _dirty = true;
+                        _error = null;
+                      }),
+                title: Text(candidate.title),
+                subtitle: Text(
+                  !_canChangePrerequisites
+                      ? 'Prerequisites are fixed after this task starts or has protected history.'
+                      : circular
+                      ? 'Would create a circular dependency.'
+                      : _statusLabel(candidate),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              );
+            },
+          ),
+      ],
     );
   }
 
@@ -1039,33 +1396,34 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
     try {
       final existing = widget.existing;
       final commands = ref.read(schedulingCommandsProvider(widget.application));
+      final PlanStep step;
       if (existing == null) {
-        await commands.createPlanStep(
-          PlanStep(
-            id: widget.idGenerator.next(),
-            planId: widget.plan.id,
-            title: name,
-            notes: _normalizedNotes,
-            isRequired: _required,
-            priority: _priority,
-            deadline: _deadline,
-            createdAt: now,
-            updatedAt: now,
-          ),
+        step = PlanStep(
+          id: _draftId,
+          planId: widget.plan.id,
+          title: name,
+          notes: _normalizedNotes,
+          isRequired: _required,
+          priority: _priority,
+          deadline: _deadline,
+          createdAt: now,
+          updatedAt: now,
         );
       } else {
-        await commands.updatePlanStep(
-          existing.edit(
-            title: name,
-            notes: _normalizedNotes,
-            isRequired: _required,
-            at: now,
-            priority: _priority,
-            deadline: _deadline,
-            clearDeadline: _deadline == null,
-          ),
+        step = existing.edit(
+          title: name,
+          notes: _normalizedNotes,
+          isRequired: _required,
+          at: now,
+          priority: _priority,
+          deadline: _deadline,
+          clearDeadline: _deadline == null,
         );
       }
+      await commands.savePlanStepAndDependencies(
+        step: step,
+        prerequisiteStepIds: _selectedPrerequisites.toList(),
+      );
       if (!mounted) return;
       _close(true);
     } on RepositoryFailure catch (failure) {
@@ -1159,7 +1517,7 @@ IconData _statusIcon(PlanStepStatus status) => switch (status) {
   PlanStepStatus.cancelled => Icons.cancel_outlined,
 };
 
-enum _PlanTaskFilter { all, open, completed, highPriority }
+enum _PlanTaskFilter { all, open, completed, highPriority, ready, blocked }
 
 extension on _PlanTaskFilter {
   String get label => switch (this) {
@@ -1167,6 +1525,8 @@ extension on _PlanTaskFilter {
     _PlanTaskFilter.open => 'Open',
     _PlanTaskFilter.completed => 'Completed',
     _PlanTaskFilter.highPriority => 'High priority',
+    _PlanTaskFilter.ready => 'Ready',
+    _PlanTaskFilter.blocked => 'Blocked',
   };
 }
 
