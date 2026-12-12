@@ -389,8 +389,25 @@ final class MomentPlan {
 
 enum PlanStepStatus { pending, inProgress, completed, skipped, cancelled }
 
+enum PlanStepPriority { low, normal, high }
+
+extension PlanStepPriorityCode on PlanStepPriority {
+  String get code => switch (this) {
+    PlanStepPriority.low => 'low',
+    PlanStepPriority.normal => 'normal',
+    PlanStepPriority.high => 'high',
+  };
+
+  static PlanStepPriority fromCode(Object? code) => switch (code) {
+    'low' => PlanStepPriority.low,
+    'normal' => PlanStepPriority.normal,
+    'high' => PlanStepPriority.high,
+    _ => throw FormatException('Unsupported PlanStep priority code: $code'),
+  };
+}
+
 final class PlanStep {
-  static const serializationVersion = 2;
+  static const serializationVersion = 3;
 
   PlanStep({
     required this.id,
@@ -404,6 +421,8 @@ final class PlanStep {
     this.notes,
     this.createdAt,
     this.updatedAt,
+    this.priority = PlanStepPriority.normal,
+    this.deadline,
     bool? hasCompletionHistory,
     Iterable<PlanStepScheduleRevision> scheduleRevisions = const [],
     this.recordedActionId,
@@ -457,11 +476,33 @@ final class PlanStep {
   final String? notes;
   final UtcInstant? createdAt;
   final UtcInstant? updatedAt;
+  final PlanStepPriority priority;
+  final LocalDate? deadline;
   final bool hasCompletionHistory;
   final List<PlanStepScheduleRevision> scheduleRevisions;
   final UuidV4? recordedActionId;
 
   int get scheduleRevisionCount => scheduleRevisions.length;
+
+  /// Changes only the collection display order.
+  PlanStep withSequence(int value) => PlanStep(
+    id: id,
+    planId: planId,
+    title: title,
+    isRequired: isRequired,
+    sequence: value,
+    status: status,
+    requiredSkipApproved: requiredSkipApproved,
+    relativeOffsetMinutes: relativeOffsetMinutes,
+    notes: notes,
+    priority: priority,
+    deadline: deadline,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    hasCompletionHistory: hasCompletionHistory,
+    scheduleRevisions: scheduleRevisions,
+    recordedActionId: recordedActionId,
+  );
 
   PlanStep complete({UuidV4? recordedActionId, UtcInstant? at}) {
     if (status != PlanStepStatus.pending &&
@@ -481,6 +522,9 @@ final class PlanStep {
     required String? notes,
     required bool isRequired,
     required UtcInstant at,
+    PlanStepPriority? priority,
+    LocalDate? deadline,
+    bool clearDeadline = false,
   }) {
     if (status != PlanStepStatus.pending &&
         status != PlanStepStatus.inProgress) {
@@ -496,6 +540,8 @@ final class PlanStep {
       requiredSkipApproved: requiredSkipApproved,
       relativeOffsetMinutes: relativeOffsetMinutes,
       notes: notes,
+      priority: priority ?? this.priority,
+      deadline: clearDeadline ? null : deadline ?? this.deadline,
       createdAt: createdAt,
       updatedAt: at,
       hasCompletionHistory: hasCompletionHistory,
@@ -543,6 +589,8 @@ final class PlanStep {
       requiredSkipApproved: isRequired && explicitlyApproved,
       relativeOffsetMinutes: relativeOffsetMinutes,
       notes: notes,
+      priority: priority,
+      deadline: deadline,
       createdAt: createdAt,
       updatedAt: updatedAt,
       hasCompletionHistory: hasCompletionHistory,
@@ -572,6 +620,8 @@ final class PlanStep {
       status: status,
       relativeOffsetMinutes: relativeOffsetMinutes,
       notes: notes,
+      priority: priority,
+      deadline: deadline,
       createdAt: createdAt,
       updatedAt: updatedAt,
       hasCompletionHistory: hasCompletionHistory,
@@ -596,6 +646,8 @@ final class PlanStep {
     requiredSkipApproved: requiredSkipApproved,
     relativeOffsetMinutes: relativeOffsetMinutes,
     notes: notes,
+    priority: priority,
+    deadline: deadline,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     hasCompletionHistory:

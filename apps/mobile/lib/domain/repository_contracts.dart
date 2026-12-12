@@ -215,6 +215,13 @@ abstract interface class PlanningRepository {
   /// schedule, dependency and historical relationships.
   Future<PlanStep> updatePlanStep(PlanStep step);
 
+  /// Atomically changes only presentation sequence for this exact task set.
+  /// Dependencies, task content and historical records are unchanged.
+  Future<void> reorderPlanSteps({
+    required UuidV4 planId,
+    required List<UuidV4> orderedStepIds,
+  });
+
   /// Explicitly completes a task without creating a Recorded Action.
   Future<PlanStep> completePlanStep({
     required UuidV4 planId,

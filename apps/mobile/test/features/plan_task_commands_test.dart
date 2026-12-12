@@ -168,6 +168,88 @@ void main() {
   );
 
   test(
+    'organization fields and explicit reorder preserve task history',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: const [],
+        dependencies: const [],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+      final first = await commands.createPlanStep(
+        PlanStep(
+          id: firstTaskId,
+          planId: planId,
+          title: 'First',
+          isRequired: true,
+          createdAt: start,
+          updatedAt: start,
+          priority: PlanStepPriority.high,
+          deadline: LocalDate(2027, 4, 1),
+        ),
+      );
+      final second = await commands.createPlanStep(
+        PlanStep(
+          id: secondTaskId,
+          planId: planId,
+          title: 'Second',
+          isRequired: false,
+          createdAt: start,
+          updatedAt: start,
+          priority: PlanStepPriority.low,
+        ),
+      );
+      await commands.reorderPlanSteps(
+        planId: planId,
+        orderedStepIds: [second.id, first.id],
+      );
+      final steps = await application.scheduling.watchSteps(planId).first;
+      expect(steps.map((step) => step.id), [second.id, first.id]);
+      expect(steps.first.isRequired, isFalse);
+      expect(steps.last.priority, PlanStepPriority.high);
+      expect(steps.last.deadline, LocalDate(2027, 4, 1));
+      expect(steps.last.createdAt, start);
+
+      final currentFirst = steps.singleWhere((step) => step.id == first.id);
+      final withoutDeadline = currentFirst.edit(
+        title: currentFirst.title,
+        notes: currentFirst.notes,
+        isRequired: currentFirst.isRequired,
+        at: UtcInstant.fromMicrosecondsSinceEpoch(
+          start.microsecondsSinceEpoch + 1,
+        ),
+        priority: currentFirst.priority,
+        deadline: null,
+        clearDeadline: true,
+      );
+      await commands.updatePlanStep(withoutDeadline);
+      expect(
+        (await application.scheduling.watchSteps(planId).first)
+            .singleWhere((step) => step.id == first.id)
+            .deadline,
+        isNull,
+      );
+
+      await expectLater(
+        commands.reorderPlanSteps(
+          planId: planId,
+          orderedStepIds: [first.id, first.id],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        (await application.scheduling.watchSteps(planId).first).map(
+          (step) => step.id,
+        ),
+        [second.id, first.id],
+      );
+    },
+  );
+
+  test(
     'pending task deletion is atomic and refuses dependency removal',
     () async {
       final application = app();

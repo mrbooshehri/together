@@ -9,7 +9,7 @@ void main() {
   final taskId = UuidV4.parse('00000000-0000-4000-8000-000000000202');
   final created = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
 
-  test('v2 task payload round-trips nullable metadata and history marker', () {
+  test('v3 task payload round-trips organization and nullable metadata', () {
     final task = PlanStep(
       id: taskId,
       planId: planId,
@@ -21,6 +21,8 @@ void main() {
       updatedAt: UtcInstant.fromMicrosecondsSinceEpoch(
         created.microsecondsSinceEpoch + 5,
       ),
+      priority: PlanStepPriority.high,
+      deadline: LocalDate(2027, 2, 4),
     );
 
     final decoded = CanonicalDeserializer.planStep(task.toCanonicalJson());
@@ -32,6 +34,8 @@ void main() {
     expect(decoded.updatedAt, task.updatedAt);
     expect(decoded.hasCompletionHistory, isFalse);
     expect(decoded.sequence, task.sequence);
+    expect(decoded.priority, PlanStepPriority.high);
+    expect(decoded.deadline, LocalDate(2027, 2, 4));
   });
 
   test('legacy v1 task retains unknown metadata as null', () {
@@ -82,7 +86,7 @@ void main() {
   });
 
   test(
-    'v2 task payload requires metadata keys and rejects future versions',
+    'legacy v2 defaults organization fields and rejects future versions',
     () {
       final task = PlanStep(
         id: taskId,
@@ -97,7 +101,15 @@ void main() {
         throwsFormatException,
       );
 
-      final future = Map<String, Object?>.of(task)..['schemaVersion'] = 3;
+      final legacyV2 = Map<String, Object?>.of(task)
+        ..['schemaVersion'] = 2
+        ..remove('priority')
+        ..remove('deadline');
+      final decodedV2 = CanonicalDeserializer.planStep(legacyV2);
+      expect(decodedV2.priority, PlanStepPriority.normal);
+      expect(decodedV2.deadline, isNull);
+
+      final future = Map<String, Object?>.of(task)..['schemaVersion'] = 4;
       expect(
         () => CanonicalDeserializer.planStep(future),
         throwsA(isA<UnsupportedEntityVersion>()),

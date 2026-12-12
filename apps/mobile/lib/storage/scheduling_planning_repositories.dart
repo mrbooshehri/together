@@ -493,6 +493,8 @@ final class DriftPlanningRepository implements PlanningRepository {
         isRequired: step.isRequired,
         sequence: sequence,
         notes: step.notes,
+        priority: step.priority,
+        deadline: step.deadline,
         createdAt: step.createdAt,
         updatedAt: step.updatedAt,
       );
@@ -525,6 +527,9 @@ final class DriftPlanningRepository implements PlanningRepository {
         notes: step.notes,
         isRequired: step.isRequired,
         at: step.updatedAt!,
+        priority: step.priority,
+        deadline: step.deadline,
+        clearDeadline: step.deadline == null,
       );
       _validateTaskGraph(step.planId, [
         for (final item in context.steps) item.id == old.id ? updated : item,
@@ -533,6 +538,40 @@ final class DriftPlanningRepository implements PlanningRepository {
           .into(database.planSteps)
           .insertOnConflictUpdate(_stepCompanion(updated));
       return updated;
+    }),
+  );
+
+  @override
+  Future<void> reorderPlanSteps({
+    required UuidV4 planId,
+    required List<UuidV4> orderedStepIds,
+  }) => _guarded(
+    accessGuard,
+    () => database.transaction(() async {
+      final context = await _readPlanStepContext(database, planId);
+      _requireTaskPlanEditable(context.plan);
+      final steps = context.steps;
+      _validateTaskReorder(steps, orderedStepIds);
+      if (steps.isEmpty) return;
+      final byId = {for (final item in steps) item.id: item};
+      final maximum = steps
+          .map((step) => step.sequence)
+          .reduce((a, b) => a > b ? a : b);
+      // Move into a collision-free positive range before assigning 0..n-1.
+      for (var index = 0; index < orderedStepIds.length; index++) {
+        final temporary = byId[orderedStepIds[index]]!.withSequence(
+          maximum + index + 1,
+        );
+        await database
+            .into(database.planSteps)
+            .insertOnConflictUpdate(_stepCompanion(temporary));
+      }
+      for (var index = 0; index < orderedStepIds.length; index++) {
+        final ordered = byId[orderedStepIds[index]]!.withSequence(index);
+        await database
+            .into(database.planSteps)
+            .insertOnConflictUpdate(_stepCompanion(ordered));
+      }
     }),
   );
 
@@ -1346,6 +1385,14 @@ void _validateTaskGraph(
   }
 }
 
+void _validateTaskReorder(List<PlanStep> current, List<UuidV4> requested) {
+  if (requested.length != current.length ||
+      requested.toSet().length != requested.length ||
+      !requested.toSet().containsAll(current.map((step) => step.id))) {
+    throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+  }
+}
+
 MomentPlan _decodePlanRow(MomentPlanRow row) {
   final value = _decode(row.payloadJson, CanonicalDeserializer.momentPlan);
   if (row.specialPlanCategoryCode != value.specialPlanCategory?.code) {
@@ -1640,6 +1687,8 @@ bool _materialPlanChanged(
     if (before == null) return true;
     if (before.title != step.title ||
         before.notes != step.notes ||
+        before.priority != step.priority ||
+        before.deadline != step.deadline ||
         before.sequence != step.sequence ||
         before.isRequired != step.isRequired ||
         before.relativeOffsetMinutes != step.relativeOffsetMinutes ||

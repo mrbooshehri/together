@@ -227,6 +227,23 @@ final class SchedulingCommands {
     return repository.updatePlanStep(step);
   }
 
+  Future<void> reorderPlanSteps({
+    required UuidV4 planId,
+    required List<UuidV4> orderedStepIds,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.reorderPlanSteps(
+        planId: planId,
+        orderedStepIds: orderedStepIds,
+      );
+    }
+    await repository.reorderPlanSteps(
+      planId: planId,
+      orderedStepIds: orderedStepIds,
+    );
+  }
+
   Future<PlanStep> completePlanStep({
     required UuidV4 planId,
     required UuidV4 stepId,

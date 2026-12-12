@@ -25,13 +25,14 @@ void main() {
 
   MomentPlan specialPlan({
     MomentPlanStatus status = MomentPlanStatus.planned,
+    LocalDate? targetDate,
   }) => MomentPlan(
     id: planId,
     title: 'A garden celebration',
     description: 'A gentle afternoon together.',
     planType: PlanType.special,
     specialPlanCategory: SpecialPlanCategory.celebration,
-    scheduleAnchor: PlanScheduleAnchor.standalone(),
+    scheduleAnchor: PlanScheduleAnchor.standalone(date: targetDate),
     status: status,
     createdAt: createdAt,
     modifiedAt: createdAt,
@@ -393,4 +394,187 @@ void main() {
       expect(await application.scheduling.watchSteps(planId).first, isEmpty);
     },
   );
+
+  testWidgets('task organization saves priority deadline filters and order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final application = app();
+    await application.scheduling.savePlanAggregate(
+      plan: specialPlan(
+        status: MomentPlanStatus.draft,
+        targetDate: LocalDate(2000, 1, 1),
+      ),
+      steps: [
+        PlanStep(
+          id: taskId,
+          planId: planId,
+          title: 'Choose a place',
+          isRequired: true,
+          sequence: 0,
+          priority: PlanStepPriority.high,
+          deadline: LocalDate(2090, 2, 4),
+          createdAt: createdAt,
+          updatedAt: createdAt,
+        ),
+        PlanStep(
+          id: UuidV4.parse('00000000-0000-4000-8000-000000000223'),
+          planId: planId,
+          title: 'Pack a blanket',
+          isRequired: false,
+          sequence: 1,
+          priority: PlanStepPriority.low,
+          createdAt: createdAt,
+          updatedAt: createdAt,
+        ),
+      ],
+      dependencies: const [],
+    );
+    final packId = UuidV4.parse('00000000-0000-4000-8000-000000000223');
+    await application.scheduling.completePlanStep(
+      planId: planId,
+      stepId: packId,
+      at: UtcInstant.fromMicrosecondsSinceEpoch(
+        createdAt.microsecondsSinceEpoch + 1,
+      ),
+    );
+    await pumpPage(tester, application);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('special-plan-section-tasks')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-section-tasks')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-task-filter-highPriority')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('plan-task-filter-highPriority')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.text('Choose a place'), findsOneWidget);
+    expect(find.text('Pack a blanket'), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-task-filter-open')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-task-filter-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.text('Choose a place'), findsOneWidget);
+    expect(find.text('Pack a blanket'), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-task-filter-completed')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-task-filter-completed')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 tasks'), findsOneWidget);
+    expect(find.text('Pack a blanket'), findsOneWidget);
+    expect(find.text('Choose a place'), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-task-filter-all')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-task-filter-all')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('add-plan-task')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-plan-task')));
+    await tester.pumpAndSettle();
+    await tester.enterText(editorTextField('plan-task-title'), 'Bring flowers');
+    await tester.drag(
+      find.byKey(const ValueKey('plan-task-editor-content')),
+      const Offset(0, -420),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('task-organization-section')));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('plan-task-editor-content')),
+      const Offset(0, -260),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('task-priority')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('task-priority')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('High').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('task-deadline')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This deadline is after the plan date. You can still save it.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('save-plan-task')));
+    await tester.pumpAndSettle();
+    final created = (await application.scheduling.watchSteps(planId).first)
+        .singleWhere((step) => step.title == 'Bring flowers');
+    expect(created.priority, PlanStepPriority.high);
+    expect(created.deadline, isNotNull);
+    expect(created.isRequired, isTrue);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('toggle-plan-task-reorder')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('toggle-plan-task-reorder')));
+    await tester.pumpAndSettle();
+    final moveDown = find.byTooltip('Move task down').first;
+    await tester.ensureVisible(moveDown);
+    await tester.pumpAndSettle();
+    await tester.tap(moveDown);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('save-plan-task-order')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-plan-task-order')));
+    await tester.pumpAndSettle();
+    final finalSteps = await application.scheduling.watchSteps(planId).first;
+    expect(finalSteps.map((step) => step.id), [packId, taskId, created.id]);
+
+    Finder taskCard(UuidV4 id) =>
+        find.byKey(ValueKey('plan-task-card-${id.value}'));
+    final sortButton = find.byKey(const ValueKey('plan-task-sort'));
+    await tester.ensureVisible(sortButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sortButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deadline first'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(taskCard(created.id)).dy,
+      lessThan(tester.getTopLeft(taskCard(taskId)).dy),
+    );
+    expect(
+      tester.getTopLeft(taskCard(taskId)).dy,
+      lessThan(tester.getTopLeft(taskCard(packId)).dy),
+    );
+
+    await tester.ensureVisible(sortButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sortButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Priority first'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(taskCard(taskId)).dy,
+      lessThan(tester.getTopLeft(taskCard(created.id)).dy),
+    );
+    expect(
+      tester.getTopLeft(taskCard(created.id)).dy,
+      lessThan(tester.getTopLeft(taskCard(packId)).dy),
+    );
+  });
 }

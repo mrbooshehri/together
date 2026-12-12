@@ -100,6 +100,8 @@ final class SchedulingApplicationSession {
       isRequired: step.isRequired,
       sequence: sequence,
       notes: step.notes,
+      priority: step.priority,
+      deadline: step.deadline,
       createdAt: step.createdAt,
       updatedAt: step.updatedAt,
     );
@@ -132,6 +134,9 @@ final class SchedulingApplicationSession {
       notes: step.notes,
       isRequired: step.isRequired,
       at: step.updatedAt!,
+      priority: step.priority,
+      deadline: step.deadline,
+      clearDeadline: step.deadline == null,
     );
     final next = [
       for (final item in oldSteps) item.id == old.id ? updated : item,
@@ -144,6 +149,21 @@ final class SchedulingApplicationSession {
     _steps[plan.id] = List.unmodifiable(next);
     _publish();
     return updated;
+  }
+
+  Future<void> reorderPlanSteps({
+    required UuidV4 planId,
+    required List<UuidV4> orderedStepIds,
+  }) async {
+    _planForTaskMutation(_plans, planId);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    _validatePlanStepReorder(steps, orderedStepIds);
+    final byId = {for (final step in steps) step.id: step};
+    _steps[planId] = List.unmodifiable([
+      for (var index = 0; index < orderedStepIds.length; index++)
+        byId[orderedStepIds[index]]!.withSequence(index),
+    ]);
+    _publish();
   }
 
   Future<PlanStep> completePlanStep({
@@ -808,6 +828,8 @@ bool _sameStep(PlanStep a, PlanStep b, {bool includeLifecycle = false}) {
       a.sequence == b.sequence &&
       a.relativeOffsetMinutes == b.relativeOffsetMinutes &&
       a.notes == b.notes &&
+      a.priority == b.priority &&
+      a.deadline == b.deadline &&
       a.createdAt == b.createdAt &&
       _sameScheduleRevisions(a.scheduleRevisions, b.scheduleRevisions);
   if (!includeLifecycle) return sameContent;
@@ -849,6 +871,14 @@ PlanStep _requirePlanStep(List<PlanStep> steps, UuidV4 stepId) {
     throw const RepositoryFailure(RepositoryFailureCode.notFound);
   }
   return matches.single;
+}
+
+void _validatePlanStepReorder(List<PlanStep> current, List<UuidV4> requested) {
+  if (requested.length != current.length ||
+      requested.toSet().length != requested.length ||
+      !requested.toSet().containsAll(current.map((step) => step.id))) {
+    throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+  }
 }
 
 void _validatePlanStepGraph(

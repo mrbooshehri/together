@@ -38,7 +38,54 @@ class _PlanTaskManagementSectionState
     extends ConsumerState<PlanTaskManagementSection>
     with AutomaticKeepAliveClientMixin<PlanTaskManagementSection> {
   bool _busy = false;
+  bool _reorderMode = false;
+  List<UuidV4> _reorderDraft = const [];
+  _PlanTaskFilter _filter = _PlanTaskFilter.all;
+  _PlanTaskSort _sort = _PlanTaskSort.myOrder;
   String? _error;
+
+  List<PlanStep> _visibleSteps(List<PlanStep> source) {
+    final items = source.toList()
+      ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    final filtered = items
+        .where(
+          (task) => switch (_filter) {
+            _PlanTaskFilter.all => true,
+            _PlanTaskFilter.open =>
+              task.status == PlanStepStatus.pending ||
+                  task.status == PlanStepStatus.inProgress,
+            _PlanTaskFilter.completed =>
+              task.status == PlanStepStatus.completed,
+            _PlanTaskFilter.highPriority =>
+              task.priority == PlanStepPriority.high,
+          },
+        )
+        .toList();
+    switch (_sort) {
+      case _PlanTaskSort.myOrder:
+        break;
+      case _PlanTaskSort.deadlineFirst:
+        filtered.sort((a, b) {
+          final byDate = a.deadline == null
+              ? (b.deadline == null ? 0 : 1)
+              : (b.deadline == null ? -1 : a.deadline!.compareTo(b.deadline!));
+          return byDate != 0 ? byDate : a.sequence.compareTo(b.sequence);
+        });
+      case _PlanTaskSort.priorityFirst:
+        int rank(PlanStepPriority priority) => switch (priority) {
+          PlanStepPriority.high => 0,
+          PlanStepPriority.normal => 1,
+          PlanStepPriority.low => 2,
+        };
+        filtered.sort((a, b) {
+          final byPriority = rank(a.priority).compareTo(rank(b.priority));
+          return byPriority != 0
+              ? byPriority
+              : a.sequence.compareTo(b.sequence);
+        });
+    }
+    return filtered;
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -114,14 +161,7 @@ class _PlanTaskManagementSectionState
                   description:
                       'Add a task whenever there is something to prepare.',
                 )
-              : Column(
-                  children: [
-                    for (final item in items) ...[
-                      _taskCard(item),
-                      const SizedBox(height: TogetherSpacing.x12),
-                    ],
-                  ],
-                ),
+              : _taskCollection(items),
         ),
         if (_error case final error?) ...[
           const SizedBox(height: TogetherSpacing.x8),
@@ -137,73 +177,285 @@ class _PlanTaskManagementSectionState
     );
   }
 
-  Widget _taskCard(PlanStep task) => TogetherCard(
-    padding: EdgeInsets.zero,
-    child: InkWell(
-      key: ValueKey('plan-task-card-${task.id.value}'),
-      borderRadius: BorderRadius.circular(TogetherRadius.large),
-      onTap: _busy ? null : () => unawaited(_showDetails(task)),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-        child: Row(
+  Widget _taskCollection(List<PlanStep> items) {
+    final visible = _visibleSteps(items);
+    final canReorder =
+        _filter == _PlanTaskFilter.all && _sort == _PlanTaskSort.myOrder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            if ((task.status == PlanStepStatus.completed
-                    ? _canReopenTask
-                    : _canCompleteTask) &&
-                (task.status == PlanStepStatus.pending ||
-                    task.status == PlanStepStatus.inProgress ||
-                    task.status == PlanStepStatus.completed))
-              Checkbox(
-                key: ValueKey('plan-task-toggle-${task.id.value}'),
-                value: task.status == PlanStepStatus.completed,
-                onChanged: _busy
-                    ? null
-                    : (_) => unawaited(
-                        task.status == PlanStepStatus.completed
-                            ? _canReopenTask
-                                  ? _reopen(task)
-                                  : Future<void>.value()
-                            : _canCompleteTask
-                            ? _complete(task)
-                            : Future<void>.value(),
-                      ),
-              )
-            else
-              Icon(_statusIcon(task.status)),
-            const SizedBox(width: TogetherSpacing.x8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    task.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x4),
-                  Wrap(
-                    spacing: TogetherSpacing.x8,
-                    runSpacing: TogetherSpacing.x4,
-                    children: [
-                      TogetherPill(
-                        label: _statusLabel(task),
-                        style: _statusStyle(task.status),
-                      ),
-                      if (task.isRequired)
-                        const TogetherPill(
-                          label: 'Required',
-                          style: TogetherPillStyle.neutral,
-                        ),
-                    ],
-                  ),
-                ],
+              child: Text(
+                '${visible.length} of ${items.length} tasks',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-            const Icon(Icons.chevron_right_rounded),
+            PopupMenuButton<_PlanTaskSort>(
+              key: const ValueKey('plan-task-sort'),
+              tooltip: 'Sort tasks',
+              icon: const Icon(Icons.sort_rounded),
+              initialValue: _sort,
+              onSelected: (value) => setState(() {
+                _sort = value;
+                _reorderMode = false;
+              }),
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: _PlanTaskSort.myOrder,
+                  child: Text('My order'),
+                ),
+                PopupMenuItem(
+                  value: _PlanTaskSort.deadlineFirst,
+                  child: Text('Deadline first'),
+                ),
+                PopupMenuItem(
+                  value: _PlanTaskSort.priorityFirst,
+                  child: Text('Priority first'),
+                ),
+              ],
+            ),
+            if (canReorder && _canEdit && !_reorderMode)
+              TextButton.icon(
+                key: const ValueKey('toggle-plan-task-reorder'),
+                onPressed: () => setState(() {
+                  _reorderMode = true;
+                  _reorderDraft = items.map((item) => item.id).toList();
+                }),
+                icon: const Icon(Icons.reorder_rounded),
+                label: const Text('Reorder'),
+              ),
           ],
         ),
-      ),
-    ),
-  );
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final filter in _PlanTaskFilter.values)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(
+                    key: ValueKey('plan-task-filter-${filter.name}'),
+                    label: Text(filter.label),
+                    selected: _filter == filter,
+                    onSelected: (selected) => setState(() {
+                      _filter = filter;
+                      _reorderMode = false;
+                    }),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: TogetherSpacing.x8),
+        if (visible.isEmpty)
+          TogetherEmptyState(
+            icon: Icons.filter_list_off_rounded,
+            title: 'No matching tasks.',
+            description: 'Clear the filter to see all preparation tasks.',
+            action: TogetherButton(
+              label: 'Clear filter',
+              variant: TogetherButtonVariant.secondary,
+              onPressed: () => setState(() => _filter = _PlanTaskFilter.all),
+            ),
+          )
+        else if (_reorderMode)
+          ReorderableListView.builder(
+            key: const ValueKey('plan-task-reorder-list'),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _reorderDraft.length,
+            onReorderItem: _moveTask,
+            itemBuilder: (context, index) => KeyedSubtree(
+              key: ValueKey('reorder-${_reorderDraft[index].value}'),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+                child: _taskCard(
+                  items.singleWhere((item) => item.id == _reorderDraft[index]),
+                  reorderIndex: index,
+                  itemCount: visible.length,
+                ),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (final item in visible) ...[
+                _taskCard(item),
+                const SizedBox(height: TogetherSpacing.x12),
+              ],
+            ],
+          ),
+        if (_reorderMode) ...[
+          const SizedBox(height: TogetherSpacing.x8),
+          Row(
+            children: [
+              Expanded(
+                child: TogetherButton(
+                  label: 'Cancel',
+                  variant: TogetherButtonVariant.outlined,
+                  onPressed: () => setState(() {
+                    _reorderMode = false;
+                    _reorderDraft = const [];
+                  }),
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: TogetherButton(
+                  key: const ValueKey('save-plan-task-order'),
+                  label: 'Save order',
+                  onPressed: _busy ? null : () => unawaited(_saveOrder()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _moveTask(int oldIndex, int newIndex) async {
+    final reordered = _reorderDraft.toList();
+    final item = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, item);
+    setState(() => _reorderDraft = reordered);
+  }
+
+  Future<void> _saveOrder() async {
+    await _mutate(
+      () => ref
+          .read(schedulingCommandsProvider(widget.application))
+          .reorderPlanSteps(
+            planId: widget.plan.id,
+            orderedStepIds: _reorderDraft,
+          ),
+    );
+    if (mounted && _error == null) {
+      setState(() {
+        _reorderMode = false;
+        _reorderDraft = const [];
+      });
+    }
+  }
+
+  Widget _taskCard(PlanStep task, {int? reorderIndex, int? itemCount}) =>
+      TogetherCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          key: ValueKey('plan-task-card-${task.id.value}'),
+          borderRadius: BorderRadius.circular(TogetherRadius.large),
+          onTap: _busy ? null : () => unawaited(_showDetails(task)),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                if (reorderIndex != null)
+                  ReorderableDragStartListener(
+                    index: reorderIndex,
+                    child: const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Icon(Icons.drag_handle_rounded),
+                    ),
+                  )
+                else if ((task.status == PlanStepStatus.completed
+                        ? _canReopenTask
+                        : _canCompleteTask) &&
+                    (task.status == PlanStepStatus.pending ||
+                        task.status == PlanStepStatus.inProgress ||
+                        task.status == PlanStepStatus.completed))
+                  Checkbox(
+                    key: ValueKey('plan-task-toggle-${task.id.value}'),
+                    value: task.status == PlanStepStatus.completed,
+                    onChanged: _busy
+                        ? null
+                        : (_) => unawaited(
+                            task.status == PlanStepStatus.completed
+                                ? _canReopenTask
+                                      ? _reopen(task)
+                                      : Future<void>.value()
+                                : _canCompleteTask
+                                ? _complete(task)
+                                : Future<void>.value(),
+                          ),
+                  )
+                else
+                  Icon(_statusIcon(task.status)),
+                const SizedBox(width: TogetherSpacing.x8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        task.title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: TogetherSpacing.x4),
+                      Wrap(
+                        spacing: TogetherSpacing.x8,
+                        runSpacing: TogetherSpacing.x4,
+                        children: [
+                          TogetherPill(
+                            label: _statusLabel(task),
+                            style: _statusStyle(task.status),
+                          ),
+                          if (task.isRequired)
+                            const TogetherPill(
+                              label: 'Required',
+                              style: TogetherPillStyle.neutral,
+                            ),
+                          TogetherPill(
+                            label: _priorityLabel(task.priority),
+                            style: _priorityStyle(task.priority),
+                          ),
+                          if (task.deadline != null)
+                            TogetherPill(
+                              label: DateFormat.yMMMd().format(
+                                DateTime(
+                                  task.deadline!.year,
+                                  task.deadline!.month,
+                                  task.deadline!.day,
+                                ),
+                              ),
+                              style: TogetherPillStyle.connection,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (reorderIndex != null && itemCount != null)
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Move task up',
+                        onPressed: reorderIndex == 0
+                            ? null
+                            : () => _moveTask(reorderIndex, reorderIndex - 1),
+                        icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                      ),
+                      IconButton(
+                        tooltip: 'Move task down',
+                        onPressed: reorderIndex == itemCount - 1
+                            ? null
+                            : () => _moveTask(reorderIndex, reorderIndex + 1),
+                        icon: const Icon(
+                          Icons.arrow_downward_rounded,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Future<void> _editTask({PlanStep? existing}) async {
     final saved = await showTogetherModal<bool>(
@@ -394,6 +646,16 @@ final class PlanTaskDetailsSheet extends StatelessWidget {
                       label: 'Added $date',
                       style: TogetherPillStyle.neutral,
                     ),
+                  TogetherPill(
+                    label: _priorityLabel(task.priority),
+                    style: _priorityStyle(task.priority),
+                  ),
+                  if (task.deadline != null)
+                    TogetherPill(
+                      label:
+                          'Due ${DateFormat.yMMMd().format(DateTime(task.deadline!.year, task.deadline!.month, task.deadline!.day))}',
+                      style: TogetherPillStyle.connection,
+                    ),
                 ],
               ),
               if (task.notes?.trim().isNotEmpty == true) ...[
@@ -499,6 +761,9 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
   bool _required = true;
+  PlanStepPriority _priority = PlanStepPriority.normal;
+  LocalDate? _deadline;
+  bool _organizationExpanded = false;
   bool _dirty = false;
   bool _saving = false;
   bool _allowPop = false;
@@ -513,6 +778,8 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
       _title.text = task.title;
       _notes.text = task.notes ?? '';
       _required = task.isRequired;
+      _priority = task.priority;
+      _deadline = task.deadline;
     }
     _title.addListener(_onChanged);
     _notes.addListener(_onChanged);
@@ -614,6 +881,81 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                             'Optional tasks do not block completing the plan.',
                           ),
                         ),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        ExpansionTile(
+                          key: const ValueKey('task-organization-section'),
+                          initiallyExpanded: _organizationExpanded,
+                          onExpansionChanged: (value) =>
+                              setState(() => _organizationExpanded = value),
+                          title: const Text('Organization'),
+                          childrenPadding: const EdgeInsets.only(
+                            bottom: TogetherSpacing.x12,
+                          ),
+                          children: [
+                            TogetherDropdownField<PlanStepPriority>(
+                              key: const ValueKey('task-priority'),
+                              label: 'Priority',
+                              value: _priority,
+                              options: const [
+                                TogetherDropdownOption(
+                                  value: PlanStepPriority.low,
+                                  label: 'Low',
+                                ),
+                                TogetherDropdownOption(
+                                  value: PlanStepPriority.normal,
+                                  label: 'Normal',
+                                ),
+                                TogetherDropdownOption(
+                                  value: PlanStepPriority.high,
+                                  label: 'High',
+                                ),
+                              ],
+                              onChanged: _saving
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setState(() {
+                                          _priority = value;
+                                          _dirty = true;
+                                        });
+                                      }
+                                    },
+                            ),
+                            const SizedBox(height: TogetherSpacing.x16),
+                            TogetherDateField(
+                              key: const ValueKey('task-deadline'),
+                              label: 'Deadline (optional)',
+                              value: _deadline == null
+                                  ? null
+                                  : DateFormat.yMMMd().format(
+                                      DateTime(
+                                        _deadline!.year,
+                                        _deadline!.month,
+                                        _deadline!.day,
+                                      ),
+                                    ),
+                              placeholder: 'No deadline',
+                              onClear: _deadline == null
+                                  ? null
+                                  : () => setState(() {
+                                      _deadline = null;
+                                      _dirty = true;
+                                    }),
+                              onPressed: _saving ? null : _selectDeadline,
+                            ),
+                            if (_deadline != null &&
+                                widget.plan.scheduleAnchor.date != null &&
+                                _deadline!.compareTo(
+                                      widget.plan.scheduleAnchor.date!,
+                                    ) >
+                                    0) ...[
+                              const SizedBox(height: TogetherSpacing.x8),
+                              const Text(
+                                'This deadline is after the plan date. You can still save it.',
+                              ),
+                            ],
+                          ],
+                        ),
                         if (_error case final error?) ...[
                           const SizedBox(height: TogetherSpacing.x12),
                           Semantics(
@@ -662,6 +1004,26 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
     );
   }
 
+  Future<void> _selectDeadline() async {
+    final today = DateTime.now();
+    final initial = _deadline == null
+        ? today
+        : DateTime(_deadline!.year, _deadline!.month, _deadline!.day);
+    final selected = await showTogetherDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(9999, 12, 31),
+      currentDate: today,
+      purposeLabel: 'Select task deadline',
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _deadline = LocalDate(selected.year, selected.month, selected.day);
+      _dirty = true;
+    });
+  }
+
   Future<void> _save() async {
     final name = _title.text.trim();
     if (name.isEmpty) {
@@ -685,6 +1047,8 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
             title: name,
             notes: _normalizedNotes,
             isRequired: _required,
+            priority: _priority,
+            deadline: _deadline,
             createdAt: now,
             updatedAt: now,
           ),
@@ -696,6 +1060,9 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
             notes: _normalizedNotes,
             isRequired: _required,
             at: now,
+            priority: _priority,
+            deadline: _deadline,
+            clearDeadline: _deadline == null,
           ),
         );
       }
@@ -791,3 +1158,29 @@ IconData _statusIcon(PlanStepStatus status) => switch (status) {
   PlanStepStatus.skipped => Icons.skip_next_rounded,
   PlanStepStatus.cancelled => Icons.cancel_outlined,
 };
+
+enum _PlanTaskFilter { all, open, completed, highPriority }
+
+extension on _PlanTaskFilter {
+  String get label => switch (this) {
+    _PlanTaskFilter.all => 'All',
+    _PlanTaskFilter.open => 'Open',
+    _PlanTaskFilter.completed => 'Completed',
+    _PlanTaskFilter.highPriority => 'High priority',
+  };
+}
+
+enum _PlanTaskSort { myOrder, deadlineFirst, priorityFirst }
+
+String _priorityLabel(PlanStepPriority priority) => switch (priority) {
+  PlanStepPriority.low => 'Low priority',
+  PlanStepPriority.normal => 'Normal priority',
+  PlanStepPriority.high => 'High priority',
+};
+
+TogetherPillStyle _priorityStyle(PlanStepPriority priority) =>
+    switch (priority) {
+      PlanStepPriority.high => TogetherPillStyle.warning,
+      PlanStepPriority.normal => TogetherPillStyle.neutral,
+      PlanStepPriority.low => TogetherPillStyle.neutral,
+    };

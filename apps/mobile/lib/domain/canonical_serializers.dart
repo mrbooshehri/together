@@ -327,14 +327,16 @@ abstract final class CanonicalDeserializer {
     if (version is! int) {
       throw const FormatException('PlanStep schemaVersion must be an integer.');
     }
-    if (version != 1 && version != PlanStep.serializationVersion) {
+    if (version != 1 &&
+        version != 2 &&
+        version != PlanStep.serializationVersion) {
       throw UnsupportedEntityVersion(
         entity: 'PlanStep',
         version: version,
         rawPayload: json,
       );
     }
-    if (version == PlanStep.serializationVersion &&
+    if (version >= 2 &&
         !const {
           'notes',
           'createdAtMicros',
@@ -342,6 +344,12 @@ abstract final class CanonicalDeserializer {
           'hasCompletionHistory',
         }.every(json.containsKey)) {
       throw const FormatException('PlanStep v2 metadata fields are required.');
+    }
+    if (version == 3 &&
+        !const {'priority', 'deadline'}.every(json.containsKey)) {
+      throw const FormatException(
+        'PlanStep v3 organization fields are required.',
+      );
     }
     return PlanStep(
       id: UuidV4.fromJson(json['id']),
@@ -353,6 +361,12 @@ abstract final class CanonicalDeserializer {
       requiredSkipApproved: _boolean(json, 'requiredSkipApproved'),
       relativeOffsetMinutes: _nullableInt(json, 'relativeOffsetMinutes'),
       notes: version == 1 ? null : _nullableString(json, 'notes'),
+      priority: version < 3
+          ? PlanStepPriority.normal
+          : PlanStepPriorityCode.fromCode(json['priority']),
+      deadline: version < 3 || json['deadline'] == null
+          ? null
+          : LocalDate.fromJson(json['deadline']),
       createdAt: version == 1
           ? null
           : _nullableInstant(json['createdAtMicros']),
@@ -841,6 +855,8 @@ extension PlanStepJson on PlanStep {
     'status': _planStepStatusCode(status),
     'relativeOffsetMinutes': relativeOffsetMinutes,
     'notes': notes,
+    'priority': priority.code,
+    'deadline': deadline?.toJson(),
     'createdAtMicros': createdAt?.toJson(),
     'updatedAtMicros': updatedAt?.toJson(),
     'hasCompletionHistory': hasCompletionHistory,
