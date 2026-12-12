@@ -320,7 +320,29 @@ abstract final class CanonicalDeserializer {
   }
 
   static PlanStep planStep(Map<String, Object?> json) {
-    _version(json, 'PlanStep');
+    if (json['entityType'] != 'PlanStep') {
+      throw const FormatException('Expected PlanStep entityType.');
+    }
+    final version = json['schemaVersion'];
+    if (version is! int) {
+      throw const FormatException('PlanStep schemaVersion must be an integer.');
+    }
+    if (version != 1 && version != PlanStep.serializationVersion) {
+      throw UnsupportedEntityVersion(
+        entity: 'PlanStep',
+        version: version,
+        rawPayload: json,
+      );
+    }
+    if (version == PlanStep.serializationVersion &&
+        !const {
+          'notes',
+          'createdAtMicros',
+          'updatedAtMicros',
+          'hasCompletionHistory',
+        }.every(json.containsKey)) {
+      throw const FormatException('PlanStep v2 metadata fields are required.');
+    }
     return PlanStep(
       id: UuidV4.fromJson(json['id']),
       planId: UuidV4.fromJson(json['planId']),
@@ -330,6 +352,16 @@ abstract final class CanonicalDeserializer {
       status: _planStepStatus(json['status']),
       requiredSkipApproved: _boolean(json, 'requiredSkipApproved'),
       relativeOffsetMinutes: _nullableInt(json, 'relativeOffsetMinutes'),
+      notes: version == 1 ? null : _nullableString(json, 'notes'),
+      createdAt: version == 1
+          ? null
+          : _nullableInstant(json['createdAtMicros']),
+      updatedAt: version == 1
+          ? null
+          : _nullableInstant(json['updatedAtMicros']),
+      hasCompletionHistory: version == 1
+          ? _planStepStatus(json['status']) == PlanStepStatus.completed
+          : _boolean(json, 'hasCompletionHistory'),
       scheduleRevisions: _list(json, 'scheduleRevisions').map(
         (item) => planStepScheduleRevision(_map(item, 'schedule revision')),
       ),
@@ -800,7 +832,7 @@ extension PlanStepScheduleRevisionJson on PlanStepScheduleRevision {
 
 extension PlanStepJson on PlanStep {
   Map<String, Object?> toCanonicalJson() => {
-    ..._envelope('PlanStep'),
+    ..._envelope('PlanStep', version: PlanStep.serializationVersion),
     'id': id.toJson(),
     'planId': planId.toJson(),
     'title': title,
@@ -808,6 +840,10 @@ extension PlanStepJson on PlanStep {
     'sequence': sequence,
     'status': _planStepStatusCode(status),
     'relativeOffsetMinutes': relativeOffsetMinutes,
+    'notes': notes,
+    'createdAtMicros': createdAt?.toJson(),
+    'updatedAtMicros': updatedAt?.toJson(),
+    'hasCompletionHistory': hasCompletionHistory,
     'requiredSkipApproved': requiredSkipApproved,
     'scheduleRevisions': scheduleRevisions
         .map((item) => item.toCanonicalJson())
@@ -983,10 +1019,10 @@ extension ReminderOutcomeHistoryJson on ReminderOutcomeHistory {
   };
 }
 
-Map<String, Object?> _envelope(String type) => {
-  'entityType': type,
-  'schemaVersion': SerializationContract.currentVersion,
-};
+Map<String, Object?> _envelope(
+  String type, {
+  int version = SerializationContract.currentVersion,
+}) => {'entityType': type, 'schemaVersion': version};
 
 void _version(Map<String, Object?> json, String type) {
   final actualType = json['entityType'];

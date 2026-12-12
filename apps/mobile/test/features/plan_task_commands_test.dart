@@ -1,0 +1,310 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/application_state.dart';
+import 'package:together/app/demo_configuration.dart';
+import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/repository_contracts.dart';
+import 'package:together/domain/value_types.dart';
+import 'package:together/features/scheduling/scheduling_data_providers.dart';
+import 'package:together/storage/database_providers.dart';
+import 'package:together/storage/repository_providers.dart';
+
+void main() {
+  final planId = UuidV4.parse('00000000-0000-4000-8000-000000000211');
+  final firstTaskId = UuidV4.parse('00000000-0000-4000-8000-000000000212');
+  final secondTaskId = UuidV4.parse('00000000-0000-4000-8000-000000000213');
+  final thirdTaskId = UuidV4.parse('00000000-0000-4000-8000-000000000214');
+  final start = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
+
+  ApplicationSessions app() => ApplicationSessions.create(
+    clock: () => start.toDateTime(),
+    demoSettings: const DemoSettings(),
+  );
+
+  MomentPlan draft() => MomentPlan(
+    id: planId,
+    title: 'A little celebration',
+    planType: PlanType.special,
+    specialPlanCategory: SpecialPlanCategory.celebration,
+    scheduleAnchor: PlanScheduleAnchor.standalone(),
+    status: MomentPlanStatus.draft,
+    createdAt: start,
+    modifiedAt: start,
+  );
+
+  PlanStep task(
+    UuidV4 id,
+    String title, {
+    int sequence = 0,
+    bool required = true,
+    PlanStepStatus status = PlanStepStatus.pending,
+  }) => PlanStep(
+    id: id,
+    planId: planId,
+    title: title,
+    isRequired: required,
+    sequence: sequence,
+    status: status,
+  );
+
+  ProviderContainer containerFor(ApplicationSessions application) =>
+      ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+
+  test(
+    'task command path preserves metadata and prevents history deletion',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: const [],
+        dependencies: const [],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+
+      final created = await commands.createPlanStep(
+        PlanStep(
+          id: firstTaskId,
+          planId: planId,
+          title: 'Choose a place',
+          notes: 'Keep it nearby.',
+          isRequired: false,
+          createdAt: start,
+          updatedAt: start,
+        ),
+      );
+      expect(created.sequence, 0);
+      expect(created.createdAt, start);
+      expect(created.updatedAt, start);
+      expect(created.notes, 'Keep it nearby.');
+      expect(created.isRequired, isFalse);
+
+      final editedAt = UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 1_000_000,
+      );
+      final edited = await commands.updatePlanStep(
+        created.edit(
+          title: 'Choose a quiet place',
+          notes: null,
+          isRequired: true,
+          at: editedAt,
+        ),
+      );
+      expect(edited.id, created.id);
+      expect(edited.createdAt, start);
+      expect(edited.updatedAt, editedAt);
+      expect(edited.notes, isNull);
+      expect(edited.isRequired, isTrue);
+
+      final completedAt = UtcInstant.fromMicrosecondsSinceEpoch(
+        editedAt.microsecondsSinceEpoch + 1_000_000,
+      );
+      final completed = await commands.completePlanStep(
+        planId: planId,
+        stepId: created.id,
+        at: completedAt,
+      );
+      expect(completed.status, PlanStepStatus.completed);
+      expect(completed.updatedAt, completedAt);
+      expect(completed.hasCompletionHistory, isTrue);
+      expect(completed.recordedActionId, isNull);
+
+      final reopenedAt = UtcInstant.fromMicrosecondsSinceEpoch(
+        completedAt.microsecondsSinceEpoch + 1_000_000,
+      );
+      final reopened = await commands.reopenPlanStep(
+        planId: planId,
+        stepId: created.id,
+        at: reopenedAt,
+      );
+      expect(reopened.status, PlanStepStatus.pending);
+      expect(reopened.createdAt, start);
+      expect(reopened.updatedAt, reopenedAt);
+      expect(reopened.hasCompletionHistory, isTrue);
+      final historyStripped = PlanStep(
+        id: reopened.id,
+        planId: reopened.planId,
+        title: reopened.title,
+        notes: reopened.notes,
+        isRequired: reopened.isRequired,
+        sequence: reopened.sequence,
+        status: PlanStepStatus.pending,
+        createdAt: reopened.createdAt,
+        updatedAt: reopened.updatedAt,
+        hasCompletionHistory: false,
+      );
+      await expectLater(
+        application.scheduling.savePlanAggregate(
+          plan: draft(),
+          steps: [historyStripped],
+          dependencies: const [],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        (await application.scheduling.watchSteps(planId).first)
+            .single
+            .hasCompletionHistory,
+        isTrue,
+      );
+      await expectLater(
+        commands.deletePlanStep(planId: planId, stepId: created.id),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (failure) => failure.code,
+            'code',
+            RepositoryFailureCode.conflict,
+          ),
+        ),
+      );
+      expect(
+        (await application.scheduling.watchSteps(planId).first).single.id,
+        created.id,
+      );
+    },
+  );
+
+  test(
+    'pending task deletion is atomic and refuses dependency removal',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      final dependency = PlanStepDependency(
+        planId: planId,
+        prerequisiteStepId: firstTaskId,
+        dependentStepId: secondTaskId,
+      );
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: [
+          task(firstTaskId, 'Prepare a place'),
+          task(secondTaskId, 'Bring a gift', sequence: 1),
+          task(thirdTaskId, 'Pick some music', sequence: 2),
+        ],
+        dependencies: [dependency],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+
+      await expectLater(
+        commands.deletePlanStep(planId: planId, stepId: firstTaskId),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        (await application.scheduling.watchSteps(planId).first).map(
+          (e) => e.id,
+        ),
+        [firstTaskId, secondTaskId, thirdTaskId],
+      );
+
+      final startNext = UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 1,
+      );
+      await expectLater(
+        commands.completePlanStep(
+          planId: planId,
+          stepId: secondTaskId,
+          at: startNext,
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        (await application.scheduling.watchSteps(planId).first)
+            .singleWhere((step) => step.id == secondTaskId)
+            .status,
+        PlanStepStatus.pending,
+      );
+
+      await commands.deletePlanStep(planId: planId, stepId: thirdTaskId);
+      expect(
+        (await application.scheduling.watchSteps(planId).first).map(
+          (e) => e.id,
+        ),
+        [firstTaskId, secondTaskId],
+      );
+    },
+  );
+
+  test(
+    'reopening prerequisite is rejected while a dependent has advanced',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      final first = task(firstTaskId, 'Prepare a place');
+      final second = task(secondTaskId, 'Bring a gift', sequence: 1);
+      final dependency = PlanStepDependency(
+        planId: planId,
+        prerequisiteStepId: firstTaskId,
+        dependentStepId: secondTaskId,
+      );
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: [
+          first.complete(at: start),
+          second,
+        ],
+        dependencies: [dependency],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+
+      await commands.completePlanStep(
+        planId: planId,
+        stepId: secondTaskId,
+        at: UtcInstant.fromMicrosecondsSinceEpoch(
+          start.microsecondsSinceEpoch + 1,
+        ),
+      );
+      await expectLater(
+        commands.reopenPlanStep(
+          planId: planId,
+          stepId: firstTaskId,
+          at: UtcInstant.fromMicrosecondsSinceEpoch(
+            start.microsecondsSinceEpoch + 2,
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      final persisted = await application.scheduling.watchSteps(planId).first;
+      expect(persisted.first.status, PlanStepStatus.completed);
+      expect(persisted.last.status, PlanStepStatus.completed);
+    },
+  );
+
+  test('closed persistence gate keeps task commands session-backed', () async {
+    final application = app();
+    final container = ProviderContainer(
+      overrides: [
+        databasePersistenceGateProvider.overrideWithValue(false),
+        planningRepositoryProvider.overrideWith(
+          (_) => throw StateError('database repository must remain closed'),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await application.scheduling.savePlanAggregate(
+      plan: draft(),
+      steps: const [],
+      dependencies: const [],
+    );
+    await container
+        .read(schedulingCommandsProvider(application))
+        .createPlanStep(
+          PlanStep(
+            id: firstTaskId,
+            planId: planId,
+            title: 'Write a note',
+            isRequired: false,
+            createdAt: start,
+            updatedAt: start,
+          ),
+        );
+    expect(
+      (await application.scheduling.watchSteps(planId).first).single.title,
+      'Write a note',
+    );
+  });
+}

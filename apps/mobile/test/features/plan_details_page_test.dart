@@ -172,6 +172,8 @@ void main() {
     expect(reopened?.status, MomentPlanStatus.planned);
     expect(reopened?.completedAt, isNull);
 
+    await tester.ensureVisible(find.text('Cancel plan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel plan'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Cancel plan'));

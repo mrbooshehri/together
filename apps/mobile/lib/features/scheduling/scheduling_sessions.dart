@@ -72,6 +72,165 @@ final class SchedulingApplicationSession {
       _plans.where((plan) => plan.id == id).firstOrNull;
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId) async =>
       List.unmodifiable(_dependencies[planId] ?? const []);
+
+  Future<PlanStep> createPlanStep(PlanStep step) async {
+    final plan = _planForTaskMutation(_plans, step.planId);
+    final oldSteps = _steps[step.planId] ?? const <PlanStep>[];
+    if (oldSteps.any((item) => item.id == step.id)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (step.status != PlanStepStatus.pending ||
+        step.createdAt == null ||
+        step.updatedAt == null ||
+        step.createdAt != step.updatedAt ||
+        step.scheduleRevisions.isNotEmpty ||
+        step.recordedActionId != null) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    final sequence = oldSteps.isEmpty
+        ? 0
+        : oldSteps
+                  .map((item) => item.sequence)
+                  .reduce((a, b) => a > b ? a : b) +
+              1;
+    final created = PlanStep(
+      id: step.id,
+      planId: step.planId,
+      title: step.title,
+      isRequired: step.isRequired,
+      sequence: sequence,
+      notes: step.notes,
+      createdAt: step.createdAt,
+      updatedAt: step.updatedAt,
+    );
+    _validatePlanStepGraph(plan.id, [
+      ...oldSteps,
+      created,
+    ], _dependencies[plan.id] ?? const <PlanStepDependency>[]);
+    _steps[plan.id] = List.unmodifiable([...oldSteps, created]);
+    _publish();
+    return created;
+  }
+
+  Future<PlanStep> updatePlanStep(PlanStep step) async {
+    final plan = _planForTaskMutation(_plans, step.planId);
+    final oldSteps = _steps[step.planId] ?? const <PlanStep>[];
+    final old = _requirePlanStep(oldSteps, step.id);
+    if (!_editablePlanStep(old) ||
+        old.createdAt != step.createdAt ||
+        old.sequence != step.sequence ||
+        old.status != step.status ||
+        old.requiredSkipApproved != step.requiredSkipApproved ||
+        old.relativeOffsetMinutes != step.relativeOffsetMinutes ||
+        !_samePlanStepHistory(old, step) ||
+        step.updatedAt == null ||
+        !_monotonicTaskTime(old, step.updatedAt!)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final updated = old.edit(
+      title: step.title,
+      notes: step.notes,
+      isRequired: step.isRequired,
+      at: step.updatedAt!,
+    );
+    final next = [
+      for (final item in oldSteps) item.id == old.id ? updated : item,
+    ];
+    _validatePlanStepGraph(
+      plan.id,
+      next,
+      _dependencies[plan.id] ?? const <PlanStepDependency>[],
+    );
+    _steps[plan.id] = List.unmodifiable(next);
+    _publish();
+    return updated;
+  }
+
+  Future<PlanStep> completePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    final plan = _planForTaskMutation(_plans, planId, allowActive: true);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    final old = _requirePlanStep(steps, stepId);
+    if (!_monotonicTaskTime(old, at)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final edges = _dependencies[planId] ?? const <PlanStepDependency>[];
+    if (!PlanDependencyGraph(
+      planId,
+      edges,
+      steps: steps,
+    ).canStart(stepId, steps)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final updated = old.complete(at: at);
+    final next = [for (final item in steps) item.id == stepId ? updated : item];
+    _validatePlanStepGraph(plan.id, next, edges);
+    _steps[planId] = List.unmodifiable(next);
+    _publish();
+    return updated;
+  }
+
+  Future<PlanStep> reopenPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    final plan = _planForTaskMutation(_plans, planId, allowActive: true);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    final old = _requirePlanStep(steps, stepId);
+    final edges = _dependencies[planId] ?? const <PlanStepDependency>[];
+    if (plan.status == MomentPlanStatus.approved ||
+        plan.status == MomentPlanStatus.completed ||
+        plan.status == MomentPlanStatus.cancelled ||
+        old.scheduleRevisions.isNotEmpty ||
+        !_monotonicTaskTime(old, at) ||
+        edges.any(
+          (edge) =>
+              edge.prerequisiteStepId == stepId &&
+              steps.any(
+                (item) =>
+                    item.id == edge.dependentStepId &&
+                    item.status != PlanStepStatus.pending,
+              ),
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final updated = old.reopen(at: at);
+    final next = [for (final item in steps) item.id == stepId ? updated : item];
+    _validatePlanStepGraph(plan.id, next, edges);
+    _steps[planId] = List.unmodifiable(next);
+    _publish();
+    return updated;
+  }
+
+  Future<void> deletePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+  }) async {
+    final plan = _planForTaskMutation(_plans, planId);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    final old = _requirePlanStep(steps, stepId);
+    final edges = _dependencies[planId] ?? const <PlanStepDependency>[];
+    if (old.status != PlanStepStatus.pending ||
+        old.hasCompletionHistory ||
+        old.recordedActionId != null ||
+        old.scheduleRevisions.isNotEmpty ||
+        edges.any(
+          (edge) =>
+              edge.prerequisiteStepId == stepId ||
+              edge.dependentStepId == stepId,
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final next = steps.where((item) => item.id != stepId).toList();
+    _validatePlanStepGraph(plan.id, next, edges);
+    _steps[planId] = List.unmodifiable(next);
+    _publish();
+  }
+
   Future<Occasion?> findOccasion(UuidV4 id) async =>
       _occasions.where((occasion) => occasion.id == id).firstOrNull;
   Future<ReminderDefinition?> findReminder(UuidV4 id) async =>
@@ -100,15 +259,31 @@ final class SchedulingApplicationSession {
     }
     var nextSteps = [...steps];
     final oldSteps = _steps[plan.id] ?? const <PlanStep>[];
-    for (final old in oldSteps.where(
-      (step) => step.status == PlanStepStatus.completed,
-    )) {
+    for (final old in oldSteps) {
       final candidate = nextSteps
           .where((step) => step.id == old.id)
           .firstOrNull;
-      if (candidate == null) {
-        nextSteps.add(old);
-      } else if (!_sameStep(old, candidate, includeLifecycle: true)) {
+      if (candidate != null && !_samePlanStepAggregate(old, candidate)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      if (old.status == PlanStepStatus.completed && candidate == null) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+    }
+    final oldDependencies = _dependencies[plan.id] ?? const [];
+    final incomingIds = nextSteps.map((step) => step.id).toSet();
+    for (final removed in oldSteps.where(
+      (step) => !incomingIds.contains(step.id),
+    )) {
+      if (removed.status != PlanStepStatus.pending ||
+          removed.hasCompletionHistory ||
+          removed.recordedActionId != null ||
+          removed.scheduleRevisions.isNotEmpty ||
+          oldDependencies.any(
+            (edge) =>
+                edge.prerequisiteStepId == removed.id ||
+                edge.dependentStepId == removed.id,
+          )) {
         throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
     }
@@ -632,12 +807,92 @@ bool _sameStep(PlanStep a, PlanStep b, {bool includeLifecycle = false}) {
       a.isRequired == b.isRequired &&
       a.sequence == b.sequence &&
       a.relativeOffsetMinutes == b.relativeOffsetMinutes &&
+      a.notes == b.notes &&
+      a.createdAt == b.createdAt &&
       _sameScheduleRevisions(a.scheduleRevisions, b.scheduleRevisions);
   if (!includeLifecycle) return sameContent;
   return sameContent &&
       a.status == b.status &&
       a.requiredSkipApproved == b.requiredSkipApproved &&
-      a.recordedActionId == b.recordedActionId;
+      a.recordedActionId == b.recordedActionId &&
+      a.hasCompletionHistory == b.hasCompletionHistory;
+}
+
+bool _samePlanStepAggregate(PlanStep left, PlanStep right) =>
+    left.updatedAt == right.updatedAt &&
+    _sameStep(left, right, includeLifecycle: true);
+
+MomentPlan _planForTaskMutation(
+  List<MomentPlan> plans,
+  UuidV4 planId, {
+  bool allowActive = false,
+}) {
+  final plan = plans.where((item) => item.id == planId).firstOrNull;
+  if (plan == null) {
+    throw const RepositoryFailure(RepositoryFailureCode.notFound);
+  }
+  if (plan.status == MomentPlanStatus.completed ||
+      plan.status == MomentPlanStatus.cancelled ||
+      plan.status == MomentPlanStatus.proposed ||
+      plan.status == MomentPlanStatus.awaitingApproval ||
+      (!allowActive &&
+          (plan.status == MomentPlanStatus.approved ||
+              plan.status == MomentPlanStatus.active))) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+  return plan;
+}
+
+PlanStep _requirePlanStep(List<PlanStep> steps, UuidV4 stepId) {
+  final matches = steps.where((item) => item.id == stepId).toList();
+  if (matches.length != 1) {
+    throw const RepositoryFailure(RepositoryFailureCode.notFound);
+  }
+  return matches.single;
+}
+
+void _validatePlanStepGraph(
+  UuidV4 planId,
+  List<PlanStep> steps,
+  List<PlanStepDependency> dependencies,
+) {
+  try {
+    PlanDependencyGraph(planId, dependencies, steps: steps);
+  } on ArgumentError {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+}
+
+bool _editablePlanStep(PlanStep step) =>
+    step.status == PlanStepStatus.pending ||
+    step.status == PlanStepStatus.inProgress;
+
+bool _monotonicTaskTime(PlanStep step, UtcInstant at) =>
+    (step.createdAt == null || at.compareTo(step.createdAt!) >= 0) &&
+    (step.updatedAt == null || at.compareTo(step.updatedAt!) >= 0);
+
+bool _samePlanStepHistory(PlanStep left, PlanStep right) {
+  if (left.recordedActionId != right.recordedActionId ||
+      left.hasCompletionHistory != right.hasCompletionHistory ||
+      left.scheduleRevisions.length != right.scheduleRevisions.length) {
+    return false;
+  }
+  for (var index = 0; index < left.scheduleRevisions.length; index++) {
+    final a = left.scheduleRevisions[index];
+    final b = right.scheduleRevisions[index];
+    if (a.id != b.id ||
+        a.planId != b.planId ||
+        a.stepId != b.stepId ||
+        a.sequence != b.sequence ||
+        a.date != b.date ||
+        a.time != b.time ||
+        a.timeZoneId != b.timeZoneId ||
+        a.createdAt != b.createdAt ||
+        a.reason != b.reason) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool _sameScheduleRevisions(

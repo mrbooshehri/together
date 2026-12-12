@@ -562,6 +562,8 @@ final class _SimplePlanEditorSheetState
                 title: _taskControllers[index].text.trim(),
                 isRequired: false,
                 sequence: index,
+                createdAt: timestamp,
+                updatedAt: timestamp,
               ),
           ];
 

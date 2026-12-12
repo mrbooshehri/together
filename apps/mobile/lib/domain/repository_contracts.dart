@@ -207,6 +207,33 @@ abstract interface class PlanningRepository {
   Stream<List<PlanStep>> watchSteps(UuidV4 planId);
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId);
 
+  /// Adds a task to an editable plan. Implementations assign its next stable
+  /// display sequence and persist its creation metadata atomically.
+  Future<PlanStep> createPlanStep(PlanStep step);
+
+  /// Edits task content while preserving identity, creation metadata and all
+  /// schedule, dependency and historical relationships.
+  Future<PlanStep> updatePlanStep(PlanStep step);
+
+  /// Explicitly completes a task without creating a Recorded Action.
+  Future<PlanStep> completePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  });
+
+  /// Reopens a completed task only when dependencies and parent lifecycle
+  /// permit it. Existing history and independent Recorded Actions are kept.
+  Future<PlanStep> reopenPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  });
+
+  /// Deletes an eligible task atomically; protected history and relationships
+  /// cause a conflict rather than being silently detached or removed.
+  Future<void> deletePlanStep({required UuidV4 planId, required UuidV4 stepId});
+
   /// The aggregate write validates ownership, dependency acyclicity and plan
   /// lifecycle, and is one repository-level atomic boundary. A plan may have no
   /// steps or dependencies; dependencies, when present, must reference steps in

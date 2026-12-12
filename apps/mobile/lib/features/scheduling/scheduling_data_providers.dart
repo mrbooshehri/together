@@ -215,6 +215,53 @@ final class SchedulingCommands {
     return repository.dependenciesForPlan(planId);
   }
 
+  Future<PlanStep> createPlanStep(PlanStep step) async {
+    final repository = planningRepository?.call();
+    if (repository == null) return session.createPlanStep(step);
+    return repository.createPlanStep(step);
+  }
+
+  Future<PlanStep> updatePlanStep(PlanStep step) async {
+    final repository = planningRepository?.call();
+    if (repository == null) return session.updatePlanStep(step);
+    return repository.updatePlanStep(step);
+  }
+
+  Future<PlanStep> completePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.completePlanStep(planId: planId, stepId: stepId, at: at);
+    }
+    return repository.completePlanStep(planId: planId, stepId: stepId, at: at);
+  }
+
+  Future<PlanStep> reopenPlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required UtcInstant at,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.reopenPlanStep(planId: planId, stepId: stepId, at: at);
+    }
+    return repository.reopenPlanStep(planId: planId, stepId: stepId, at: at);
+  }
+
+  Future<void> deletePlanStep({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.deletePlanStep(planId: planId, stepId: stepId);
+    }
+    await repository.deletePlanStep(planId: planId, stepId: stepId);
+  }
+
   Future<void> saveOccasion(Occasion occasion) async {
     final repository = planningRepository?.call();
     if (repository == null) return session.saveOccasion(occasion);
@@ -373,7 +420,7 @@ final class SchedulingCommands {
     await repository.markRemoved(id);
   }
 
-  Future<CompleteAndLogResult> completePlanStep(
+  Future<CompleteAndLogResult> completeAndLogPlanStep(
     CompleteAndLogCommand command,
   ) async {
     final repository = planningRepository?.call();

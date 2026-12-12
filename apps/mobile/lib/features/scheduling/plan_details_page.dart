@@ -13,6 +13,7 @@ import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
 import 'simple_plan_editor_sheet.dart';
 import 'special_plan_editor_page.dart';
+import 'plan_task_management.dart';
 
 final class PlanDetailsPage extends ConsumerStatefulWidget {
   const PlanDetailsPage({
@@ -162,48 +163,12 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           ),
         ),
         const SizedBox(height: TogetherSpacing.x24),
-        Text('Preparation checklist', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
-        steps.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: TogetherSpacing.x16),
-            child: Center(
-              child: TogetherLoadingState(label: 'Loading preparation tasks'),
-            ),
-          ),
-          error: (_, _) => const TogetherEmptyState(
-            icon: Icons.checklist_outlined,
-            title: 'Preparation tasks are unavailable.',
-            description: 'You can still view the rest of this plan.',
-          ),
-          data: (items) => items.isEmpty
-              ? const TogetherEmptyState(
-                  icon: Icons.checklist_outlined,
-                  title: 'No preparation tasks yet.',
-                  description:
-                      'This plan can still be completed when you are ready.',
-                )
-              : TogetherCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < items.length; index++) ...[
-                        if (index > 0) const Divider(height: 1),
-                        ListTile(
-                          leading: Icon(
-                            items[index].status == PlanStepStatus.completed
-                                ? Icons.check_circle_outline_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                          ),
-                          title: Text(items[index].title),
-                          subtitle: items[index].isRequired
-                              ? const Text('Required')
-                              : null,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+        PlanTaskManagementSection(
+          application: widget.application,
+          plan: plan,
+          steps: steps,
+          idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
+          heading: 'Preparation checklist',
         ),
         const SizedBox(height: TogetherSpacing.x24),
         Text('Plan status', style: theme.textTheme.titleLarge),
@@ -309,7 +274,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         const SizedBox(height: TogetherSpacing.x24),
         switch (_specialSection) {
           _SpecialWorkspaceSection.overview => _specialOverview(plan, steps),
-          _SpecialWorkspaceSection.tasks => _specialTasks(steps),
+          _SpecialWorkspaceSection.tasks => _specialTasks(plan, steps),
           _SpecialWorkspaceSection.progress => _specialProgress(steps),
         },
         if (_specialSection == _SpecialWorkspaceSection.overview) ...[
@@ -398,71 +363,14 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     );
   }
 
-  Widget _specialTasks(AsyncValue<List<PlanStep>> steps) => steps.when(
-    loading: () => const Center(
-      child: TogetherLoadingState(label: 'Loading preparation tasks'),
-    ),
-    error: (_, _) => const TogetherEmptyState(
-      icon: Icons.checklist_outlined,
-      title: 'Preparation tasks are unavailable.',
-      description: 'Try again when Planning is available.',
-    ),
-    data: (items) => items.isEmpty
-        ? const TogetherEmptyState(
-            icon: Icons.checklist_outlined,
-            title: 'No preparation tasks yet.',
-            description: 'There is nothing to prepare just yet.',
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Preparation tasks',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: TogetherSpacing.x12),
-              for (final item in items) ...[
-                TogetherCard(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(_taskStatusIcon(item.status)),
-                      const SizedBox(width: TogetherSpacing.x12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: TogetherSpacing.x4),
-                            Wrap(
-                              spacing: TogetherSpacing.x8,
-                              runSpacing: TogetherSpacing.x4,
-                              children: [
-                                TogetherPill(
-                                  label: _taskStatusLabel(item),
-                                  style: _taskStatusStyle(item.status),
-                                ),
-                                if (item.isRequired)
-                                  const TogetherPill(
-                                    label: 'Required',
-                                    style: TogetherPillStyle.neutral,
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: TogetherSpacing.x12),
-              ],
-            ],
-          ),
-  );
+  Widget _specialTasks(MomentPlan plan, AsyncValue<List<PlanStep>> steps) =>
+      PlanTaskManagementSection(
+        application: widget.application,
+        plan: plan,
+        steps: steps,
+        idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
+        heading: 'Preparation tasks',
+      );
 
   Widget _specialProgress(AsyncValue<List<PlanStep>> steps) => steps.when(
     loading: () => const Center(
@@ -564,31 +472,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
 
   int _completedTaskCount(List<PlanStep> items) =>
       items.where((item) => item.status == PlanStepStatus.completed).length;
-
-  IconData _taskStatusIcon(PlanStepStatus status) => switch (status) {
-    PlanStepStatus.pending => Icons.radio_button_unchecked_rounded,
-    PlanStepStatus.inProgress => Icons.pending_outlined,
-    PlanStepStatus.completed => Icons.check_circle_outline_rounded,
-    PlanStepStatus.skipped => Icons.skip_next_rounded,
-    PlanStepStatus.cancelled => Icons.cancel_outlined,
-  };
-
-  String _taskStatusLabel(PlanStep item) => switch (item.status) {
-    PlanStepStatus.pending => 'Not started',
-    PlanStepStatus.inProgress => 'In progress',
-    PlanStepStatus.completed => 'Completed',
-    PlanStepStatus.skipped =>
-      item.requiredSkipApproved ? 'Skipped · approved' : 'Skipped',
-    PlanStepStatus.cancelled => 'Cancelled',
-  };
-
-  TogetherPillStyle _taskStatusStyle(PlanStepStatus status) => switch (status) {
-    PlanStepStatus.pending => TogetherPillStyle.neutral,
-    PlanStepStatus.inProgress => TogetherPillStyle.connection,
-    PlanStepStatus.completed => TogetherPillStyle.success,
-    PlanStepStatus.skipped => TogetherPillStyle.warning,
-    PlanStepStatus.cancelled => TogetherPillStyle.error,
-  };
 
   Widget _introductoryLabel(bool? isSpecial) {
     final theme = Theme.of(context);

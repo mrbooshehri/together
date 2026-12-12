@@ -1,6 +1,18 @@
 # Together Calendar Handover
 
-## Current checkpoint — M3 P2.1 Special Plan Workspace; complete at approved scope
+## Current checkpoint — M3 P2.2 Preparation Task Management; complete at approved scope
+
+P2.2 adds one shared task-management section to Simple Plan Details and the Special Plan Workspace Tasks section. The shared UI supports task creation, edit (name, optional notes, required/optional flag), details, explicit completion/reopening, and confirmed deletion only for eligible tasks. Task cards and the Special Plan Overview/Progress summaries observe the same canonical PlanStep aggregate. Editing preserves task identity, creation instant, sequence, status and relationships. New tasks use the injected application clock and UTC instants; edit, completion and reopening advance `updatedAt`.
+
+`PlanStep` payload serialization v2 includes nullable `notes`, `createdAt`, `updatedAt`, and a protected completion-history marker. Legacy v1 tasks retain unknown metadata as null; legacy completed tasks are conservatively considered to have completion history. Reopening retains that marker and independent action references. Completed tasks cannot be edited or deleted; deletion also rejects dependencies, schedules and protected references. Session commands and `DriftPlanningRepository` implement the same focused transactional operations. No `PlanningRepository` split or SQL schema migration was needed: the v2 payload uses the existing JSON column and physical database schema remains v9. The production persistence gate remains closed.
+
+Focused validation passed: PlanStep serializer, task command/session, task widget, plan details and scheduling provider tests (**28 tests**); `flutter analyze` reported no issues; targeted Dart format and `git diff --check` passed. No full suite was run (reserved for P2.6). No dedicated encrypted-repository runtime tests were run: the production persistence gate remains closed and the current focused tests exercise the session command path and serialization. Existing encrypted repository implementation was updated consistently but was not invoked through a gate bypass.
+
+Runtime acceptance used the existing visible `together_api36_16k` AVD, dynamically discovered as `emulator-5554`; `adb shell getconf PAGE_SIZE` returned **16384**. The managed `together-flutter` session was reused and hot-reloaded. Through the normal UI, a synthetic Special Plan task was created, a pending task was edited to add notes, another task was explicitly completed and reopened, and an eligible pending task was deleted after confirmation. The final screen is the populated Special Plan Tasks section, showing the synthetic task reopened to pending; appearance was restored to Light. The add/edit sheet was inspected with the keyboard shown and dismissed, and the task section was checked in dark appearance. Screenshots remain outside the repository: `/tmp/together-p22-add2.png` (editor after keyboard dismissal), `/tmp/together-p22-editverify.png` (saved notes in details), `/tmp/together-p22-final.png` (final populated Tasks view in light mode), and `/tmp/together-p22-tasks-dark.png` (dark mode). Runtime logs contained no Flutter exception or layout-overflow match. Two Android `SystemServiceRegistry` lookups reported that the emulator has no Ethernet service; no related Flutter failure was observed. Existing startup/IME frame-skip warnings remain a previously documented performance follow-up, not attributed to this change. Synthetic data is in the app's session-only runtime and is not durable personal data.
+
+P2.2 is complete at approved scope; P2.3 is not active. The emulator and managed Flutter session remain running.
+
+## Historical checkpoint — M3 P2.1 Special Plan Workspace; complete at approved scope
 
 P2.1 locally extends the existing Special Plan Details page into an Overview / Tasks / Progress workspace in the retained Planning Navigator. Section changes use local widget state, do not push routes, and editing returns to the selected section because the workspace route remains mounted. Android Back continues to pop to Planning. Simple Plan Details stays on its original rendering path. The cream Special Plan header, category (including null for legacy unclassified plans), status, optional date, edit and confirmed delete remain available.
 
@@ -12,7 +24,7 @@ Runtime acceptance used the existing visible `together_api36_16k` AVD, dynamical
 
 The normal UI does not provide preparation-task creation or mutation, as task management is out of P2.1 scope. Therefore populated Tasks/Progress states were not exercised on-device; their derivation and status handling remain covered by the existing 27 focused widget tests. Package-filtered `adb logcat` showed no Flutter exception, assertion, or layout-overflow matches during this check. Managed logs contain frame-skip and keyboard-animation jank warnings during app startup/input; these are not investigated in P2.1 and remain a performance follow-up. Production persistence remains closed.
 
-P2.2 and subsequent M3 work are not active.
+At the P2.1 acceptance checkpoint, P2.2 and subsequent M3 work had not started.
 
 ## Historical checkpoint — M2 P1.6 Integration and Acceptance; complete at approved scope
 

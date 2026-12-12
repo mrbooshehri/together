@@ -390,6 +390,8 @@ final class MomentPlan {
 enum PlanStepStatus { pending, inProgress, completed, skipped, cancelled }
 
 final class PlanStep {
+  static const serializationVersion = 2;
+
   PlanStep({
     required this.id,
     required this.planId,
@@ -399,11 +401,25 @@ final class PlanStep {
     this.status = PlanStepStatus.pending,
     this.requiredSkipApproved = false,
     this.relativeOffsetMinutes,
+    this.notes,
+    this.createdAt,
+    this.updatedAt,
+    bool? hasCompletionHistory,
     Iterable<PlanStepScheduleRevision> scheduleRevisions = const [],
     this.recordedActionId,
   }) : title = _required(title, 'title'),
+       hasCompletionHistory =
+           hasCompletionHistory ?? status == PlanStepStatus.completed,
        scheduleRevisions = List.unmodifiable(scheduleRevisions) {
     if (sequence < 0) throw ArgumentError.value(sequence, 'sequence');
+    if (createdAt != null &&
+        updatedAt != null &&
+        updatedAt!.compareTo(createdAt!) < 0) {
+      throw ArgumentError('Task updatedAt cannot precede createdAt.');
+    }
+    if (status == PlanStepStatus.completed && !this.hasCompletionHistory) {
+      throw ArgumentError('Completed tasks must retain completion history.');
+    }
     if (isRequired &&
         status == PlanStepStatus.skipped &&
         !requiredSkipApproved) {
@@ -438,12 +454,16 @@ final class PlanStep {
   final PlanStepStatus status;
   final bool requiredSkipApproved;
   final int? relativeOffsetMinutes;
+  final String? notes;
+  final UtcInstant? createdAt;
+  final UtcInstant? updatedAt;
+  final bool hasCompletionHistory;
   final List<PlanStepScheduleRevision> scheduleRevisions;
   final UuidV4? recordedActionId;
 
   int get scheduleRevisionCount => scheduleRevisions.length;
 
-  PlanStep complete({UuidV4? recordedActionId}) {
+  PlanStep complete({UuidV4? recordedActionId, UtcInstant? at}) {
     if (status != PlanStepStatus.pending &&
         status != PlanStepStatus.inProgress) {
       throw StateError('Only pending or in-progress steps can complete.');
@@ -451,7 +471,44 @@ final class PlanStep {
     return _copy(
       status: PlanStepStatus.completed,
       recordedActionId: recordedActionId ?? this.recordedActionId,
+      updatedAt: at ?? updatedAt,
+      hasCompletionHistory: true,
     );
+  }
+
+  PlanStep edit({
+    required String title,
+    required String? notes,
+    required bool isRequired,
+    required UtcInstant at,
+  }) {
+    if (status != PlanStepStatus.pending &&
+        status != PlanStepStatus.inProgress) {
+      throw StateError('Only open tasks can be edited.');
+    }
+    return PlanStep(
+      id: id,
+      planId: planId,
+      title: _required(title, 'title'),
+      isRequired: isRequired,
+      sequence: sequence,
+      status: status,
+      requiredSkipApproved: requiredSkipApproved,
+      relativeOffsetMinutes: relativeOffsetMinutes,
+      notes: notes,
+      createdAt: createdAt,
+      updatedAt: at,
+      hasCompletionHistory: hasCompletionHistory,
+      scheduleRevisions: scheduleRevisions,
+      recordedActionId: recordedActionId,
+    );
+  }
+
+  PlanStep reopen({required UtcInstant at}) {
+    if (status != PlanStepStatus.completed) {
+      throw StateError('Only completed tasks can be reopened.');
+    }
+    return _copy(status: PlanStepStatus.pending, updatedAt: at);
   }
 
   PlanStep start() {
@@ -485,6 +542,10 @@ final class PlanStep {
       status: PlanStepStatus.skipped,
       requiredSkipApproved: isRequired && explicitlyApproved,
       relativeOffsetMinutes: relativeOffsetMinutes,
+      notes: notes,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      hasCompletionHistory: hasCompletionHistory,
       scheduleRevisions: scheduleRevisions,
       recordedActionId: recordedActionId,
     );
@@ -510,25 +571,39 @@ final class PlanStep {
       sequence: sequence,
       status: status,
       relativeOffsetMinutes: relativeOffsetMinutes,
+      notes: notes,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      hasCompletionHistory: hasCompletionHistory,
       scheduleRevisions: [...scheduleRevisions, revision],
       recordedActionId: recordedActionId,
       requiredSkipApproved: requiredSkipApproved,
     );
   }
 
-  PlanStep _copy({required PlanStepStatus status, UuidV4? recordedActionId}) =>
-      PlanStep(
-        id: id,
-        planId: planId,
-        title: title,
-        isRequired: isRequired,
-        sequence: sequence,
-        status: status,
-        requiredSkipApproved: requiredSkipApproved,
-        relativeOffsetMinutes: relativeOffsetMinutes,
-        scheduleRevisions: scheduleRevisions,
-        recordedActionId: recordedActionId,
-      );
+  PlanStep _copy({
+    required PlanStepStatus status,
+    UuidV4? recordedActionId,
+    UtcInstant? updatedAt,
+    bool? hasCompletionHistory,
+  }) => PlanStep(
+    id: id,
+    planId: planId,
+    title: title,
+    isRequired: isRequired,
+    sequence: sequence,
+    status: status,
+    requiredSkipApproved: requiredSkipApproved,
+    relativeOffsetMinutes: relativeOffsetMinutes,
+    notes: notes,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    hasCompletionHistory:
+        hasCompletionHistory ??
+        (this.hasCompletionHistory || status == PlanStepStatus.completed),
+    scheduleRevisions: scheduleRevisions,
+    recordedActionId: recordedActionId,
+  );
 }
 
 final class PlanStepDependency {
