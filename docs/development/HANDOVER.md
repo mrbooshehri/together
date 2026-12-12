@@ -1,6 +1,16 @@
 # Together Calendar Handover
 
-## Current checkpoint — M2 P1.5 Plan Details and Lifecycle; review pending
+## Current checkpoint — M2 P1.6 Integration and Acceptance; complete at approved scope
+
+P1.6 integrated and accepted the Planning Foundation journey from the `09da57d` checkpoint. The full Flutter suite was run once: **650 passed, 4 failed**. Two are the documented M1 baseline failures (date-dependent Insights reporting-period assertion and responsive modal `pumpAndSettle` timeout). The other two were stale/flaky test interactions: the accessibility test still expected the old Plan-a-moment placeholder, and the Agenda test tapped beneath the floating dock after scrolling. The expectations/interactions were corrected without changing app behavior; both targeted tests pass. The full suite was not rerun, so only the original full-run result is asserted here. Focused Planning/model/details/shell tests passed (**50**); encrypted scheduling/planning repository and migration tests passed (**11**). Flutter analysis reported no issues; global Dart formatting and `git diff --check` passed.
+
+Encrypted tests covered forward migration evidence from schema v3, v6 and v7 through schema v9, including preservation of unclassified plan fields and aggregate children. This does not claim individual synthetic fixtures for every historical starting version. Session and encrypted repository contracts remain aligned in the exercised tests. Production persistence remains closed and all security gates retain their existing status.
+
+Runtime acceptance used the existing visible API 36 x86_64 `together_api36_16k` emulator; runtime `getconf PAGE_SIZE` was **16384**. Synthetic Simple and Special plans were created, identity-preserving edits and lifecycle transitions were exercised, collection state synchronized, Quick Actions opened the shared plan-type selector, and navigation returned as expected. Logs contained no Flutter exception; startup and IME skipped-frame/jank warnings remain uninvestigated and are recorded in `docs/product/BACKLOG.md`. Synthetic plans were cleared by app restart. Screenshots are retained outside the repository in `/tmp/together-p16-*`. Emulator and managed Flutter session were left running on Today. ARM64 runtime, real personal-data persistence and production security acceptance remain out of scope and blocked by existing gates.
+
+P1.6 is complete at its approved scope. No subsequent Planning milestone is active.
+
+## Historical checkpoint — M2 P1.5 Plan Details and Lifecycle
 
 P1.5 implements a shared Plan Details page in the retained Planning Navigator for Simple and Special plans. Details show the canonical type, status, Special category where present, date/time, description and read-only preparation history. Both editors open with the selected plan's values; successful edits preserve its ID and creation instant, category and existing preparation records, dependencies and schedule revisions. Terminal plans must be explicitly reopened before editing.
 

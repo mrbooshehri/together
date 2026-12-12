@@ -70,65 +70,64 @@ void main() {
       greaterThanOrEqualTo(48),
     );
   });
-  testWidgets(
-    'Quick Log opens capture and unfinished actions remain placeholders',
-    (tester) async {
-      const actionTimeChannel = MethodChannel(
-        'dev.together.together/action_time_v1',
-      );
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(actionTimeChannel, (call) async {
-            if (call.method == 'currentTimeZoneId') return 'Etc/UTC';
-            return {
-              'year': 2026,
-              'month': 12,
-              'day': 6,
-              'hour': 12,
-              'minute': 0,
-            };
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(actionTimeChannel, null),
-      );
-      for (final label in [
-        'Log a gesture',
-        'Create a reminder',
-        'Plan a moment',
-        'Save an idea',
-      ]) {
-        await tester.pumpWidget(const TogetherApp());
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Quick actions'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        if (label == 'Log a gesture') {
-          expect(find.text('Log an action'), findsOneWidget);
-          expect(find.text('No activities available'), findsOneWidget);
+  testWidgets('Quick Log opens capture and Planning opens its type selector', (
+    tester,
+  ) async {
+    const actionTimeChannel = MethodChannel(
+      'dev.together.together/action_time_v1',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(actionTimeChannel, (call) async {
+          if (call.method == 'currentTimeZoneId') return 'Etc/UTC';
+          return {'year': 2026, 'month': 12, 'day': 6, 'hour': 12, 'minute': 0};
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(actionTimeChannel, null),
+    );
+    for (final label in [
+      'Log a gesture',
+      'Create a reminder',
+      'Plan a moment',
+      'Save an idea',
+    ]) {
+      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Quick actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      if (label == 'Log a gesture') {
+        expect(find.text('Log an action'), findsOneWidget);
+        expect(find.text('No activities available'), findsOneWidget);
+        expect(
+          find.text('This feature is awaiting design and implementation.'),
+          findsNothing,
+        );
+      } else {
+        if (label == 'Save an idea') {
+          expect(find.text('Saved ideas.'), findsOneWidget);
+          expect(
+            find.text('This feature is awaiting design and implementation.'),
+            findsNothing,
+          );
+        } else if (label == 'Plan a moment') {
+          expect(find.text('What would you like to plan?'), findsOneWidget);
           expect(
             find.text('This feature is awaiting design and implementation.'),
             findsNothing,
           );
         } else {
-          if (label == 'Save an idea') {
-            expect(find.text('Saved ideas.'), findsOneWidget);
-            expect(
-              find.text('This feature is awaiting design and implementation.'),
-              findsNothing,
-            );
-          } else {
-            expect(find.text(label), findsOneWidget);
-            expect(
-              find.text('This feature is awaiting design and implementation.'),
-              findsOneWidget,
-            );
-          }
+          expect(find.text(label), findsOneWidget);
+          expect(
+            find.text('This feature is awaiting design and implementation.'),
+            findsOneWidget,
+          );
         }
-        await tester.pumpWidget(const SizedBox.shrink());
       }
-    },
-  );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('Profile History opens the effective action history', (
     tester,

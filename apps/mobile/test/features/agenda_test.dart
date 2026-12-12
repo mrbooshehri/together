@@ -19,6 +19,9 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    // Keep the trailing action above the shell's floating navigation dock.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('View agenda'));
     await tester.pumpAndSettle();
     expect(find.byType(AgendaPage), findsOneWidget);

@@ -2,7 +2,7 @@
 
 ## Planning runtime performance follow-up
 
-The P1.4 managed runtime log reported 201 and 235 skipped frames during startup and additional frame-jank warnings during keyboard show/hide. These warnings were not investigated or attributed in P1.4; no performance cause or user-visible impact has been established. Keep this as a separate follow-up and assess with repeatable runtime measurements before proposing a fix.
+The P1.4 managed runtime log reported 201 and 235 skipped frames during startup and additional frame-jank warnings during keyboard show/hide. P1.6 runtime logs continued to show startup/IME frame-jank warnings, without a reproducible Flutter exception. These warnings were not investigated or attributed; no performance cause or user-visible impact has been established. Keep this as a separate follow-up and assess with repeatable runtime measurements before proposing a fix.
 
 ## M1 verification follow-up
 
