@@ -254,7 +254,33 @@ abstract final class CanonicalDeserializer {
   }
 
   static MomentPlan momentPlan(Map<String, Object?> json) {
-    _version(json, 'MomentPlan');
+    final actualType = json['entityType'];
+    if (actualType != 'MomentPlan') {
+      throw const FormatException('Expected MomentPlan entityType.');
+    }
+    final version = json['schemaVersion'];
+    if (version is! int) {
+      throw const FormatException(
+        'MomentPlan schemaVersion must be an integer.',
+      );
+    }
+    if (version != 1 && version != MomentPlan.serializationVersion) {
+      throw UnsupportedEntityVersion(
+        entity: 'MomentPlan',
+        version: version,
+        rawPayload: json,
+      );
+    }
+    if (version == MomentPlan.serializationVersion &&
+        !json.containsKey('specialPlanCategoryCode')) {
+      throw const FormatException(
+        'MomentPlan specialPlanCategoryCode must be present.',
+      );
+    }
+    final planType = PlanType.tryParse(_nullableString(json, 'planTypeCode'));
+    final specialPlanCategory = SpecialPlanCategory.tryParse(
+      _nullableString(json, 'specialPlanCategoryCode'),
+    );
     return MomentPlan(
       id: UuidV4.fromJson(json['id']),
       title: _string(json, 'title'),
@@ -262,7 +288,10 @@ abstract final class CanonicalDeserializer {
       scheduleAnchor: planAnchor(
         _map(json['scheduleAnchor'], 'scheduleAnchor'),
       ),
-      planType: PlanType.tryParse(_nullableString(json, 'planTypeCode')),
+      planType: planType,
+      specialPlanCategory: specialPlanCategory,
+      allowLegacyUnclassifiedSpecialPlan:
+          planType == PlanType.special && specialPlanCategory == null,
       status: _planStatus(json['status']),
       createdAt: UtcInstant.fromJson(json['createdAtMicros']),
       modifiedAt: UtcInstant.fromJson(json['modifiedAtMicros']),
@@ -739,11 +768,13 @@ extension PlanScheduleAnchorJson on PlanScheduleAnchor {
 extension MomentPlanJson on MomentPlan {
   Map<String, Object?> toCanonicalJson() => {
     ..._envelope('MomentPlan'),
+    'schemaVersion': MomentPlan.serializationVersion,
     'id': id.toJson(),
     'title': title,
     'description': description,
     'scheduleAnchor': scheduleAnchor.toCanonicalJson(),
     'planTypeCode': planType?.code,
+    'specialPlanCategoryCode': specialPlanCategory?.code,
     'status': _planStatusCode(status),
     'createdAtMicros': createdAt.toJson(),
     'modifiedAtMicros': modifiedAt.toJson(),

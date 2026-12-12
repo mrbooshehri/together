@@ -19,10 +19,12 @@ import "../features/insights/insights_page.dart";
 import "../features/insights/recorded_actions_page.dart";
 import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
+import "../domain/planning_models.dart";
 import "../features/ideas/saved_ideas_page.dart";
 import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
+import "../features/scheduling/special_plan_editor_page.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -105,7 +107,25 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   }
 
   Future<void> openPlanTypeSelection() async {
-    final plan = await showPlanCreationFlow(context, sessions);
+    final plan = await showPlanCreationFlow(
+      context,
+      sessions,
+      onSpecialPlanSelected: () async {
+        openPlanning();
+        await WidgetsBinding.instance.endOfFrame;
+        return planningNavigator.currentState?.push<MomentPlan>(
+              MaterialPageRoute<MomentPlan>(
+                settings: const RouteSettings(name: '/planning/special/new'),
+                builder: (_) => SpecialPlanEditorPage(
+                  application: sessions,
+                  onBack: back,
+                  onProfile: showProfile,
+                ),
+              ),
+            ) ??
+            Future<MomentPlan?>.value();
+      },
+    );
     if (!mounted || plan == null) return;
     openPlanning();
     await WidgetsBinding.instance.endOfFrame;

@@ -156,10 +156,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('plan-type-special')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Choosing this type does not create a plan.'),
-      findsOneWidget,
-    );
+    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+    await tester.pumpAndSettle();
+    expect(find.text('Make it memorable.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('special-plan-cancel')));
+    await tester.pumpAndSettle();
     expect(find.text('Make the little things count.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

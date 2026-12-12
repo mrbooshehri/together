@@ -1,5 +1,9 @@
 # Backlog
 
+## Planning runtime performance follow-up
+
+The P1.4 managed runtime log reported 201 and 235 skipped frames during startup and additional frame-jank warnings during keyboard show/hide. These warnings were not investigated or attributed in P1.4; no performance cause or user-visible impact has been established. Keep this as a separate follow-up and assess with repeatable runtime measurements before proposing a fix.
+
 ## M1 verification follow-up
 
 Two existing Flutter tests fail on the current branch and were reproduced against pre-M1 `HEAD`; they are not regressions from M1:

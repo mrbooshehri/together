@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 7;
+const foundationSchemaVersion = 8;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -98,6 +98,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         }
         if (from <= 6) {
           await _createVersionSevenSchema(migrator);
+        }
+        if (from <= 7) {
+          await _createVersionEightSchema(migrator);
         }
         await customStatement('PRAGMA user_version = $foundationSchemaVersion');
       });
@@ -302,7 +305,17 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
       await customStatement('DELETE FROM plan_step_schedule_revisions');
       await customStatement('DELETE FROM plan_steps');
       await migrator.alterTable(
-        TableMigration(momentPlans, newColumns: [momentPlans.planTypeCode]),
+        TableMigration(
+          momentPlans,
+          // This migration is defined for the pre-v8 table shape. Drift uses
+          // the current table model while rebuilding, so the nullable v8
+          // category column must also be excluded from the legacy SELECT and
+          // initialized to NULL rather than read from an older row.
+          newColumns: [
+            momentPlans.planTypeCode,
+            momentPlans.specialPlanCategoryCode,
+          ],
+        ),
       );
 
       for (final step in steps) {
@@ -354,6 +367,15 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
       await customStatement(
         'CREATE INDEX idx_moment_plans_type_status_date '
         'ON moment_plans(plan_type_code, status_code, anchor_date)',
+      );
+    }
+  }
+
+  Future<void> _createVersionEightSchema(Migrator migrator) async {
+    if (!await _hasColumn('moment_plans', 'special_plan_category_code')) {
+      await migrator.addColumn(
+        momentPlans,
+        momentPlans.specialPlanCategoryCode,
       );
     }
   }

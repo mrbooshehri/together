@@ -111,6 +111,15 @@ final class SchedulingApplicationSession {
       }
     }
     final existing = _plans.where((item) => item.id == plan.id).firstOrNull;
+    if (existing == null) {
+      try {
+        plan.validateForCreation();
+      } on ArgumentError {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+    }
     try {
       PlanDependencyGraph(plan.id, dependencies, steps: nextSteps);
     } on ArgumentError {

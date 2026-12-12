@@ -93,6 +93,12 @@ class MomentPlans extends Table {
   TextColumn get title => text()();
   TextColumn get statusCode => text()();
   TextColumn get planTypeCode => text().nullable()();
+  TextColumn get specialPlanCategoryCode => text().nullable().customConstraint(
+    "CHECK (special_plan_category_code IS NULL OR "
+    "(special_plan_category_code IN "
+    "('celebration', 'anniversary', 'birthday', 'trip', 'surprise', 'other') "
+    "AND plan_type_code = 'special'))",
+  )();
   TextColumn get anchorKindCode => text()();
   TextColumn get anchorDate => text().nullable()();
   TextColumn get anchorTime => text().nullable()();

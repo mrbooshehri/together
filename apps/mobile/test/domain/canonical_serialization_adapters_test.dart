@@ -413,6 +413,7 @@ void main() {
         id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440031'),
         title: 'An undecided moment',
         planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.other,
         scheduleAnchor: PlanScheduleAnchor.standalone(),
         createdAt: now,
         modifiedAt: now,
@@ -425,8 +426,34 @@ void main() {
       );
 
       final legacyUndated = Map<String, Object?>.of(encodedUndated)
-        ..remove('planTypeCode');
-      expect(CanonicalDeserializer.momentPlan(legacyUndated).planType, isNull);
+        ..['schemaVersion'] = 1
+        ..remove('specialPlanCategoryCode');
+      final legacyPlan = CanonicalDeserializer.momentPlan(legacyUndated);
+      expect(legacyPlan.planType, PlanType.special);
+      expect(legacyPlan.specialPlanCategory, isNull);
+      expect(
+        legacyPlan.toCanonicalJson()['schemaVersion'],
+        MomentPlan.serializationVersion,
+      );
+
+      for (final category in SpecialPlanCategory.values) {
+        final categorized = MomentPlan(
+          id: UuidV4.parse('550e8400-e29b-41d4-a716-446655440037'),
+          title: 'Classified special plan',
+          planType: PlanType.special,
+          specialPlanCategory: category,
+          scheduleAnchor: PlanScheduleAnchor.standalone(),
+          createdAt: now,
+          modifiedAt: now,
+        );
+        final json = categorized.toCanonicalJson();
+        expect(json['schemaVersion'], MomentPlan.serializationVersion);
+        expect(json['specialPlanCategoryCode'], category.code);
+        expect(
+          CanonicalDeserializer.momentPlan(json).specialPlanCategory,
+          category,
+        );
+      }
 
       final rule = ReminderRecurrenceRule.monthly(
         anchorDate: LocalDate(2024, 1, 31),
@@ -604,6 +631,20 @@ void main() {
         ..['status'] = 'future_status';
       expect(
         () => CanonicalDeserializer.momentPlan(invalid),
+        throwsFormatException,
+      );
+      final unknownSpecialCategory = Map<String, Object?>.of(
+        undated.toCanonicalJson(),
+      )..['specialPlanCategoryCode'] = 'future_category';
+      expect(
+        () => CanonicalDeserializer.momentPlan(unknownSpecialCategory),
+        throwsFormatException,
+      );
+      final missingSpecialCategoryField = Map<String, Object?>.of(
+        undated.toCanonicalJson(),
+      )..remove('specialPlanCategoryCode');
+      expect(
+        () => CanonicalDeserializer.momentPlan(missingSpecialCategoryField),
         throwsFormatException,
       );
 

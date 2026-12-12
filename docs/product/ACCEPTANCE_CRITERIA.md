@@ -1,5 +1,12 @@
 # Acceptance criteria
 
+## M2 P1.4 — Special Plan Creation (implemented; review pending)
+
+- `SpecialPlanCategory` exposes the stable codes `celebration`, `anniversary`, `birthday`, `trip`, `surprise`, and `other`. New Special Plans require a category; Simple Plans reject a Special category; legacy Special Plans may remain unclassified. Null remains distinct from `other`.
+- MomentPlan serialization v2 writes an explicit nullable category field, reads v1 payloads as unclassified, and rejects unsupported versions or unknown codes. Schema v8 adds the nullable constrained category column. The transactional v7-to-v8 migration preserves plan rows, steps, dependencies, and schedule revisions; encrypted v6-through-v8 and v7-to-v8 migration cases passed on the existing visible x86_64 16 KB emulator.
+- The Special Plan editor runs inside the retained Planning Navigator, requires name/category, supports optional description and undated/date-only plans, creates no placeholder tasks, uses the shared aggregate command and keeps production persistence closed. Existing Simple Plan creation remains functional.
+- Focused domain/serialization/session/page/shell batch: **59 passed**. Encrypted v6-through-v8 and v7-to-v8 migration tests passed on `together_api36_16k` (runtime page size **16384**), preserving plan aggregates and null category. `flutter analyze`, focused formatting check and `git diff --check` passed. The managed Together app was installed/launched and created a synthetic undated Birthday Special Plan with zero tasks; it remained visible on Planning. Runtime logs had no Flutter exceptions or layout overflows; startup skipped-frame and input-animation jank warnings are recorded without investigation in `docs/product/BACKLOG.md`. Screenshots are outside Git at `$HOME/.local/share/together/p1.4-runtime/`. Special Plan creation remains app-session only under the closed gate; full persistence, Planning workspace, reminders, calendar integration and real personal-data use are not accepted by this milestone.
+
 ## M2 P1.3 — Simple Plan Creation (implemented; review pending)
 
 - Simple Plan selection uses the shared root modal flow. The editor requires a non-blank name and supports optional description, standalone date, local time only when a date is set, and zero or more optional preparation tasks. Undated, date-only and date-with-time values retain their distinct canonical semantics; timed plans record the reported local time-zone ID.

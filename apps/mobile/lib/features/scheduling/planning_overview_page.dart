@@ -10,6 +10,7 @@ import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
 import 'simple_plan_editor_sheet.dart';
+import 'special_plan_editor_page.dart';
 import 'scheduling_data_providers.dart';
 
 enum _PlanTypeFilter { all, simple, special }
@@ -342,6 +343,17 @@ final class PlanningOverviewPageState
         context,
         widget.application,
         idGenerator: widget.idGenerator,
+        onSpecialPlanSelected: () => Navigator.of(context).push<MomentPlan>(
+          MaterialPageRoute<MomentPlan>(
+            settings: const RouteSettings(name: '/planning/special/new'),
+            builder: (_) => SpecialPlanEditorPage(
+              application: widget.application,
+              idGenerator: widget.idGenerator,
+              onBack: widget.onBack,
+              onProfile: widget.onProfile,
+            ),
+          ),
+        ),
       ).then((plan) {
         if (plan != null) revealCreatedPlan(plan);
       });
@@ -703,6 +715,10 @@ final class _PlanCard extends StatelessWidget {
                 Text(plan.title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: TogetherSpacing.x4),
                 Text(_planTypeLabel(plan.planType)),
+                if (plan.specialPlanCategory != null) ...[
+                  const SizedBox(height: TogetherSpacing.x4),
+                  Text(_specialPlanCategoryLabel(plan.specialPlanCategory!)),
+                ],
                 if (plan.description != null) ...[
                   const SizedBox(height: TogetherSpacing.x4),
                   Text(plan.description!),
@@ -739,6 +755,16 @@ String _planTypeLabel(PlanType? type) => switch (type) {
   PlanType.special => 'Special plan',
   null => 'Plan type not recorded',
 };
+
+String _specialPlanCategoryLabel(SpecialPlanCategory category) =>
+    switch (category) {
+      SpecialPlanCategory.celebration => 'Celebration',
+      SpecialPlanCategory.anniversary => 'Anniversary',
+      SpecialPlanCategory.birthday => 'Birthday',
+      SpecialPlanCategory.trip => 'Trip',
+      SpecialPlanCategory.surprise => 'Surprise',
+      SpecialPlanCategory.other => 'Other',
+    };
 
 String _planDateLabel(
   MomentPlan plan,
@@ -800,12 +826,14 @@ Future<MomentPlan?> showPlanCreationFlow(
   BuildContext context,
   ApplicationSessions application, {
   UuidV4Generator? idGenerator,
+  required Future<MomentPlan?> Function() onSpecialPlanSelected,
 }) async {
   final type = await showTogetherModal<PlanType>(
     context,
     (_) => const PlanTypeSelectionSheet(),
   );
-  if (!context.mounted || type != PlanType.simple) return null;
+  if (!context.mounted || type == null) return null;
+  if (type == PlanType.special) return onSpecialPlanSelected();
   return showTogetherModal<MomentPlan>(
     context,
     (_) => SimplePlanEditorSheet(
@@ -864,24 +892,18 @@ final class _PlanTypeSelectionSheetState extends State<PlanTypeSelectionSheet> {
             selected: _selected == PlanType.special,
             onTap: () => setState(() => _selected = PlanType.special),
           ),
-          if (_selected != null) ...[
-            const SizedBox(height: TogetherSpacing.x16),
-            Semantics(
-              liveRegion: true,
-              child: TogetherCard(
-                padding: const EdgeInsets.all(TogetherSpacing.x16),
-                child: const Text(
-                  'Special Plan creation is not available yet. Choosing this type does not create a plan.',
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: TogetherSpacing.x16),
           if (_selected == PlanType.simple)
             TogetherButton(
               key: const ValueKey('continue-simple-plan'),
               label: 'Continue with Simple Plan',
               onPressed: () => Navigator.of(context).pop(PlanType.simple),
+            )
+          else if (_selected == PlanType.special)
+            TogetherButton(
+              key: const ValueKey('continue-special-plan'),
+              label: 'Continue with Special Plan',
+              onPressed: () => Navigator.of(context).pop(PlanType.special),
             )
           else
             TogetherButton(
@@ -975,6 +997,13 @@ final class _ReadOnlyPlanDetails extends StatelessWidget {
                 ? TogetherPillStyle.moments
                 : TogetherPillStyle.connection,
           ),
+          if (plan.specialPlanCategory != null) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            TogetherPill(
+              label: _specialPlanCategoryLabel(plan.specialPlanCategory!),
+              style: TogetherPillStyle.moments,
+            ),
+          ],
           const SizedBox(height: TogetherSpacing.x16),
           Text(plan.title, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: TogetherSpacing.x12),

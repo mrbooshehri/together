@@ -10,6 +10,56 @@ void main() {
   final today = LocalDate(2026, 12, 3);
   final now = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
 
+  test('Special Plan categories have stable codes and type invariants', () {
+    expect(SpecialPlanCategory.values.map((category) => category.code), [
+      'celebration',
+      'anniversary',
+      'birthday',
+      'trip',
+      'surprise',
+      'other',
+    ]);
+    expect(SpecialPlanCategory.tryParse(null), isNull);
+    expect(
+      () => SpecialPlanCategory.tryParse('unknown'),
+      throwsFormatException,
+    );
+    expect(
+      () => MomentPlan(
+        id: ids.next(),
+        title: 'Uncategorized new special plan',
+        planType: PlanType.special,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: now,
+        modifiedAt: now,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => MomentPlan(
+        id: ids.next(),
+        title: 'Simple plan with an invalid subtype',
+        planType: PlanType.simple,
+        specialPlanCategory: SpecialPlanCategory.other,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: now,
+        modifiedAt: now,
+      ),
+      throwsArgumentError,
+    );
+    final legacy = MomentPlan(
+      id: ids.next(),
+      title: 'Legacy unclassified special plan',
+      planType: PlanType.special,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: now,
+      modifiedAt: now,
+      allowLegacyUnclassifiedSpecialPlan: true,
+    );
+    expect(legacy.specialPlanCategory, isNull);
+    expect(legacy.cancel(at: now).specialPlanCategory, isNull);
+  });
+
   test(
     'plans support standalone and occasion anchors with approval lifecycle',
     () {
@@ -48,7 +98,11 @@ void main() {
       );
       expect(
         standalone
-            .reviseMaterially(planType: PlanType.special, modifiedAt: now)
+            .reviseMaterially(
+              planType: PlanType.special,
+              specialPlanCategory: SpecialPlanCategory.anniversary,
+              modifiedAt: now,
+            )
             .planType,
         PlanType.special,
       );
@@ -109,6 +163,7 @@ void main() {
         id: planId,
         title: 'Anniversary evening',
         planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.anniversary,
         scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
         createdAt: now,
         modifiedAt: now,
@@ -154,6 +209,7 @@ void main() {
       id: planId,
       title: 'Anniversary plan',
       planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.other,
       scheduleAnchor: PlanScheduleAnchor.standalone(date: today),
       createdAt: now,
       modifiedAt: now,

@@ -84,6 +84,32 @@ enum PlanType {
   };
 }
 
+/// Structured subtype for Special Plans. The nullable value on [MomentPlan]
+/// keeps older, unclassified Special Plans intact.
+enum SpecialPlanCategory {
+  celebration('celebration'),
+  anniversary('anniversary'),
+  birthday('birthday'),
+  trip('trip'),
+  surprise('surprise'),
+  other('other');
+
+  const SpecialPlanCategory(this.code);
+
+  final String code;
+
+  static SpecialPlanCategory? tryParse(String? code) => switch (code) {
+    'celebration' => SpecialPlanCategory.celebration,
+    'anniversary' => SpecialPlanCategory.anniversary,
+    'birthday' => SpecialPlanCategory.birthday,
+    'trip' => SpecialPlanCategory.trip,
+    'surprise' => SpecialPlanCategory.surprise,
+    'other' => SpecialPlanCategory.other,
+    null => null,
+    _ => throw FormatException('Unknown Special Plan category code: $code.'),
+  };
+}
+
 final class PlanScheduleAnchor {
   PlanScheduleAnchor._({
     required this.kind,
@@ -137,6 +163,8 @@ enum MomentPlanStatus {
 }
 
 final class MomentPlan {
+  static const serializationVersion = 2;
+
   MomentPlan({
     required this.id,
     required String title,
@@ -148,6 +176,8 @@ final class MomentPlan {
     this.status = MomentPlanStatus.draft,
     this.approvedAt,
     this.completedAt,
+    this.specialPlanCategory,
+    bool allowLegacyUnclassifiedSpecialPlan = false,
   }) : title = _required(title, 'title'),
        description = _optional(description) {
     if (modifiedAt.compareTo(createdAt) < 0) {
@@ -160,6 +190,16 @@ final class MomentPlan {
     if (status == MomentPlanStatus.approved && approvedAt == null) {
       throw ArgumentError('Approved plans require approval metadata.');
     }
+    if (specialPlanCategory != null && planType != PlanType.special) {
+      throw ArgumentError(
+        'Only Special Plans may have a Special Plan category.',
+      );
+    }
+    if (planType == PlanType.special &&
+        specialPlanCategory == null &&
+        !allowLegacyUnclassifiedSpecialPlan) {
+      throw ArgumentError('New Special Plans require a category.');
+    }
   }
 
   final UuidV4 id;
@@ -167,6 +207,7 @@ final class MomentPlan {
   final String? description;
   final PlanScheduleAnchor scheduleAnchor;
   final PlanType? planType;
+  final SpecialPlanCategory? specialPlanCategory;
   final MomentPlanStatus status;
   final UtcInstant createdAt;
   final UtcInstant modifiedAt;
@@ -210,6 +251,8 @@ final class MomentPlan {
     bool clearDescription = false,
     PlanScheduleAnchor? scheduleAnchor,
     PlanType? planType,
+    SpecialPlanCategory? specialPlanCategory,
+    bool clearSpecialPlanCategory = false,
     required UtcInstant modifiedAt,
   }) {
     if (status == MomentPlanStatus.completed ||
@@ -222,6 +265,17 @@ final class MomentPlan {
       description: clearDescription ? null : description ?? this.description,
       scheduleAnchor: scheduleAnchor ?? this.scheduleAnchor,
       planType: planType ?? this.planType,
+      specialPlanCategory: (planType ?? this.planType) == PlanType.special
+          ? clearSpecialPlanCategory
+                ? null
+                : specialPlanCategory ?? this.specialPlanCategory
+          : null,
+      allowLegacyUnclassifiedSpecialPlan:
+          (planType ?? this.planType) == PlanType.special &&
+          this.planType == PlanType.special &&
+          this.specialPlanCategory == null &&
+          (clearSpecialPlanCategory ||
+              (specialPlanCategory ?? this.specialPlanCategory) == null),
       status:
           status == MomentPlanStatus.approved ||
               status == MomentPlanStatus.active
@@ -232,6 +286,14 @@ final class MomentPlan {
       approvedAt: approvedAt,
       completedAt: completedAt,
     );
+  }
+
+  /// Checks creation-only requirements while allowing legacy unclassified
+  /// Special Plans to remain readable and editable.
+  void validateForCreation() {
+    if (planType == PlanType.special && specialPlanCategory == null) {
+      throw ArgumentError('New Special Plans require a category.');
+    }
   }
 
   MomentPlan complete({
@@ -280,6 +342,9 @@ final class MomentPlan {
     description: description,
     scheduleAnchor: scheduleAnchor,
     planType: planType,
+    specialPlanCategory: specialPlanCategory,
+    allowLegacyUnclassifiedSpecialPlan:
+        planType == PlanType.special && specialPlanCategory == null,
     status: status,
     createdAt: createdAt,
     modifiedAt: modifiedAt,

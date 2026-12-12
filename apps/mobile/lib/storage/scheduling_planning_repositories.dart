@@ -388,9 +388,7 @@ final class DriftPlanningRepository implements PlanningRepository {
     final row = await (database.select(
       database.momentPlans,
     )..where((item) => item.id.equals(id.value))).getSingleOrNull();
-    return row == null
-        ? null
-        : _decode(row.payloadJson, CanonicalDeserializer.momentPlan);
+    return row == null ? null : _decodePlanRow(row);
   });
 
   @override
@@ -410,10 +408,7 @@ final class DriftPlanningRepository implements PlanningRepository {
       final rows = await database.select(database.momentPlans).get();
       final values =
           rows
-              .map(
-                (row) =>
-                    _decode(row.payloadJson, CanonicalDeserializer.momentPlan),
-              )
+              .map(_decodePlanRow)
               .where(
                 (plan) =>
                     query.statuses.isEmpty ||
@@ -477,6 +472,15 @@ final class DriftPlanningRepository implements PlanningRepository {
       final existingRow = await (database.select(
         database.momentPlans,
       )..where((row) => row.id.equals(plan.id.value))).getSingleOrNull();
+      if (existingRow == null) {
+        try {
+          plan.validateForCreation();
+        } on ArgumentError {
+          throw const RepositoryFailure(
+            RepositoryFailureCode.constraintViolation,
+          );
+        }
+      }
       if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion) {
         final occasion =
             await (database.select(database.occasions)..where(
@@ -524,10 +528,7 @@ final class DriftPlanningRepository implements PlanningRepository {
         throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
       if (existingRow != null) {
-        final oldPlan = _decode(
-          existingRow.payloadJson,
-          CanonicalDeserializer.momentPlan,
-        );
+        final oldPlan = _decodePlanRow(existingRow);
         _validatePlanTransition(oldPlan, plan);
         final oldEdges = await (database.select(
           database.planStepDependencies,
@@ -639,10 +640,7 @@ final class DriftPlanningRepository implements PlanningRepository {
       if (planRow == null) {
         throw const RepositoryFailure(RepositoryFailureCode.notFound);
       }
-      final plan = _decode(
-        planRow.payloadJson,
-        CanonicalDeserializer.momentPlan,
-      );
+      final plan = _decodePlanRow(planRow);
       if (plan.status != MomentPlanStatus.active) {
         throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
@@ -714,35 +712,36 @@ final class DriftPlanningRepository implements PlanningRepository {
   }
 
   @override
-  Future<void> saveOccasion(
-    Occasion occasion,
-  ) => _guarded(accessGuard, () async {
-    await database.transaction(() async {
-      final old = await (database.select(
-        database.occasions,
-      )..where((row) => row.id.equals(occasion.id.value))).getSingleOrNull();
-      await database
-          .into(database.occasions)
-          .insertOnConflictUpdate(_occasionCompanion(occasion));
-      if (old == null ||
-          old.payloadJson == jsonEncode(occasion.toCanonicalJson())) {
-        return;
-      }
-      final plans = await database.select(database.momentPlans).get();
-      for (final row in plans) {
-        final plan = _decode(row.payloadJson, CanonicalDeserializer.momentPlan);
-        if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion &&
-            plan.scheduleAnchor.occasionId == occasion.id &&
-            (plan.status == MomentPlanStatus.approved ||
-                plan.status == MomentPlanStatus.active)) {
-          final reviewed = plan.requireReviewForMaterialChange();
-          await database
-              .into(database.momentPlans)
-              .insertOnConflictUpdate(_planCompanion(reviewed));
+  Future<void> saveOccasion(Occasion occasion) => _guarded(
+    accessGuard,
+    () async {
+      await database.transaction(() async {
+        final old = await (database.select(
+          database.occasions,
+        )..where((row) => row.id.equals(occasion.id.value))).getSingleOrNull();
+        await database
+            .into(database.occasions)
+            .insertOnConflictUpdate(_occasionCompanion(occasion));
+        if (old == null ||
+            old.payloadJson == jsonEncode(occasion.toCanonicalJson())) {
+          return;
         }
-      }
-    });
-  });
+        final plans = await database.select(database.momentPlans).get();
+        for (final row in plans) {
+          final plan = _decodePlanRow(row);
+          if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion &&
+              plan.scheduleAnchor.occasionId == occasion.id &&
+              (plan.status == MomentPlanStatus.approved ||
+                  plan.status == MomentPlanStatus.active)) {
+            final reviewed = plan.requireReviewForMaterialChange();
+            await database
+                .into(database.momentPlans)
+                .insertOnConflictUpdate(_planCompanion(reviewed));
+          }
+        }
+      });
+    },
+  );
 
   @override
   Future<void> deleteOccasion(UuidV4 id) => _guarded(accessGuard, () async {
@@ -1038,12 +1037,21 @@ final class DriftCalendarSourceRepository implements CalendarSourceRepository {
   });
 }
 
+MomentPlan _decodePlanRow(MomentPlanRow row) {
+  final value = _decode(row.payloadJson, CanonicalDeserializer.momentPlan);
+  if (row.specialPlanCategoryCode != value.specialPlanCategory?.code) {
+    throw const FormatException('Stored plan category projections disagree.');
+  }
+  return value;
+}
+
 MomentPlansCompanion _planCompanion(MomentPlan value) =>
     MomentPlansCompanion.insert(
       id: value.id.value,
       title: value.title,
       statusCode: _planStatus(value.status),
       planTypeCode: Value(value.planType?.code),
+      specialPlanCategoryCode: Value(value.specialPlanCategory?.code),
       anchorKindCode: value.scheduleAnchor.toCanonicalJson()['kind']! as String,
       anchorDate: Value(value.scheduleAnchor.date?.toJson()),
       anchorTime: Value(value.scheduleAnchor.time?.toJson()),

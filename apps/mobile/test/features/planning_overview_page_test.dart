@@ -8,6 +8,7 @@ import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/planning_overview_page.dart';
+import 'package:together/features/scheduling/special_plan_editor_page.dart';
 import 'package:together/features/scheduling/scheduling_data_providers.dart';
 import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
@@ -40,6 +41,202 @@ void main() {
       await application.scheduling.watchPlans(MomentPlanQuery()).first,
       isEmpty,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Special Plan validates name and category before creation', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SpecialPlanEditorPage), findsOneWidget);
+    expect(find.text('Make it memorable.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('special-plan-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a plan name.'), findsOneWidget);
+    expect(find.text('Choose a plan category.'), findsOneWidget);
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Special Plan editor adapts to dark mode and large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final application = _application();
+    await tester.pumpWidget(
+      _specialEditorApp(application, dark: true, textScale: 1.8),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Make it memorable.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('special-plan-save')), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('Make it memorable.'))).brightness,
+      Brightness.dark,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.drag(
+      find.byKey(const PageStorageKey<String>('special-plan-editor')),
+      const Offset(0, -650),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('special-plan-category-trip')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.drag(
+      find.byKey(const PageStorageKey<String>('special-plan-editor')),
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('One thing at a time.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('special-plan-save')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Special Plan creates an undated categorized plan without tasks',
+    (tester) async {
+      final application = _application();
+      await tester.pumpWidget(
+        _app(application, idGenerator: _SpecialFixedPlanIds()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New plan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+      await tester.pumpAndSettle();
+      for (final category in SpecialPlanCategory.values) {
+        expect(
+          find.byKey(ValueKey('special-plan-category-${category.code}')),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('special-plan-category-birthday')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('special-plan-name')),
+        'A birthday dinner',
+      );
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('special-plan-save')));
+      await tester.pumpAndSettle();
+
+      final plans = await application.scheduling
+          .watchPlans(MomentPlanQuery())
+          .first;
+      expect(plans, hasLength(1));
+      expect(plans.single.planType, PlanType.special);
+      expect(plans.single.specialPlanCategory, SpecialPlanCategory.birthday);
+      expect(plans.single.scheduleAnchor.date, isNull);
+      expect(plans.single.status, MomentPlanStatus.draft);
+      expect(
+        await application.scheduling.watchSteps(plans.single.id).first,
+        isEmpty,
+      );
+      expect(find.text('A birthday dinner'), findsOneWidget);
+      expect(find.text('Birthday'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Special Plan date toggle supports a date-only plan', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(
+      _app(application, idGenerator: _SpecialFixedPlanIds()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-category-trip')));
+    await tester.enterText(
+      find.byKey(const ValueKey('special-plan-name')),
+      'A weekend trip',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const PageStorageKey<String>('special-plan-editor')),
+      const Offset(0, -500),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-date-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-save')));
+    await tester.pumpAndSettle();
+    final plan =
+        (await application.scheduling.watchPlans(MomentPlanQuery()).first)
+            .single;
+    expect(plan.specialPlanCategory, SpecialPlanCategory.trip);
+    expect(plan.scheduleAnchor.date, LocalDate(2026, 12, 20));
+    expect(plan.scheduleAnchor.time, isNull);
+    expect(find.text('A weekend trip'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Special Plan dirty cancel confirms discard', (tester) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('special-plan-name')),
+      'Unsaved celebration',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard special plan?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('keep-special-plan-editing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unsaved celebration'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('special-plan-cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('discard-special-plan')));
+    await tester.pumpAndSettle();
+    expect(
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
+    );
+    expect(find.text('Planning'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -680,6 +877,36 @@ Widget _app(
   ),
 );
 
+Widget _specialEditorApp(
+  ApplicationSessions application, {
+  required bool dark,
+  required double textScale,
+}) => ProviderScope(
+  overrides: [
+    databasePersistenceGateProvider.overrideWithValue(false),
+    localTimeZoneIdProvider.overrideWith(
+      (ref) async => TimeZoneId.parse('Asia/Tehran'),
+    ),
+  ],
+  child: MaterialApp(
+    theme: TogetherTheme.light(),
+    darkTheme: TogetherTheme.dark(),
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: SpecialPlanEditorPage(
+      application: application,
+      onBack: () {},
+      onProfile: () {},
+    ),
+  ),
+);
+
 ApplicationSessions _application() => ApplicationSessions.create(
   clock: () => DateTime.utc(2026, 12, 1),
   demoSettings: const DemoSettings(),
@@ -697,6 +924,9 @@ MomentPlan _plan(
   title: title,
   description: description,
   planType: type,
+  specialPlanCategory: type == PlanType.special
+      ? SpecialPlanCategory.anniversary
+      : null,
   scheduleAnchor: PlanScheduleAnchor.standalone(date: date),
   status: status,
   createdAt: UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000),
@@ -725,6 +955,13 @@ UuidV4 _id(int suffix) => UuidV4.parse(
 
 final class _FixedPlanIds implements UuidV4Generator {
   var _next = 800000;
+
+  @override
+  UuidV4 next() => _id(_next++);
+}
+
+final class _SpecialFixedPlanIds implements UuidV4Generator {
+  var _next = 900000;
 
   @override
   UuidV4 next() => _id(_next++);

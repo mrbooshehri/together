@@ -69,7 +69,7 @@ void main() {
   });
 
   test(
-    'schema v6 to v7 preserves unknown type and permits undated plans',
+    'schema v6 through v8 preserves unknown type and permits undated plans',
     () async {
       final planId = _id(901);
       final step = PlanStep(
@@ -180,7 +180,11 @@ void main() {
         opener: SqlCipherDatabaseOpener(),
       );
       final opened = await coordinator.openExisting();
-      expect(opened.phase, DatabaseLifecyclePhase.ready);
+      expect(
+        opened.phase,
+        DatabaseLifecyclePhase.ready,
+        reason: opened.failure?.toString(),
+      );
       database = opened.database! as TogetherFoundationDatabase;
       guard = RepositoryAccessGuard(
         persistenceEnabled: () => true,
@@ -238,10 +242,155 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        7,
+        8,
       );
     },
   );
+
+  test('schema v7 to v8 preserves plan graph and null category', () async {
+    final planId = _id(910);
+    final firstId = _id(911);
+    final secondId = _id(912);
+    final revision = PlanStepScheduleRevision(
+      id: _id(913),
+      planId: planId,
+      stepId: firstId,
+      sequence: 1,
+      date: _date,
+      time: null,
+      timeZoneId: null,
+      createdAt: _instant(913),
+      reason: 'Synthetic original schedule',
+    );
+    final first = PlanStep(
+      id: firstId,
+      planId: planId,
+      title: 'Prepare the place',
+      isRequired: true,
+      sequence: 0,
+      scheduleRevisions: [revision],
+    );
+    final second = PlanStep(
+      id: secondId,
+      planId: planId,
+      title: 'Set aside time',
+      isRequired: false,
+      sequence: 1,
+    );
+    final plan = MomentPlan(
+      id: planId,
+      title: 'Unclassified legacy celebration',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(910),
+      modifiedAt: _instant(910),
+    );
+    await planning.savePlanAggregate(
+      plan: plan,
+      steps: [first, second],
+      dependencies: [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: firstId,
+          dependentStepId: secondId,
+        ),
+      ],
+    );
+
+    // Represent a valid schema-v7 record that had no category column or
+    // category provenance. Its Special Plan type remains known.
+    final oldPayload = Map<String, Object?>.of(plan.toCanonicalJson())
+      ..['schemaVersion'] = 1
+      ..remove('specialPlanCategoryCode');
+    await database.customStatement(
+      'UPDATE moment_plans SET special_plan_category_code = NULL, '
+      'payload_json = ? WHERE id = ?',
+      [jsonEncode(oldPayload), planId.value],
+    );
+    await database.customStatement(
+      'ALTER TABLE moment_plans DROP COLUMN special_plan_category_code',
+    );
+    await database.customStatement('PRAGMA user_version = 7');
+    await coordinator.close();
+
+    coordinator = DatabaseLifecycleCoordinator(
+      persistenceEnabled: true,
+      keyVault: vault,
+      opener: SqlCipherDatabaseOpener(),
+    );
+    final opened = await coordinator.openExisting();
+    expect(opened.phase, DatabaseLifecyclePhase.ready);
+    database = opened.database! as TogetherFoundationDatabase;
+    guard = RepositoryAccessGuard(
+      persistenceEnabled: () => true,
+      lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+    );
+    actions = DriftRecordedActionRepository(database, guard);
+    planning = DriftPlanningRepository(database, guard, actions);
+
+    expect(foundationSchemaVersion, 8);
+    final migrated = await planning.findPlan(planId);
+    expect(migrated?.planType, PlanType.special);
+    expect(migrated?.specialPlanCategory, isNull);
+    final steps = await planning.watchSteps(planId).first;
+    expect(steps.map((step) => step.id), [firstId, secondId]);
+    expect(steps.first.scheduleRevisionCount, 1);
+    expect(await planning.dependenciesForPlan(planId), [
+      PlanStepDependency(
+        planId: planId,
+        prerequisiteStepId: firstId,
+        dependentStepId: secondId,
+      ),
+    ]);
+    final row = await database
+        .customSelect(
+          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
+          variables: [Variable.withString(planId.value)],
+        )
+        .getSingle();
+    expect(row.readNullable<String>('special_plan_category_code'), isNull);
+    expect(
+      (await database
+              .customSelect(
+                'SELECT COUNT(*) AS count FROM plan_step_schedule_revisions',
+              )
+              .getSingle())
+          .read<int>('count'),
+      1,
+    );
+
+    final simple = MomentPlan(
+      id: _id(914),
+      title: 'Simple plan stays unclassified',
+      planType: PlanType.simple,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(914),
+      modifiedAt: _instant(914),
+    );
+    await planning.savePlanAggregate(
+      plan: simple,
+      steps: const [],
+      dependencies: const [],
+    );
+    await expectLater(
+      database.customStatement(
+        'UPDATE moment_plans SET special_plan_category_code = ? WHERE id = ?',
+        ['birthday', simple.id.value],
+      ),
+      throwsA(anything),
+    );
+    final simpleRow = await database
+        .customSelect(
+          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
+          variables: [Variable.withString(simple.id.value)],
+        )
+        .getSingle();
+    expect(
+      simpleRow.readNullable<String>('special_plan_category_code'),
+      isNull,
+    );
+  });
 
   test(
     'reminders retain occurrence identity and outcome corrections',
@@ -484,6 +633,7 @@ void main() {
       title: 'Synthetic anniversary',
       scheduleAnchor: PlanScheduleAnchor.occasion(occasion.id),
       planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.anniversary,
       createdAt: _instant(41),
       modifiedAt: _instant(41),
       status: MomentPlanStatus.approved,
@@ -503,6 +653,7 @@ void main() {
     final watchedPlans = await planning.watchPlans(MomentPlanQuery()).first;
     expect(watchedPlans.map((stored) => stored.id), [plan.id]);
     expect(watchedPlans.single.title, plan.title);
+    expect(watchedPlans.single.specialPlanCategory, plan.specialPlanCategory);
     expect(watchedPlans.single.planType, PlanType.special);
     expect((await planning.watchSteps(planId).first).map((s) => s.id), [
       first.id,
@@ -562,6 +713,9 @@ void main() {
           id: _id(entry.id),
           title: 'Synthetic empty ${entry.type.name} plan',
           planType: entry.type,
+          specialPlanCategory: entry.type == PlanType.special
+              ? SpecialPlanCategory.other
+              : null,
           scheduleAnchor: PlanScheduleAnchor.standalone(),
           status: MomentPlanStatus.draft,
           createdAt: _instant(entry.id),
@@ -607,10 +761,36 @@ void main() {
       );
       expect(await planning.findPlan(invalidPlan.id), isNull);
 
+      final missingCategory = MomentPlan(
+        id: _id(56),
+        title: 'New Special Plan without a category',
+        planType: PlanType.special,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(56),
+        modifiedAt: _instant(56),
+        allowLegacyUnclassifiedSpecialPlan: true,
+      );
+      await expectLater(
+        planning.savePlanAggregate(
+          plan: missingCategory,
+          steps: const [],
+          dependencies: const [],
+        ),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (failure) => failure.code,
+            'code',
+            RepositoryFailureCode.constraintViolation,
+          ),
+        ),
+      );
+      expect(await planning.findPlan(missingCategory.id), isNull);
+
       final emptyCompletedPlan = MomentPlan(
         id: _id(57),
         title: 'Cannot complete without checklist evidence',
         planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.other,
         scheduleAnchor: PlanScheduleAnchor.standalone(),
         createdAt: _instant(57),
         modifiedAt: _instant(58),
