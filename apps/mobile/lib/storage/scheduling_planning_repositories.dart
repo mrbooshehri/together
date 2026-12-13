@@ -1093,12 +1093,15 @@ final class DriftPlanningRepository implements PlanningRepository {
         recordedActionId: command.action.id,
         at: command.completedAt,
       );
-      final updated = [
-        for (final step in steps)
-          if (step.id == command.stepId) completed else step,
-      ];
       await actions.append(command.action);
-      await savePlanAggregate(plan: plan, steps: updated, dependencies: edges);
+      // This cross-domain command has already loaded and validated the active
+      // plan, target task and dependency graph above. Update the one canonical
+      // task row directly inside this transaction: the general aggregate save
+      // intentionally rejects edits to existing task payloads so callers
+      // cannot bypass task lifecycle/history guards.
+      await database
+          .into(database.planSteps)
+          .insertOnConflictUpdate(_stepCompanion(completed));
       await database
           .into(database.completionIdempotency)
           .insert(

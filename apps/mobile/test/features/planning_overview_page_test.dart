@@ -452,20 +452,28 @@ void main() {
       steps: [finishedStep],
       dependencies: const [],
     );
-    final completedStep = finishedStep.complete();
+    final completedAt = UtcInstant.fromMicrosecondsSinceEpoch(
+      activeFinished.modifiedAt.microsecondsSinceEpoch + 1,
+    );
+    await application.scheduling.completePlanStep(
+      planId: activeFinished.id,
+      stepId: finishedStep.id,
+      at: completedAt,
+    );
+    final completedSteps = await application.scheduling
+        .watchSteps(activeFinished.id)
+        .first;
     final completedFinished = activeFinished.complete(
-      at: UtcInstant.fromMicrosecondsSinceEpoch(
-        activeFinished.modifiedAt.microsecondsSinceEpoch + 1,
-      ),
+      at: completedAt,
       stepGraph: PlanDependencyGraph(
         activeFinished.id,
         const [],
-        steps: [completedStep],
+        steps: completedSteps,
       ),
     );
     await application.scheduling.savePlanAggregate(
       plan: completedFinished,
-      steps: [completedStep],
+      steps: completedSteps,
       dependencies: const [],
     );
 

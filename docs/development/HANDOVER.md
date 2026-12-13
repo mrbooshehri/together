@@ -1,6 +1,30 @@
 # Together Calendar Handover
 
-## Current checkpoint — M3 P2.5 Workspace Progress; complete at approved scope
+## Current checkpoint — M3 P2.6 Integration and Acceptance; complete at approved scope
+
+P2.6 closes M3 on top of `e448cae`. Schema remains v9. Planning UI and repositories remain session-backed in normal application mode; the production persistence gate and all security requirements remain unchanged. No feature or domain expansion was made beyond fixing two directly relevant correctness issues: encrypted `completeAndLog` now performs its validated task completion update within the same transaction instead of routing through the aggregate-save guard, and reopening a task preserves its historical Recorded Action reference.
+
+### Encrypted PlanningRepository acceptance
+
+The existing isolated synthetic SQLCipher integration harness was extended; no security guard was bypassed. The focused command `flutter test integration_test/storage/scheduling_planning_repositories_test.dart -d emulator-5554` passed **12 tests**. Coverage includes task creation/edit and notes/priority/local-date metadata round trips; completion/reopening; eligible and protected deletion; manual reorder persistence; dependency create/replace/remove; invalid graph and blocked completion rejection; injected transactional rollback; protected Recorded Action reference preservation; encrypted close/reopen persistence; legacy task payload compatibility; and existing plan aggregate/migration behavior. This demonstrates those tested operations using synthetic encrypted data only; it does not open production persistence or establish production data readiness.
+
+### Full regression and focused follow-up
+
+The required full Flutter test suite ran once: **678 passed, 3 failed**. Two failures are the documented pre-M1 baseline cases in `docs/product/BACKLOG.md`: the fixed-date Insights reporting-period expectation and responsive Quick Log modal `pumpAndSettle` timeout. The third was an outdated Planning overview test fixture that mutated a task through aggregate save; it was corrected to call the task completion command and then save the unchanged task aggregate. A focused rerun of Planning overview, Planning domain and task-management suites passed **41 tests**. A new domain regression test confirms reopening keeps the recorded-action reference. The full suite was not rerun after these focused corrections; the known two baseline failures are not represented as passing.
+
+`flutter analyze` passed with no issues. `dart format --output=none --set-exit-if-changed .` passed (195 files checked); `git diff --check` and modified-file trailing-whitespace scan passed. No dependency, schema, native build configuration or security-gate change was made.
+
+### Integrated runtime acceptance
+
+The existing managed `together-flutter` session and visible API 36 x86_64 emulator `emulator-5554` were reused; runtime page size was **16384 bytes**. Through the normal UI, a synthetic undated Special Plan was created with one required and one optional preparation task. The required task was edited with notes, High priority and a local date deadline; the second task was given the required task as a prerequisite. The UI showed **1 ready · 1 blocked**, then completing the prerequisite immediately changed the dependent task to Ready and Progress updated to **1 of 2 (50%)**. A Progress next-task item opened task details. The optional task was completed and explicitly reopened. Task order was changed and saved; after navigating to the collection and reopening the plan, the changed order remained. An eligible unreferenced task on a synthetic Simple Plan was deleted after confirmation; Simple Plan preparation used the shared task interface. Task completion did not automatically advance the Special Plan lifecycle (it remained Draft), demonstrating lifecycle independence. Navigation away and return preserved session state.
+
+Light and dark appearances were inspected; the emulator was returned to Light. Representative screenshots are retained outside Git under `/tmp`: `/tmp/p26-special-light.png` (populated Special Plan Tasks, final screen), `/tmp/p26-special-dark.png`, `/tmp/p26-progress.png`, `/tmp/p26-progress-next.png`, `/tmp/p26-reorder2.png`, and `/tmp/p26-simple-inline.png`. Managed logs showed no Flutter exception, assertion, navigation error or layout overflow in the filtered review. Startup and keyboard interactions emitted skipped-frame/IME jank warnings (including 145 and 97 skipped frames during startup, then shorter 30–44 frame notices around keyboard transitions); these were not investigated and remain in the performance follow-up in `docs/product/BACKLOG.md`. The emulator is left on the populated Special Plan Tasks screen and the managed Flutter session remains running.
+
+### Architecture, privacy and limitations
+
+The shared canonical `PlanStep`, `PlanDependencyGraph`, `PlanningRepository` and Riverpod scheduling commands remain authoritative; progress is derived and no counters are stored. No automatic Recorded Actions, Love KPI changes, parent-plan completion, reminders or scheduling were observed or introduced. The SQLCipher harness uses isolated synthetic test data; the emulator flow uses in-memory session data, not persistent personal data. ARM64 and physical-device behavior, production persistence, and outstanding security gates remain unaccepted. M3 is complete at this work package’s scope; M4 has not started.
+
+## Historical checkpoint — M3 P2.5 Workspace Progress; complete at approved scope
 
 P2.5 extends the existing Special Plan Progress section and shared Simple Plan preparation summary. `PlanPreparationProgress.calculate` derives totals and status counts, completed/total and completed-required/required ratios, remaining work, Ready/Blocked state from `PlanDependencyGraph`, past deadlines and the next-task list directly from canonical `PlanStep` and dependency records. Callers pass an injected local `today`; the UI derives it from `ApplicationSessions.clock`. The calculator stores no counters and introduces no schema, repository, dependency or lifecycle changes.
 

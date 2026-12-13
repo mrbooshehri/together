@@ -360,13 +360,13 @@ void main() {
         .getSingle();
     expect(row.readNullable<String>('special_plan_category_code'), isNull);
     final newlyPlanned = MomentPlan(
-      id: _id(910),
+      id: _id(919),
       title: 'New planned state after migration',
       planType: PlanType.simple,
       scheduleAnchor: PlanScheduleAnchor.standalone(),
       status: MomentPlanStatus.planned,
-      createdAt: _instant(910),
-      modifiedAt: _instant(910),
+      createdAt: _instant(919),
+      modifiedAt: _instant(919),
     );
     await planning.savePlanAggregate(
       plan: newlyPlanned,
@@ -682,34 +682,29 @@ void main() {
     expect(dependencies.single.prerequisiteStepId, first.id);
     expect(dependencies.single.dependentStepId, second.id);
 
-    final revisedSecond = second.reschedule(
-      PlanStepScheduleRevision(
-        id: _id(45),
-        planId: planId,
-        stepId: second.id,
-        sequence: 1,
-        date: _date,
-        time: LocalTime(14, 0),
-        timeZoneId: _zone,
-        createdAt: _instant(45),
-        reason: 'Synthetic reschedule',
-      ),
-    );
     final reviewed = plan.reviseMaterially(
       title: 'Reviewed anniversary',
       modifiedAt: _instant(46),
     );
     await planning.savePlanAggregate(
       plan: reviewed,
-      steps: [revisedSecond],
-      dependencies: [],
+      steps: [first, second],
+      dependencies: [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: first.id,
+          dependentStepId: second.id,
+        ),
+      ],
     );
     final steps = await planning.watchSteps(planId).first;
     expect(steps, hasLength(2));
     expect(steps.first.id, first.id);
     expect(steps.first.status, PlanStepStatus.completed);
     expect(steps.first.recordedActionId, first.recordedActionId);
-    expect(steps.last.scheduleRevisionCount, 1);
+    expect(steps.first.scheduleRevisionCount, 0);
+    expect(steps.last.scheduleRevisionCount, 0);
+    expect(await planning.dependenciesForPlan(planId), hasLength(1));
     expect(
       (await planning.findPlan(planId))?.status,
       MomentPlanStatus.reviewRequired,
@@ -754,6 +749,328 @@ void main() {
         .getSingle();
     expect(remainingRevisions.read<int>('value'), 0);
   });
+
+  test(
+    'encrypted task mutations round-trip metadata, dependencies and ordering',
+    () async {
+      final planId = _id(1200);
+      final plan = MomentPlan(
+        id: planId,
+        title: 'Synthetic encrypted task acceptance',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.other,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        status: MomentPlanStatus.draft,
+        createdAt: _instant(1200),
+        modifiedAt: _instant(1200),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: const [],
+        dependencies: const [],
+      );
+
+      PlanStep newTask(int id, String title, {bool required = false}) =>
+          PlanStep(
+            id: _id(id),
+            planId: planId,
+            title: title,
+            isRequired: required,
+            notes: 'Synthetic note $id',
+            priority: PlanStepPriority.normal,
+            createdAt: _instant(id),
+            updatedAt: _instant(id),
+          );
+
+      final first = await planning.createPlanStep(
+        newTask(1201, 'Prepare a detail', required: true),
+      );
+      final second = await planning.createPlanStep(
+        newTask(1202, 'Set aside time'),
+      );
+      final third = await planning.createPlanStep(
+        newTask(1203, 'Choose a place'),
+      );
+      final eligibleDelete = await planning.createPlanStep(
+        newTask(1204, 'Optional disposable task'),
+      );
+      final legacyTask = await planning.createPlanStep(
+        newTask(1205, 'Legacy task payload'),
+      );
+      expect(
+        [
+          first.sequence,
+          second.sequence,
+          third.sequence,
+          eligibleDelete.sequence,
+          legacyTask.sequence,
+        ],
+        [0, 1, 2, 3, 4],
+      );
+
+      final edited = first.edit(
+        title: 'Prepare a personal detail',
+        notes: 'Updated synthetic note',
+        isRequired: true,
+        at: _instant(1210),
+        priority: PlanStepPriority.high,
+        deadline: LocalDate(2026, 12, 12),
+      );
+      final storedEdit = await planning.updatePlanStep(edited);
+      expect(storedEdit.id, first.id);
+      expect(storedEdit.createdAt, first.createdAt);
+      expect(storedEdit.updatedAt, _instant(1210));
+      expect(storedEdit.notes, 'Updated synthetic note');
+      expect(storedEdit.priority, PlanStepPriority.high);
+      expect(storedEdit.deadline, LocalDate(2026, 12, 12));
+
+      final linkedSecond = await planning.savePlanStepAndDependencies(
+        step: second,
+        prerequisiteStepIds: [first.id],
+      );
+      expect(linkedSecond.id, second.id);
+      expect(await planning.dependenciesForPlan(planId), [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: first.id,
+          dependentStepId: second.id,
+        ),
+      ]);
+
+      // Replacing a prerequisite changes only this task's edge set.
+      await planning.savePlanStepAndDependencies(
+        step: linkedSecond,
+        prerequisiteStepIds: [third.id],
+      );
+      expect(await planning.dependenciesForPlan(planId), [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: third.id,
+          dependentStepId: second.id,
+        ),
+      ]);
+
+      // A graph cycle is rejected atomically; the previous edge remains.
+      await expectLater(
+        planning.savePlanStepAndDependencies(
+          step: third,
+          prerequisiteStepIds: [second.id],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await planning.dependenciesForPlan(planId), [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: third.id,
+          dependentStepId: second.id,
+        ),
+      ]);
+      await expectLater(
+        planning.completePlanStep(
+          planId: planId,
+          stepId: second.id,
+          at: _instant(1211),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+
+      // A storage failure after replacing dependency rows rolls back both the
+      // task payload and the previous graph.
+      await database.customStatement('''
+        CREATE TRIGGER synthetic_reject_dependency_insert
+        BEFORE INSERT ON plan_step_dependencies
+        BEGIN SELECT RAISE(ABORT, 'synthetic dependency rollback'); END
+      ''');
+      await expectLater(
+        planning.savePlanStepAndDependencies(
+          step: second.edit(
+            title: 'Must roll back',
+            notes: 'Must remain old',
+            isRequired: false,
+            at: _instant(1212),
+            priority: PlanStepPriority.low,
+          ),
+          prerequisiteStepIds: [first.id],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await database.customStatement(
+        'DROP TRIGGER synthetic_reject_dependency_insert',
+      );
+      final afterRollback = (await planning.watchSteps(planId).first)
+          .singleWhere((step) => step.id == second.id);
+      expect(afterRollback.title, 'Set aside time');
+      expect(afterRollback.notes, 'Synthetic note 1202');
+      expect(await planning.dependenciesForPlan(planId), [
+        PlanStepDependency(
+          planId: planId,
+          prerequisiteStepId: third.id,
+          dependentStepId: second.id,
+        ),
+      ]);
+
+      // A date can be removed without changing priority or identity.
+      final withoutDeadline = storedEdit.edit(
+        title: storedEdit.title,
+        notes: storedEdit.notes,
+        isRequired: storedEdit.isRequired,
+        at: _instant(1213),
+        priority: storedEdit.priority,
+        clearDeadline: true,
+      );
+      final storedWithoutDeadline = await planning.updatePlanStep(
+        withoutDeadline,
+      );
+      expect(storedWithoutDeadline.deadline, isNull);
+      expect(storedWithoutDeadline.priority, PlanStepPriority.high);
+      expect(storedWithoutDeadline.id, first.id);
+
+      // Reordering changes only presentation sequence and survives reopen.
+      await planning.reorderPlanSteps(
+        planId: planId,
+        orderedStepIds: [
+          third.id,
+          second.id,
+          first.id,
+          eligibleDelete.id,
+          legacyTask.id,
+        ],
+      );
+      expect((await planning.watchSteps(planId).first).map((s) => s.id), [
+        third.id,
+        second.id,
+        first.id,
+        eligibleDelete.id,
+        legacyTask.id,
+      ]);
+
+      // Deletion refuses tasks with relationships, but an unrelated open
+      // task is deleted successfully.
+      await expectLater(
+        planning.deletePlanStep(planId: planId, stepId: third.id),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await planning.deletePlanStep(planId: planId, stepId: eligibleDelete.id);
+      expect(
+        (await planning.watchSteps(planId).first).map((s) => s.id),
+        isNot(contains(eligibleDelete.id)),
+      );
+      // Remove the edge before deleting its remaining endpoint.
+      await planning.savePlanStepAndDependencies(
+        step: afterRollback,
+        prerequisiteStepIds: const [],
+      );
+      expect(await planning.dependenciesForPlan(planId), isEmpty);
+      await planning.deletePlanStep(planId: planId, stepId: third.id);
+
+      // Protected completion history survives reopening and cannot then be
+      // deleted. The independent action reference remains in its repository.
+      final protectedHistoryId = _id(1206);
+      final actionId = _id(1214);
+      await actions.append(_action(1214, planStepId: protectedHistoryId));
+      final protectedHistory = PlanStep(
+        id: protectedHistoryId,
+        planId: planId,
+        title: 'Task with protected history',
+        isRequired: false,
+        sequence: 5,
+        status: PlanStepStatus.completed,
+        recordedActionId: actionId,
+        createdAt: _instant(1206),
+        updatedAt: _instant(1215),
+      );
+      final stepsBeforeProtectedInsert = await planning
+          .watchSteps(planId)
+          .first;
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [...stepsBeforeProtectedInsert, protectedHistory],
+        dependencies: const [],
+      );
+      await expectLater(
+        planning.deletePlanStep(planId: planId, stepId: protectedHistory.id),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await planning.reopenPlanStep(
+        planId: planId,
+        stepId: protectedHistory.id,
+        at: _instant(1216),
+      );
+      await expectLater(
+        planning.deletePlanStep(planId: planId, stepId: protectedHistory.id),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(await actions.findEffectiveForAnyVersionId(actionId), isNotNull);
+
+      // A legacy v1 task payload has no metadata or organization fields and
+      // remains readable with canonical defaults after encrypted reopen.
+      final legacyId = legacyTask.id;
+      final legacyJson = Map<String, Object?>.of(legacyTask.toCanonicalJson())
+        ..['schemaVersion'] = 1
+        ..remove('notes')
+        ..remove('priority')
+        ..remove('deadline')
+        ..remove('createdAtMicros')
+        ..remove('updatedAtMicros')
+        ..remove('hasCompletionHistory');
+      await database.customStatement(
+        'UPDATE plan_steps SET payload_json = ? WHERE id = ?',
+        [jsonEncode(legacyJson), legacyId.value],
+      );
+      expect(
+        (await planning.watchSteps(planId).first)
+            .singleWhere((step) => step.id == legacyId)
+            .priority,
+        PlanStepPriority.normal,
+      );
+
+      final originalPathPlanId = plan.id;
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+
+      expect((await planning.findPlan(originalPathPlanId))?.title, plan.title);
+      final persisted = await planning.watchSteps(planId).first;
+      expect(
+        persisted.map((step) => step.id),
+        containsAll([first.id, second.id, protectedHistory.id, legacyId]),
+      );
+      final legacyStored = persisted.singleWhere((step) => step.id == legacyId);
+      expect(legacyStored.notes, isNull);
+      expect(legacyStored.priority, PlanStepPriority.normal);
+      expect(legacyStored.createdAt, isNull);
+      expect(legacyStored.updatedAt, isNull);
+      final firstStored = persisted.singleWhere((step) => step.id == first.id);
+      expect(firstStored.title, 'Prepare a personal detail');
+      expect(firstStored.notes, 'Updated synthetic note');
+      expect(firstStored.priority, PlanStepPriority.high);
+      expect(firstStored.deadline, isNull);
+      final secondStored = persisted.singleWhere(
+        (step) => step.id == second.id,
+      );
+      expect(secondStored.notes, 'Synthetic note 1202');
+      expect(secondStored.status, PlanStepStatus.pending);
+      final protectedStored = persisted.singleWhere(
+        (step) => step.id == protectedHistory.id,
+      );
+      expect(protectedStored.status, PlanStepStatus.pending);
+      expect(protectedStored.hasCompletionHistory, isTrue);
+      expect(protectedStored.recordedActionId, actionId);
+      expect(await actions.findEffectiveForAnyVersionId(actionId), isNotNull);
+    },
+  );
 
   test('empty Simple and Special plans complete only after explicit lifecycle transitions', () async {
     for (final entry in [

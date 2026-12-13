@@ -565,7 +565,11 @@ final class PlanStep {
     if (status != PlanStepStatus.completed) {
       throw StateError('Only completed tasks can be reopened.');
     }
-    return _copy(status: PlanStepStatus.pending, updatedAt: at);
+    return _copy(
+      status: PlanStepStatus.pending,
+      recordedActionId: recordedActionId,
+      updatedAt: at,
+    );
   }
 
   PlanStep start({required UtcInstant at}) {

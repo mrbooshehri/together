@@ -4,6 +4,8 @@
 
 The P1.4 managed runtime log reported 201 and 235 skipped frames during startup and additional frame-jank warnings during keyboard show/hide. P1.6 runtime logs continued to show startup/IME frame-jank warnings, without a reproducible Flutter exception. These warnings were not investigated or attributed; no performance cause or user-visible impact has been established. Keep this as a separate follow-up and assess with repeatable runtime measurements before proposing a fix.
 
+P2.6 runtime also showed startup skipped-frame notices (145 and 97 frames in the managed log) and shorter 30–44 frame notices around keyboard transitions. These are observations only; no cause or user-visible impact was established and no performance investigation was performed.
+
 ## M1 verification follow-up
 
 Two existing Flutter tests fail on the current branch and were reproduced against pre-M1 `HEAD`; they are not regressions from M1:
@@ -12,6 +14,8 @@ Two existing Flutter tests fail on the current branch and were reproduced agains
 - `apps/mobile/test/shell/responsive_test.dart` — `modal and nested route close before returning through tabs` times out at `pumpAndSettle` while opening the Quick Log sheet.
 
 The M1 checkpoint full suite reported 619 passing and these two failing tests. Track remediation independently; do not weaken either assertion as part of navigation work.
+
+At the M3 P2.6 full-suite checkpoint, the single full run reported 678 passed and 3 failed. The third failure was an outdated Planning overview test fixture; it was corrected and verified in a focused Planning/domain/task rerun (41 passed). The two failures listed above remain the only known suite failures. The full suite was not rerun after the focused correction, so the 678/3 full-run result remains the exact recorded result.
 
 ## Stage 2 closure
 

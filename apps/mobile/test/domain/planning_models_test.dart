@@ -649,6 +649,31 @@ void main() {
     },
   );
 
+  test('reopening a task preserves its recorded action reference', () {
+    final planId = ids.next();
+    final stepId = ids.next();
+    final actionId = ids.next();
+    final completed = PlanStep(
+      id: stepId,
+      planId: planId,
+      title: 'Completed synthetic task',
+      isRequired: false,
+      status: PlanStepStatus.completed,
+      hasCompletionHistory: true,
+      recordedActionId: actionId,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final reopened = completed.reopen(at: now);
+
+    expect(reopened.status, PlanStepStatus.pending);
+    expect(reopened.hasCompletionHistory, isTrue);
+    expect(reopened.recordedActionId, actionId);
+    expect(reopened.createdAt, now);
+    expect(reopened.updatedAt, now);
+  });
+
   test('complete-and-log command exposes idempotency key without claiming a transaction', () {
     final key = ids.next();
     final command = CompleteAndLogCommand(
