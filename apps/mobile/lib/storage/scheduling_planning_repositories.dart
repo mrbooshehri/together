@@ -426,6 +426,219 @@ final class DriftPlanningRepository implements PlanningRepository {
   }
 
   @override
+  Stream<List<PlanMilestone>> watchPlanMilestones(UuidV4 specialPlanId) {
+    accessGuard.ensureReady();
+    final source =
+        (database.select(database.planMilestones)
+              ..where((row) => row.planId.equals(specialPlanId.value))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.targetDate),
+                (row) => OrderingTerm.asc(row.name),
+                (row) => OrderingTerm.asc(row.id),
+              ]))
+            .watch();
+    return _safeStream(
+      accessGuard,
+      source,
+      (rows) => List.unmodifiable(rows.map(_decodePlanMilestoneRow)),
+    );
+  }
+
+  @override
+  Stream<List<PlanMilestoneEvent>> watchPlanMilestoneEvents(
+    UuidV4 milestoneId,
+  ) {
+    accessGuard.ensureReady();
+    final source =
+        (database.select(database.planMilestoneEvents)
+              ..where((row) => row.milestoneId.equals(milestoneId.value))
+              ..orderBy([(row) => OrderingTerm.asc(row.sequence)]))
+            .watch();
+    return _safeStream(
+      accessGuard,
+      source,
+      (rows) => List.unmodifiable(rows.map(_decodePlanMilestoneEventRow)),
+    );
+  }
+
+  @override
+  Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone) =>
+      _guarded(accessGuard, () async {
+        return database.transaction(() async {
+          final plan = await _milestonePlan(milestone.planId);
+          _ensureMilestoneMutationAllowed(plan);
+          if (milestone.status != PlanMilestoneStatus.upcoming ||
+              milestone.createdAt != milestone.updatedAt) {
+            throw const RepositoryFailure(
+              RepositoryFailureCode.constraintViolation,
+            );
+          }
+          final duplicate =
+              await (database.select(database.planMilestones)
+                    ..where((row) => row.id.equals(milestone.id.value)))
+                  .getSingleOrNull();
+          if (duplicate != null) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+          await database
+              .into(database.planMilestones)
+              .insert(_planMilestoneCompanion(milestone));
+          return milestone;
+        });
+      });
+
+  @override
+  Future<PlanMilestone> updatePlanMilestone(PlanMilestone milestone) =>
+      _guarded(accessGuard, () async {
+        return database.transaction(() async {
+          final plan = await _milestonePlan(milestone.planId);
+          _ensureMilestoneMutationAllowed(plan);
+          final row =
+              await (database.select(database.planMilestones)
+                    ..where((item) => item.id.equals(milestone.id.value)))
+                  .getSingleOrNull();
+          if (row == null || row.planId != milestone.planId.value) {
+            throw const RepositoryFailure(RepositoryFailureCode.notFound);
+          }
+          final old = _decodePlanMilestoneRow(row);
+          if (old.createdAt != milestone.createdAt ||
+              old.status != milestone.status ||
+              milestone.updatedAt.compareTo(old.updatedAt) < 0 ||
+              (milestone.updatedAt == old.updatedAt &&
+                  (old.name != milestone.name ||
+                      old.targetDate != milestone.targetDate ||
+                      old.notes != milestone.notes))) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+          await database
+              .into(database.planMilestones)
+              .insertOnConflictUpdate(_planMilestoneCompanion(milestone));
+          return milestone;
+        });
+      });
+
+  @override
+  Future<PlanMilestone> reachPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) => _transitionPlanMilestone(
+    planId: planId,
+    milestoneId: milestoneId,
+    eventId: eventId,
+    at: at,
+    type: PlanMilestoneEventType.reached,
+  );
+
+  @override
+  Future<PlanMilestone> reopenPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) => _transitionPlanMilestone(
+    planId: planId,
+    milestoneId: milestoneId,
+    eventId: eventId,
+    at: at,
+    type: PlanMilestoneEventType.reopened,
+  );
+
+  Future<PlanMilestone> _transitionPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+    required PlanMilestoneEventType type,
+  }) => _guarded(accessGuard, () async {
+    return database.transaction(() async {
+      final plan = await _milestonePlan(planId);
+      _ensureMilestoneMutationAllowed(plan, allowActive: true);
+      final row = await (database.select(
+        database.planMilestones,
+      )..where((item) => item.id.equals(milestoneId.value))).getSingleOrNull();
+      if (row == null || row.planId != planId.value) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      final old = _decodePlanMilestoneRow(row);
+      final eventRows =
+          await (database.select(database.planMilestoneEvents)
+                ..where((item) => item.milestoneId.equals(milestoneId.value))
+                ..orderBy([(item) => OrderingTerm.asc(item.sequence)]))
+              .get();
+      final events = eventRows.map(_decodePlanMilestoneEventRow).toList();
+      _validatePlanMilestoneHistory(old, events);
+      final expected = type == PlanMilestoneEventType.reached
+          ? PlanMilestoneStatus.upcoming
+          : PlanMilestoneStatus.reached;
+      if (old.status != expected) return old;
+      if (at.compareTo(old.updatedAt) < 0 ||
+          (events.isNotEmpty && at.compareTo(events.last.occurredAt) < 0)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      final duplicateId = await (database.select(
+        database.planMilestoneEvents,
+      )..where((item) => item.id.equals(eventId.value))).getSingleOrNull();
+      if (duplicateId != null) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      final status = type == PlanMilestoneEventType.reached
+          ? PlanMilestoneStatus.reached
+          : PlanMilestoneStatus.upcoming;
+      final updated = PlanMilestone(
+        id: old.id,
+        planId: old.planId,
+        name: old.name,
+        targetDate: old.targetDate,
+        notes: old.notes,
+        status: status,
+        createdAt: old.createdAt,
+        updatedAt: at,
+      );
+      final event = PlanMilestoneEvent(
+        id: eventId,
+        milestoneId: milestoneId,
+        sequence: events.length + 1,
+        type: type,
+        occurredAt: at,
+      );
+      await database
+          .into(database.planMilestoneEvents)
+          .insert(_planMilestoneEventCompanion(event));
+      await database
+          .into(database.planMilestones)
+          .insertOnConflictUpdate(_planMilestoneCompanion(updated));
+      return updated;
+    });
+  });
+
+  @override
+  Future<void> deletePlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+  }) => _guarded(accessGuard, () async {
+    await database.transaction(() async {
+      final plan = await _milestonePlan(planId);
+      _ensureMilestoneMutationAllowed(plan);
+      final row = await (database.select(
+        database.planMilestones,
+      )..where((item) => item.id.equals(milestoneId.value))).getSingleOrNull();
+      if (row == null || row.planId != planId.value) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      // Lifecycle events are exclusively owned; other references are
+      // intentionally not cascaded. A future reference table must add a guard.
+      final deleted = await (database.delete(
+        database.planMilestones,
+      )..where((item) => item.id.equals(milestoneId.value))).go();
+      if (deleted != 1) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+    });
+  });
+
+  @override
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) {
     accessGuard.ensureReady();
     return _safeStream(
@@ -484,6 +697,20 @@ final class DriftPlanningRepository implements PlanningRepository {
         ),
       ),
     );
+  }
+
+  Future<MomentPlan> _milestonePlan(UuidV4 planId) async {
+    final row = await (database.select(
+      database.momentPlans,
+    )..where((item) => item.id.equals(planId.value))).getSingleOrNull();
+    if (row == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final plan = _decodePlanRow(row);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    return plan;
   }
 
   @override
@@ -879,6 +1106,17 @@ final class DriftPlanningRepository implements PlanningRepository {
             RepositoryFailureCode.constraintViolation,
           );
         }
+      }
+      final milestoneCount = await database
+          .customSelect(
+            'SELECT COUNT(*) AS value FROM plan_milestones WHERE plan_id = ?',
+            variables: [Variable<String>(plan.id.value)],
+            readsFrom: {database.planMilestones},
+          )
+          .getSingle();
+      if (milestoneCount.read<int>('value') > 0 &&
+          plan.planType != PlanType.special) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
       }
       if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion) {
         final occasion =
@@ -1589,6 +1827,108 @@ MomentPlan _decodePlanRow(MomentPlanRow row) {
     throw const FormatException('Stored plan category projections disagree.');
   }
   return value;
+}
+
+PlanMilestone _decodePlanMilestoneRow(PlanMilestoneRow row) {
+  final value = _decode(row.payloadJson, CanonicalDeserializer.planMilestone);
+  if (value.id.value != row.id ||
+      value.planId.value != row.planId ||
+      value.name != row.name ||
+      value.targetDate?.toJson() != row.targetDate ||
+      value.notes != row.notes ||
+      value.status.code != row.statusCode ||
+      value.createdAt.microsecondsSinceEpoch != row.createdAtMicros ||
+      value.updatedAt.microsecondsSinceEpoch != row.updatedAtMicros) {
+    throw const FormatException('Stored milestone projections disagree.');
+  }
+  return value;
+}
+
+PlanMilestoneEvent _decodePlanMilestoneEventRow(PlanMilestoneEventRow row) {
+  final value = _decode(
+    row.payloadJson,
+    CanonicalDeserializer.planMilestoneEvent,
+  );
+  if (value.id.value != row.id ||
+      value.milestoneId.value != row.milestoneId ||
+      value.sequence != row.sequence ||
+      value.type.code != row.typeCode ||
+      value.occurredAt.microsecondsSinceEpoch != row.occurredAtMicros) {
+    throw const FormatException('Stored milestone event projections disagree.');
+  }
+  return value;
+}
+
+PlanMilestonesCompanion _planMilestoneCompanion(PlanMilestone value) =>
+    PlanMilestonesCompanion.insert(
+      id: value.id.value,
+      planId: value.planId.value,
+      name: value.name,
+      targetDate: Value(value.targetDate?.toJson()),
+      notes: Value(value.notes),
+      statusCode: value.status.code,
+      createdAtMicros: value.createdAt.microsecondsSinceEpoch,
+      updatedAtMicros: value.updatedAt.microsecondsSinceEpoch,
+      payloadJson: jsonEncode(value.toCanonicalJson()),
+    );
+
+PlanMilestoneEventsCompanion _planMilestoneEventCompanion(
+  PlanMilestoneEvent value,
+) => PlanMilestoneEventsCompanion.insert(
+  id: value.id.value,
+  milestoneId: value.milestoneId.value,
+  sequence: value.sequence,
+  typeCode: value.type.code,
+  occurredAtMicros: value.occurredAt.microsecondsSinceEpoch,
+  payloadJson: jsonEncode(value.toCanonicalJson()),
+);
+
+void _ensureMilestoneMutationAllowed(
+  MomentPlan plan, {
+  bool allowActive = false,
+}) {
+  if (plan.planType != PlanType.special) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+  if (plan.status == MomentPlanStatus.completed ||
+      plan.status == MomentPlanStatus.cancelled ||
+      plan.status == MomentPlanStatus.proposed ||
+      plan.status == MomentPlanStatus.awaitingApproval ||
+      (!allowActive &&
+          (plan.status == MomentPlanStatus.approved ||
+              plan.status == MomentPlanStatus.active))) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+}
+
+void _validatePlanMilestoneHistory(
+  PlanMilestone milestone,
+  List<PlanMilestoneEvent> events,
+) {
+  var status = PlanMilestoneStatus.upcoming;
+  var sequence = 0;
+  UtcInstant? lastTime;
+  for (final event in events) {
+    if (event.milestoneId != milestone.id ||
+        event.sequence != ++sequence ||
+        (lastTime != null && event.occurredAt.compareTo(lastTime) < 0)) {
+      throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+    }
+    final expected = status == PlanMilestoneStatus.upcoming
+        ? PlanMilestoneEventType.reached
+        : PlanMilestoneEventType.reopened;
+    if (event.type != expected) {
+      throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+    }
+    status = event.type == PlanMilestoneEventType.reached
+        ? PlanMilestoneStatus.reached
+        : PlanMilestoneStatus.upcoming;
+    lastTime = event.occurredAt;
+  }
+  if (milestone.status != status ||
+      (lastTime != null && milestone.updatedAt.compareTo(lastTime) < 0)) {
+    throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+  }
 }
 
 MomentPlansCompanion _planCompanion(MomentPlan value) =>

@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Migrator, Variable;
 import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/availability_models.dart';
@@ -68,8 +68,277 @@ void main() {
     await vault.cleanupSynthetic();
   });
 
+  test('v9 to v10 migration failure rolls back every partial object', () async {
+    final plan = MomentPlan(
+      id: _id(950),
+      title: 'Preserved synthetic plan',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(950),
+      modifiedAt: _instant(950),
+    );
+    final step = PlanStep(
+      id: _id(951),
+      planId: plan.id,
+      title: 'Preserved synthetic task',
+      isRequired: false,
+      notes: 'Existing metadata',
+      createdAt: _instant(951),
+      updatedAt: _instant(951),
+    );
+    await planning.savePlanAggregate(
+      plan: plan,
+      steps: [step],
+      dependencies: const [],
+    );
+    final originalPayload = (await (database.select(
+      database.momentPlans,
+    )..where((row) => row.id.equals(plan.id.value))).getSingle()).payloadJson;
+    await _dropPlanMilestoneSchema(database);
+    await database.customStatement('''
+      CREATE TRIGGER plan_milestone_special_owner_insert
+      BEFORE INSERT ON moment_plans BEGIN SELECT 1; END
+    ''');
+    await database.customStatement('PRAGMA user_version = 9');
+
+    await expectLater(
+      database.migration.onUpgrade(Migrator(database), 9, 10),
+      throwsA(anything),
+    );
+
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      9,
+    );
+    final partialTables = await database.customSelect('''
+      SELECT name FROM sqlite_master
+      WHERE type = 'table' AND name IN ('plan_milestones', 'plan_milestone_events')
+    ''').get();
+    expect(partialTables, isEmpty);
+    final partialTriggers = await database.customSelect('''
+      SELECT name FROM sqlite_master
+      WHERE type = 'trigger' AND name IN (
+        'moment_plan_preserve_milestone_owner',
+        'plan_milestone_event_transition_insert'
+      )
+    ''').get();
+    expect(partialTriggers, isEmpty);
+    expect(
+      (await (database.select(
+        database.momentPlans,
+      )..where((row) => row.id.equals(plan.id.value))).getSingle()).payloadJson,
+      originalPayload,
+    );
+    expect((await planning.watchSteps(plan.id).first).single.notes, step.notes);
+  });
+
   test(
-    'schema v7 through v9 preserves plans, task revisions and dependencies',
+    'schema v9 migration and encrypted milestone lifecycle round trip',
+    () async {
+      final planId = _id(960);
+      final firstId = _id(961);
+      final secondId = _id(962);
+      final revision = PlanStepScheduleRevision(
+        id: _id(963),
+        planId: planId,
+        stepId: firstId,
+        sequence: 1,
+        date: _date,
+        time: null,
+        timeZoneId: null,
+        createdAt: _instant(963),
+        reason: 'Synthetic schedule history',
+      );
+      final first = PlanStep(
+        id: firstId,
+        planId: planId,
+        title: 'Choose a place',
+        isRequired: true,
+        sequence: 0,
+        notes: 'Keep it quiet',
+        scheduleRevisions: [revision],
+      );
+      final second = PlanStep(
+        id: secondId,
+        planId: planId,
+        title: 'Set aside time',
+        isRequired: false,
+        sequence: 1,
+      );
+      final plan = MomentPlan(
+        id: planId,
+        title: 'Synthetic Special Plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.celebration,
+        scheduleAnchor: PlanScheduleAnchor.standalone(date: _date),
+        createdAt: _instant(960),
+        modifiedAt: _instant(960),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [first, second],
+        dependencies: [
+          PlanStepDependency(
+            planId: planId,
+            prerequisiteStepId: firstId,
+            dependentStepId: secondId,
+          ),
+        ],
+      );
+      final originalPlanPayload = (await (database.select(
+        database.momentPlans,
+      )..where((row) => row.id.equals(planId.value))).getSingle()).payloadJson;
+      final originalStepPayloads =
+          (await (database.select(
+                database.planSteps,
+              )..where((row) => row.planId.equals(planId.value))).get())
+              .map((row) => row.payloadJson)
+              .toList();
+      final originalDependencies = await planning.dependenciesForPlan(planId);
+
+      for (final trigger in [
+        'moment_plan_preserve_milestone_owner',
+        'plan_milestone_special_owner_insert',
+        'plan_milestone_special_owner_update',
+        'plan_milestone_event_transition_insert',
+        'plan_milestone_event_immutable_update',
+        'plan_milestone_status_event_guard',
+      ]) {
+        await database.customStatement('DROP TRIGGER $trigger');
+      }
+      await database.customStatement('DROP TABLE plan_milestone_events');
+      await database.customStatement('DROP TABLE plan_milestones');
+      await database.customStatement('PRAGMA user_version = 9');
+      await coordinator.close();
+
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final opened = await coordinator.openExisting();
+      expect(
+        opened.phase,
+        DatabaseLifecyclePhase.ready,
+        reason: opened.failure?.toString(),
+      );
+      database = opened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+
+      expect(foundationSchemaVersion, 10);
+      expect((await planning.watchPlanMilestones(planId).first), isEmpty);
+      expect(
+        (await (database.select(
+              database.momentPlans,
+            )..where((row) => row.id.equals(planId.value))).getSingle())
+            .payloadJson,
+        originalPlanPayload,
+      );
+      expect(
+        (await (database.select(
+          database.planSteps,
+        )..where((row) => row.planId.equals(planId.value))).get()).map(
+          (row) => row.payloadJson,
+        ),
+        originalStepPayloads,
+      );
+      expect(await planning.dependenciesForPlan(planId), originalDependencies);
+      expect(
+        (await database.select(database.planStepScheduleRevisions).get())
+            .length,
+        1,
+      );
+
+      final milestoneId = _id(964);
+      final at = _instant(970);
+      final milestone = PlanMilestone(
+        id: milestoneId,
+        planId: planId,
+        name: 'Choose a place together',
+        targetDate: null,
+        notes: 'Synthetic note',
+        status: PlanMilestoneStatus.upcoming,
+        createdAt: at,
+        updatedAt: at,
+      );
+      await planning.createPlanMilestone(milestone);
+      final reachedAt = _instant(971);
+      await planning.reachPlanMilestone(
+        planId: planId,
+        milestoneId: milestoneId,
+        eventId: _id(965),
+        at: reachedAt,
+      );
+      await planning.reopenPlanMilestone(
+        planId: planId,
+        milestoneId: milestoneId,
+        eventId: _id(966),
+        at: reachedAt,
+      );
+      expect(
+        await planning.watchPlanMilestoneEvents(milestoneId).first,
+        hasLength(2),
+      );
+
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+      expect(
+        (await planning.watchPlanMilestones(planId).first).single.status,
+        PlanMilestoneStatus.upcoming,
+      );
+      final history = await planning
+          .watchPlanMilestoneEvents(milestoneId)
+          .first;
+      expect(history.map((event) => event.sequence), [1, 2]);
+      expect(history[0].occurredAt, reachedAt);
+      expect(history[1].occurredAt, reachedAt);
+
+      final wrongType = plan.reviseMaterially(
+        planType: PlanType.simple,
+        modifiedAt: _instant(980),
+      );
+      await expectLater(
+        planning.savePlanAggregate(
+          plan: wrongType,
+          steps: [first, second],
+          dependencies: originalDependencies,
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect((await planning.findPlan(planId))?.planType, PlanType.special);
+
+      await planning.deletePlanAggregate(planId);
+      expect(await planning.findPlan(planId), isNull);
+      expect(await planning.watchPlanMilestones(planId).first, isEmpty);
+      expect(
+        await planning.watchPlanMilestoneEvents(milestoneId).first,
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'schema v7 through v10 preserves plans, task revisions and dependencies',
     () async {
       final planId = _id(901);
       final step = PlanStep(
@@ -102,6 +371,8 @@ void main() {
         ).id,
         step.id,
       );
+
+      await _dropPlanMilestoneSchema(database);
 
       final legacyPayload = Map<String, Object?>.of(
         legacyPlan.toCanonicalJson(),
@@ -242,173 +513,191 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        9,
+        10,
       );
     },
   );
 
-  test('schema v7 through v9 preserves plan graph and null category', () async {
-    final planId = _id(910);
-    final firstId = _id(911);
-    final secondId = _id(912);
-    final revision = PlanStepScheduleRevision(
-      id: _id(913),
-      planId: planId,
-      stepId: firstId,
-      sequence: 1,
-      date: _date,
-      time: null,
-      timeZoneId: null,
-      createdAt: _instant(913),
-      reason: 'Synthetic original schedule',
-    );
-    final first = PlanStep(
-      id: firstId,
-      planId: planId,
-      title: 'Prepare the place',
-      isRequired: true,
-      sequence: 0,
-      scheduleRevisions: [revision],
-    );
-    final second = PlanStep(
-      id: secondId,
-      planId: planId,
-      title: 'Set aside time',
-      isRequired: false,
-      sequence: 1,
-    );
-    final plan = MomentPlan(
-      id: planId,
-      title: 'Unclassified legacy celebration',
-      planType: PlanType.special,
-      specialPlanCategory: SpecialPlanCategory.celebration,
-      scheduleAnchor: PlanScheduleAnchor.standalone(),
-      createdAt: _instant(910),
-      modifiedAt: _instant(910),
-    );
-    await planning.savePlanAggregate(
-      plan: plan,
-      steps: [first, second],
-      dependencies: [
+  test(
+    'schema v7 through v10 preserves plan graph and null category',
+    () async {
+      final planId = _id(910);
+      final firstId = _id(911);
+      final secondId = _id(912);
+      final revision = PlanStepScheduleRevision(
+        id: _id(913),
+        planId: planId,
+        stepId: firstId,
+        sequence: 1,
+        date: _date,
+        time: null,
+        timeZoneId: null,
+        createdAt: _instant(913),
+        reason: 'Synthetic original schedule',
+      );
+      final first = PlanStep(
+        id: firstId,
+        planId: planId,
+        title: 'Prepare the place',
+        isRequired: true,
+        sequence: 0,
+        scheduleRevisions: [revision],
+      );
+      final second = PlanStep(
+        id: secondId,
+        planId: planId,
+        title: 'Set aside time',
+        isRequired: false,
+        sequence: 1,
+      );
+      final plan = MomentPlan(
+        id: planId,
+        title: 'Unclassified legacy celebration',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.celebration,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(910),
+        modifiedAt: _instant(910),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [first, second],
+        dependencies: [
+          PlanStepDependency(
+            planId: planId,
+            prerequisiteStepId: firstId,
+            dependentStepId: secondId,
+          ),
+        ],
+      );
+
+      // Represent a valid schema-v7 record that had no category column or
+      // category provenance. Its Special Plan type remains known.
+      final oldPayload = Map<String, Object?>.of(plan.toCanonicalJson())
+        ..['schemaVersion'] = 1
+        ..remove('specialPlanCategoryCode');
+      await database.customStatement(
+        'UPDATE moment_plans SET special_plan_category_code = NULL, '
+        'payload_json = ? WHERE id = ?',
+        [jsonEncode(oldPayload), planId.value],
+      );
+      await _dropPlanMilestoneSchema(database);
+      await database.customStatement(
+        'ALTER TABLE moment_plans DROP COLUMN special_plan_category_code',
+      );
+      await database.customStatement('PRAGMA user_version = 7');
+      await coordinator.close();
+
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final opened = await coordinator.openExisting();
+      expect(opened.phase, DatabaseLifecyclePhase.ready);
+      database = opened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+
+      expect(foundationSchemaVersion, 10);
+      expect(
+        (await database.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        10,
+      );
+      expect(
+        (await database
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'plan_milestones'",
+                )
+                .get())
+            .length,
+        1,
+      );
+      final migrated = await planning.findPlan(planId);
+      expect(migrated?.planType, PlanType.special);
+      expect(migrated?.specialPlanCategory, isNull);
+      final steps = await planning.watchSteps(planId).first;
+      expect(steps.map((step) => step.id), [firstId, secondId]);
+      expect(steps.first.scheduleRevisionCount, 1);
+      expect(await planning.dependenciesForPlan(planId), [
         PlanStepDependency(
           planId: planId,
           prerequisiteStepId: firstId,
           dependentStepId: secondId,
         ),
-      ],
-    );
+      ]);
+      expect(
+        (await database
+                .customSelect(
+                  'SELECT COUNT(*) AS count FROM plan_step_schedule_revisions',
+                )
+                .getSingle())
+            .read<int>('count'),
+        1,
+      );
+      final row = await database
+          .customSelect(
+            'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
+            variables: [Variable.withString(planId.value)],
+          )
+          .getSingle();
+      expect(row.readNullable<String>('special_plan_category_code'), isNull);
+      final newlyPlanned = MomentPlan(
+        id: _id(919),
+        title: 'New planned state after migration',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        status: MomentPlanStatus.planned,
+        createdAt: _instant(919),
+        modifiedAt: _instant(919),
+      );
+      await planning.savePlanAggregate(
+        plan: newlyPlanned,
+        steps: const [],
+        dependencies: const [],
+      );
+      expect(
+        (await planning.findPlan(newlyPlanned.id))?.status,
+        MomentPlanStatus.planned,
+      );
 
-    // Represent a valid schema-v7 record that had no category column or
-    // category provenance. Its Special Plan type remains known.
-    final oldPayload = Map<String, Object?>.of(plan.toCanonicalJson())
-      ..['schemaVersion'] = 1
-      ..remove('specialPlanCategoryCode');
-    await database.customStatement(
-      'UPDATE moment_plans SET special_plan_category_code = NULL, '
-      'payload_json = ? WHERE id = ?',
-      [jsonEncode(oldPayload), planId.value],
-    );
-    await database.customStatement(
-      'ALTER TABLE moment_plans DROP COLUMN special_plan_category_code',
-    );
-    await database.customStatement('PRAGMA user_version = 7');
-    await coordinator.close();
-
-    coordinator = DatabaseLifecycleCoordinator(
-      persistenceEnabled: true,
-      keyVault: vault,
-      opener: SqlCipherDatabaseOpener(),
-    );
-    final opened = await coordinator.openExisting();
-    expect(opened.phase, DatabaseLifecyclePhase.ready);
-    database = opened.database! as TogetherFoundationDatabase;
-    guard = RepositoryAccessGuard(
-      persistenceEnabled: () => true,
-      lifecyclePhase: () => DatabaseLifecyclePhase.ready,
-    );
-    actions = DriftRecordedActionRepository(database, guard);
-    planning = DriftPlanningRepository(database, guard, actions);
-
-    expect(foundationSchemaVersion, 9);
-    final migrated = await planning.findPlan(planId);
-    expect(migrated?.planType, PlanType.special);
-    expect(migrated?.specialPlanCategory, isNull);
-    final steps = await planning.watchSteps(planId).first;
-    expect(steps.map((step) => step.id), [firstId, secondId]);
-    expect(steps.first.scheduleRevisionCount, 1);
-    expect(await planning.dependenciesForPlan(planId), [
-      PlanStepDependency(
-        planId: planId,
-        prerequisiteStepId: firstId,
-        dependentStepId: secondId,
-      ),
-    ]);
-    expect(
-      (await database
-              .customSelect(
-                'SELECT COUNT(*) AS count FROM plan_step_schedule_revisions',
-              )
-              .getSingle())
-          .read<int>('count'),
-      1,
-    );
-    final row = await database
-        .customSelect(
-          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
-          variables: [Variable.withString(planId.value)],
-        )
-        .getSingle();
-    expect(row.readNullable<String>('special_plan_category_code'), isNull);
-    final newlyPlanned = MomentPlan(
-      id: _id(919),
-      title: 'New planned state after migration',
-      planType: PlanType.simple,
-      scheduleAnchor: PlanScheduleAnchor.standalone(),
-      status: MomentPlanStatus.planned,
-      createdAt: _instant(919),
-      modifiedAt: _instant(919),
-    );
-    await planning.savePlanAggregate(
-      plan: newlyPlanned,
-      steps: const [],
-      dependencies: const [],
-    );
-    expect(
-      (await planning.findPlan(newlyPlanned.id))?.status,
-      MomentPlanStatus.planned,
-    );
-
-    final simple = MomentPlan(
-      id: _id(914),
-      title: 'Simple plan stays unclassified',
-      planType: PlanType.simple,
-      scheduleAnchor: PlanScheduleAnchor.standalone(),
-      createdAt: _instant(914),
-      modifiedAt: _instant(914),
-    );
-    await planning.savePlanAggregate(
-      plan: simple,
-      steps: const [],
-      dependencies: const [],
-    );
-    await expectLater(
-      database.customStatement(
-        'UPDATE moment_plans SET special_plan_category_code = ? WHERE id = ?',
-        ['birthday', simple.id.value],
-      ),
-      throwsA(anything),
-    );
-    final simpleRow = await database
-        .customSelect(
-          'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
-          variables: [Variable.withString(simple.id.value)],
-        )
-        .getSingle();
-    expect(
-      simpleRow.readNullable<String>('special_plan_category_code'),
-      isNull,
-    );
-  });
+      final simple = MomentPlan(
+        id: _id(914),
+        title: 'Simple plan stays unclassified',
+        planType: PlanType.simple,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(914),
+        modifiedAt: _instant(914),
+      );
+      await planning.savePlanAggregate(
+        plan: simple,
+        steps: const [],
+        dependencies: const [],
+      );
+      await expectLater(
+        database.customStatement(
+          'UPDATE moment_plans SET special_plan_category_code = ? WHERE id = ?',
+          ['birthday', simple.id.value],
+        ),
+        throwsA(anything),
+      );
+      final simpleRow = await database
+          .customSelect(
+            'SELECT special_plan_category_code FROM moment_plans WHERE id = ?',
+            variables: [Variable.withString(simple.id.value)],
+          )
+          .getSingle();
+      expect(
+        simpleRow.readNullable<String>('special_plan_category_code'),
+        isNull,
+      );
+    },
+  );
 
   test(
     'reminders retain occurrence identity and outcome corrections',
@@ -1410,6 +1699,7 @@ void main() {
   test(
     'v3 database upgrade preserves existing activities and actions',
     () async {
+      await _dropPlanMilestoneSchema(database);
       final definition = ActivityDefinition(
         id: _id(79),
         name: 'Synthetic definition for migration',
@@ -1528,6 +1818,24 @@ final _zone = TimeZoneId.parse('Asia/Tehran');
 UuidV4 _id(int value) => UuidV4.parse(
   '00000000-0000-4000-8000-${value.toString().padLeft(12, '0')}',
 );
+
+Future<void> _dropPlanMilestoneSchema(
+  TogetherFoundationDatabase database,
+) async {
+  for (final trigger in [
+    'moment_plan_preserve_milestone_owner',
+    'plan_milestone_special_owner_insert',
+    'plan_milestone_special_owner_update',
+    'plan_milestone_event_transition_insert',
+    'plan_milestone_event_immutable_update',
+    'plan_milestone_status_event_guard',
+  ]) {
+    await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
+  }
+  await database.customStatement('DROP TABLE IF EXISTS plan_milestone_events');
+  await database.customStatement('DROP TABLE IF EXISTS plan_milestones');
+}
+
 UtcInstant _instant(int value) =>
     UtcInstant.fromMicrosecondsSinceEpoch(value * 1000);
 

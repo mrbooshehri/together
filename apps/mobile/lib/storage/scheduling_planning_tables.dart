@@ -131,6 +131,77 @@ class MomentPlans extends Table {
   ];
 }
 
+@DataClassName('PlanMilestoneRow')
+@TableIndex(
+  name: 'idx_plan_milestones_plan_status',
+  columns: {#planId, #statusCode},
+)
+@TableIndex(
+  name: 'idx_plan_milestones_plan_date',
+  columns: {#planId, #targetDate},
+)
+class PlanMilestones extends Table {
+  @override
+  String get tableName => 'plan_milestones';
+
+  TextColumn get id => text()();
+  TextColumn get planId =>
+      text().references(MomentPlans, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  TextColumn get targetDate => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get statusCode => text()();
+  IntColumn get createdAtMicros => integer()();
+  IntColumn get updatedAtMicros => integer()();
+  TextColumn get payloadJson => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(id) = 36)',
+    'CHECK (length(plan_id) = 36)',
+    'CHECK (length(trim(name)) > 0)',
+    'CHECK (target_date IS NULL OR length(target_date) = 10)',
+    "CHECK (status_code IN ('upcoming', 'reached'))",
+    'CHECK (updated_at_micros >= created_at_micros)',
+  ];
+}
+
+@DataClassName('PlanMilestoneEventRow')
+@TableIndex(
+  name: 'idx_plan_milestone_events_milestone_sequence',
+  columns: {#milestoneId, #sequence},
+)
+class PlanMilestoneEvents extends Table {
+  @override
+  String get tableName => 'plan_milestone_events';
+
+  TextColumn get id => text()();
+  TextColumn get milestoneId =>
+      text().references(PlanMilestones, #id, onDelete: KeyAction.cascade)();
+  IntColumn get sequence => integer()();
+  TextColumn get typeCode => text()();
+  IntColumn get occurredAtMicros => integer()();
+  TextColumn get payloadJson => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {milestoneId, sequence},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(id) = 36)',
+    'CHECK (sequence >= 1)',
+    "CHECK (type_code IN ('reached', 'reopened'))",
+  ];
+}
+
 @DataClassName('PlanStepRow')
 @TableIndex(name: 'idx_plan_steps_plan_sequence', columns: {#planId, #sequence})
 class PlanSteps extends Table {

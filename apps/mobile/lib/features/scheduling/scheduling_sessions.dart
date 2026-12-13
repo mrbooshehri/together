@@ -14,6 +14,8 @@ final class SchedulingApplicationSession {
   final List<MomentPlan> _plans = [];
   final Map<UuidV4, List<PlanStep>> _steps = {};
   final Map<UuidV4, List<PlanStepDependency>> _dependencies = {};
+  final Map<UuidV4, List<PlanMilestone>> _milestones = {};
+  final Map<UuidV4, List<PlanMilestoneEvent>> _milestoneEvents = {};
   final List<Occasion> _occasions = [];
   final List<ReminderDefinition> _reminders = [];
   final List<MessageReminder> _messageReminders = [];
@@ -73,6 +75,167 @@ final class SchedulingApplicationSession {
 
   Future<MomentPlan?> findPlan(UuidV4 id) async =>
       _plans.where((plan) => plan.id == id).firstOrNull;
+
+  Stream<List<PlanMilestone>> watchPlanMilestones(UuidV4 planId) => _watch(() {
+    final values = [...?_milestones[planId]]..sort(_compareMilestones);
+    return List.unmodifiable(values);
+  });
+
+  Stream<List<PlanMilestoneEvent>> watchPlanMilestoneEvents(
+    UuidV4 milestoneId,
+  ) => _watch(() {
+    final values = [...?_milestoneEvents[milestoneId]]
+      ..sort((a, b) => a.sequence.compareTo(b.sequence));
+    return List.unmodifiable(values);
+  });
+
+  Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone) async {
+    final plan = _planForMilestoneMutation(_plans, milestone.planId);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (milestone.status != PlanMilestoneStatus.upcoming ||
+        milestone.createdAt != milestone.updatedAt ||
+        _milestones.values.any(
+          (items) => items.any((item) => item.id == milestone.id),
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    _milestones[milestone.planId] = List.unmodifiable([
+      ...?_milestones[milestone.planId],
+      milestone,
+    ]);
+    _milestoneEvents[milestone.id] = const [];
+    _publish();
+    return milestone;
+  }
+
+  Future<PlanMilestone> updatePlanMilestone(PlanMilestone milestone) async {
+    final plan = _planForMilestoneMutation(_plans, milestone.planId);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final old = _requirePlanMilestone(
+      _milestones[milestone.planId],
+      milestone.id,
+    );
+    if (old.createdAt != milestone.createdAt ||
+        old.status != milestone.status ||
+        milestone.updatedAt.compareTo(old.updatedAt) < 0 ||
+        milestone.updatedAt == old.updatedAt &&
+            (old.name != milestone.name ||
+                old.notes != milestone.notes ||
+                old.targetDate != milestone.targetDate)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final next = [
+      for (final item in _milestones[milestone.planId]!)
+        item.id == old.id ? milestone : item,
+    ];
+    _milestones[milestone.planId] = List.unmodifiable(next);
+    _publish();
+    return milestone;
+  }
+
+  Future<PlanMilestone> reachPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) => _transitionPlanMilestone(
+    planId: planId,
+    milestoneId: milestoneId,
+    eventId: eventId,
+    at: at,
+    type: PlanMilestoneEventType.reached,
+  );
+
+  Future<PlanMilestone> reopenPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) => _transitionPlanMilestone(
+    planId: planId,
+    milestoneId: milestoneId,
+    eventId: eventId,
+    at: at,
+    type: PlanMilestoneEventType.reopened,
+  );
+
+  Future<PlanMilestone> _transitionPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+    required PlanMilestoneEventType type,
+  }) async {
+    final plan = _planForMilestoneMutation(_plans, planId, allowActive: true);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final old = _requirePlanMilestone(_milestones[planId], milestoneId);
+    _validateMilestoneHistory(old, _milestoneEvents[milestoneId] ?? const []);
+    final expected = type == PlanMilestoneEventType.reached
+        ? PlanMilestoneStatus.upcoming
+        : PlanMilestoneStatus.reached;
+    if (old.status != expected) return old; // retry-safe, no duplicate event
+    final events =
+        _milestoneEvents[milestoneId] ?? const <PlanMilestoneEvent>[];
+    if (at.compareTo(old.updatedAt) < 0 ||
+        (events.isNotEmpty && at.compareTo(events.last.occurredAt) < 0)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (_milestoneEvents.values.any(
+      (items) => items.any((item) => item.id == eventId),
+    )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final status = type == PlanMilestoneEventType.reached
+        ? PlanMilestoneStatus.reached
+        : PlanMilestoneStatus.upcoming;
+    final updated = PlanMilestone(
+      id: old.id,
+      planId: old.planId,
+      name: old.name,
+      targetDate: old.targetDate,
+      notes: old.notes,
+      status: status,
+      createdAt: old.createdAt,
+      updatedAt: at,
+    );
+    final event = PlanMilestoneEvent(
+      id: eventId,
+      milestoneId: milestoneId,
+      sequence: events.length + 1,
+      type: type,
+      occurredAt: at,
+    );
+    _milestones[planId] = List.unmodifiable([
+      for (final item in _milestones[planId]!)
+        item.id == milestoneId ? updated : item,
+    ]);
+    _milestoneEvents[milestoneId] = List.unmodifiable([...events, event]);
+    _publish();
+    return updated;
+  }
+
+  Future<void> deletePlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+  }) async {
+    final plan = _planForMilestoneMutation(_plans, planId);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    _requirePlanMilestone(_milestones[planId], milestoneId);
+    _milestones[planId] = List.unmodifiable(
+      _milestones[planId]!.where((item) => item.id != milestoneId),
+    );
+    _milestoneEvents.remove(milestoneId);
+    _publish();
+  }
+
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId) async =>
       List.unmodifiable(_dependencies[planId] ?? const []);
 
@@ -408,6 +571,10 @@ final class SchedulingApplicationSession {
     required List<PlanStep> steps,
     required List<PlanStepDependency> dependencies,
   }) async {
+    if ((_milestones[plan.id]?.isNotEmpty ?? false) &&
+        plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
     if (plan.scheduleAnchor.kind == PlanAnchorKind.occasion &&
         !_occasions.any((item) => item.id == plan.scheduleAnchor.occasionId)) {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
@@ -502,6 +669,10 @@ final class SchedulingApplicationSession {
     _plans.removeAt(index);
     _steps.remove(planId);
     _dependencies.remove(planId);
+    for (final milestone
+        in _milestones.remove(planId) ?? const <PlanMilestone>[]) {
+      _milestoneEvents.remove(milestone.id);
+    }
     _publish();
   }
 
@@ -998,6 +1169,65 @@ MomentPlan _planForTaskMutation(
     throw const RepositoryFailure(RepositoryFailureCode.conflict);
   }
   return plan;
+}
+
+MomentPlan _planForMilestoneMutation(
+  List<MomentPlan> plans,
+  UuidV4 planId, {
+  bool allowActive = false,
+}) {
+  final plan = _planForTaskMutation(plans, planId, allowActive: allowActive);
+  if (plan.planType != PlanType.special) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+  return plan;
+}
+
+PlanMilestone _requirePlanMilestone(List<PlanMilestone>? values, UuidV4 id) {
+  final matches = values?.where((item) => item.id == id).toList() ?? const [];
+  if (matches.length != 1) {
+    throw const RepositoryFailure(RepositoryFailureCode.notFound);
+  }
+  return matches.single;
+}
+
+void _validateMilestoneHistory(
+  PlanMilestone milestone,
+  List<PlanMilestoneEvent> events,
+) {
+  var status = PlanMilestoneStatus.upcoming;
+  var sequence = 0;
+  UtcInstant? lastTime;
+  for (final event in events) {
+    if (event.milestoneId != milestone.id ||
+        event.sequence != ++sequence ||
+        (lastTime != null && event.occurredAt.compareTo(lastTime) < 0)) {
+      throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+    }
+    final expectedType = status == PlanMilestoneStatus.upcoming
+        ? PlanMilestoneEventType.reached
+        : PlanMilestoneEventType.reopened;
+    if (event.type != expectedType) {
+      throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+    }
+    status = event.type == PlanMilestoneEventType.reached
+        ? PlanMilestoneStatus.reached
+        : PlanMilestoneStatus.upcoming;
+    lastTime = event.occurredAt;
+  }
+  if (milestone.status != status ||
+      (lastTime != null && milestone.updatedAt.compareTo(lastTime) < 0)) {
+    throw const RepositoryFailure(RepositoryFailureCode.integrityFailure);
+  }
+}
+
+int _compareMilestones(PlanMilestone a, PlanMilestone b) {
+  final target = a.targetDate == null
+      ? (b.targetDate == null ? 0 : 1)
+      : (b.targetDate == null ? -1 : a.targetDate!.compareTo(b.targetDate!));
+  if (target != 0) return target;
+  final name = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  return name != 0 ? name : a.id.value.compareTo(b.id.value);
 }
 
 PlanStep _requirePlanStep(List<PlanStep> steps, UuidV4 stepId) {

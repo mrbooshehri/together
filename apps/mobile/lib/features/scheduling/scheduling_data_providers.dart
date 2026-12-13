@@ -46,6 +46,30 @@ final planningDependenciesProvider =
           .watchDependenciesForPlan(key.$2);
     });
 
+final planningMilestonesProvider =
+    StreamProvider.family<List<PlanMilestone>, (ApplicationSessions, UuidV4)>((
+      ref,
+      key,
+    ) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanMilestones(key.$2);
+      }
+      return ref.watch(planningRepositoryProvider).watchPlanMilestones(key.$2);
+    });
+
+final planningMilestoneEventsProvider =
+    StreamProvider.family<
+      List<PlanMilestoneEvent>,
+      (ApplicationSessions, UuidV4)
+    >((ref, key) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanMilestoneEvents(key.$2);
+      }
+      return ref
+          .watch(planningRepositoryProvider)
+          .watchPlanMilestoneEvents(key.$2);
+    });
+
 final planningOccasionsProvider =
     StreamProvider.family<List<Occasion>, ApplicationSessions>((ref, app) {
       if (_useSession(ref, app)) {
@@ -218,6 +242,85 @@ final class SchedulingCommands {
       return session.deletePlanAggregate(planId);
     }
     await repository.deletePlanAggregate(planId);
+  }
+
+  Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.createPlanMilestone(milestone);
+    }
+    return repository.createPlanMilestone(milestone);
+  }
+
+  Future<PlanMilestone> updatePlanMilestone(PlanMilestone milestone) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.updatePlanMilestone(milestone);
+    }
+    return repository.updatePlanMilestone(milestone);
+  }
+
+  Future<PlanMilestone> reachPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.reachPlanMilestone(
+        planId: planId,
+        milestoneId: milestoneId,
+        eventId: eventId,
+        at: at,
+      );
+    }
+    return repository.reachPlanMilestone(
+      planId: planId,
+      milestoneId: milestoneId,
+      eventId: eventId,
+      at: at,
+    );
+  }
+
+  Future<PlanMilestone> reopenPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.reopenPlanMilestone(
+        planId: planId,
+        milestoneId: milestoneId,
+        eventId: eventId,
+        at: at,
+      );
+    }
+    return repository.reopenPlanMilestone(
+      planId: planId,
+      milestoneId: milestoneId,
+      eventId: eventId,
+      at: at,
+    );
+  }
+
+  Future<void> deletePlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.deletePlanMilestone(
+        planId: planId,
+        milestoneId: milestoneId,
+      );
+    }
+    await repository.deletePlanMilestone(
+      planId: planId,
+      milestoneId: milestoneId,
+    );
   }
 
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId) async {

@@ -300,6 +300,41 @@ abstract final class CanonicalDeserializer {
     );
   }
 
+  static PlanMilestone planMilestone(Map<String, Object?> json) {
+    final version = json['schemaVersion'];
+    if (json['entityType'] != 'PlanMilestone' || version is! int) {
+      throw const FormatException('Invalid PlanMilestone envelope.');
+    }
+    if (version != PlanMilestone.serializationVersion) {
+      throw UnsupportedEntityVersion(
+        entity: 'PlanMilestone',
+        version: version,
+        rawPayload: json,
+      );
+    }
+    return PlanMilestone(
+      id: UuidV4.fromJson(json['id']),
+      planId: UuidV4.fromJson(json['planId']),
+      name: _string(json, 'name'),
+      targetDate: _nullableLocalDate(json['targetDate']),
+      notes: _nullableString(json, 'notes'),
+      status: PlanMilestoneStatus.parse(_string(json, 'status')),
+      createdAt: UtcInstant.fromJson(json['createdAtMicros']),
+      updatedAt: UtcInstant.fromJson(json['updatedAtMicros']),
+    );
+  }
+
+  static PlanMilestoneEvent planMilestoneEvent(Map<String, Object?> json) {
+    _version(json, 'PlanMilestoneEvent');
+    return PlanMilestoneEvent(
+      id: UuidV4.fromJson(json['id']),
+      milestoneId: UuidV4.fromJson(json['milestoneId']),
+      sequence: _integer(json, 'sequence'),
+      type: PlanMilestoneEventType.parse(_string(json, 'type')),
+      occurredAt: UtcInstant.fromJson(json['occurredAtMicros']),
+    );
+  }
+
   static PlanStepScheduleRevision planStepScheduleRevision(
     Map<String, Object?> json,
   ) {
@@ -826,6 +861,31 @@ extension MomentPlanJson on MomentPlan {
     'modifiedAtMicros': modifiedAt.toJson(),
     'approvedAtMicros': approvedAt?.toJson(),
     'completedAtMicros': completedAt?.toJson(),
+  };
+}
+
+extension PlanMilestoneJson on PlanMilestone {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope('PlanMilestone', version: PlanMilestone.serializationVersion),
+    'id': id.toJson(),
+    'planId': planId.toJson(),
+    'name': name,
+    'targetDate': targetDate?.toJson(),
+    'notes': notes,
+    'status': status.code,
+    'createdAtMicros': createdAt.toJson(),
+    'updatedAtMicros': updatedAt.toJson(),
+  };
+}
+
+extension PlanMilestoneEventJson on PlanMilestoneEvent {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope('PlanMilestoneEvent'),
+    'id': id.toJson(),
+    'milestoneId': milestoneId.toJson(),
+    'sequence': sequence,
+    'type': type.code,
+    'occurredAtMicros': occurredAt.toJson(),
   };
 }
 

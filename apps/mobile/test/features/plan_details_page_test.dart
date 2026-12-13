@@ -497,15 +497,15 @@ void main() {
     );
     await pumpDetails(tester, application);
 
-    await tester.ensureVisible(find.text('Mark as planned'));
+    await tester.scrollUntilVisible(find.text('Mark as planned'), 100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mark as planned'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Start plan'));
+    await tester.scrollUntilVisible(find.text('Start plan'), 100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start plan'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Cancel plan'));
+    await tester.scrollUntilVisible(find.text('Cancel plan'), 100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel plan'));
     await tester.pumpAndSettle();
@@ -516,7 +516,7 @@ void main() {
       MomentPlanStatus.cancelled,
     );
 
-    await tester.ensureVisible(find.text('Reopen as planned'));
+    await tester.scrollUntilVisible(find.text('Reopen as planned'), 100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reopen as planned'));
     await tester.pumpAndSettle();

@@ -8,9 +8,11 @@ class TogetherCompletionProgress extends StatelessWidget {
     super.key,
     required this.value,
     this.indicatorKey,
+    this.backgroundColor,
   });
   final double value;
   final Key? indicatorKey;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -21,7 +23,9 @@ class TogetherCompletionProgress extends StatelessWidget {
       value: value,
       strokeWidth: 3,
       color: TogetherColors.sage,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      backgroundColor:
+          backgroundColor ??
+          Theme.of(context).colorScheme.surfaceContainerHighest,
     ),
   );
 }

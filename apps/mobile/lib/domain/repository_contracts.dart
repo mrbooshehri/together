@@ -204,6 +204,26 @@ abstract interface class ReminderRepository {
 abstract interface class PlanningRepository {
   Future<MomentPlan?> findPlan(UuidV4 id);
   Stream<List<MomentPlan>> watchPlans(MomentPlanQuery query);
+  Stream<List<PlanMilestone>> watchPlanMilestones(UuidV4 specialPlanId);
+  Stream<List<PlanMilestoneEvent>> watchPlanMilestoneEvents(UuidV4 milestoneId);
+  Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone);
+  Future<PlanMilestone> updatePlanMilestone(PlanMilestone milestone);
+  Future<PlanMilestone> reachPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  });
+  Future<PlanMilestone> reopenPlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required UuidV4 eventId,
+    required UtcInstant at,
+  });
+  Future<void> deletePlanMilestone({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+  });
   Stream<List<PlanStep>> watchSteps(UuidV4 planId);
   Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId);
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId);

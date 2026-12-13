@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 9;
+const foundationSchemaVersion = 10;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -33,6 +33,8 @@ const foundationMetadataFormatVersion = 1;
     CalendarSources,
     Occasions,
     MomentPlans,
+    PlanMilestones,
+    PlanMilestoneEvents,
     PlanSteps,
     PlanStepDependencies,
     PlanStepScheduleRevisions,
@@ -64,6 +66,7 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         await _createActivityContextTriggers();
         await _createCareIdeaTriggers();
         await _createSchedulingPlanningTriggers();
+        await _createPlanMilestoneTriggers();
         await customStatement(
           'CREATE INDEX idx_moment_plans_type_status_date '
           'ON moment_plans(plan_type_code, status_code, anchor_date)',
@@ -109,6 +112,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
           }
           if (from <= 8) {
             await _createVersionNineSchema();
+          }
+          if (from <= 9) {
+            await _createVersionTenSchema(migrator);
           }
           await customStatement(
             'PRAGMA user_version = $foundationSchemaVersion',
@@ -401,6 +407,11 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
   }
 
   Future<void> _createVersionNineSchema() async {
+    // This v10 ownership guard references moment_plans and must not survive
+    // the v9 parent-table rebuild used by databases upgrading from v8 or less.
+    await customStatement(
+      'DROP TRIGGER IF EXISTS moment_plan_preserve_milestone_owner',
+    );
     // Keep exclusively owned plan children around the parent-table rebuild.
     // SQLite may apply ON DELETE CASCADE as the old table is dropped even
     // while FK enforcement is disabled for this migration connection.
@@ -507,6 +518,61 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         ],
       );
     }
+  }
+
+  Future<void> _createVersionTenSchema(Migrator migrator) async {
+    await migrator.createTable(planMilestones);
+    await migrator.createTable(planMilestoneEvents);
+    await _createPlanMilestoneTriggers();
+  }
+
+  Future<void> _createPlanMilestoneTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER moment_plan_preserve_milestone_owner
+      BEFORE UPDATE OF plan_type_code ON moment_plans
+      WHEN COALESCE(NEW.plan_type_code, '') <> 'special' AND EXISTS (
+        SELECT 1 FROM plan_milestones WHERE plan_id = OLD.id
+      )
+      BEGIN SELECT RAISE(ABORT, 'plan_type_has_milestones'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_special_owner_insert
+      BEFORE INSERT ON plan_milestones
+      WHEN COALESCE((SELECT plan_type_code FROM moment_plans WHERE id = NEW.plan_id), '') <> 'special'
+      BEGIN SELECT RAISE(ABORT, 'milestone_requires_special_plan'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_special_owner_update
+      BEFORE UPDATE OF plan_id ON plan_milestones
+      WHEN COALESCE((SELECT plan_type_code FROM moment_plans WHERE id = NEW.plan_id), '') <> 'special'
+      BEGIN SELECT RAISE(ABORT, 'milestone_requires_special_plan'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_event_transition_insert
+      BEFORE INSERT ON plan_milestone_events
+      WHEN NEW.sequence <> COALESCE((SELECT MAX(sequence) + 1 FROM plan_milestone_events WHERE milestone_id = NEW.milestone_id), 1)
+        OR (NEW.type_code = 'reached' AND COALESCE((SELECT status_code FROM plan_milestones WHERE id = NEW.milestone_id), '') <> 'upcoming')
+        OR (NEW.type_code = 'reopened' AND COALESCE((SELECT status_code FROM plan_milestones WHERE id = NEW.milestone_id), '') <> 'reached')
+        OR NEW.occurred_at_micros < COALESCE((SELECT MAX(occurred_at_micros) FROM plan_milestone_events WHERE milestone_id = NEW.milestone_id), 0)
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_milestone_event'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_event_immutable_update
+      BEFORE UPDATE ON plan_milestone_events
+      BEGIN SELECT RAISE(ABORT, 'plan_milestone_events_are_append_only'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_status_event_guard
+      BEFORE UPDATE OF status_code ON plan_milestones
+      WHEN NEW.status_code <> OLD.status_code AND NOT EXISTS (
+        SELECT 1 FROM plan_milestone_events event
+        WHERE event.milestone_id = OLD.id
+          AND event.sequence = (SELECT MAX(sequence) FROM plan_milestone_events WHERE milestone_id = OLD.id)
+          AND event.type_code = CASE NEW.status_code WHEN 'reached' THEN 'reached' ELSE 'reopened' END
+          AND event.occurred_at_micros = NEW.updated_at_micros
+      )
+      BEGIN SELECT RAISE(ABORT, 'milestone_status_requires_event'); END
+    ''');
   }
 
   Future<bool> _hasColumn(String table, String column) async {

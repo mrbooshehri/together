@@ -163,6 +163,106 @@ enum MomentPlanStatus {
   cancelled,
 }
 
+enum PlanMilestoneStatus {
+  upcoming('upcoming'),
+  reached('reached');
+
+  const PlanMilestoneStatus(this.code);
+  final String code;
+
+  static PlanMilestoneStatus parse(String code) => switch (code) {
+    'upcoming' => PlanMilestoneStatus.upcoming,
+    'reached' => PlanMilestoneStatus.reached,
+    _ => throw FormatException('Unknown milestone status code: $code.'),
+  };
+}
+
+enum PlanMilestoneEventType {
+  reached('reached'),
+  reopened('reopened');
+
+  const PlanMilestoneEventType(this.code);
+  final String code;
+
+  static PlanMilestoneEventType parse(String code) => switch (code) {
+    'reached' => PlanMilestoneEventType.reached,
+    'reopened' => PlanMilestoneEventType.reopened,
+    _ => throw FormatException('Unknown milestone event code: $code.'),
+  };
+}
+
+/// A milestone is independently owned by a Special Plan, not a preparation
+/// task. Reaching is always explicit; target dates never change its status.
+final class PlanMilestone {
+  static const serializationVersion = 1;
+
+  PlanMilestone({
+    required this.id,
+    required this.planId,
+    required String name,
+    required this.targetDate,
+    required String? notes,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+  }) : name = _required(name, 'name'),
+       notes = _optional(notes) {
+    if (updatedAt.compareTo(createdAt) < 0) {
+      throw ArgumentError('Milestone update cannot predate creation.');
+    }
+  }
+
+  final UuidV4 id;
+  final UuidV4 planId;
+  final String name;
+  final LocalDate? targetDate;
+  final String? notes;
+  final PlanMilestoneStatus status;
+  final UtcInstant createdAt;
+  final UtcInstant updatedAt;
+
+  PlanMilestone edit({
+    required String name,
+    required LocalDate? targetDate,
+    required String? notes,
+    required UtcInstant at,
+  }) {
+    if (at.compareTo(updatedAt) < 0) {
+      throw ArgumentError('Milestone update time must be monotonic.');
+    }
+    return PlanMilestone(
+      id: id,
+      planId: planId,
+      name: name,
+      targetDate: targetDate,
+      notes: notes,
+      status: status,
+      createdAt: createdAt,
+      updatedAt: at,
+    );
+  }
+}
+
+/// Append-only explicit lifecycle evidence. Sequence disambiguates events at
+/// the same timestamp and is assigned atomically by PlanningRepository.
+final class PlanMilestoneEvent {
+  PlanMilestoneEvent({
+    required this.id,
+    required this.milestoneId,
+    required this.sequence,
+    required this.type,
+    required this.occurredAt,
+  }) {
+    if (sequence < 1) throw ArgumentError.value(sequence, 'sequence');
+  }
+
+  final UuidV4 id;
+  final UuidV4 milestoneId;
+  final int sequence;
+  final PlanMilestoneEventType type;
+  final UtcInstant occurredAt;
+}
+
 final class MomentPlan {
   static const serializationVersion = 2;
 

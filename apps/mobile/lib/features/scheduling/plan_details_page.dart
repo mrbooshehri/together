@@ -14,6 +14,7 @@ import 'scheduling_data_providers.dart';
 import 'simple_plan_editor_sheet.dart';
 import 'special_plan_editor_page.dart';
 import 'plan_task_management.dart';
+import 'plan_milestones_page.dart';
 
 final class PlanDetailsPage extends ConsumerStatefulWidget {
   const PlanDetailsPage({
@@ -349,7 +350,85 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
             ),
           ),
         ),
+        const SizedBox(height: TogetherSpacing.x24),
+        Text('Milestones', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        ref
+            .watch(
+              planningMilestonesProvider((widget.application, widget.planId)),
+            )
+            .when(
+              loading: () => const TogetherCard(
+                child: TogetherLoadingState(label: 'Loading milestones'),
+              ),
+              error: (_, _) => const TogetherEmptyState(
+                icon: Icons.flag_outlined,
+                title: 'Milestones are unavailable.',
+                description: 'You can still review the plan preparation.',
+              ),
+              data: (items) => _specialMilestoneSummary(plan, items),
+            ),
       ],
+    );
+  }
+
+  Widget _specialMilestoneSummary(
+    MomentPlan plan,
+    List<PlanMilestone> milestones,
+  ) {
+    final reached = milestones
+        .where((item) => item.status == PlanMilestoneStatus.reached)
+        .length;
+    return TogetherGradientCard(
+      key: const ValueKey('special-plan-milestones-summary'),
+      gradient: TogetherGradient.moments,
+      onTap: () => unawaited(_openMilestones(plan)),
+      child: Row(
+        children: [
+          const Icon(Icons.flag_rounded),
+          const SizedBox(width: TogetherSpacing.x12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Milestones',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: TogetherColors.ink),
+                ),
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(
+                  milestones.isEmpty
+                      ? 'Mark meaningful moments along the way.'
+                      : '$reached of ${milestones.length} reached',
+                ),
+              ],
+            ),
+          ),
+          if (milestones.isNotEmpty) ...[
+            TogetherCompletionProgress(
+              value: reached / milestones.length,
+              indicatorKey: const ValueKey('milestone-overview-progress'),
+              backgroundColor: TogetherColors.ink.withValues(alpha: 0.14),
+            ),
+            const SizedBox(width: TogetherSpacing.x8),
+          ],
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openMilestones(MomentPlan plan) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PlanMilestonesPage(
+          application: widget.application,
+          plan: plan,
+          idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
+          onProfile: widget.onProfile,
+        ),
+      ),
     );
   }
 
