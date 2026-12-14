@@ -8,6 +8,7 @@ import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/planning_timeline.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
@@ -15,6 +16,7 @@ import 'simple_plan_editor_sheet.dart';
 import 'special_plan_editor_page.dart';
 import 'plan_task_management.dart';
 import 'plan_milestones_page.dart';
+import 'plan_timeline_page.dart';
 
 final class PlanDetailsPage extends ConsumerStatefulWidget {
   const PlanDetailsPage({
@@ -286,6 +288,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
             plan,
             steps,
             dependencies,
+            occasion,
           ),
           _SpecialWorkspaceSection.tasks => _specialTasks(plan, steps),
           _SpecialWorkspaceSection.progress => _specialProgress(
@@ -318,6 +321,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     MomentPlan plan,
     AsyncValue<List<PlanStep>> steps,
     AsyncValue<List<PlanStepDependency>> dependencies,
+    Occasion? occasion,
   ) {
     final theme = Theme.of(context);
     return Column(
@@ -370,9 +374,92 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
               ),
               data: (items) => _specialMilestoneSummary(plan, items),
             ),
+        const SizedBox(height: TogetherSpacing.x12),
+        Text('Timeline', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        _timelineSummary(plan, occasion?.date),
       ],
     );
   }
+
+  Widget _timelineSummary(MomentPlan plan, LocalDate? occasionTargetDate) {
+    final tasks = ref.watch(
+      planningStepsProvider((widget.application, widget.planId)),
+    );
+    final dependencies = ref.watch(
+      planningDependenciesProvider((widget.application, widget.planId)),
+    );
+    final milestones = ref.watch(
+      planningMilestonesProvider((widget.application, widget.planId)),
+    );
+    if (tasks.isLoading || dependencies.isLoading || milestones.isLoading) {
+      return const TogetherCard(
+        child: TogetherLoadingState(label: 'Loading plan timeline'),
+      );
+    }
+    if (tasks.hasError || dependencies.hasError || milestones.hasError) {
+      return const TogetherEmptyState(
+        icon: Icons.timeline_rounded,
+        title: 'The timeline is unavailable.',
+        description: 'You can still review the plan and its milestones.',
+      );
+    }
+    final projection = PlanTimelineProjection.calculate(
+      plan: plan,
+      tasks: tasks.requireValue,
+      dependencies: dependencies.requireValue,
+      milestones: milestones.requireValue,
+      today: _today,
+      occasionTargetDate: occasionTargetDate,
+    );
+    final next = projection.nextUpcoming;
+    final dateText = next == null
+        ? 'No upcoming dated steps yet.'
+        : '${DateFormat.MMMd().format(DateTime(next.date!.year, next.date!.month, next.date!.day))} · ${next.title}';
+    return TogetherGradientCard(
+      key: const ValueKey('special-plan-timeline-summary'),
+      gradient: TogetherGradient.connection,
+      onTap: () => unawaited(_openTimeline(plan)),
+      child: Row(
+        children: [
+          const Icon(Icons.date_range_rounded, color: TogetherColors.ink),
+          const SizedBox(width: TogetherSpacing.x12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Timeline',
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: TogetherColors.ink),
+                ),
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(
+                  'See what’s ahead',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: TogetherColors.ink),
+                ),
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(next == null ? 'No upcoming dated entry yet.' : dateText),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openTimeline(MomentPlan plan) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PlanTimelinePage(
+            application: widget.application,
+            plan: plan,
+            onProfile: widget.onProfile,
+          ),
+        ),
+      );
 
   Widget _specialMilestoneSummary(
     MomentPlan plan,
