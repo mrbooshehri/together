@@ -14,6 +14,7 @@ import 'package:together/storage/database_providers.dart';
 void main() {
   final planId = _id(301);
   final now = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
+  final taskId = _id(302);
 
   testWidgets(
     'Special Plan milestones create, reach, reopen, edit and delete',
@@ -35,9 +36,17 @@ void main() {
         createdAt: now,
         modifiedAt: now,
       );
+      final task = PlanStep(
+        id: taskId,
+        planId: planId,
+        title: 'Prepare one small surprise',
+        isRequired: true,
+        createdAt: now,
+        updatedAt: now,
+      );
       await app.scheduling.savePlanAggregate(
         plan: plan,
-        steps: const [],
+        steps: [task],
         dependencies: const [],
       );
 
@@ -48,7 +57,6 @@ void main() {
             planningPlansProvider.overrideWith(
               (ref, _) => Stream.value([plan]),
             ),
-            planningStepsProvider.overrideWith((ref, _) => Stream.value([])),
             planningDependenciesProvider.overrideWith(
               (ref, _) => Stream.value([]),
             ),
@@ -110,7 +118,34 @@ void main() {
       );
       await tester.tap(find.text('Choose a place together'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Manage linked tasks'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prepare one small surprise'), findsOneWidget);
+      await tester.tap(find.textContaining('Prepare one small surprise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save links'));
+      await tester.pumpAndSettle();
+      expect(
+        (await app.scheduling.watchPlanMilestoneTaskAssociations(planId).first)
+            .length,
+        1,
+      );
+      await tester.tap(find.text('Choose a place together'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('0 of 1 preparation tasks completed'), findsOneWidget);
+      await tester.tap(find.textContaining('Prepare one small surprise'));
+      await tester.pumpAndSettle();
+      expect(find.text('Prepare one small surprise'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose a place together'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mark as reached'));
+      await tester.pumpAndSettle();
+      expect(find.text('Some preparation is unfinished'), findsOneWidget);
+      await tester.tap(find.text('Mark as reached').last);
       await tester.pumpAndSettle();
       expect(find.text('1 of 1 reached'), findsOneWidget);
 

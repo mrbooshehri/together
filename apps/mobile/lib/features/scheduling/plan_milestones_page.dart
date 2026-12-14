@@ -11,10 +11,18 @@ import '../../domain/planning_models.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
+import 'plan_task_management.dart';
 
 enum _MilestoneFilter { all, upcoming, reached }
 
-enum _MilestoneAction { edit, reached, reopen, delete }
+enum _MilestoneAction { edit, manageTasks, openTask, reached, reopen, delete }
+
+final class _MilestoneDetailsIntent {
+  const _MilestoneDetailsIntent(this.action, {this.stepId});
+
+  final _MilestoneAction action;
+  final UuidV4? stepId;
+}
 
 /// Milestones are a child page in Planning and remain independent of tasks.
 final class PlanMilestonesPage extends ConsumerStatefulWidget {
@@ -24,12 +32,14 @@ final class PlanMilestonesPage extends ConsumerStatefulWidget {
     required this.plan,
     required this.idGenerator,
     required this.onProfile,
+    this.initialMilestoneId,
   });
 
   final ApplicationSessions application;
   final MomentPlan plan;
   final UuidV4Generator idGenerator;
   final VoidCallback onProfile;
+  final UuidV4? initialMilestoneId;
 
   @override
   ConsumerState<PlanMilestonesPage> createState() => _PlanMilestonesPageState();
@@ -39,6 +49,7 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
   _MilestoneFilter _filter = _MilestoneFilter.all;
   bool _busy = false;
   String? _error;
+  bool _initialMilestoneHandled = false;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +91,10 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
                 title: 'Milestones are unavailable right now.',
                 description: 'Try again when Planning is available.',
               ),
-              data: (items) => _collection(items),
+              data: (items) {
+                _openInitialMilestone(items);
+                return _collection(items);
+              },
             ),
             if (_error != null) ...[
               const SizedBox(height: TogetherSpacing.x12),
@@ -96,6 +110,17 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
         ),
       ),
     );
+  }
+
+  void _openInitialMilestone(List<PlanMilestone> milestones) {
+    final id = widget.initialMilestoneId;
+    if (_initialMilestoneHandled || id == null) return;
+    final milestone = milestones.where((item) => item.id == id).firstOrNull;
+    if (milestone == null) return;
+    _initialMilestoneHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_showDetails(milestone));
+    });
   }
 
   Widget _collection(List<PlanMilestone> values) {
@@ -295,18 +320,64 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
   }
 
   Future<void> _showDetails(PlanMilestone milestone) async {
-    final action = await showTogetherModal<_MilestoneAction>(
+    final intent = await showTogetherModal<_MilestoneDetailsIntent>(
       context,
       (_) => PlanMilestoneDetailsSheet(
         milestone: milestone,
         application: widget.application,
       ),
     );
-    if (!mounted || action == null) return;
-    switch (action) {
+    if (!mounted || intent == null) return;
+    switch (intent.action) {
       case _MilestoneAction.edit:
         await _editMilestone(existing: milestone);
+      case _MilestoneAction.manageTasks:
+        await _manageTasks(milestone);
+      case _MilestoneAction.openTask:
+        if (intent.stepId != null) await _openTaskDetails(intent.stepId!);
       case _MilestoneAction.reached:
+        final linkedIds =
+            (await ref.read(
+                  planningMilestoneTaskAssociationsProvider((
+                    widget.application,
+                    widget.plan.id,
+                  )).future,
+                ))
+                .where((link) => link.milestoneId == milestone.id)
+                .map((link) => link.stepId)
+                .toSet();
+        final linkedTasks = await ref.read(
+          planningStepsProvider((widget.application, widget.plan.id)).future,
+        );
+        final unfinished = linkedTasks.any(
+          (task) =>
+              linkedIds.contains(task.id) &&
+              (task.status == PlanStepStatus.pending ||
+                  task.status == PlanStepStatus.inProgress),
+        );
+        if (unfinished) {
+          if (!mounted) return;
+          final confirmed = await showTogetherDialog<bool>(
+            context,
+            builder: (context) => AlertDialog(
+              title: const Text('Some preparation is unfinished'),
+              content: const Text(
+                'You can still mark this milestone as reached. The linked tasks will remain unchanged.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Keep upcoming'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Mark as reached'),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true || !mounted) return;
+        }
         await _mutate(
           () => ref
               .read(schedulingCommandsProvider(widget.application))
@@ -360,6 +431,52 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
           );
         }
     }
+  }
+
+  Future<void> _manageTasks(PlanMilestone milestone) async {
+    final saved = await showTogetherModal<bool>(
+      context,
+      (_) => _MilestoneTaskLinksSheet(
+        application: widget.application,
+        plan: widget.plan,
+        milestone: milestone,
+      ),
+      isDismissible: false,
+      enableDrag: false,
+    );
+    if (saved == true && mounted) setState(() => _error = null);
+  }
+
+  Future<void> _openTaskDetails(UuidV4 stepId) async {
+    final steps = await ref.read(
+      planningStepsProvider((widget.application, widget.plan.id)).future,
+    );
+    final task = steps.where((item) => item.id == stepId).firstOrNull;
+    if (!mounted || task == null) return;
+    final dependencies = await ref.read(
+      planningDependenciesProvider((widget.application, widget.plan.id)).future,
+    );
+    if (!mounted) return;
+    final graph = PlanDependencyGraph(
+      widget.plan.id,
+      dependencies,
+      steps: steps,
+    );
+    await showTogetherModal<PlanTaskDetailsIntent>(
+      context,
+      (_) => PlanTaskDetailsSheet(
+        application: widget.application,
+        showMilestones: false,
+        task: task,
+        allSteps: steps,
+        dependencies: dependencies,
+        readiness: graph.readinessFor(task.id)!,
+        canEdit: false,
+        canStart: false,
+        canComplete: false,
+        canReopen: false,
+      ),
+    );
   }
 
   Future<void> _mutate(Future<Object?> Function() operation) async {
@@ -728,6 +845,27 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
     final latestReached = events.asData?.value
         .where((event) => event.type == PlanMilestoneEventType.reached)
         .lastOrNull;
+    final links = ref.watch(
+      planningMilestoneTaskAssociationsProvider((
+        application,
+        milestone.planId,
+      )),
+    );
+    final steps = ref.watch(
+      planningStepsProvider((application, milestone.planId)),
+    );
+    final linkedIds = links.asData?.value
+        .where((link) => link.milestoneId == milestone.id)
+        .map((link) => link.stepId)
+        .toSet();
+    final linkedTasks = linkedIds == null || !steps.hasValue
+        ? const <PlanStep>[]
+        : steps.requireValue
+              .where((task) => linkedIds.contains(task.id))
+              .toList();
+    final completedLinked = linkedTasks
+        .where((task) => task.status == PlanStepStatus.completed)
+        .length;
     return SafeArea(
       top: false,
       child: Padding(
@@ -787,6 +925,74 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: TogetherSpacing.x16),
+              Text('Linked tasks', style: theme.textTheme.titleMedium),
+              const SizedBox(height: TogetherSpacing.x8),
+              if (linkedIds == null || steps.isLoading)
+                const TogetherCard(child: Text('Loading linked tasks'))
+              else if (linkedIds.isEmpty)
+                const TogetherCard(
+                  child: Text('No preparation tasks linked yet.'),
+                )
+              else
+                TogetherCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '$completedLinked of ${linkedTasks.length} preparation tasks completed',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                          if (linkedTasks.isNotEmpty)
+                            SizedBox.square(
+                              dimension: 36,
+                              child: CircularProgressIndicator(
+                                value: completedLinked / linkedTasks.length,
+                                strokeWidth: 3,
+                                semanticsLabel: 'Linked task progress',
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: TogetherSpacing.x8),
+                      for (final task in linkedTasks) ...[
+                        const SizedBox(height: TogetherSpacing.x4),
+                        TogetherCard(
+                          onTap: () => Navigator.of(context).pop(
+                            _MilestoneDetailsIntent(
+                              _MilestoneAction.openTask,
+                              stepId: task.id,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${task.title} · ${_taskStatusLabel(task.status)}',
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: TogetherSpacing.x8),
+              TogetherButton(
+                label: 'Manage linked tasks',
+                variant: TogetherButtonVariant.secondary,
+                leading: Icons.link_rounded,
+                onPressed: () => Navigator.of(context).pop(
+                  const _MilestoneDetailsIntent(_MilestoneAction.manageTasks),
+                ),
+                fullWidth: true,
+              ),
+              const SizedBox(height: TogetherSpacing.x16),
               TogetherButton(
                 label: milestone.status == PlanMilestoneStatus.reached
                     ? 'Reopen milestone'
@@ -795,9 +1001,11 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                     ? Icons.refresh_rounded
                     : Icons.flag_rounded,
                 onPressed: () => Navigator.of(context).pop(
-                  milestone.status == PlanMilestoneStatus.reached
-                      ? _MilestoneAction.reopen
-                      : _MilestoneAction.reached,
+                  _MilestoneDetailsIntent(
+                    milestone.status == PlanMilestoneStatus.reached
+                        ? _MilestoneAction.reopen
+                        : _MilestoneAction.reached,
+                  ),
                 ),
                 fullWidth: true,
               ),
@@ -806,8 +1014,8 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                 label: 'Edit milestone',
                 variant: TogetherButtonVariant.secondary,
                 leading: Icons.edit_outlined,
-                onPressed: () =>
-                    Navigator.of(context).pop(_MilestoneAction.edit),
+                onPressed: () => Navigator.of(context)
+                    .pop(const _MilestoneDetailsIntent(_MilestoneAction.edit)),
                 fullWidth: true,
               ),
               const SizedBox(height: TogetherSpacing.x8),
@@ -815,8 +1023,9 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                 label: 'Delete milestone',
                 variant: TogetherButtonVariant.text,
                 leading: Icons.delete_outline_rounded,
-                onPressed: () =>
-                    Navigator.of(context).pop(_MilestoneAction.delete),
+                onPressed: () => Navigator.of(
+                  context,
+                ).pop(const _MilestoneDetailsIntent(_MilestoneAction.delete)),
                 fullWidth: true,
               ),
             ],
@@ -826,6 +1035,192 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
     );
   }
 }
+
+final class _MilestoneTaskLinksSheet extends ConsumerStatefulWidget {
+  const _MilestoneTaskLinksSheet({
+    required this.application,
+    required this.plan,
+    required this.milestone,
+  });
+
+  final ApplicationSessions application;
+  final MomentPlan plan;
+  final PlanMilestone milestone;
+
+  @override
+  ConsumerState<_MilestoneTaskLinksSheet> createState() =>
+      _MilestoneTaskLinksSheetState();
+}
+
+class _MilestoneTaskLinksSheetState
+    extends ConsumerState<_MilestoneTaskLinksSheet> {
+  final Set<UuidV4> _selected = {};
+  Set<UuidV4> _original = {};
+  bool _initialized = false;
+  bool _saving = false;
+  bool _allowPop = false;
+
+  bool get _dirty =>
+      _selected.length != _original.length || !_selected.containsAll(_original);
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = ref.watch(
+      planningStepsProvider((widget.application, widget.plan.id)),
+    );
+    final links = ref.watch(
+      planningMilestoneTaskAssociationsProvider((
+        widget.application,
+        widget.plan.id,
+      )),
+    );
+    if (!_initialized && links.hasValue) {
+      _selected
+        ..clear()
+        ..addAll(
+          links.requireValue
+              .where((link) => link.milestoneId == widget.milestone.id)
+              .map((link) => link.stepId),
+        );
+      _original = {..._selected};
+      _initialized = true;
+    }
+    return PopScope<bool>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestClose());
+      },
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 16,
+            bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Link preparation tasks',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: TogetherSpacing.x12),
+                if (!steps.hasValue)
+                  const TogetherLoadingState(label: 'Loading tasks')
+                else if (steps.requireValue.isEmpty)
+                  const Text('Add preparation tasks to this plan first.')
+                else
+                  for (final task in steps.requireValue)
+                    CheckboxListTile(
+                      value: _selected.contains(task.id),
+                      title: Text(task.title),
+                      subtitle: Text(_taskStatusLabel(task.status)),
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() {
+                              if (value == true) {
+                                _selected.add(task.id);
+                              } else {
+                                _selected.remove(task.id);
+                              }
+                            }),
+                    ),
+                const SizedBox(height: TogetherSpacing.x12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TogetherButton(
+                        label: 'Cancel',
+                        variant: TogetherButtonVariant.secondary,
+                        onPressed: _saving ? null : _requestClose,
+                      ),
+                    ),
+                    const SizedBox(width: TogetherSpacing.x8),
+                    Expanded(
+                      child: TogetherButton(
+                        label: 'Save links',
+                        onPressed: _saving ? null : _save,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(schedulingCommandsProvider(widget.application))
+          .replaceMilestoneTasks(
+            planId: widget.plan.id,
+            milestoneId: widget.milestone.id,
+            stepIds: _selected.toList(),
+          );
+      if (mounted) {
+        _allowPop = true;
+        Navigator.pop(context, true);
+      }
+    } on RepositoryFailure catch (failure) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_linkFailureMessage(failure.code))),
+        );
+      }
+    }
+  }
+
+  Future<void> _requestClose() async {
+    if (_saving || !mounted) return;
+    if (_dirty) {
+      final discard = await showTogetherDialog<bool>(
+        context,
+        builder: (context) => AlertDialog(
+          title: const Text('Discard link changes?'),
+          content: const Text('Your unsaved task links will be lost.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Discard'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    _allowPop = true;
+    Navigator.pop(context, false);
+  }
+}
+
+String _taskStatusLabel(PlanStepStatus status) => switch (status) {
+  PlanStepStatus.pending => 'Pending',
+  PlanStepStatus.inProgress => 'In progress',
+  PlanStepStatus.completed => 'Completed',
+  PlanStepStatus.skipped => 'Skipped',
+  PlanStepStatus.cancelled => 'Cancelled',
+};
+
+String _linkFailureMessage(RepositoryFailureCode code) => switch (code) {
+  RepositoryFailureCode.notFound =>
+    'A task or milestone is no longer available.',
+  RepositoryFailureCode.conflict || RepositoryFailureCode.constraintViolation =>
+    'These links cannot be changed in the current plan state.',
+  _ => 'The linked tasks could not be updated.',
+};
 
 int _compareMilestone(PlanMilestone a, PlanMilestone b) {
   final date = a.targetDate == null

@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 10;
+const foundationSchemaVersion = 11;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -36,6 +36,7 @@ const foundationMetadataFormatVersion = 1;
     PlanMilestones,
     PlanMilestoneEvents,
     PlanSteps,
+    PlanMilestoneTaskAssociations,
     PlanStepDependencies,
     PlanStepScheduleRevisions,
     ReminderDefinitions,
@@ -67,6 +68,7 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         await _createCareIdeaTriggers();
         await _createSchedulingPlanningTriggers();
         await _createPlanMilestoneTriggers();
+        await _createPlanMilestoneTaskAssociationTriggers();
         await customStatement(
           'CREATE INDEX idx_moment_plans_type_status_date '
           'ON moment_plans(plan_type_code, status_code, anchor_date)',
@@ -116,6 +118,10 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
           if (from <= 9) {
             await _createVersionTenSchema(migrator);
           }
+          if (from <= 10) {
+            await _createVersionElevenSchema(migrator);
+          }
+          await _createPlanMilestoneTaskAssociationTriggers();
           await customStatement(
             'PRAGMA user_version = $foundationSchemaVersion',
           );
@@ -524,6 +530,49 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
     await migrator.createTable(planMilestones);
     await migrator.createTable(planMilestoneEvents);
     await _createPlanMilestoneTriggers();
+  }
+
+  Future<void> _createVersionElevenSchema(Migrator migrator) async {
+    await migrator.createTable(planMilestoneTaskAssociations);
+  }
+
+  Future<void> _createPlanMilestoneTaskAssociationTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_task_link_insert_guard
+      BEFORE INSERT ON plan_milestone_task_links
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM moment_plans plan
+        JOIN plan_milestones milestone ON milestone.id = NEW.milestone_id
+        JOIN plan_steps step ON step.id = NEW.step_id
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND milestone.plan_id = NEW.plan_id
+          AND step.plan_id = NEW.plan_id
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'active', 'completed', 'cancelled'
+          )
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_milestone_task_link'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_milestone_task_link_update_guard
+      BEFORE UPDATE ON plan_milestone_task_links
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM moment_plans plan
+        JOIN plan_milestones milestone ON milestone.id = NEW.milestone_id
+        JOIN plan_steps step ON step.id = NEW.step_id
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND milestone.plan_id = NEW.plan_id
+          AND step.plan_id = NEW.plan_id
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'active', 'completed', 'cancelled'
+          )
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_milestone_task_link'); END
+    ''');
   }
 
   Future<void> _createPlanMilestoneTriggers() async {

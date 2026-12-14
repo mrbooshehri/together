@@ -103,7 +103,7 @@ void main() {
     await database.customStatement('PRAGMA user_version = 9');
 
     await expectLater(
-      database.migration.onUpgrade(Migrator(database), 9, 10),
+      database.migration.onUpgrade(Migrator(database), 9, 11),
       throwsA(anything),
     );
 
@@ -205,9 +205,12 @@ void main() {
         'plan_milestone_event_transition_insert',
         'plan_milestone_event_immutable_update',
         'plan_milestone_status_event_guard',
+        'plan_milestone_task_link_insert_guard',
+        'plan_milestone_task_link_update_guard',
       ]) {
         await database.customStatement('DROP TRIGGER $trigger');
       }
+      await database.customStatement('DROP TABLE plan_milestone_task_links');
       await database.customStatement('DROP TABLE plan_milestone_events');
       await database.customStatement('DROP TABLE plan_milestones');
       await database.customStatement('PRAGMA user_version = 9');
@@ -232,7 +235,7 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 10);
+      expect(foundationSchemaVersion, 11);
       expect((await planning.watchPlanMilestones(planId).first), isEmpty);
       expect(
         (await (database.select(
@@ -513,7 +516,7 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        10,
+        11,
       );
     },
   );
@@ -603,11 +606,11 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 10);
+      expect(foundationSchemaVersion, 11);
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        10,
+        11,
       );
       expect(
         (await database
@@ -1810,6 +1813,354 @@ void main() {
     expectBlocked(() => container.read(availabilityRepositoryProvider));
     expectBlocked(() => container.read(calendarSourceRepositoryProvider));
   });
+
+  test(
+    'encrypted milestone-task associations persist and reject invalid links',
+    () async {
+      final plan = MomentPlan(
+        id: _id(1800),
+        title: 'Linked synthetic plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.celebration,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(1800),
+        modifiedAt: _instant(1800),
+      );
+      final step = PlanStep(
+        id: _id(1801),
+        planId: plan.id,
+        title: 'Prepare a detail',
+        sequence: 0,
+        isRequired: true,
+        createdAt: _instant(1801),
+        updatedAt: _instant(1801),
+      );
+      final secondStep = PlanStep(
+        id: _id(1804),
+        planId: plan.id,
+        title: 'Choose a thoughtful detail',
+        sequence: 1,
+        isRequired: false,
+        createdAt: _instant(1804),
+        updatedAt: _instant(1804),
+      );
+      final milestone = PlanMilestone(
+        id: _id(1802),
+        planId: plan.id,
+        name: 'Ready to celebrate',
+        targetDate: null,
+        notes: null,
+        status: PlanMilestoneStatus.upcoming,
+        createdAt: _instant(1802),
+        updatedAt: _instant(1802),
+      );
+      final secondMilestone = PlanMilestone(
+        id: _id(1805),
+        planId: plan.id,
+        name: 'Prepare together',
+        targetDate: null,
+        notes: null,
+        status: PlanMilestoneStatus.upcoming,
+        createdAt: _instant(1805),
+        updatedAt: _instant(1805),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [step, secondStep],
+        dependencies: const [],
+      );
+      await planning.createPlanMilestone(milestone);
+      await planning.createPlanMilestone(secondMilestone);
+      await planning.replaceMilestoneTasks(
+        planId: plan.id,
+        milestoneId: milestone.id,
+        stepIds: [step.id, secondStep.id],
+      );
+      await planning.replaceStepMilestones(
+        planId: plan.id,
+        stepId: step.id,
+        milestoneIds: [milestone.id, secondMilestone.id],
+      );
+      final expectedLinks = [
+        PlanMilestoneTaskAssociation(
+          planId: plan.id,
+          milestoneId: milestone.id,
+          stepId: step.id,
+        ),
+        PlanMilestoneTaskAssociation(
+          planId: plan.id,
+          milestoneId: milestone.id,
+          stepId: secondStep.id,
+        ),
+        PlanMilestoneTaskAssociation(
+          planId: plan.id,
+          milestoneId: secondMilestone.id,
+          stepId: step.id,
+        ),
+      ];
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        expectedLinks,
+      );
+      await expectLater(
+        planning.replaceMilestoneTasks(
+          planId: plan.id,
+          milestoneId: milestone.id,
+          stepIds: [_id(1803)],
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        expectedLinks,
+      );
+      await expectLater(
+        database.customStatement(
+          'INSERT INTO plan_milestone_task_links(plan_id, milestone_id, step_id) VALUES (?, ?, ?)',
+          [
+            Variable<String>(plan.id.value),
+            Variable<String>(milestone.id.value),
+            Variable<String>(step.id.value),
+          ],
+        ),
+        throwsA(anything),
+      );
+      final otherPlan = MomentPlan(
+        id: _id(1806),
+        title: 'Other synthetic plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.other,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(1806),
+        modifiedAt: _instant(1806),
+      );
+      final foreignStep = PlanStep(
+        id: _id(1807),
+        planId: otherPlan.id,
+        title: 'Other plan task',
+        isRequired: true,
+        createdAt: _instant(1807),
+        updatedAt: _instant(1807),
+      );
+      await planning.savePlanAggregate(
+        plan: otherPlan,
+        steps: [foreignStep],
+        dependencies: const [],
+      );
+      await expectLater(
+        database.customStatement(
+          'INSERT INTO plan_milestone_task_links(plan_id, milestone_id, step_id) VALUES (?, ?, ?)',
+          [
+            Variable<String>(plan.id.value),
+            Variable<String>(milestone.id.value),
+            Variable<String>(foreignStep.id.value),
+          ],
+        ),
+        throwsA(anything),
+      );
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        expectedLinks,
+      );
+      await planning.completePlanStep(
+        planId: plan.id,
+        stepId: secondStep.id,
+        at: _instant(1818),
+      );
+      await expectLater(
+        planning.deletePlanStep(planId: plan.id, stepId: secondStep.id),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        expectedLinks,
+      );
+      await planning.deletePlanMilestone(
+        planId: plan.id,
+        milestoneId: milestone.id,
+      );
+      expect(await planning.watchSteps(plan.id).first, hasLength(2));
+      expect(await planning.watchPlanMilestoneTaskAssociations(plan.id).first, [
+        PlanMilestoneTaskAssociation(
+          planId: plan.id,
+          milestoneId: secondMilestone.id,
+          stepId: step.id,
+        ),
+      ]);
+      await planning.deletePlanStep(planId: plan.id, stepId: step.id);
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        isEmpty,
+      );
+      expect(
+        (await planning.watchPlanMilestones(plan.id).first).single.id,
+        secondMilestone.id,
+      );
+    },
+  );
+
+  test(
+    'v10 to v11 migration preserves planning data and creates empty links',
+    () async {
+      final plan = MomentPlan(
+        id: _id(1810),
+        title: 'Migration synthetic plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.anniversary,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(1810),
+        modifiedAt: _instant(1810),
+      );
+      final step = PlanStep(
+        id: _id(1811),
+        planId: plan.id,
+        title: 'Migration synthetic task',
+        isRequired: true,
+        notes: 'Preserved task metadata',
+        createdAt: _instant(1811),
+        updatedAt: _instant(1811),
+      );
+      final milestone = PlanMilestone(
+        id: _id(1812),
+        planId: plan.id,
+        name: 'Migration synthetic milestone',
+        targetDate: null,
+        notes: 'Preserved milestone',
+        status: PlanMilestoneStatus.upcoming,
+        createdAt: _instant(1812),
+        updatedAt: _instant(1812),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [step],
+        dependencies: const [],
+      );
+      await planning.createPlanMilestone(milestone);
+      await planning.reachPlanMilestone(
+        planId: plan.id,
+        milestoneId: milestone.id,
+        eventId: _id(1813),
+        at: _instant(1814),
+      );
+      await planning.reopenPlanMilestone(
+        planId: plan.id,
+        milestoneId: milestone.id,
+        eventId: _id(1815),
+        at: _instant(1816),
+      );
+      await _dropPlanMilestoneTaskAssociationSchema(database);
+      await database.customStatement('PRAGMA user_version = 10');
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+      expect(
+        (await planning.watchPlans(MomentPlanQuery()).first).single.title,
+        plan.title,
+      );
+      expect(
+        (await planning.watchSteps(plan.id).first).single.notes,
+        step.notes,
+      );
+      expect(
+        (await planning.watchPlanMilestones(plan.id).first).single.name,
+        milestone.name,
+      );
+      expect(
+        await planning.watchPlanMilestoneEvents(milestone.id).first,
+        hasLength(2),
+      );
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        isEmpty,
+      );
+    },
+  );
+
+  test('v10 to v11 migration failure rolls back association schema', () async {
+    final plan = MomentPlan(
+      id: _id(1820),
+      title: 'Rollback synthetic plan',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.other,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      createdAt: _instant(1820),
+      modifiedAt: _instant(1820),
+    );
+    final milestone = PlanMilestone(
+      id: _id(1821),
+      planId: plan.id,
+      name: 'Rollback synthetic milestone',
+      targetDate: null,
+      notes: null,
+      status: PlanMilestoneStatus.upcoming,
+      createdAt: _instant(1821),
+      updatedAt: _instant(1821),
+    );
+    await planning.savePlanAggregate(
+      plan: plan,
+      steps: const [],
+      dependencies: const [],
+    );
+    await planning.createPlanMilestone(milestone);
+    await _dropPlanMilestoneTaskAssociationSchema(database);
+    await database.customStatement('''
+      CREATE TRIGGER plan_milestone_task_link_insert_guard
+      BEFORE INSERT ON moment_plans BEGIN SELECT 1; END
+    ''');
+    await database.customStatement('PRAGMA user_version = 10');
+    await expectLater(
+      database.migration.onUpgrade(Migrator(database), 10, 11),
+      throwsA(anything),
+    );
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      10,
+    );
+    expect(
+      await database
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'plan_milestone_task_links'",
+          )
+          .get(),
+      isEmpty,
+    );
+    expect(
+      (await planning.watchPlans(MomentPlanQuery()).first).single.title,
+      plan.title,
+    );
+    expect(
+      (await planning.watchPlanMilestones(plan.id).first).single.id,
+      milestone.id,
+    );
+  });
 }
 
 final _date = LocalDate(2026, 12, 6);
@@ -1829,11 +2180,31 @@ Future<void> _dropPlanMilestoneSchema(
     'plan_milestone_event_transition_insert',
     'plan_milestone_event_immutable_update',
     'plan_milestone_status_event_guard',
+    'plan_milestone_task_link_insert_guard',
+    'plan_milestone_task_link_update_guard',
+    'plan_milestone_task_link_plan_type_guard',
   ]) {
     await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
   }
+  await database.customStatement(
+    'DROP TABLE IF EXISTS plan_milestone_task_links',
+  );
   await database.customStatement('DROP TABLE IF EXISTS plan_milestone_events');
   await database.customStatement('DROP TABLE IF EXISTS plan_milestones');
+}
+
+Future<void> _dropPlanMilestoneTaskAssociationSchema(
+  TogetherFoundationDatabase database,
+) async {
+  for (final trigger in [
+    'plan_milestone_task_link_insert_guard',
+    'plan_milestone_task_link_update_guard',
+  ]) {
+    await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
+  }
+  await database.customStatement(
+    'DROP TABLE IF EXISTS plan_milestone_task_links',
+  );
 }
 
 UtcInstant _instant(int value) =>

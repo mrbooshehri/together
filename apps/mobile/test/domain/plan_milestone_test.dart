@@ -72,4 +72,22 @@ void main() {
     expect(decoded.type, PlanMilestoneEventType.reopened);
     expect(decoded.occurredAt, at);
   });
+
+  test('milestone-task association serialization preserves all endpoints', () {
+    final value = PlanMilestoneTaskAssociation(
+      planId: planId,
+      milestoneId: milestoneId,
+      stepId: UuidV4.parse('00000000-0000-4000-8000-000000000104'),
+    );
+    final decoded = CanonicalDeserializer.planMilestoneTaskAssociation(
+      value.toCanonicalJson(),
+    );
+    expect(decoded, value);
+    final future = Map<String, Object?>.of(value.toCanonicalJson())
+      ..['schemaVersion'] = 99;
+    expect(
+      () => CanonicalDeserializer.planMilestoneTaskAssociation(future),
+      throwsA(isA<UnsupportedEntityVersion>()),
+    );
+  });
 }

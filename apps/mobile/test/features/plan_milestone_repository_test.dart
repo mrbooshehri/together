@@ -189,6 +189,97 @@ void main() {
     );
     expect(completed.status, MomentPlanStatus.completed);
   });
+
+  test('milestone-task links replace atomically in either direction', () async {
+    final secondMilestone = milestone(id: _id(206), name: 'Book a table');
+    final firstTask = PlanStep(
+      id: _id(207),
+      planId: planId,
+      title: 'Choose a place',
+      isRequired: true,
+      createdAt: t0,
+      updatedAt: t0,
+    );
+    final secondTask = PlanStep(
+      id: _id(208),
+      planId: planId,
+      title: 'Make a reservation',
+      isRequired: false,
+      createdAt: t0,
+      updatedAt: t0,
+    );
+    await session.deletePlanAggregate(planId);
+    await session.savePlanAggregate(
+      plan: specialPlan(),
+      steps: [firstTask, secondTask],
+      dependencies: const [],
+    );
+    await session.createPlanMilestone(milestone());
+    await session.createPlanMilestone(secondMilestone);
+    await session.replaceMilestoneTasks(
+      planId: planId,
+      milestoneId: milestoneId,
+      stepIds: [firstTask.id, secondTask.id],
+    );
+    await session.replaceStepMilestones(
+      planId: planId,
+      stepId: firstTask.id,
+      milestoneIds: [secondMilestone.id],
+    );
+    final links = await session
+        .watchPlanMilestoneTaskAssociations(planId)
+        .first;
+    expect(
+      links,
+      contains(
+        PlanMilestoneTaskAssociation(
+          planId: planId,
+          milestoneId: milestoneId,
+          stepId: secondTask.id,
+        ),
+      ),
+    );
+    expect(
+      links,
+      contains(
+        PlanMilestoneTaskAssociation(
+          planId: planId,
+          milestoneId: secondMilestone.id,
+          stepId: firstTask.id,
+        ),
+      ),
+    );
+    await expectLater(
+      session.replaceMilestoneTasks(
+        planId: planId,
+        milestoneId: milestoneId,
+        stepIds: [_id(999)],
+      ),
+      throwsA(isA<RepositoryFailure>()),
+    );
+    expect(
+      await session.watchPlanMilestoneTaskAssociations(planId).first,
+      links,
+    );
+    await session.deletePlanMilestone(planId: planId, milestoneId: milestoneId);
+    expect((await session.watchPlanMilestoneTaskAssociations(planId).first), [
+      PlanMilestoneTaskAssociation(
+        planId: planId,
+        milestoneId: secondMilestone.id,
+        stepId: firstTask.id,
+      ),
+    ]);
+    expect((await session.watchSteps(planId).first), hasLength(2));
+    await session.deletePlanStep(planId: planId, stepId: firstTask.id);
+    expect(
+      await session.watchPlanMilestoneTaskAssociations(planId).first,
+      isEmpty,
+    );
+    expect(
+      (await session.watchPlanMilestones(planId).first).single.id,
+      secondMilestone.id,
+    );
+  });
 }
 
 UuidV4 _id(int value) => UuidV4.parse(

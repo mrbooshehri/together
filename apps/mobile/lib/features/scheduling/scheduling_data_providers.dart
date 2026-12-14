@@ -70,6 +70,19 @@ final planningMilestoneEventsProvider =
           .watchPlanMilestoneEvents(key.$2);
     });
 
+final planningMilestoneTaskAssociationsProvider =
+    StreamProvider.family<
+      List<PlanMilestoneTaskAssociation>,
+      (ApplicationSessions, UuidV4)
+    >((ref, key) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanMilestoneTaskAssociations(key.$2);
+      }
+      return ref
+          .watch(planningRepositoryProvider)
+          .watchPlanMilestoneTaskAssociations(key.$2);
+    });
+
 final planningOccasionsProvider =
     StreamProvider.family<List<Occasion>, ApplicationSessions>((ref, app) {
       if (_useSession(ref, app)) {
@@ -320,6 +333,46 @@ final class SchedulingCommands {
     await repository.deletePlanMilestone(
       planId: planId,
       milestoneId: milestoneId,
+    );
+  }
+
+  Future<void> replaceMilestoneTasks({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required List<UuidV4> stepIds,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.replaceMilestoneTasks(
+        planId: planId,
+        milestoneId: milestoneId,
+        stepIds: stepIds,
+      );
+    }
+    await repository.replaceMilestoneTasks(
+      planId: planId,
+      milestoneId: milestoneId,
+      stepIds: stepIds,
+    );
+  }
+
+  Future<void> replaceStepMilestones({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required List<UuidV4> milestoneIds,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.replaceStepMilestones(
+        planId: planId,
+        stepId: stepId,
+        milestoneIds: milestoneIds,
+      );
+    }
+    await repository.replaceStepMilestones(
+      planId: planId,
+      stepId: stepId,
+      milestoneIds: milestoneIds,
     );
   }
 

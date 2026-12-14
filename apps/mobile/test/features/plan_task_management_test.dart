@@ -239,6 +239,73 @@ void main() {
     },
   );
 
+  testWidgets('task details manage and open linked milestones', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final application = app();
+    final task = PlanStep(
+      id: taskId,
+      planId: planId,
+      title: 'Prepare a detail',
+      isRequired: true,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+    );
+    final milestone = PlanMilestone(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000223'),
+      planId: planId,
+      name: 'Ready for the celebration',
+      targetDate: LocalDate(2027, 2, 14),
+      notes: null,
+      status: PlanMilestoneStatus.upcoming,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+    );
+    await application.scheduling.savePlanAggregate(
+      plan: specialPlan(),
+      steps: [task],
+      dependencies: const [],
+    );
+    await application.scheduling.createPlanMilestone(milestone);
+    await pumpPage(tester, application);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('special-plan-section-tasks')),
+    );
+    await tester.tap(find.byKey(const ValueKey('special-plan-section-tasks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prepare a detail'));
+    await tester.pumpAndSettle();
+    expect(find.text('Milestones'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('manage-task-milestones')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('manage-task-milestones')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ready for the celebration'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ready for the celebration'), findsOneWidget);
+    await tester.tap(find.text('Ready for the celebration'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prepare a detail'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ready for the celebration'), findsOneWidget);
+    expect(find.textContaining('Upcoming · Feb 14, 2027'), findsOneWidget);
+    await tester.ensureVisible(find.text('Ready for the celebration'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ready for the celebration'));
+    await tester.pumpAndSettle();
+    expect(find.text('Milestones'), findsWidgets);
+    expect(find.text('Ready for the celebration'), findsWidgets);
+    expect(find.text('Manage linked tasks'), findsOneWidget);
+  });
+
   testWidgets('Simple Plan Details uses shared task CRUD', (tester) async {
     final application = app();
     await application.scheduling.savePlanAggregate(

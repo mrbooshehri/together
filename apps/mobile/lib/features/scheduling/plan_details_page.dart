@@ -176,6 +176,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           steps: steps,
           idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
           heading: 'Preparation checklist',
+          onProfile: widget.onProfile,
         ),
         const SizedBox(height: TogetherSpacing.x24),
         Text('Plan status', style: theme.textTheme.titleLarge),
@@ -288,6 +289,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           ),
           _SpecialWorkspaceSection.tasks => _specialTasks(plan, steps),
           _SpecialWorkspaceSection.progress => _specialProgress(
+            plan,
             steps,
             dependencies,
           ),
@@ -419,7 +421,10 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     );
   }
 
-  Future<void> _openMilestones(MomentPlan plan) async {
+  Future<void> _openMilestones(
+    MomentPlan plan, {
+    UuidV4? initialMilestoneId,
+  }) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => PlanMilestonesPage(
@@ -427,6 +432,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           plan: plan,
           idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
           onProfile: widget.onProfile,
+          initialMilestoneId: initialMilestoneId,
         ),
       ),
     );
@@ -488,9 +494,11 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         steps: steps,
         idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
         heading: 'Preparation tasks',
+        onProfile: widget.onProfile,
       );
 
   Widget _specialProgress(
+    MomentPlan plan,
     AsyncValue<List<PlanStep>> steps,
     AsyncValue<List<PlanStepDependency>> dependencies,
   ) => steps.when(
@@ -621,7 +629,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                   const SizedBox(height: TogetherSpacing.x8),
                   if (progress.nextTasks.isNotEmpty)
                     ...progress.nextTasks.map(
-                      (task) => _nextTaskButton(task, items, edges),
+                      (task) => _nextTaskButton(task, plan, items, edges),
                     ),
                   if (progress.nextTasks.isEmpty)
                     Text(_nextTaskEmptyMessage(progress)),
@@ -667,8 +675,44 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     return 'There are no ready tasks right now.';
   }
 
+  Future<void> _showProgressTaskDetails(
+    PlanStep task,
+    MomentPlan plan,
+    List<PlanStep> allSteps,
+    List<PlanStepDependency> dependencies,
+  ) async {
+    final intent = await showTogetherModal<PlanTaskDetailsIntent>(
+      context,
+      (_) => PlanTaskDetailsSheet(
+        application: widget.application,
+        showMilestones: plan.planType == PlanType.special,
+        canManageMilestones: false,
+        task: task,
+        allSteps: allSteps,
+        dependencies: dependencies,
+        readiness: PlanDependencyGraph(
+          widget.planId,
+          dependencies,
+          steps: allSteps,
+        ).readinessFor(task.id)!,
+        canEdit: false,
+        canStart: false,
+        canComplete: false,
+        canReopen: false,
+      ),
+    );
+    if (!mounted || intent?.action != PlanTaskDetailsAction.openMilestone) {
+      return;
+    }
+    final milestoneId = intent?.milestoneId;
+    if (milestoneId != null) {
+      await _openMilestones(plan, initialMilestoneId: milestoneId);
+    }
+  }
+
   Widget _nextTaskButton(
     PlanStep task,
+    MomentPlan plan,
     List<PlanStep> allSteps,
     List<PlanStepDependency> dependencies,
   ) => Padding(
@@ -678,23 +722,8 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
       child: InkWell(
         key: ValueKey('progress-next-task-${task.id.value}'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => showTogetherModal<void>(
-          context,
-          (_) => PlanTaskDetailsSheet(
-            task: task,
-            allSteps: allSteps,
-            dependencies: dependencies,
-            readiness: PlanDependencyGraph(
-              widget.planId,
-              dependencies,
-              steps: allSteps,
-            ).readinessFor(task.id)!,
-            canEdit: false,
-            canStart: false,
-            canComplete: false,
-            canReopen: false,
-          ),
-        ),
+        onTap: () =>
+            _showProgressTaskDetails(task, plan, allSteps, dependencies),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x12),
           child: Row(

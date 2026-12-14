@@ -335,6 +335,30 @@ abstract final class CanonicalDeserializer {
     );
   }
 
+  static PlanMilestoneTaskAssociation planMilestoneTaskAssociation(
+    Map<String, Object?> json,
+  ) {
+    final version = json['schemaVersion'];
+    if (json['entityType'] != 'PlanMilestoneTaskAssociation' ||
+        version is! int) {
+      throw const FormatException(
+        'Invalid PlanMilestoneTaskAssociation envelope.',
+      );
+    }
+    if (version != PlanMilestoneTaskAssociation.serializationVersion) {
+      throw UnsupportedEntityVersion(
+        entity: 'PlanMilestoneTaskAssociation',
+        version: version,
+        rawPayload: json,
+      );
+    }
+    return PlanMilestoneTaskAssociation(
+      planId: UuidV4.fromJson(json['planId']),
+      milestoneId: UuidV4.fromJson(json['milestoneId']),
+      stepId: UuidV4.fromJson(json['stepId']),
+    );
+  }
+
   static PlanStepScheduleRevision planStepScheduleRevision(
     Map<String, Object?> json,
   ) {
@@ -886,6 +910,18 @@ extension PlanMilestoneEventJson on PlanMilestoneEvent {
     'sequence': sequence,
     'type': type.code,
     'occurredAtMicros': occurredAt.toJson(),
+  };
+}
+
+extension PlanMilestoneTaskAssociationJson on PlanMilestoneTaskAssociation {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope(
+      'PlanMilestoneTaskAssociation',
+      version: PlanMilestoneTaskAssociation.serializationVersion,
+    ),
+    'planId': planId.toJson(),
+    'milestoneId': milestoneId.toJson(),
+    'stepId': stepId.toJson(),
   };
 }
 

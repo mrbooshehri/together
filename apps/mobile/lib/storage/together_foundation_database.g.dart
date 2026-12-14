@@ -9363,6 +9363,300 @@ class PlanStepsCompanion extends UpdateCompanion<PlanStepRow> {
   }
 }
 
+class $PlanMilestoneTaskAssociationsTable extends PlanMilestoneTaskAssociations
+    with
+        TableInfo<
+          $PlanMilestoneTaskAssociationsTable,
+          PlanMilestoneTaskAssociationRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanMilestoneTaskAssociationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES moment_plans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _milestoneIdMeta = const VerificationMeta(
+    'milestoneId',
+  );
+  @override
+  late final GeneratedColumn<String> milestoneId = GeneratedColumn<String>(
+    'milestone_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES plan_milestones (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _stepIdMeta = const VerificationMeta('stepId');
+  @override
+  late final GeneratedColumn<String> stepId = GeneratedColumn<String>(
+    'step_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES plan_steps (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [planId, milestoneId, stepId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_milestone_task_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanMilestoneTaskAssociationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('milestone_id')) {
+      context.handle(
+        _milestoneIdMeta,
+        milestoneId.isAcceptableOrUnknown(
+          data['milestone_id']!,
+          _milestoneIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_milestoneIdMeta);
+    }
+    if (data.containsKey('step_id')) {
+      context.handle(
+        _stepIdMeta,
+        stepId.isAcceptableOrUnknown(data['step_id']!, _stepIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {planId, milestoneId, stepId};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {milestoneId, stepId},
+  ];
+  @override
+  PlanMilestoneTaskAssociationRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanMilestoneTaskAssociationRow(
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      milestoneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}milestone_id'],
+      )!,
+      stepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}step_id'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanMilestoneTaskAssociationsTable createAlias(String alias) {
+    return $PlanMilestoneTaskAssociationsTable(attachedDatabase, alias);
+  }
+}
+
+class PlanMilestoneTaskAssociationRow extends DataClass
+    implements Insertable<PlanMilestoneTaskAssociationRow> {
+  final String planId;
+  final String milestoneId;
+  final String stepId;
+  const PlanMilestoneTaskAssociationRow({
+    required this.planId,
+    required this.milestoneId,
+    required this.stepId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['plan_id'] = Variable<String>(planId);
+    map['milestone_id'] = Variable<String>(milestoneId);
+    map['step_id'] = Variable<String>(stepId);
+    return map;
+  }
+
+  PlanMilestoneTaskAssociationsCompanion toCompanion(bool nullToAbsent) {
+    return PlanMilestoneTaskAssociationsCompanion(
+      planId: Value(planId),
+      milestoneId: Value(milestoneId),
+      stepId: Value(stepId),
+    );
+  }
+
+  factory PlanMilestoneTaskAssociationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanMilestoneTaskAssociationRow(
+      planId: serializer.fromJson<String>(json['planId']),
+      milestoneId: serializer.fromJson<String>(json['milestoneId']),
+      stepId: serializer.fromJson<String>(json['stepId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'planId': serializer.toJson<String>(planId),
+      'milestoneId': serializer.toJson<String>(milestoneId),
+      'stepId': serializer.toJson<String>(stepId),
+    };
+  }
+
+  PlanMilestoneTaskAssociationRow copyWith({
+    String? planId,
+    String? milestoneId,
+    String? stepId,
+  }) => PlanMilestoneTaskAssociationRow(
+    planId: planId ?? this.planId,
+    milestoneId: milestoneId ?? this.milestoneId,
+    stepId: stepId ?? this.stepId,
+  );
+  PlanMilestoneTaskAssociationRow copyWithCompanion(
+    PlanMilestoneTaskAssociationsCompanion data,
+  ) {
+    return PlanMilestoneTaskAssociationRow(
+      planId: data.planId.present ? data.planId.value : this.planId,
+      milestoneId: data.milestoneId.present
+          ? data.milestoneId.value
+          : this.milestoneId,
+      stepId: data.stepId.present ? data.stepId.value : this.stepId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanMilestoneTaskAssociationRow(')
+          ..write('planId: $planId, ')
+          ..write('milestoneId: $milestoneId, ')
+          ..write('stepId: $stepId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(planId, milestoneId, stepId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanMilestoneTaskAssociationRow &&
+          other.planId == this.planId &&
+          other.milestoneId == this.milestoneId &&
+          other.stepId == this.stepId);
+}
+
+class PlanMilestoneTaskAssociationsCompanion
+    extends UpdateCompanion<PlanMilestoneTaskAssociationRow> {
+  final Value<String> planId;
+  final Value<String> milestoneId;
+  final Value<String> stepId;
+  final Value<int> rowid;
+  const PlanMilestoneTaskAssociationsCompanion({
+    this.planId = const Value.absent(),
+    this.milestoneId = const Value.absent(),
+    this.stepId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanMilestoneTaskAssociationsCompanion.insert({
+    required String planId,
+    required String milestoneId,
+    required String stepId,
+    this.rowid = const Value.absent(),
+  }) : planId = Value(planId),
+       milestoneId = Value(milestoneId),
+       stepId = Value(stepId);
+  static Insertable<PlanMilestoneTaskAssociationRow> custom({
+    Expression<String>? planId,
+    Expression<String>? milestoneId,
+    Expression<String>? stepId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (planId != null) 'plan_id': planId,
+      if (milestoneId != null) 'milestone_id': milestoneId,
+      if (stepId != null) 'step_id': stepId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanMilestoneTaskAssociationsCompanion copyWith({
+    Value<String>? planId,
+    Value<String>? milestoneId,
+    Value<String>? stepId,
+    Value<int>? rowid,
+  }) {
+    return PlanMilestoneTaskAssociationsCompanion(
+      planId: planId ?? this.planId,
+      milestoneId: milestoneId ?? this.milestoneId,
+      stepId: stepId ?? this.stepId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (milestoneId.present) {
+      map['milestone_id'] = Variable<String>(milestoneId.value);
+    }
+    if (stepId.present) {
+      map['step_id'] = Variable<String>(stepId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanMilestoneTaskAssociationsCompanion(')
+          ..write('planId: $planId, ')
+          ..write('milestoneId: $milestoneId, ')
+          ..write('stepId: $stepId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PlanStepDependenciesTable extends PlanStepDependencies
     with TableInfo<$PlanStepDependenciesTable, PlanStepDependencyRow> {
   @override
@@ -14148,6 +14442,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   late final $PlanMilestoneEventsTable planMilestoneEvents =
       $PlanMilestoneEventsTable(this);
   late final $PlanStepsTable planSteps = $PlanStepsTable(this);
+  late final $PlanMilestoneTaskAssociationsTable planMilestoneTaskAssociations =
+      $PlanMilestoneTaskAssociationsTable(this);
   late final $PlanStepDependenciesTable planStepDependencies =
       $PlanStepDependenciesTable(this);
   late final $PlanStepScheduleRevisionsTable planStepScheduleRevisions =
@@ -14252,6 +14548,14 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_plan_steps_plan_sequence',
     'CREATE INDEX idx_plan_steps_plan_sequence ON plan_steps (plan_id, sequence)',
   );
+  late final Index idxPlanMilestoneTaskLinksMilestone = Index(
+    'idx_plan_milestone_task_links_milestone',
+    'CREATE INDEX idx_plan_milestone_task_links_milestone ON plan_milestone_task_links (plan_id, milestone_id)',
+  );
+  late final Index idxPlanMilestoneTaskLinksStep = Index(
+    'idx_plan_milestone_task_links_step',
+    'CREATE INDEX idx_plan_milestone_task_links_step ON plan_milestone_task_links (plan_id, step_id)',
+  );
   late final Index idxPlanStepRevisionsStepSequence = Index(
     'idx_plan_step_revisions_step_sequence',
     'CREATE INDEX idx_plan_step_revisions_step_sequence ON plan_step_schedule_revisions (step_id, sequence)',
@@ -14319,6 +14623,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     planMilestones,
     planMilestoneEvents,
     planSteps,
+    planMilestoneTaskAssociations,
     planStepDependencies,
     planStepScheduleRevisions,
     reminderDefinitions,
@@ -14350,6 +14655,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxPlanMilestonesPlanDate,
     idxPlanMilestoneEventsMilestoneSequence,
     idxPlanStepsPlanSequence,
+    idxPlanMilestoneTaskLinksMilestone,
+    idxPlanMilestoneTaskLinksStep,
     idxPlanStepRevisionsStepSequence,
     idxReminderDefinitionsEnabled,
     idxReminderDefinitionsOccasion,
@@ -14421,6 +14728,33 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('plan_steps', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'moment_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('plan_milestone_task_links', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'plan_milestones',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('plan_milestone_task_links', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'plan_steps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('plan_milestone_task_links', kind: UpdateKind.delete),
+      ],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -19796,6 +20130,31 @@ final class $$MomentPlansTableReferences
   }
 
   static MultiTypedResultKey<
+    $PlanMilestoneTaskAssociationsTable,
+    List<PlanMilestoneTaskAssociationRow>
+  >
+  _planMilestoneTaskAssociationsRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planMilestoneTaskAssociations,
+        aliasName: 'moment_plans__id__plan_milestone_task_links__plan_id',
+      );
+
+  $$PlanMilestoneTaskAssociationsTableProcessedTableManager
+  get planMilestoneTaskAssociationsRefs {
+    final manager = $$PlanMilestoneTaskAssociationsTableTableManager(
+      $_db,
+      $_db.planMilestoneTaskAssociations,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _planMilestoneTaskAssociationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
     $PlanStepDependenciesTable,
     List<PlanStepDependencyRow>
   >
@@ -19985,6 +20344,35 @@ class $$MomentPlansTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> planMilestoneTaskAssociationsRefs(
+    Expression<bool> Function(
+      $$PlanMilestoneTaskAssociationsTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableFilterComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 
@@ -20272,6 +20660,35 @@ class $$MomentPlansTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> planMilestoneTaskAssociationsRefs<T extends Object>(
+    Expression<T> Function(
+      $$PlanMilestoneTaskAssociationsTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> planStepDependenciesRefs<T extends Object>(
     Expression<T> Function($$PlanStepDependenciesTableAnnotationComposer a) f,
   ) {
@@ -20343,6 +20760,7 @@ class $$MomentPlansTableTableManager
             bool occasionId,
             bool planMilestonesRefs,
             bool planStepsRefs,
+            bool planMilestoneTaskAssociationsRefs,
             bool planStepDependenciesRefs,
             bool planStepScheduleRevisionsRefs,
           })
@@ -20437,6 +20855,7 @@ class $$MomentPlansTableTableManager
                 occasionId = false,
                 planMilestonesRefs = false,
                 planStepsRefs = false,
+                planMilestoneTaskAssociationsRefs = false,
                 planStepDependenciesRefs = false,
                 planStepScheduleRevisionsRefs = false,
               }) {
@@ -20445,6 +20864,8 @@ class $$MomentPlansTableTableManager
                   explicitlyWatchedTables: [
                     if (planMilestonesRefs) db.planMilestones,
                     if (planStepsRefs) db.planSteps,
+                    if (planMilestoneTaskAssociationsRefs)
+                      db.planMilestoneTaskAssociations,
                     if (planStepDependenciesRefs) db.planStepDependencies,
                     if (planStepScheduleRevisionsRefs)
                       db.planStepScheduleRevisions,
@@ -20521,6 +20942,26 @@ class $$MomentPlansTableTableManager
                           referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
+                      if (planMilestoneTaskAssociationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MomentPlanRow,
+                          $MomentPlansTable,
+                          PlanMilestoneTaskAssociationRow,
+                          $PlanMilestoneTaskAssociationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MomentPlansTableReferences
+                              ._planMilestoneTaskAssociationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MomentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planMilestoneTaskAssociationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
                       if (planStepDependenciesRefs)
                         await $_getPrefetchedDataByColumns<
                           MomentPlanRow,
@@ -20585,6 +21026,7 @@ typedef $$MomentPlansTableProcessedTableManager =
         bool occasionId,
         bool planMilestonesRefs,
         bool planStepsRefs,
+        bool planMilestoneTaskAssociationsRefs,
         bool planStepDependenciesRefs,
         bool planStepScheduleRevisionsRefs,
       })
@@ -20664,6 +21106,32 @@ final class $$PlanMilestonesTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _planMilestoneEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PlanMilestoneTaskAssociationsTable,
+    List<PlanMilestoneTaskAssociationRow>
+  >
+  _planMilestoneTaskAssociationsRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planMilestoneTaskAssociations,
+        aliasName:
+            'plan_milestones__id__plan_milestone_task_links__milestone_id',
+      );
+
+  $$PlanMilestoneTaskAssociationsTableProcessedTableManager
+  get planMilestoneTaskAssociationsRefs {
+    final manager = $$PlanMilestoneTaskAssociationsTableTableManager(
+      $_db,
+      $_db.planMilestoneTaskAssociations,
+    ).filter((f) => f.milestoneId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _planMilestoneTaskAssociationsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -20765,6 +21233,35 @@ class $$PlanMilestonesTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> planMilestoneTaskAssociationsRefs(
+    Expression<bool> Function(
+      $$PlanMilestoneTaskAssociationsTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.milestoneId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableFilterComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -20933,6 +21430,35 @@ class $$PlanMilestonesTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> planMilestoneTaskAssociationsRefs<T extends Object>(
+    Expression<T> Function(
+      $$PlanMilestoneTaskAssociationsTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.milestoneId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PlanMilestonesTableTableManager
@@ -20948,7 +21474,11 @@ class $$PlanMilestonesTableTableManager
           $$PlanMilestonesTableUpdateCompanionBuilder,
           (PlanMilestoneRow, $$PlanMilestonesTableReferences),
           PlanMilestoneRow,
-          PrefetchHooks Function({bool planId, bool planMilestoneEventsRefs})
+          PrefetchHooks Function({
+            bool planId,
+            bool planMilestoneEventsRefs,
+            bool planMilestoneTaskAssociationsRefs,
+          })
         > {
   $$PlanMilestonesTableTableManager(
     _$TogetherFoundationDatabase db,
@@ -21020,11 +21550,17 @@ class $$PlanMilestonesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({planId = false, planMilestoneEventsRefs = false}) {
+              ({
+                planId = false,
+                planMilestoneEventsRefs = false,
+                planMilestoneTaskAssociationsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (planMilestoneEventsRefs) db.planMilestoneEvents,
+                    if (planMilestoneTaskAssociationsRefs)
+                      db.planMilestoneTaskAssociations,
                   ],
                   addJoins:
                       <
@@ -21078,6 +21614,26 @@ class $$PlanMilestonesTableTableManager
                           referencedColumn: 'milestone_id',
                           typedResults: items,
                         ),
+                      if (planMilestoneTaskAssociationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PlanMilestoneRow,
+                          $PlanMilestonesTable,
+                          PlanMilestoneTaskAssociationRow,
+                          $PlanMilestoneTaskAssociationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PlanMilestonesTableReferences
+                              ._planMilestoneTaskAssociationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PlanMilestonesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planMilestoneTaskAssociationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'milestone_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -21098,7 +21654,11 @@ typedef $$PlanMilestonesTableProcessedTableManager =
       $$PlanMilestonesTableUpdateCompanionBuilder,
       (PlanMilestoneRow, $$PlanMilestonesTableReferences),
       PlanMilestoneRow,
-      PrefetchHooks Function({bool planId, bool planMilestoneEventsRefs})
+      PrefetchHooks Function({
+        bool planId,
+        bool planMilestoneEventsRefs,
+        bool planMilestoneTaskAssociationsRefs,
+      })
     >;
 typedef $$PlanMilestoneEventsTableCreateCompanionBuilder =
     PlanMilestoneEventsCompanion Function({
@@ -21534,6 +22094,31 @@ final class $$PlanStepsTableReferences
   }
 
   static MultiTypedResultKey<
+    $PlanMilestoneTaskAssociationsTable,
+    List<PlanMilestoneTaskAssociationRow>
+  >
+  _planMilestoneTaskAssociationsRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planMilestoneTaskAssociations,
+        aliasName: 'plan_steps__id__plan_milestone_task_links__step_id',
+      );
+
+  $$PlanMilestoneTaskAssociationsTableProcessedTableManager
+  get planMilestoneTaskAssociationsRefs {
+    final manager = $$PlanMilestoneTaskAssociationsTableTableManager(
+      $_db,
+      $_db.planMilestoneTaskAssociations,
+    ).filter((f) => f.stepId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _planMilestoneTaskAssociationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
     $PlanStepScheduleRevisionsTable,
     List<PlanStepScheduleRevisionRow>
   >
@@ -21652,6 +22237,35 @@ class $$PlanStepsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> planMilestoneTaskAssociationsRefs(
+    Expression<bool> Function(
+      $$PlanMilestoneTaskAssociationsTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.stepId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableFilterComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
   }
 
   Expression<bool> planStepScheduleRevisionsRefs(
@@ -21867,6 +22481,35 @@ class $$PlanStepsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> planMilestoneTaskAssociationsRefs<T extends Object>(
+    Expression<T> Function(
+      $$PlanMilestoneTaskAssociationsTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$PlanMilestoneTaskAssociationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planMilestoneTaskAssociations,
+          getReferencedColumn: (t) => t.stepId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanMilestoneTaskAssociationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.planMilestoneTaskAssociations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> planStepScheduleRevisionsRefs<T extends Object>(
     Expression<T> Function($$PlanStepScheduleRevisionsTableAnnotationComposer a)
     f,
@@ -21911,6 +22554,7 @@ class $$PlanStepsTableTableManager
           PrefetchHooks Function({
             bool planId,
             bool recordedActionId,
+            bool planMilestoneTaskAssociationsRefs,
             bool planStepScheduleRevisionsRefs,
           })
         > {
@@ -21991,11 +22635,14 @@ class $$PlanStepsTableTableManager
               ({
                 planId = false,
                 recordedActionId = false,
+                planMilestoneTaskAssociationsRefs = false,
                 planStepScheduleRevisionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (planMilestoneTaskAssociationsRefs)
+                      db.planMilestoneTaskAssociations,
                     if (planStepScheduleRevisionsRefs)
                       db.planStepScheduleRevisions,
                   ],
@@ -22042,6 +22689,26 @@ class $$PlanStepsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (planMilestoneTaskAssociationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PlanStepRow,
+                          $PlanStepsTable,
+                          PlanMilestoneTaskAssociationRow,
+                          $PlanMilestoneTaskAssociationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PlanStepsTableReferences
+                              ._planMilestoneTaskAssociationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PlanStepsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planMilestoneTaskAssociationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'step_id',
+                          typedResults: items,
+                        ),
                       if (planStepScheduleRevisionsRefs)
                         await $_getPrefetchedDataByColumns<
                           PlanStepRow,
@@ -22085,8 +22752,507 @@ typedef $$PlanStepsTableProcessedTableManager =
       PrefetchHooks Function({
         bool planId,
         bool recordedActionId,
+        bool planMilestoneTaskAssociationsRefs,
         bool planStepScheduleRevisionsRefs,
       })
+    >;
+typedef $$PlanMilestoneTaskAssociationsTableCreateCompanionBuilder =
+    PlanMilestoneTaskAssociationsCompanion Function({
+      required String planId,
+      required String milestoneId,
+      required String stepId,
+      Value<int> rowid,
+    });
+typedef $$PlanMilestoneTaskAssociationsTableUpdateCompanionBuilder =
+    PlanMilestoneTaskAssociationsCompanion Function({
+      Value<String> planId,
+      Value<String> milestoneId,
+      Value<String> stepId,
+      Value<int> rowid,
+    });
+
+final class $$PlanMilestoneTaskAssociationsTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PlanMilestoneTaskAssociationsTable,
+          PlanMilestoneTaskAssociationRow
+        > {
+  $$PlanMilestoneTaskAssociationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MomentPlansTable _planIdTable(_$TogetherFoundationDatabase db) => db
+      .momentPlans
+      .createAlias('plan_milestone_task_links__plan_id__moment_plans__id');
+
+  $$MomentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$MomentPlansTableTableManager(
+      $_db,
+      $_db.momentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PlanMilestonesTable _milestoneIdTable(
+    _$TogetherFoundationDatabase db,
+  ) => db.planMilestones.createAlias(
+    'plan_milestone_task_links__milestone_id__plan_milestones__id',
+  );
+
+  $$PlanMilestonesTableProcessedTableManager get milestoneId {
+    final $_column = $_itemColumn<String>('milestone_id')!;
+
+    final manager = $$PlanMilestonesTableTableManager(
+      $_db,
+      $_db.planMilestones,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_milestoneIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PlanStepsTable _stepIdTable(_$TogetherFoundationDatabase db) => db
+      .planSteps
+      .createAlias('plan_milestone_task_links__step_id__plan_steps__id');
+
+  $$PlanStepsTableProcessedTableManager get stepId {
+    final $_column = $_itemColumn<String>('step_id')!;
+
+    final manager = $$PlanStepsTableTableManager(
+      $_db,
+      $_db.planSteps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_stepIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlanMilestoneTaskAssociationsTableFilterComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $PlanMilestoneTaskAssociationsTable
+        > {
+  $$PlanMilestoneTaskAssociationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$MomentPlansTableFilterComposer get planId {
+    final $$MomentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanMilestonesTableFilterComposer get milestoneId {
+    final $$PlanMilestonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.milestoneId,
+      referencedTable: $db.planMilestones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanMilestonesTableFilterComposer(
+            $db: $db,
+            $table: $db.planMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanStepsTableFilterComposer get stepId {
+    final $$PlanStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.planSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.planSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanMilestoneTaskAssociationsTableOrderingComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $PlanMilestoneTaskAssociationsTable
+        > {
+  $$PlanMilestoneTaskAssociationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$MomentPlansTableOrderingComposer get planId {
+    final $$MomentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanMilestonesTableOrderingComposer get milestoneId {
+    final $$PlanMilestonesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.milestoneId,
+      referencedTable: $db.planMilestones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanMilestonesTableOrderingComposer(
+            $db: $db,
+            $table: $db.planMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanStepsTableOrderingComposer get stepId {
+    final $$PlanStepsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.planSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanStepsTableOrderingComposer(
+            $db: $db,
+            $table: $db.planSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanMilestoneTaskAssociationsTableAnnotationComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $PlanMilestoneTaskAssociationsTable
+        > {
+  $$PlanMilestoneTaskAssociationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$MomentPlansTableAnnotationComposer get planId {
+    final $$MomentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanMilestonesTableAnnotationComposer get milestoneId {
+    final $$PlanMilestonesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.milestoneId,
+      referencedTable: $db.planMilestones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanMilestonesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlanStepsTableAnnotationComposer get stepId {
+    final $$PlanStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.planSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanMilestoneTaskAssociationsTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PlanMilestoneTaskAssociationsTable,
+          PlanMilestoneTaskAssociationRow,
+          $$PlanMilestoneTaskAssociationsTableFilterComposer,
+          $$PlanMilestoneTaskAssociationsTableOrderingComposer,
+          $$PlanMilestoneTaskAssociationsTableAnnotationComposer,
+          $$PlanMilestoneTaskAssociationsTableCreateCompanionBuilder,
+          $$PlanMilestoneTaskAssociationsTableUpdateCompanionBuilder,
+          (
+            PlanMilestoneTaskAssociationRow,
+            $$PlanMilestoneTaskAssociationsTableReferences,
+          ),
+          PlanMilestoneTaskAssociationRow,
+          PrefetchHooks Function({bool planId, bool milestoneId, bool stepId})
+        > {
+  $$PlanMilestoneTaskAssociationsTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PlanMilestoneTaskAssociationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlanMilestoneTaskAssociationsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$PlanMilestoneTaskAssociationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PlanMilestoneTaskAssociationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> planId = const Value.absent(),
+                Value<String> milestoneId = const Value.absent(),
+                Value<String> stepId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlanMilestoneTaskAssociationsCompanion(
+                planId: planId,
+                milestoneId: milestoneId,
+                stepId: stepId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String planId,
+                required String milestoneId,
+                required String stepId,
+                Value<int> rowid = const Value.absent(),
+              }) => PlanMilestoneTaskAssociationsCompanion.insert(
+                planId: planId,
+                milestoneId: milestoneId,
+                stepId: stepId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $PlanMilestoneTaskAssociationsTable,
+                    PlanMilestoneTaskAssociationRow
+                  >(table),
+                  $$PlanMilestoneTaskAssociationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({planId = false, milestoneId = false, stepId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (planId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.planId,
+                            referencedTable:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._planIdTable(db),
+                            referencedColumn:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._planIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (milestoneId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.milestoneId,
+                            referencedTable:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._milestoneIdTable(db),
+                            referencedColumn:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._milestoneIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (stepId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.stepId,
+                            referencedTable:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._stepIdTable(db),
+                            referencedColumn:
+                                $$PlanMilestoneTaskAssociationsTableReferences
+                                    ._stepIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PlanMilestoneTaskAssociationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PlanMilestoneTaskAssociationsTable,
+      PlanMilestoneTaskAssociationRow,
+      $$PlanMilestoneTaskAssociationsTableFilterComposer,
+      $$PlanMilestoneTaskAssociationsTableOrderingComposer,
+      $$PlanMilestoneTaskAssociationsTableAnnotationComposer,
+      $$PlanMilestoneTaskAssociationsTableCreateCompanionBuilder,
+      $$PlanMilestoneTaskAssociationsTableUpdateCompanionBuilder,
+      (
+        PlanMilestoneTaskAssociationRow,
+        $$PlanMilestoneTaskAssociationsTableReferences,
+      ),
+      PlanMilestoneTaskAssociationRow,
+      PrefetchHooks Function({bool planId, bool milestoneId, bool stepId})
     >;
 typedef $$PlanStepDependenciesTableCreateCompanionBuilder =
     PlanStepDependenciesCompanion Function({
@@ -25948,6 +27114,12 @@ class $TogetherFoundationDatabaseManager {
       $$PlanMilestoneEventsTableTableManager(_db, _db.planMilestoneEvents);
   $$PlanStepsTableTableManager get planSteps =>
       $$PlanStepsTableTableManager(_db, _db.planSteps);
+  $$PlanMilestoneTaskAssociationsTableTableManager
+  get planMilestoneTaskAssociations =>
+      $$PlanMilestoneTaskAssociationsTableTableManager(
+        _db,
+        _db.planMilestoneTaskAssociations,
+      );
   $$PlanStepDependenciesTableTableManager get planStepDependencies =>
       $$PlanStepDependenciesTableTableManager(_db, _db.planStepDependencies);
   $$PlanStepScheduleRevisionsTableTableManager get planStepScheduleRevisions =>

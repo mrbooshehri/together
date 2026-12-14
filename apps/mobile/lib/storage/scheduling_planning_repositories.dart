@@ -639,6 +639,120 @@ final class DriftPlanningRepository implements PlanningRepository {
   });
 
   @override
+  Stream<List<PlanMilestoneTaskAssociation>> watchPlanMilestoneTaskAssociations(
+    UuidV4 planId,
+  ) {
+    accessGuard.ensureReady();
+    final source =
+        (database.select(database.planMilestoneTaskAssociations)
+              ..where((row) => row.planId.equals(planId.value))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.milestoneId),
+                (row) => OrderingTerm.asc(row.stepId),
+              ]))
+            .watch();
+    return _safeStream(
+      accessGuard,
+      source,
+      (rows) => List.unmodifiable(
+        rows.map(
+          (row) => PlanMilestoneTaskAssociation(
+            planId: UuidV4.fromJson(row.planId),
+            milestoneId: UuidV4.fromJson(row.milestoneId),
+            stepId: UuidV4.fromJson(row.stepId),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> replaceMilestoneTasks({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required List<UuidV4> stepIds,
+  }) => _guarded(accessGuard, () async {
+    await database.transaction(() async {
+      final plan = await _milestonePlan(planId);
+      _ensureMilestoneMutationAllowed(plan);
+      final milestone = await (database.select(
+        database.planMilestones,
+      )..where((row) => row.id.equals(milestoneId.value))).getSingleOrNull();
+      final steps = await (database.select(
+        database.planSteps,
+      )..where((row) => row.planId.equals(planId.value))).get();
+      if (milestone == null || milestone.planId != planId.value) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      if (stepIds.toSet().length != stepIds.length ||
+          stepIds.any((id) => !steps.any((row) => row.id == id.value))) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+      await (database.delete(database.planMilestoneTaskAssociations)
+            ..where((row) => row.planId.equals(planId.value))
+            ..where((row) => row.milestoneId.equals(milestoneId.value)))
+          .go();
+      for (final stepId in stepIds) {
+        await database
+            .into(database.planMilestoneTaskAssociations)
+            .insert(
+              PlanMilestoneTaskAssociationsCompanion.insert(
+                planId: planId.value,
+                milestoneId: milestoneId.value,
+                stepId: stepId.value,
+              ),
+            );
+      }
+    });
+  });
+
+  @override
+  Future<void> replaceStepMilestones({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required List<UuidV4> milestoneIds,
+  }) => _guarded(accessGuard, () async {
+    await database.transaction(() async {
+      final plan = await _milestonePlan(planId);
+      _ensureMilestoneMutationAllowed(plan);
+      final step = await (database.select(
+        database.planSteps,
+      )..where((row) => row.id.equals(stepId.value))).getSingleOrNull();
+      final milestones = await (database.select(
+        database.planMilestones,
+      )..where((row) => row.planId.equals(planId.value))).get();
+      if (step == null || step.planId != planId.value) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      if (milestoneIds.toSet().length != milestoneIds.length ||
+          milestoneIds.any(
+            (id) => !milestones.any((row) => row.id == id.value),
+          )) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+      await (database.delete(database.planMilestoneTaskAssociations)
+            ..where((row) => row.planId.equals(planId.value))
+            ..where((row) => row.stepId.equals(stepId.value)))
+          .go();
+      for (final milestoneId in milestoneIds) {
+        await database
+            .into(database.planMilestoneTaskAssociations)
+            .insert(
+              PlanMilestoneTaskAssociationsCompanion.insert(
+                planId: planId.value,
+                milestoneId: milestoneId.value,
+                stepId: stepId.value,
+              ),
+            );
+      }
+    });
+  });
+
+  @override
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) {
     accessGuard.ensureReady();
     return _safeStream(

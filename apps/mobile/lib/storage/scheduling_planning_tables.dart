@@ -202,6 +202,42 @@ class PlanMilestoneEvents extends Table {
   ];
 }
 
+@DataClassName('PlanMilestoneTaskAssociationRow')
+@TableIndex(
+  name: 'idx_plan_milestone_task_links_milestone',
+  columns: {#planId, #milestoneId},
+)
+@TableIndex(
+  name: 'idx_plan_milestone_task_links_step',
+  columns: {#planId, #stepId},
+)
+class PlanMilestoneTaskAssociations extends Table {
+  @override
+  String get tableName => 'plan_milestone_task_links';
+
+  TextColumn get planId =>
+      text().references(MomentPlans, #id, onDelete: KeyAction.cascade)();
+  TextColumn get milestoneId =>
+      text().references(PlanMilestones, #id, onDelete: KeyAction.cascade)();
+  TextColumn get stepId =>
+      text().references(PlanSteps, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {planId, milestoneId, stepId};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {milestoneId, stepId},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(plan_id) = 36)',
+    'CHECK (length(milestone_id) = 36)',
+    'CHECK (length(step_id) = 36)',
+  ];
+}
+
 @DataClassName('PlanStepRow')
 @TableIndex(name: 'idx_plan_steps_plan_sequence', columns: {#planId, #sequence})
 class PlanSteps extends Table {

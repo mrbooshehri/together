@@ -16,6 +16,8 @@ final class SchedulingApplicationSession {
   final Map<UuidV4, List<PlanStepDependency>> _dependencies = {};
   final Map<UuidV4, List<PlanMilestone>> _milestones = {};
   final Map<UuidV4, List<PlanMilestoneEvent>> _milestoneEvents = {};
+  final Map<UuidV4, List<PlanMilestoneTaskAssociation>>
+  _milestoneTaskAssociations = {};
   final List<Occasion> _occasions = [];
   final List<ReminderDefinition> _reminders = [];
   final List<MessageReminder> _messageReminders = [];
@@ -233,6 +235,77 @@ final class SchedulingApplicationSession {
       _milestones[planId]!.where((item) => item.id != milestoneId),
     );
     _milestoneEvents.remove(milestoneId);
+    _milestoneTaskAssociations[planId] = List.unmodifiable(
+      (_milestoneTaskAssociations[planId] ?? const []).where(
+        (item) => item.milestoneId != milestoneId,
+      ),
+    );
+    _publish();
+  }
+
+  Stream<List<PlanMilestoneTaskAssociation>> watchPlanMilestoneTaskAssociations(
+    UuidV4 planId,
+  ) => _watch(() {
+    final values = [...?_milestoneTaskAssociations[planId]]
+      ..sort(_compareMilestoneTaskAssociation);
+    return List.unmodifiable(values);
+  });
+
+  Future<void> replaceMilestoneTasks({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required List<UuidV4> stepIds,
+  }) async {
+    _planForMilestoneMutation(_plans, planId);
+    _requirePlanMilestone(_milestones[planId], milestoneId);
+    final steps = _steps[planId] ?? const <PlanStep>[];
+    if (stepIds.toSet().length != stepIds.length ||
+        stepIds.any((id) => !steps.any((step) => step.id == id))) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    final old = _milestoneTaskAssociations[planId] ?? const [];
+    final next = [
+      ...old.where((item) => item.milestoneId != milestoneId),
+      for (final stepId in stepIds)
+        PlanMilestoneTaskAssociation(
+          planId: planId,
+          milestoneId: milestoneId,
+          stepId: stepId,
+        ),
+    ]..sort(_compareMilestoneTaskAssociation);
+    if (_sameMilestoneTaskAssociationSet(old, next)) return;
+    _milestoneTaskAssociations[planId] = List.unmodifiable(next);
+    _publish();
+  }
+
+  Future<void> replaceStepMilestones({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required List<UuidV4> milestoneIds,
+  }) async {
+    _planForMilestoneMutation(_plans, planId);
+    if (!(_steps[planId] ?? const <PlanStep>[]).any(
+      (step) => step.id == stepId,
+    )) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    final milestones = _milestones[planId] ?? const <PlanMilestone>[];
+    if (milestoneIds.toSet().length != milestoneIds.length ||
+        milestoneIds.any((id) => !milestones.any((item) => item.id == id))) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    final old = _milestoneTaskAssociations[planId] ?? const [];
+    final next = [
+      ...old.where((item) => item.stepId != stepId),
+      for (final milestoneId in milestoneIds)
+        PlanMilestoneTaskAssociation(
+          planId: planId,
+          milestoneId: milestoneId,
+          stepId: stepId,
+        ),
+    ]..sort(_compareMilestoneTaskAssociation);
+    if (_sameMilestoneTaskAssociationSet(old, next)) return;
+    _milestoneTaskAssociations[planId] = List.unmodifiable(next);
     _publish();
   }
 
@@ -546,6 +619,11 @@ final class SchedulingApplicationSession {
     final next = steps.where((item) => item.id != stepId).toList();
     _validatePlanStepGraph(plan.id, next, edges);
     _steps[planId] = List.unmodifiable(next);
+    _milestoneTaskAssociations[planId] = List.unmodifiable(
+      (_milestoneTaskAssociations[planId] ?? const []).where(
+        (item) => item.stepId != stepId,
+      ),
+    );
     _publish();
   }
 
@@ -656,6 +734,12 @@ final class SchedulingApplicationSession {
     }
     _steps[plan.id] = List.unmodifiable(nextSteps);
     _dependencies[plan.id] = List.unmodifiable(dependencies);
+    final retainedStepIds = nextSteps.map((step) => step.id).toSet();
+    _milestoneTaskAssociations[plan.id] = List.unmodifiable(
+      (_milestoneTaskAssociations[plan.id] ?? const []).where(
+        (association) => retainedStepIds.contains(association.stepId),
+      ),
+    );
     _publish();
   }
 
@@ -669,6 +753,7 @@ final class SchedulingApplicationSession {
     _plans.removeAt(index);
     _steps.remove(planId);
     _dependencies.remove(planId);
+    _milestoneTaskAssociations.remove(planId);
     for (final milestone
         in _milestones.remove(planId) ?? const <PlanMilestone>[]) {
       _milestoneEvents.remove(milestone.id);
@@ -1228,6 +1313,24 @@ int _compareMilestones(PlanMilestone a, PlanMilestone b) {
   if (target != 0) return target;
   final name = a.name.toLowerCase().compareTo(b.name.toLowerCase());
   return name != 0 ? name : a.id.value.compareTo(b.id.value);
+}
+
+int _compareMilestoneTaskAssociation(
+  PlanMilestoneTaskAssociation a,
+  PlanMilestoneTaskAssociation b,
+) {
+  final milestone = a.milestoneId.value.compareTo(b.milestoneId.value);
+  return milestone != 0 ? milestone : a.stepId.value.compareTo(b.stepId.value);
+}
+
+bool _sameMilestoneTaskAssociationSet(
+  Iterable<PlanMilestoneTaskAssociation> a,
+  Iterable<PlanMilestoneTaskAssociation> b,
+) {
+  final left = [...a]..sort(_compareMilestoneTaskAssociation);
+  final right = [...b]..sort(_compareMilestoneTaskAssociation);
+  return left.length == right.length &&
+      left.asMap().entries.every((entry) => entry.value == right[entry.key]);
 }
 
 PlanStep _requirePlanStep(List<PlanStep> steps, UuidV4 stepId) {

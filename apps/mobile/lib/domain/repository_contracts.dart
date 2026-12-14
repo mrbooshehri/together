@@ -224,6 +224,25 @@ abstract interface class PlanningRepository {
     required UuidV4 planId,
     required UuidV4 milestoneId,
   });
+  Stream<List<PlanMilestoneTaskAssociation>> watchPlanMilestoneTaskAssociations(
+    UuidV4 planId,
+  );
+
+  /// Atomically replaces all task links for one milestone. The full candidate
+  /// set is validated before any existing links are changed.
+  Future<void> replaceMilestoneTasks({
+    required UuidV4 planId,
+    required UuidV4 milestoneId,
+    required List<UuidV4> stepIds,
+  });
+
+  /// Atomically replaces all milestone links for one task. Both endpoint
+  /// commands update the same canonical association collection.
+  Future<void> replaceStepMilestones({
+    required UuidV4 planId,
+    required UuidV4 stepId,
+    required List<UuidV4> milestoneIds,
+  });
   Stream<List<PlanStep>> watchSteps(UuidV4 planId);
   Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId);
   Future<List<PlanStepDependency>> dependenciesForPlan(UuidV4 planId);

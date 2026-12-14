@@ -263,6 +263,33 @@ final class PlanMilestoneEvent {
   final UtcInstant occurredAt;
 }
 
+/// Canonical many-to-many link between a Special Plan milestone and one of
+/// that plan's preparation tasks. This relationship is independent of task
+/// prerequisite dependencies and stores no copied task or milestone data.
+final class PlanMilestoneTaskAssociation {
+  static const serializationVersion = 1;
+
+  const PlanMilestoneTaskAssociation({
+    required this.planId,
+    required this.milestoneId,
+    required this.stepId,
+  });
+
+  final UuidV4 planId;
+  final UuidV4 milestoneId;
+  final UuidV4 stepId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlanMilestoneTaskAssociation &&
+      other.planId == planId &&
+      other.milestoneId == milestoneId &&
+      other.stepId == stepId;
+
+  @override
+  int get hashCode => Object.hash(planId, milestoneId, stepId);
+}
+
 final class MomentPlan {
   static const serializationVersion = 2;
 
