@@ -9,6 +9,9 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/planning_timeline.dart';
+import '../../domain/planning_budget.dart';
+import '../../domain/currency_catalog.dart';
+import '../../domain/budget_money.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
@@ -17,6 +20,7 @@ import 'special_plan_editor_page.dart';
 import 'plan_task_management.dart';
 import 'plan_milestones_page.dart';
 import 'plan_timeline_page.dart';
+import 'plan_budget_page.dart';
 
 final class PlanDetailsPage extends ConsumerStatefulWidget {
   const PlanDetailsPage({
@@ -378,7 +382,91 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         Text('Timeline', style: theme.textTheme.titleLarge),
         const SizedBox(height: TogetherSpacing.x8),
         _timelineSummary(plan, occasion?.date),
+        const SizedBox(height: TogetherSpacing.x24),
+        Text('Budget', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        _budgetSummary(plan),
       ],
+    );
+  }
+
+  Widget _budgetSummary(MomentPlan plan) {
+    final theme = Theme.of(context);
+    final budget = ref.watch(
+      planningBudgetProvider((widget.application, widget.planId)),
+    );
+    final expenses = ref.watch(
+      planningExpensesProvider((widget.application, widget.planId)),
+    );
+    if (budget.isLoading || expenses.isLoading) {
+      return const TogetherCard(
+        child: TogetherLoadingState(label: 'Loading budget'),
+      );
+    }
+    if (budget.hasError || expenses.hasError) {
+      return const TogetherEmptyState(
+        icon: Icons.account_balance_wallet_outlined,
+        title: 'The budget is unavailable.',
+        description: 'You can still review the rest of this plan.',
+      );
+    }
+    final configuration = budget.requireValue;
+    final items = expenses.requireValue;
+    final metadata = configuration == null
+        ? null
+        : CurrencyCatalog.find(configuration.currencyCode)!;
+    final summary = configuration == null
+        ? null
+        : PlanBudgetSummary.calculate(configuration, items);
+    final actual = summary == null
+        ? 'Set a currency to track this plan’s spending.'
+        : '${formatMinorUnits(summary.actualSpendingMinorUnits, metadata!, Localizations.localeOf(context).toString())} recorded';
+    final limit = configuration?.spendingLimitMinorUnits;
+    return TogetherGradientCard(
+      key: const ValueKey('special-plan-budget-summary'),
+      gradient: TogetherGradient.budget,
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PlanBudgetPage(
+            application: widget.application,
+            plan: plan,
+            onProfile: widget.onProfile,
+            idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Text(metadata?.symbol ?? '¤', style: theme.textTheme.headlineSmall),
+          const SizedBox(width: TogetherSpacing.x12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Budget', style: theme.textTheme.labelMedium),
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(actual, style: theme.textTheme.titleMedium),
+                if (limit != null && summary != null) ...[
+                  const SizedBox(height: TogetherSpacing.x4),
+                  Text(
+                    'of ${formatMinorUnits(limit, metadata!, Localizations.localeOf(context).toString())} limit',
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (limit != null && summary != null) ...[
+            TogetherCompletionProgress(
+              value: limit == 0
+                  ? (summary.actualSpendingMinorUnits > 0 ? 1 : 0)
+                  : (summary.actualSpendingMinorUnits / limit).clamp(0, 1),
+              backgroundColor: TogetherColors.ink.withValues(alpha: .14),
+            ),
+            const SizedBox(width: TogetherSpacing.x8),
+          ],
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
     );
   }
 

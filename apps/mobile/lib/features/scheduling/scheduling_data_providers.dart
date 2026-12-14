@@ -4,6 +4,7 @@ import '../../app/application_state.dart';
 import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/planning_budget.dart';
 import '../../domain/message_reminder.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/repository_contracts.dart';
@@ -55,6 +56,28 @@ final planningMilestonesProvider =
         return key.$1.scheduling.watchPlanMilestones(key.$2);
       }
       return ref.watch(planningRepositoryProvider).watchPlanMilestones(key.$2);
+    });
+
+final planningBudgetProvider =
+    StreamProvider.family<PlanBudget?, (ApplicationSessions, UuidV4)>((
+      ref,
+      key,
+    ) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanBudget(key.$2);
+      }
+      return ref.watch(planningRepositoryProvider).watchPlanBudget(key.$2);
+    });
+
+final planningExpensesProvider =
+    StreamProvider.family<List<PlanExpense>, (ApplicationSessions, UuidV4)>((
+      ref,
+      key,
+    ) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanExpenses(key.$2);
+      }
+      return ref.watch(planningRepositoryProvider).watchPlanExpenses(key.$2);
     });
 
 final planningMilestoneEventsProvider =
@@ -255,6 +278,41 @@ final class SchedulingCommands {
       return session.deletePlanAggregate(planId);
     }
     await repository.deletePlanAggregate(planId);
+  }
+
+  Future<void> savePlanBudget(PlanBudget budget) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.savePlanBudget(budget);
+    }
+    await repository.savePlanBudget(budget);
+  }
+
+  Future<PlanExpense> createPlanExpense(PlanExpense expense) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.createPlanExpense(expense);
+    }
+    return repository.createPlanExpense(expense);
+  }
+
+  Future<PlanExpense> updatePlanExpense(PlanExpense expense) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.updatePlanExpense(expense);
+    }
+    return repository.updatePlanExpense(expense);
+  }
+
+  Future<void> deletePlanExpense({
+    required UuidV4 planId,
+    required UuidV4 expenseId,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.deletePlanExpense(planId: planId, expenseId: expenseId);
+    }
+    await repository.deletePlanExpense(planId: planId, expenseId: expenseId);
   }
 
   Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone) async {

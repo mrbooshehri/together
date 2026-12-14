@@ -14404,6 +14404,1233 @@ class PersonalGoalsCompanion extends UpdateCompanion<PersonalGoalRow> {
   }
 }
 
+class $PlanBudgetsTable extends PlanBudgets
+    with TableInfo<$PlanBudgetsTable, PlanBudgetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanBudgetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES moment_plans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
+    'currencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+    'currency_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minorUnitsMeta = const VerificationMeta(
+    'minorUnits',
+  );
+  @override
+  late final GeneratedColumn<int> minorUnits = GeneratedColumn<int>(
+    'minor_units',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _spendingLimitMinorUnitsMeta =
+      const VerificationMeta('spendingLimitMinorUnits');
+  @override
+  late final GeneratedColumn<int> spendingLimitMinorUnits =
+      GeneratedColumn<int>(
+        'spending_limit_minor_units',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
+    'createdAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMicros = GeneratedColumn<int>(
+    'created_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMicrosMeta = const VerificationMeta(
+    'updatedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMicros = GeneratedColumn<int>(
+    'updated_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    planId,
+    currencyCode,
+    minorUnits,
+    spendingLimitMinorUnits,
+    createdAtMicros,
+    updatedAtMicros,
+    payloadJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_budgets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanBudgetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+        _currencyCodeMeta,
+        currencyCode.isAcceptableOrUnknown(
+          data['currency_code']!,
+          _currencyCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyCodeMeta);
+    }
+    if (data.containsKey('minor_units')) {
+      context.handle(
+        _minorUnitsMeta,
+        minorUnits.isAcceptableOrUnknown(data['minor_units']!, _minorUnitsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minorUnitsMeta);
+    }
+    if (data.containsKey('spending_limit_minor_units')) {
+      context.handle(
+        _spendingLimitMinorUnitsMeta,
+        spendingLimitMinorUnits.isAcceptableOrUnknown(
+          data['spending_limit_minor_units']!,
+          _spendingLimitMinorUnitsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_micros')) {
+      context.handle(
+        _createdAtMicrosMeta,
+        createdAtMicros.isAcceptableOrUnknown(
+          data['created_at_micros']!,
+          _createdAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMicrosMeta);
+    }
+    if (data.containsKey('updated_at_micros')) {
+      context.handle(
+        _updatedAtMicrosMeta,
+        updatedAtMicros.isAcceptableOrUnknown(
+          data['updated_at_micros']!,
+          _updatedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMicrosMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {planId};
+  @override
+  PlanBudgetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanBudgetRow(
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      currencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency_code'],
+      )!,
+      minorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minor_units'],
+      )!,
+      spendingLimitMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}spending_limit_minor_units'],
+      ),
+      createdAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_micros'],
+      )!,
+      updatedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_micros'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanBudgetsTable createAlias(String alias) {
+    return $PlanBudgetsTable(attachedDatabase, alias);
+  }
+}
+
+class PlanBudgetRow extends DataClass implements Insertable<PlanBudgetRow> {
+  final String planId;
+  final String currencyCode;
+  final int minorUnits;
+  final int? spendingLimitMinorUnits;
+  final int createdAtMicros;
+  final int updatedAtMicros;
+  final String payloadJson;
+  const PlanBudgetRow({
+    required this.planId,
+    required this.currencyCode,
+    required this.minorUnits,
+    this.spendingLimitMinorUnits,
+    required this.createdAtMicros,
+    required this.updatedAtMicros,
+    required this.payloadJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['plan_id'] = Variable<String>(planId);
+    map['currency_code'] = Variable<String>(currencyCode);
+    map['minor_units'] = Variable<int>(minorUnits);
+    if (!nullToAbsent || spendingLimitMinorUnits != null) {
+      map['spending_limit_minor_units'] = Variable<int>(
+        spendingLimitMinorUnits,
+      );
+    }
+    map['created_at_micros'] = Variable<int>(createdAtMicros);
+    map['updated_at_micros'] = Variable<int>(updatedAtMicros);
+    map['payload_json'] = Variable<String>(payloadJson);
+    return map;
+  }
+
+  PlanBudgetsCompanion toCompanion(bool nullToAbsent) {
+    return PlanBudgetsCompanion(
+      planId: Value(planId),
+      currencyCode: Value(currencyCode),
+      minorUnits: Value(minorUnits),
+      spendingLimitMinorUnits: spendingLimitMinorUnits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spendingLimitMinorUnits),
+      createdAtMicros: Value(createdAtMicros),
+      updatedAtMicros: Value(updatedAtMicros),
+      payloadJson: Value(payloadJson),
+    );
+  }
+
+  factory PlanBudgetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanBudgetRow(
+      planId: serializer.fromJson<String>(json['planId']),
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
+      minorUnits: serializer.fromJson<int>(json['minorUnits']),
+      spendingLimitMinorUnits: serializer.fromJson<int?>(
+        json['spendingLimitMinorUnits'],
+      ),
+      createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
+      updatedAtMicros: serializer.fromJson<int>(json['updatedAtMicros']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'planId': serializer.toJson<String>(planId),
+      'currencyCode': serializer.toJson<String>(currencyCode),
+      'minorUnits': serializer.toJson<int>(minorUnits),
+      'spendingLimitMinorUnits': serializer.toJson<int?>(
+        spendingLimitMinorUnits,
+      ),
+      'createdAtMicros': serializer.toJson<int>(createdAtMicros),
+      'updatedAtMicros': serializer.toJson<int>(updatedAtMicros),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+    };
+  }
+
+  PlanBudgetRow copyWith({
+    String? planId,
+    String? currencyCode,
+    int? minorUnits,
+    Value<int?> spendingLimitMinorUnits = const Value.absent(),
+    int? createdAtMicros,
+    int? updatedAtMicros,
+    String? payloadJson,
+  }) => PlanBudgetRow(
+    planId: planId ?? this.planId,
+    currencyCode: currencyCode ?? this.currencyCode,
+    minorUnits: minorUnits ?? this.minorUnits,
+    spendingLimitMinorUnits: spendingLimitMinorUnits.present
+        ? spendingLimitMinorUnits.value
+        : this.spendingLimitMinorUnits,
+    createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+    updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+    payloadJson: payloadJson ?? this.payloadJson,
+  );
+  PlanBudgetRow copyWithCompanion(PlanBudgetsCompanion data) {
+    return PlanBudgetRow(
+      planId: data.planId.present ? data.planId.value : this.planId,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
+      minorUnits: data.minorUnits.present
+          ? data.minorUnits.value
+          : this.minorUnits,
+      spendingLimitMinorUnits: data.spendingLimitMinorUnits.present
+          ? data.spendingLimitMinorUnits.value
+          : this.spendingLimitMinorUnits,
+      createdAtMicros: data.createdAtMicros.present
+          ? data.createdAtMicros.value
+          : this.createdAtMicros,
+      updatedAtMicros: data.updatedAtMicros.present
+          ? data.updatedAtMicros.value
+          : this.updatedAtMicros,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanBudgetRow(')
+          ..write('planId: $planId, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('minorUnits: $minorUnits, ')
+          ..write('spendingLimitMinorUnits: $spendingLimitMinorUnits, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('payloadJson: $payloadJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    planId,
+    currencyCode,
+    minorUnits,
+    spendingLimitMinorUnits,
+    createdAtMicros,
+    updatedAtMicros,
+    payloadJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanBudgetRow &&
+          other.planId == this.planId &&
+          other.currencyCode == this.currencyCode &&
+          other.minorUnits == this.minorUnits &&
+          other.spendingLimitMinorUnits == this.spendingLimitMinorUnits &&
+          other.createdAtMicros == this.createdAtMicros &&
+          other.updatedAtMicros == this.updatedAtMicros &&
+          other.payloadJson == this.payloadJson);
+}
+
+class PlanBudgetsCompanion extends UpdateCompanion<PlanBudgetRow> {
+  final Value<String> planId;
+  final Value<String> currencyCode;
+  final Value<int> minorUnits;
+  final Value<int?> spendingLimitMinorUnits;
+  final Value<int> createdAtMicros;
+  final Value<int> updatedAtMicros;
+  final Value<String> payloadJson;
+  final Value<int> rowid;
+  const PlanBudgetsCompanion({
+    this.planId = const Value.absent(),
+    this.currencyCode = const Value.absent(),
+    this.minorUnits = const Value.absent(),
+    this.spendingLimitMinorUnits = const Value.absent(),
+    this.createdAtMicros = const Value.absent(),
+    this.updatedAtMicros = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanBudgetsCompanion.insert({
+    required String planId,
+    required String currencyCode,
+    required int minorUnits,
+    this.spendingLimitMinorUnits = const Value.absent(),
+    required int createdAtMicros,
+    required int updatedAtMicros,
+    required String payloadJson,
+    this.rowid = const Value.absent(),
+  }) : planId = Value(planId),
+       currencyCode = Value(currencyCode),
+       minorUnits = Value(minorUnits),
+       createdAtMicros = Value(createdAtMicros),
+       updatedAtMicros = Value(updatedAtMicros),
+       payloadJson = Value(payloadJson);
+  static Insertable<PlanBudgetRow> custom({
+    Expression<String>? planId,
+    Expression<String>? currencyCode,
+    Expression<int>? minorUnits,
+    Expression<int>? spendingLimitMinorUnits,
+    Expression<int>? createdAtMicros,
+    Expression<int>? updatedAtMicros,
+    Expression<String>? payloadJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (planId != null) 'plan_id': planId,
+      if (currencyCode != null) 'currency_code': currencyCode,
+      if (minorUnits != null) 'minor_units': minorUnits,
+      if (spendingLimitMinorUnits != null)
+        'spending_limit_minor_units': spendingLimitMinorUnits,
+      if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
+      if (updatedAtMicros != null) 'updated_at_micros': updatedAtMicros,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanBudgetsCompanion copyWith({
+    Value<String>? planId,
+    Value<String>? currencyCode,
+    Value<int>? minorUnits,
+    Value<int?>? spendingLimitMinorUnits,
+    Value<int>? createdAtMicros,
+    Value<int>? updatedAtMicros,
+    Value<String>? payloadJson,
+    Value<int>? rowid,
+  }) {
+    return PlanBudgetsCompanion(
+      planId: planId ?? this.planId,
+      currencyCode: currencyCode ?? this.currencyCode,
+      minorUnits: minorUnits ?? this.minorUnits,
+      spendingLimitMinorUnits:
+          spendingLimitMinorUnits ?? this.spendingLimitMinorUnits,
+      createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+      updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+      payloadJson: payloadJson ?? this.payloadJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
+    if (minorUnits.present) {
+      map['minor_units'] = Variable<int>(minorUnits.value);
+    }
+    if (spendingLimitMinorUnits.present) {
+      map['spending_limit_minor_units'] = Variable<int>(
+        spendingLimitMinorUnits.value,
+      );
+    }
+    if (createdAtMicros.present) {
+      map['created_at_micros'] = Variable<int>(createdAtMicros.value);
+    }
+    if (updatedAtMicros.present) {
+      map['updated_at_micros'] = Variable<int>(updatedAtMicros.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanBudgetsCompanion(')
+          ..write('planId: $planId, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('minorUnits: $minorUnits, ')
+          ..write('spendingLimitMinorUnits: $spendingLimitMinorUnits, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanExpensesTable extends PlanExpenses
+    with TableInfo<$PlanExpensesTable, PlanExpenseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanExpensesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES moment_plans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _estimatedAmountMinorUnitsMeta =
+      const VerificationMeta('estimatedAmountMinorUnits');
+  @override
+  late final GeneratedColumn<int> estimatedAmountMinorUnits =
+      GeneratedColumn<int>(
+        'estimated_amount_minor_units',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _actualAmountMinorUnitsMeta =
+      const VerificationMeta('actualAmountMinorUnits');
+  @override
+  late final GeneratedColumn<int> actualAmountMinorUnits = GeneratedColumn<int>(
+    'actual_amount_minor_units',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _actualSpendingDateMeta =
+      const VerificationMeta('actualSpendingDate');
+  @override
+  late final GeneratedColumn<String> actualSpendingDate =
+      GeneratedColumn<String>(
+        'actual_spending_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
+    'createdAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMicros = GeneratedColumn<int>(
+    'created_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMicrosMeta = const VerificationMeta(
+    'updatedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMicros = GeneratedColumn<int>(
+    'updated_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    planId,
+    name,
+    categoryCode,
+    estimatedAmountMinorUnits,
+    actualAmountMinorUnits,
+    actualSpendingDate,
+    notes,
+    createdAtMicros,
+    updatedAtMicros,
+    payloadJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_expenses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanExpenseRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryCodeMeta);
+    }
+    if (data.containsKey('estimated_amount_minor_units')) {
+      context.handle(
+        _estimatedAmountMinorUnitsMeta,
+        estimatedAmountMinorUnits.isAcceptableOrUnknown(
+          data['estimated_amount_minor_units']!,
+          _estimatedAmountMinorUnitsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actual_amount_minor_units')) {
+      context.handle(
+        _actualAmountMinorUnitsMeta,
+        actualAmountMinorUnits.isAcceptableOrUnknown(
+          data['actual_amount_minor_units']!,
+          _actualAmountMinorUnitsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actual_spending_date')) {
+      context.handle(
+        _actualSpendingDateMeta,
+        actualSpendingDate.isAcceptableOrUnknown(
+          data['actual_spending_date']!,
+          _actualSpendingDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at_micros')) {
+      context.handle(
+        _createdAtMicrosMeta,
+        createdAtMicros.isAcceptableOrUnknown(
+          data['created_at_micros']!,
+          _createdAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMicrosMeta);
+    }
+    if (data.containsKey('updated_at_micros')) {
+      context.handle(
+        _updatedAtMicrosMeta,
+        updatedAtMicros.isAcceptableOrUnknown(
+          data['updated_at_micros']!,
+          _updatedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMicrosMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanExpenseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanExpenseRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
+      )!,
+      estimatedAmountMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_amount_minor_units'],
+      ),
+      actualAmountMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_amount_minor_units'],
+      ),
+      actualSpendingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actual_spending_date'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_micros'],
+      )!,
+      updatedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_micros'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanExpensesTable createAlias(String alias) {
+    return $PlanExpensesTable(attachedDatabase, alias);
+  }
+}
+
+class PlanExpenseRow extends DataClass implements Insertable<PlanExpenseRow> {
+  final String id;
+  final String planId;
+  final String name;
+  final String categoryCode;
+  final int? estimatedAmountMinorUnits;
+  final int? actualAmountMinorUnits;
+  final String? actualSpendingDate;
+  final String? notes;
+  final int createdAtMicros;
+  final int updatedAtMicros;
+  final String payloadJson;
+  const PlanExpenseRow({
+    required this.id,
+    required this.planId,
+    required this.name,
+    required this.categoryCode,
+    this.estimatedAmountMinorUnits,
+    this.actualAmountMinorUnits,
+    this.actualSpendingDate,
+    this.notes,
+    required this.createdAtMicros,
+    required this.updatedAtMicros,
+    required this.payloadJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['plan_id'] = Variable<String>(planId);
+    map['name'] = Variable<String>(name);
+    map['category_code'] = Variable<String>(categoryCode);
+    if (!nullToAbsent || estimatedAmountMinorUnits != null) {
+      map['estimated_amount_minor_units'] = Variable<int>(
+        estimatedAmountMinorUnits,
+      );
+    }
+    if (!nullToAbsent || actualAmountMinorUnits != null) {
+      map['actual_amount_minor_units'] = Variable<int>(actualAmountMinorUnits);
+    }
+    if (!nullToAbsent || actualSpendingDate != null) {
+      map['actual_spending_date'] = Variable<String>(actualSpendingDate);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at_micros'] = Variable<int>(createdAtMicros);
+    map['updated_at_micros'] = Variable<int>(updatedAtMicros);
+    map['payload_json'] = Variable<String>(payloadJson);
+    return map;
+  }
+
+  PlanExpensesCompanion toCompanion(bool nullToAbsent) {
+    return PlanExpensesCompanion(
+      id: Value(id),
+      planId: Value(planId),
+      name: Value(name),
+      categoryCode: Value(categoryCode),
+      estimatedAmountMinorUnits:
+          estimatedAmountMinorUnits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estimatedAmountMinorUnits),
+      actualAmountMinorUnits: actualAmountMinorUnits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualAmountMinorUnits),
+      actualSpendingDate: actualSpendingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualSpendingDate),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAtMicros: Value(createdAtMicros),
+      updatedAtMicros: Value(updatedAtMicros),
+      payloadJson: Value(payloadJson),
+    );
+  }
+
+  factory PlanExpenseRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanExpenseRow(
+      id: serializer.fromJson<String>(json['id']),
+      planId: serializer.fromJson<String>(json['planId']),
+      name: serializer.fromJson<String>(json['name']),
+      categoryCode: serializer.fromJson<String>(json['categoryCode']),
+      estimatedAmountMinorUnits: serializer.fromJson<int?>(
+        json['estimatedAmountMinorUnits'],
+      ),
+      actualAmountMinorUnits: serializer.fromJson<int?>(
+        json['actualAmountMinorUnits'],
+      ),
+      actualSpendingDate: serializer.fromJson<String?>(
+        json['actualSpendingDate'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
+      updatedAtMicros: serializer.fromJson<int>(json['updatedAtMicros']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'planId': serializer.toJson<String>(planId),
+      'name': serializer.toJson<String>(name),
+      'categoryCode': serializer.toJson<String>(categoryCode),
+      'estimatedAmountMinorUnits': serializer.toJson<int?>(
+        estimatedAmountMinorUnits,
+      ),
+      'actualAmountMinorUnits': serializer.toJson<int?>(actualAmountMinorUnits),
+      'actualSpendingDate': serializer.toJson<String?>(actualSpendingDate),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAtMicros': serializer.toJson<int>(createdAtMicros),
+      'updatedAtMicros': serializer.toJson<int>(updatedAtMicros),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+    };
+  }
+
+  PlanExpenseRow copyWith({
+    String? id,
+    String? planId,
+    String? name,
+    String? categoryCode,
+    Value<int?> estimatedAmountMinorUnits = const Value.absent(),
+    Value<int?> actualAmountMinorUnits = const Value.absent(),
+    Value<String?> actualSpendingDate = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    int? createdAtMicros,
+    int? updatedAtMicros,
+    String? payloadJson,
+  }) => PlanExpenseRow(
+    id: id ?? this.id,
+    planId: planId ?? this.planId,
+    name: name ?? this.name,
+    categoryCode: categoryCode ?? this.categoryCode,
+    estimatedAmountMinorUnits: estimatedAmountMinorUnits.present
+        ? estimatedAmountMinorUnits.value
+        : this.estimatedAmountMinorUnits,
+    actualAmountMinorUnits: actualAmountMinorUnits.present
+        ? actualAmountMinorUnits.value
+        : this.actualAmountMinorUnits,
+    actualSpendingDate: actualSpendingDate.present
+        ? actualSpendingDate.value
+        : this.actualSpendingDate,
+    notes: notes.present ? notes.value : this.notes,
+    createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+    updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+    payloadJson: payloadJson ?? this.payloadJson,
+  );
+  PlanExpenseRow copyWithCompanion(PlanExpensesCompanion data) {
+    return PlanExpenseRow(
+      id: data.id.present ? data.id.value : this.id,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      name: data.name.present ? data.name.value : this.name,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
+      estimatedAmountMinorUnits: data.estimatedAmountMinorUnits.present
+          ? data.estimatedAmountMinorUnits.value
+          : this.estimatedAmountMinorUnits,
+      actualAmountMinorUnits: data.actualAmountMinorUnits.present
+          ? data.actualAmountMinorUnits.value
+          : this.actualAmountMinorUnits,
+      actualSpendingDate: data.actualSpendingDate.present
+          ? data.actualSpendingDate.value
+          : this.actualSpendingDate,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAtMicros: data.createdAtMicros.present
+          ? data.createdAtMicros.value
+          : this.createdAtMicros,
+      updatedAtMicros: data.updatedAtMicros.present
+          ? data.updatedAtMicros.value
+          : this.updatedAtMicros,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanExpenseRow(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('name: $name, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('estimatedAmountMinorUnits: $estimatedAmountMinorUnits, ')
+          ..write('actualAmountMinorUnits: $actualAmountMinorUnits, ')
+          ..write('actualSpendingDate: $actualSpendingDate, ')
+          ..write('notes: $notes, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('payloadJson: $payloadJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    planId,
+    name,
+    categoryCode,
+    estimatedAmountMinorUnits,
+    actualAmountMinorUnits,
+    actualSpendingDate,
+    notes,
+    createdAtMicros,
+    updatedAtMicros,
+    payloadJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanExpenseRow &&
+          other.id == this.id &&
+          other.planId == this.planId &&
+          other.name == this.name &&
+          other.categoryCode == this.categoryCode &&
+          other.estimatedAmountMinorUnits == this.estimatedAmountMinorUnits &&
+          other.actualAmountMinorUnits == this.actualAmountMinorUnits &&
+          other.actualSpendingDate == this.actualSpendingDate &&
+          other.notes == this.notes &&
+          other.createdAtMicros == this.createdAtMicros &&
+          other.updatedAtMicros == this.updatedAtMicros &&
+          other.payloadJson == this.payloadJson);
+}
+
+class PlanExpensesCompanion extends UpdateCompanion<PlanExpenseRow> {
+  final Value<String> id;
+  final Value<String> planId;
+  final Value<String> name;
+  final Value<String> categoryCode;
+  final Value<int?> estimatedAmountMinorUnits;
+  final Value<int?> actualAmountMinorUnits;
+  final Value<String?> actualSpendingDate;
+  final Value<String?> notes;
+  final Value<int> createdAtMicros;
+  final Value<int> updatedAtMicros;
+  final Value<String> payloadJson;
+  final Value<int> rowid;
+  const PlanExpensesCompanion({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    this.estimatedAmountMinorUnits = const Value.absent(),
+    this.actualAmountMinorUnits = const Value.absent(),
+    this.actualSpendingDate = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAtMicros = const Value.absent(),
+    this.updatedAtMicros = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanExpensesCompanion.insert({
+    required String id,
+    required String planId,
+    required String name,
+    required String categoryCode,
+    this.estimatedAmountMinorUnits = const Value.absent(),
+    this.actualAmountMinorUnits = const Value.absent(),
+    this.actualSpendingDate = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int createdAtMicros,
+    required int updatedAtMicros,
+    required String payloadJson,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       planId = Value(planId),
+       name = Value(name),
+       categoryCode = Value(categoryCode),
+       createdAtMicros = Value(createdAtMicros),
+       updatedAtMicros = Value(updatedAtMicros),
+       payloadJson = Value(payloadJson);
+  static Insertable<PlanExpenseRow> custom({
+    Expression<String>? id,
+    Expression<String>? planId,
+    Expression<String>? name,
+    Expression<String>? categoryCode,
+    Expression<int>? estimatedAmountMinorUnits,
+    Expression<int>? actualAmountMinorUnits,
+    Expression<String>? actualSpendingDate,
+    Expression<String>? notes,
+    Expression<int>? createdAtMicros,
+    Expression<int>? updatedAtMicros,
+    Expression<String>? payloadJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (planId != null) 'plan_id': planId,
+      if (name != null) 'name': name,
+      if (categoryCode != null) 'category_code': categoryCode,
+      if (estimatedAmountMinorUnits != null)
+        'estimated_amount_minor_units': estimatedAmountMinorUnits,
+      if (actualAmountMinorUnits != null)
+        'actual_amount_minor_units': actualAmountMinorUnits,
+      if (actualSpendingDate != null)
+        'actual_spending_date': actualSpendingDate,
+      if (notes != null) 'notes': notes,
+      if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
+      if (updatedAtMicros != null) 'updated_at_micros': updatedAtMicros,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanExpensesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? planId,
+    Value<String>? name,
+    Value<String>? categoryCode,
+    Value<int?>? estimatedAmountMinorUnits,
+    Value<int?>? actualAmountMinorUnits,
+    Value<String?>? actualSpendingDate,
+    Value<String?>? notes,
+    Value<int>? createdAtMicros,
+    Value<int>? updatedAtMicros,
+    Value<String>? payloadJson,
+    Value<int>? rowid,
+  }) {
+    return PlanExpensesCompanion(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      name: name ?? this.name,
+      categoryCode: categoryCode ?? this.categoryCode,
+      estimatedAmountMinorUnits:
+          estimatedAmountMinorUnits ?? this.estimatedAmountMinorUnits,
+      actualAmountMinorUnits:
+          actualAmountMinorUnits ?? this.actualAmountMinorUnits,
+      actualSpendingDate: actualSpendingDate ?? this.actualSpendingDate,
+      notes: notes ?? this.notes,
+      createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+      updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+      payloadJson: payloadJson ?? this.payloadJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (estimatedAmountMinorUnits.present) {
+      map['estimated_amount_minor_units'] = Variable<int>(
+        estimatedAmountMinorUnits.value,
+      );
+    }
+    if (actualAmountMinorUnits.present) {
+      map['actual_amount_minor_units'] = Variable<int>(
+        actualAmountMinorUnits.value,
+      );
+    }
+    if (actualSpendingDate.present) {
+      map['actual_spending_date'] = Variable<String>(actualSpendingDate.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAtMicros.present) {
+      map['created_at_micros'] = Variable<int>(createdAtMicros.value);
+    }
+    if (updatedAtMicros.present) {
+      map['updated_at_micros'] = Variable<int>(updatedAtMicros.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanExpensesCompanion(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('name: $name, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('estimatedAmountMinorUnits: $estimatedAmountMinorUnits, ')
+          ..write('actualAmountMinorUnits: $actualAmountMinorUnits, ')
+          ..write('actualSpendingDate: $actualSpendingDate, ')
+          ..write('notes: $notes, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   _$TogetherFoundationDatabase(QueryExecutor e) : super(e);
   $TogetherFoundationDatabaseManager get managers =>
@@ -14464,6 +15691,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     this,
   );
   late final $PersonalGoalsTable personalGoals = $PersonalGoalsTable(this);
+  late final $PlanBudgetsTable planBudgets = $PlanBudgetsTable(this);
+  late final $PlanExpensesTable planExpenses = $PlanExpensesTable(this);
   late final Index idxActivityDefinitionsCategory = Index(
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
@@ -14600,6 +15829,14 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_personal_goals_frequency',
     'CREATE INDEX idx_personal_goals_frequency ON personal_goals (frequency_code)',
   );
+  late final Index idxPlanExpensesPlanCategory = Index(
+    'idx_plan_expenses_plan_category',
+    'CREATE INDEX idx_plan_expenses_plan_category ON plan_expenses (plan_id, category_code)',
+  );
+  late final Index idxPlanExpensesPlanUpdated = Index(
+    'idx_plan_expenses_plan_updated',
+    'CREATE INDEX idx_plan_expenses_plan_updated ON plan_expenses (plan_id, updated_at_micros)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14634,6 +15871,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     availabilityExceptions,
     knownCommitments,
     personalGoals,
+    planBudgets,
+    planExpenses,
     idxActivityDefinitionsCategory,
     idxActivityDefinitionsCareCategory,
     idxActivityContextsContext,
@@ -14668,6 +15907,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxKnownCommitmentsSubjectDate,
     idxPersonalGoalsStatusCategory,
     idxPersonalGoalsFrequency,
+    idxPlanExpensesPlanCategory,
+    idxPlanExpensesPlanUpdated,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -14819,6 +16060,20 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
       result: [
         TableUpdate('reminder_outcome_revisions', kind: UpdateKind.delete),
       ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'moment_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('plan_budgets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'moment_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('plan_expenses', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -20203,6 +21458,44 @@ final class $$MomentPlansTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PlanBudgetsTable, List<PlanBudgetRow>>
+  _planBudgetsRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planBudgets,
+        aliasName: 'moment_plans__id__plan_budgets__plan_id',
+      );
+
+  $$PlanBudgetsTableProcessedTableManager get planBudgetsRefs {
+    final manager = $$PlanBudgetsTableTableManager(
+      $_db,
+      $_db.planBudgets,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_planBudgetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PlanExpensesTable, List<PlanExpenseRow>>
+  _planExpensesRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planExpenses,
+        aliasName: 'moment_plans__id__plan_expenses__plan_id',
+      );
+
+  $$PlanExpensesTableProcessedTableManager get planExpensesRefs {
+    final manager = $$PlanExpensesTableTableManager(
+      $_db,
+      $_db.planExpenses,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_planExpensesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MomentPlansTableFilterComposer
@@ -20425,6 +21718,56 @@ class $$MomentPlansTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> planBudgetsRefs(
+    Expression<bool> Function($$PlanBudgetsTableFilterComposer f) f,
+  ) {
+    final $$PlanBudgetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planBudgets,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanBudgetsTableFilterComposer(
+            $db: $db,
+            $table: $db.planBudgets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> planExpensesRefs(
+    Expression<bool> Function($$PlanExpensesTableFilterComposer f) f,
+  ) {
+    final $$PlanExpensesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planExpenses,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanExpensesTableFilterComposer(
+            $db: $db,
+            $table: $db.planExpenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -20741,6 +22084,56 @@ class $$MomentPlansTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> planBudgetsRefs<T extends Object>(
+    Expression<T> Function($$PlanBudgetsTableAnnotationComposer a) f,
+  ) {
+    final $$PlanBudgetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planBudgets,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanBudgetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planBudgets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> planExpensesRefs<T extends Object>(
+    Expression<T> Function($$PlanExpensesTableAnnotationComposer a) f,
+  ) {
+    final $$PlanExpensesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planExpenses,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanExpensesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planExpenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MomentPlansTableTableManager
@@ -20763,6 +22156,8 @@ class $$MomentPlansTableTableManager
             bool planMilestoneTaskAssociationsRefs,
             bool planStepDependenciesRefs,
             bool planStepScheduleRevisionsRefs,
+            bool planBudgetsRefs,
+            bool planExpensesRefs,
           })
         > {
   $$MomentPlansTableTableManager(
@@ -20858,6 +22253,8 @@ class $$MomentPlansTableTableManager
                 planMilestoneTaskAssociationsRefs = false,
                 planStepDependenciesRefs = false,
                 planStepScheduleRevisionsRefs = false,
+                planBudgetsRefs = false,
+                planExpensesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -20869,6 +22266,8 @@ class $$MomentPlansTableTableManager
                     if (planStepDependenciesRefs) db.planStepDependencies,
                     if (planStepScheduleRevisionsRefs)
                       db.planStepScheduleRevisions,
+                    if (planBudgetsRefs) db.planBudgets,
+                    if (planExpensesRefs) db.planExpenses,
                   ],
                   addJoins:
                       <
@@ -21002,6 +22401,46 @@ class $$MomentPlansTableTableManager
                           referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
+                      if (planBudgetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MomentPlanRow,
+                          $MomentPlansTable,
+                          PlanBudgetRow,
+                          $PlanBudgetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MomentPlansTableReferences
+                              ._planBudgetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MomentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planBudgetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
+                      if (planExpensesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MomentPlanRow,
+                          $MomentPlansTable,
+                          PlanExpenseRow,
+                          $PlanExpensesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MomentPlansTableReferences
+                              ._planExpensesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MomentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planExpensesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -21029,6 +22468,8 @@ typedef $$MomentPlansTableProcessedTableManager =
         bool planMilestoneTaskAssociationsRefs,
         bool planStepDependenciesRefs,
         bool planStepScheduleRevisionsRefs,
+        bool planBudgetsRefs,
+        bool planExpensesRefs,
       })
     >;
 typedef $$PlanMilestonesTableCreateCompanionBuilder =
@@ -27071,6 +28512,828 @@ typedef $$PersonalGoalsTableProcessedTableManager =
       PersonalGoalRow,
       PrefetchHooks Function()
     >;
+typedef $$PlanBudgetsTableCreateCompanionBuilder =
+    PlanBudgetsCompanion Function({
+      required String planId,
+      required String currencyCode,
+      required int minorUnits,
+      Value<int?> spendingLimitMinorUnits,
+      required int createdAtMicros,
+      required int updatedAtMicros,
+      required String payloadJson,
+      Value<int> rowid,
+    });
+typedef $$PlanBudgetsTableUpdateCompanionBuilder =
+    PlanBudgetsCompanion Function({
+      Value<String> planId,
+      Value<String> currencyCode,
+      Value<int> minorUnits,
+      Value<int?> spendingLimitMinorUnits,
+      Value<int> createdAtMicros,
+      Value<int> updatedAtMicros,
+      Value<String> payloadJson,
+      Value<int> rowid,
+    });
+
+final class $$PlanBudgetsTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PlanBudgetsTable,
+          PlanBudgetRow
+        > {
+  $$PlanBudgetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MomentPlansTable _planIdTable(_$TogetherFoundationDatabase db) =>
+      db.momentPlans.createAlias('plan_budgets__plan_id__moment_plans__id');
+
+  $$MomentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$MomentPlansTableTableManager(
+      $_db,
+      $_db.momentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlanBudgetsTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanBudgetsTable> {
+  $$PlanBudgetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minorUnits => $composableBuilder(
+    column: $table.minorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get spendingLimitMinorUnits => $composableBuilder(
+    column: $table.spendingLimitMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MomentPlansTableFilterComposer get planId {
+    final $$MomentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanBudgetsTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanBudgetsTable> {
+  $$PlanBudgetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minorUnits => $composableBuilder(
+    column: $table.minorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get spendingLimitMinorUnits => $composableBuilder(
+    column: $table.spendingLimitMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MomentPlansTableOrderingComposer get planId {
+    final $$MomentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanBudgetsTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanBudgetsTable> {
+  $$PlanBudgetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get minorUnits => $composableBuilder(
+    column: $table.minorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get spendingLimitMinorUnits => $composableBuilder(
+    column: $table.spendingLimitMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  $$MomentPlansTableAnnotationComposer get planId {
+    final $$MomentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanBudgetsTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PlanBudgetsTable,
+          PlanBudgetRow,
+          $$PlanBudgetsTableFilterComposer,
+          $$PlanBudgetsTableOrderingComposer,
+          $$PlanBudgetsTableAnnotationComposer,
+          $$PlanBudgetsTableCreateCompanionBuilder,
+          $$PlanBudgetsTableUpdateCompanionBuilder,
+          (PlanBudgetRow, $$PlanBudgetsTableReferences),
+          PlanBudgetRow,
+          PrefetchHooks Function({bool planId})
+        > {
+  $$PlanBudgetsTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PlanBudgetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlanBudgetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlanBudgetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlanBudgetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> planId = const Value.absent(),
+                Value<String> currencyCode = const Value.absent(),
+                Value<int> minorUnits = const Value.absent(),
+                Value<int?> spendingLimitMinorUnits = const Value.absent(),
+                Value<int> createdAtMicros = const Value.absent(),
+                Value<int> updatedAtMicros = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlanBudgetsCompanion(
+                planId: planId,
+                currencyCode: currencyCode,
+                minorUnits: minorUnits,
+                spendingLimitMinorUnits: spendingLimitMinorUnits,
+                createdAtMicros: createdAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String planId,
+                required String currencyCode,
+                required int minorUnits,
+                Value<int?> spendingLimitMinorUnits = const Value.absent(),
+                required int createdAtMicros,
+                required int updatedAtMicros,
+                required String payloadJson,
+                Value<int> rowid = const Value.absent(),
+              }) => PlanBudgetsCompanion.insert(
+                planId: planId,
+                currencyCode: currencyCode,
+                minorUnits: minorUnits,
+                spendingLimitMinorUnits: spendingLimitMinorUnits,
+                createdAtMicros: createdAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlanBudgetsTable, PlanBudgetRow>(table),
+                  $$PlanBudgetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$PlanBudgetsTableReferences
+                            ._planIdTable(db),
+                        referencedColumn: $$PlanBudgetsTableReferences
+                            ._planIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlanBudgetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PlanBudgetsTable,
+      PlanBudgetRow,
+      $$PlanBudgetsTableFilterComposer,
+      $$PlanBudgetsTableOrderingComposer,
+      $$PlanBudgetsTableAnnotationComposer,
+      $$PlanBudgetsTableCreateCompanionBuilder,
+      $$PlanBudgetsTableUpdateCompanionBuilder,
+      (PlanBudgetRow, $$PlanBudgetsTableReferences),
+      PlanBudgetRow,
+      PrefetchHooks Function({bool planId})
+    >;
+typedef $$PlanExpensesTableCreateCompanionBuilder =
+    PlanExpensesCompanion Function({
+      required String id,
+      required String planId,
+      required String name,
+      required String categoryCode,
+      Value<int?> estimatedAmountMinorUnits,
+      Value<int?> actualAmountMinorUnits,
+      Value<String?> actualSpendingDate,
+      Value<String?> notes,
+      required int createdAtMicros,
+      required int updatedAtMicros,
+      required String payloadJson,
+      Value<int> rowid,
+    });
+typedef $$PlanExpensesTableUpdateCompanionBuilder =
+    PlanExpensesCompanion Function({
+      Value<String> id,
+      Value<String> planId,
+      Value<String> name,
+      Value<String> categoryCode,
+      Value<int?> estimatedAmountMinorUnits,
+      Value<int?> actualAmountMinorUnits,
+      Value<String?> actualSpendingDate,
+      Value<String?> notes,
+      Value<int> createdAtMicros,
+      Value<int> updatedAtMicros,
+      Value<String> payloadJson,
+      Value<int> rowid,
+    });
+
+final class $$PlanExpensesTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PlanExpensesTable,
+          PlanExpenseRow
+        > {
+  $$PlanExpensesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MomentPlansTable _planIdTable(_$TogetherFoundationDatabase db) =>
+      db.momentPlans.createAlias('plan_expenses__plan_id__moment_plans__id');
+
+  $$MomentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$MomentPlansTableTableManager(
+      $_db,
+      $_db.momentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlanExpensesTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanExpensesTable> {
+  $$PlanExpensesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get estimatedAmountMinorUnits => $composableBuilder(
+    column: $table.estimatedAmountMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualAmountMinorUnits => $composableBuilder(
+    column: $table.actualAmountMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actualSpendingDate => $composableBuilder(
+    column: $table.actualSpendingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MomentPlansTableFilterComposer get planId {
+    final $$MomentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanExpensesTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanExpensesTable> {
+  $$PlanExpensesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get estimatedAmountMinorUnits => $composableBuilder(
+    column: $table.estimatedAmountMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualAmountMinorUnits => $composableBuilder(
+    column: $table.actualAmountMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actualSpendingDate => $composableBuilder(
+    column: $table.actualSpendingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MomentPlansTableOrderingComposer get planId {
+    final $$MomentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanExpensesTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanExpensesTable> {
+  $$PlanExpensesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get estimatedAmountMinorUnits => $composableBuilder(
+    column: $table.estimatedAmountMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualAmountMinorUnits => $composableBuilder(
+    column: $table.actualAmountMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actualSpendingDate => $composableBuilder(
+    column: $table.actualSpendingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  $$MomentPlansTableAnnotationComposer get planId {
+    final $$MomentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanExpensesTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PlanExpensesTable,
+          PlanExpenseRow,
+          $$PlanExpensesTableFilterComposer,
+          $$PlanExpensesTableOrderingComposer,
+          $$PlanExpensesTableAnnotationComposer,
+          $$PlanExpensesTableCreateCompanionBuilder,
+          $$PlanExpensesTableUpdateCompanionBuilder,
+          (PlanExpenseRow, $$PlanExpensesTableReferences),
+          PlanExpenseRow,
+          PrefetchHooks Function({bool planId})
+        > {
+  $$PlanExpensesTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PlanExpensesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlanExpensesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlanExpensesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlanExpensesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> planId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> categoryCode = const Value.absent(),
+                Value<int?> estimatedAmountMinorUnits = const Value.absent(),
+                Value<int?> actualAmountMinorUnits = const Value.absent(),
+                Value<String?> actualSpendingDate = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> createdAtMicros = const Value.absent(),
+                Value<int> updatedAtMicros = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlanExpensesCompanion(
+                id: id,
+                planId: planId,
+                name: name,
+                categoryCode: categoryCode,
+                estimatedAmountMinorUnits: estimatedAmountMinorUnits,
+                actualAmountMinorUnits: actualAmountMinorUnits,
+                actualSpendingDate: actualSpendingDate,
+                notes: notes,
+                createdAtMicros: createdAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String planId,
+                required String name,
+                required String categoryCode,
+                Value<int?> estimatedAmountMinorUnits = const Value.absent(),
+                Value<int?> actualAmountMinorUnits = const Value.absent(),
+                Value<String?> actualSpendingDate = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required int createdAtMicros,
+                required int updatedAtMicros,
+                required String payloadJson,
+                Value<int> rowid = const Value.absent(),
+              }) => PlanExpensesCompanion.insert(
+                id: id,
+                planId: planId,
+                name: name,
+                categoryCode: categoryCode,
+                estimatedAmountMinorUnits: estimatedAmountMinorUnits,
+                actualAmountMinorUnits: actualAmountMinorUnits,
+                actualSpendingDate: actualSpendingDate,
+                notes: notes,
+                createdAtMicros: createdAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                payloadJson: payloadJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlanExpensesTable, PlanExpenseRow>(table),
+                  $$PlanExpensesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$PlanExpensesTableReferences
+                            ._planIdTable(db),
+                        referencedColumn: $$PlanExpensesTableReferences
+                            ._planIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlanExpensesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PlanExpensesTable,
+      PlanExpenseRow,
+      $$PlanExpensesTableFilterComposer,
+      $$PlanExpensesTableOrderingComposer,
+      $$PlanExpensesTableAnnotationComposer,
+      $$PlanExpensesTableCreateCompanionBuilder,
+      $$PlanExpensesTableUpdateCompanionBuilder,
+      (PlanExpenseRow, $$PlanExpensesTableReferences),
+      PlanExpenseRow,
+      PrefetchHooks Function({bool planId})
+    >;
 
 class $TogetherFoundationDatabaseManager {
   final _$TogetherFoundationDatabase _db;
@@ -27149,4 +29412,8 @@ class $TogetherFoundationDatabaseManager {
       $$KnownCommitmentsTableTableManager(_db, _db.knownCommitments);
   $$PersonalGoalsTableTableManager get personalGoals =>
       $$PersonalGoalsTableTableManager(_db, _db.personalGoals);
+  $$PlanBudgetsTableTableManager get planBudgets =>
+      $$PlanBudgetsTableTableManager(_db, _db.planBudgets);
+  $$PlanExpensesTableTableManager get planExpenses =>
+      $$PlanExpensesTableTableManager(_db, _db.planExpenses);
 }

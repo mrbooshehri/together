@@ -333,6 +333,83 @@ class PlanStepScheduleRevisions extends Table {
   List<String> get customConstraints => ['CHECK (sequence >= 1)'];
 }
 
+@DataClassName('PlanBudgetRow')
+class PlanBudgets extends Table {
+  @override
+  String get tableName => 'plan_budgets';
+
+  TextColumn get planId =>
+      text().references(MomentPlans, #id, onDelete: KeyAction.cascade)();
+  TextColumn get currencyCode => text()();
+  IntColumn get minorUnits => integer()();
+  IntColumn get spendingLimitMinorUnits => integer().nullable()();
+  IntColumn get createdAtMicros => integer()();
+  IntColumn get updatedAtMicros => integer()();
+  TextColumn get payloadJson => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {planId};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(plan_id) = 36)',
+    "CHECK (length(currency_code) = 3 AND currency_code GLOB '[A-Z][A-Z][A-Z]')",
+    'CHECK (minor_units BETWEEN 0 AND 4)',
+    'CHECK (spending_limit_minor_units IS NULL OR '
+        'spending_limit_minor_units BETWEEN 0 AND 9223372036854775807)',
+    'CHECK (updated_at_micros >= created_at_micros)',
+  ];
+}
+
+@DataClassName('PlanExpenseRow')
+@TableIndex(
+  name: 'idx_plan_expenses_plan_category',
+  columns: {#planId, #categoryCode},
+)
+@TableIndex(
+  name: 'idx_plan_expenses_plan_updated',
+  columns: {#planId, #updatedAtMicros},
+)
+class PlanExpenses extends Table {
+  @override
+  String get tableName => 'plan_expenses';
+
+  TextColumn get id => text()();
+  TextColumn get planId =>
+      text().references(MomentPlans, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  TextColumn get categoryCode => text()();
+  IntColumn get estimatedAmountMinorUnits => integer().nullable()();
+  IntColumn get actualAmountMinorUnits => integer().nullable()();
+  TextColumn get actualSpendingDate => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAtMicros => integer()();
+  IntColumn get updatedAtMicros => integer()();
+  TextColumn get payloadJson => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(id) = 36)',
+    'CHECK (length(plan_id) = 36)',
+    'CHECK (length(trim(name)) > 0)',
+    "CHECK (category_code IN ('gifts', 'food_dining', 'flowers_decorations', "
+        "'travel_transport', 'accommodation', 'activities', 'venue', 'other'))",
+    'CHECK (estimated_amount_minor_units IS NULL OR '
+        'estimated_amount_minor_units BETWEEN 0 AND 9223372036854775807)',
+    'CHECK (actual_amount_minor_units IS NULL OR '
+        'actual_amount_minor_units BETWEEN 0 AND 9223372036854775807)',
+    'CHECK (estimated_amount_minor_units IS NOT NULL OR '
+        'actual_amount_minor_units IS NOT NULL)',
+    'CHECK (actual_spending_date IS NULL OR '
+        '(actual_amount_minor_units IS NOT NULL AND '
+        'length(actual_spending_date) = 10))',
+    'CHECK (updated_at_micros >= created_at_micros)',
+  ];
+}
+
 @DataClassName('ReminderDefinitionRow')
 @TableIndex(
   name: 'idx_reminder_definitions_enabled',

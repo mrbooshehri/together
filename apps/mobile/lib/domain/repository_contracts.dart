@@ -6,6 +6,7 @@ import 'insights_goals.dart';
 import 'inventory_item.dart';
 import 'insights_models.dart';
 import 'planning_models.dart';
+import 'planning_budget.dart';
 import 'recorded_actions.dart';
 import 'reminder_models.dart';
 import 'saved_idea.dart';
@@ -242,6 +243,15 @@ abstract interface class PlanningRepository {
     required UuidV4 planId,
     required UuidV4 stepId,
     required List<UuidV4> milestoneIds,
+  });
+  Stream<PlanBudget?> watchPlanBudget(UuidV4 specialPlanId);
+  Future<void> savePlanBudget(PlanBudget budget);
+  Stream<List<PlanExpense>> watchPlanExpenses(UuidV4 specialPlanId);
+  Future<PlanExpense> createPlanExpense(PlanExpense expense);
+  Future<PlanExpense> updatePlanExpense(PlanExpense expense);
+  Future<void> deletePlanExpense({
+    required UuidV4 planId,
+    required UuidV4 expenseId,
   });
   Stream<List<PlanStep>> watchSteps(UuidV4 planId);
   Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId);

@@ -63,6 +63,11 @@ abstract final class TogetherGradients {
     end: Alignment(0.82, 0.57),
     colors: [Color(0xFFE9DFC7), Color(0xFFF5EFE4)],
   );
+  static const budget = LinearGradient(
+    begin: Alignment(-0.82, -0.57),
+    end: Alignment(0.82, 0.57),
+    colors: [Color(0xFFDDD6E9), Color(0xFFF0ECF5)],
+  );
 }
 
 abstract final class TogetherSpacing {

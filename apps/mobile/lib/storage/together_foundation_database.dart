@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 11;
+const foundationSchemaVersion = 12;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -47,6 +47,8 @@ const foundationMetadataFormatVersion = 1;
     AvailabilityExceptions,
     KnownCommitments,
     PersonalGoals,
+    PlanBudgets,
+    PlanExpenses,
   ],
 )
 final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
@@ -69,6 +71,7 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
         await _createSchedulingPlanningTriggers();
         await _createPlanMilestoneTriggers();
         await _createPlanMilestoneTaskAssociationTriggers();
+        await _createPlanBudgetTriggers();
         await customStatement(
           'CREATE INDEX idx_moment_plans_type_status_date '
           'ON moment_plans(plan_type_code, status_code, anchor_date)',
@@ -121,7 +124,15 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
           if (from <= 10) {
             await _createVersionElevenSchema(migrator);
           }
-          await _createPlanMilestoneTaskAssociationTriggers();
+          if (from <= 11) {
+            await _createVersionTwelveSchema(migrator);
+          }
+          // The v10->v11 upgrade creates these guards after adding the
+          // association table. Existing v11 databases already contain them;
+          // recreating them here would make the v11->v12 migration fail.
+          if (from <= 10) {
+            await _createPlanMilestoneTaskAssociationTriggers();
+          }
           await customStatement(
             'PRAGMA user_version = $foundationSchemaVersion',
           );
@@ -534,6 +545,81 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
 
   Future<void> _createVersionElevenSchema(Migrator migrator) async {
     await migrator.createTable(planMilestoneTaskAssociations);
+  }
+
+  Future<void> _createVersionTwelveSchema(Migrator migrator) async {
+    await migrator.createTable(planBudgets);
+    await migrator.createTable(planExpenses);
+    await _createPlanBudgetTriggers();
+  }
+
+  Future<void> _createPlanBudgetTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER plan_budget_insert_guard
+      BEFORE INSERT ON plan_budgets
+      WHEN NOT EXISTS (
+        SELECT 1 FROM moment_plans plan
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'completed', 'cancelled'
+          )
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_budget_owner'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_budget_update_guard
+      BEFORE UPDATE ON plan_budgets
+      WHEN NOT EXISTS (
+        SELECT 1 FROM moment_plans plan
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'completed', 'cancelled'
+          )
+      ) OR (
+        (NEW.currency_code <> OLD.currency_code OR NEW.minor_units <> OLD.minor_units)
+        AND EXISTS (SELECT 1 FROM plan_expenses expense WHERE expense.plan_id = OLD.plan_id)
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_budget_update'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_expense_insert_guard
+      BEFORE INSERT ON plan_expenses
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM moment_plans plan
+        JOIN plan_budgets budget ON budget.plan_id = plan.id
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'completed', 'cancelled'
+          )
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_expense_owner'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER plan_expense_update_guard
+      BEFORE UPDATE ON plan_expenses
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM moment_plans plan
+        JOIN plan_budgets budget ON budget.plan_id = plan.id
+        WHERE plan.id = NEW.plan_id
+          AND plan.plan_type_code = 'special'
+          AND plan.status_code NOT IN (
+            'proposed', 'awaiting_approval', 'approved', 'completed', 'cancelled'
+          )
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid_plan_expense_update'); END
+    ''');
+    await customStatement('''
+      CREATE TRIGGER moment_plan_budget_type_guard
+      BEFORE UPDATE OF plan_type_code ON moment_plans
+      WHEN NEW.plan_type_code IS NOT 'special'
+        AND EXISTS (SELECT 1 FROM plan_budgets budget WHERE budget.plan_id = OLD.id)
+      BEGIN SELECT RAISE(ABORT, 'plan_budget_requires_special_plan'); END
+    ''');
   }
 
   Future<void> _createPlanMilestoneTaskAssociationTriggers() async {

@@ -30,7 +30,7 @@ class TogetherCompletionProgress extends StatelessWidget {
   );
 }
 
-enum TogetherGradient { connection, care, moments }
+enum TogetherGradient { connection, care, moments, budget }
 
 enum TogetherButtonVariant { primary, secondary, outlined, text }
 
@@ -501,6 +501,7 @@ class TogetherGradientCard extends StatelessWidget {
       TogetherGradient.connection => TogetherGradients.connection,
       TogetherGradient.care => TogetherGradients.care,
       TogetherGradient.moments => TogetherGradients.moments,
+      TogetherGradient.budget => TogetherGradients.budget,
     };
     final radius = BorderRadius.circular(TogetherRadius.large);
     return Semantics(
@@ -901,17 +902,20 @@ class TogetherTextField extends StatelessWidget {
     this.trailing,
     this.enabled = true,
     this.maxLines = 1,
+    this.keyboardType,
   });
   final TextEditingController? controller;
   final String? label, hint, helper, error;
   final Widget? leading, trailing;
   final bool enabled;
   final int? maxLines;
+  final TextInputType? keyboardType;
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     enabled: enabled,
     maxLines: maxLines,
+    keyboardType: keyboardType,
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,

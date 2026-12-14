@@ -7,7 +7,9 @@ import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import '../domain/availability_models.dart';
 import '../domain/calendar_source.dart';
 import '../domain/canonical_serializers.dart';
+import '../domain/currency_catalog.dart';
 import '../domain/planning_models.dart';
+import '../domain/planning_budget.dart';
 import '../domain/recorded_actions.dart';
 import '../domain/reminder_models.dart';
 import '../domain/repository_contracts.dart';
@@ -753,6 +755,160 @@ final class DriftPlanningRepository implements PlanningRepository {
   });
 
   @override
+  Stream<PlanBudget?> watchPlanBudget(UuidV4 specialPlanId) {
+    accessGuard.ensureReady();
+    return _safeStream(
+      accessGuard,
+      (database.select(
+        database.planBudgets,
+      )..where((row) => row.planId.equals(specialPlanId.value))).watch(),
+      (rows) => rows.isEmpty ? null : _decodePlanBudgetRow(rows.single),
+    );
+  }
+
+  @override
+  Stream<List<PlanExpense>> watchPlanExpenses(UuidV4 specialPlanId) {
+    accessGuard.ensureReady();
+    final source =
+        (database.select(database.planExpenses)
+              ..where((row) => row.planId.equals(specialPlanId.value))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.categoryCode),
+                (row) => OrderingTerm.asc(row.name),
+                (row) => OrderingTerm.asc(row.id),
+              ]))
+            .watch();
+    return _safeStream(
+      accessGuard,
+      source,
+      (rows) => List.unmodifiable(rows.map(_decodePlanExpenseRow)),
+    );
+  }
+
+  @override
+  Future<void> savePlanBudget(PlanBudget budget) => _guarded(
+    accessGuard,
+    () async {
+      await database.transaction(() async {
+        final plan = await _budgetPlan(budget.planId);
+        _ensureBudgetMutationAllowed(plan);
+        final existingRow =
+            await (database.select(database.planBudgets)
+                  ..where((row) => row.planId.equals(budget.planId.value)))
+                .getSingleOrNull();
+        if (existingRow == null) {
+          if (budget.createdAt != budget.updatedAt) {
+            throw const RepositoryFailure(
+              RepositoryFailureCode.constraintViolation,
+            );
+          }
+          await database
+              .into(database.planBudgets)
+              .insert(_planBudgetCompanion(budget));
+          return;
+        }
+        final existing = _decodePlanBudgetRow(existingRow);
+        if (existing.createdAt != budget.createdAt ||
+            budget.updatedAt.compareTo(existing.updatedAt) < 0) {
+          throw const RepositoryFailure(RepositoryFailureCode.conflict);
+        }
+        if (existing.currencyCode != budget.currencyCode) {
+          final count = await database
+              .customSelect(
+                'SELECT COUNT(*) AS value FROM plan_expenses WHERE plan_id = ?',
+                variables: [Variable<String>(budget.planId.value)],
+                readsFrom: {database.planExpenses},
+              )
+              .getSingle();
+          if (count.read<int>('value') != 0) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+        }
+        await (database.update(database.planBudgets)
+              ..where((row) => row.planId.equals(budget.planId.value)))
+            .write(_planBudgetCompanion(budget));
+      });
+    },
+  );
+
+  @override
+  Future<PlanExpense> createPlanExpense(PlanExpense expense) =>
+      _guarded(accessGuard, () async {
+        return database.transaction(() async {
+          final plan = await _budgetPlan(expense.planId);
+          _ensureBudgetMutationAllowed(plan);
+          final budget =
+              await (database.select(database.planBudgets)
+                    ..where((row) => row.planId.equals(expense.planId.value)))
+                  .getSingleOrNull();
+          if (budget == null) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+          if (expense.createdAt != expense.updatedAt) {
+            throw const RepositoryFailure(
+              RepositoryFailureCode.constraintViolation,
+            );
+          }
+          final duplicate = await (database.select(
+            database.planExpenses,
+          )..where((row) => row.id.equals(expense.id.value))).getSingleOrNull();
+          if (duplicate != null) {
+            throw const RepositoryFailure(
+              RepositoryFailureCode.constraintViolation,
+            );
+          }
+          await database
+              .into(database.planExpenses)
+              .insert(_planExpenseCompanion(expense));
+          return expense;
+        });
+      });
+
+  @override
+  Future<PlanExpense> updatePlanExpense(PlanExpense expense) =>
+      _guarded(accessGuard, () async {
+        return database.transaction(() async {
+          final plan = await _budgetPlan(expense.planId);
+          _ensureBudgetMutationAllowed(plan);
+          final currentRow = await (database.select(
+            database.planExpenses,
+          )..where((row) => row.id.equals(expense.id.value))).getSingleOrNull();
+          if (currentRow == null || currentRow.planId != expense.planId.value) {
+            throw const RepositoryFailure(RepositoryFailureCode.notFound);
+          }
+          final current = _decodePlanExpenseRow(currentRow);
+          if (current.createdAt != expense.createdAt ||
+              expense.updatedAt.compareTo(current.updatedAt) < 0) {
+            throw const RepositoryFailure(RepositoryFailureCode.conflict);
+          }
+          await (database.update(database.planExpenses)
+                ..where((row) => row.id.equals(expense.id.value)))
+              .write(_planExpenseCompanion(expense));
+          return expense;
+        });
+      });
+
+  @override
+  Future<void> deletePlanExpense({
+    required UuidV4 planId,
+    required UuidV4 expenseId,
+  }) => _guarded(accessGuard, () async {
+    await database.transaction(() async {
+      final plan = await _budgetPlan(planId);
+      _ensureBudgetMutationAllowed(plan);
+      final row = await (database.select(
+        database.planExpenses,
+      )..where((item) => item.id.equals(expenseId.value))).getSingleOrNull();
+      if (row == null || row.planId != planId.value) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      await (database.delete(
+        database.planExpenses,
+      )..where((item) => item.id.equals(expenseId.value))).go();
+    });
+  });
+
+  @override
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) {
     accessGuard.ensureReady();
     return _safeStream(
@@ -826,6 +982,8 @@ final class DriftPlanningRepository implements PlanningRepository {
     }
     return plan;
   }
+
+  Future<MomentPlan> _budgetPlan(UuidV4 planId) => _milestonePlan(planId);
 
   @override
   Future<PlanStep> createPlanStep(PlanStep step) => _guarded(
@@ -1958,6 +2116,64 @@ PlanMilestone _decodePlanMilestoneRow(PlanMilestoneRow row) {
   return value;
 }
 
+PlanBudget _decodePlanBudgetRow(PlanBudgetRow row) {
+  final value = _decode(row.payloadJson, CanonicalDeserializer.planBudget);
+  final currency = CurrencyCatalog.find(value.currencyCode);
+  if (currency == null ||
+      row.planId != value.planId.value ||
+      row.currencyCode != value.currencyCode ||
+      row.minorUnits != currency.minorUnits ||
+      row.spendingLimitMinorUnits != value.spendingLimitMinorUnits ||
+      row.createdAtMicros != value.createdAt.microsecondsSinceEpoch ||
+      row.updatedAtMicros != value.updatedAt.microsecondsSinceEpoch) {
+    throw const FormatException('Stored plan budget projections disagree.');
+  }
+  return value;
+}
+
+PlanExpense _decodePlanExpenseRow(PlanExpenseRow row) {
+  final value = _decode(row.payloadJson, CanonicalDeserializer.planExpense);
+  if (row.id != value.id.value ||
+      row.planId != value.planId.value ||
+      row.name != value.name ||
+      row.categoryCode != value.category.code ||
+      row.estimatedAmountMinorUnits != value.estimatedAmountMinorUnits ||
+      row.actualAmountMinorUnits != value.actualAmountMinorUnits ||
+      row.actualSpendingDate != value.actualSpendingDate?.toJson() ||
+      row.notes != value.notes ||
+      row.createdAtMicros != value.createdAt.microsecondsSinceEpoch ||
+      row.updatedAtMicros != value.updatedAt.microsecondsSinceEpoch) {
+    throw const FormatException('Stored plan expense projections disagree.');
+  }
+  return value;
+}
+
+PlanBudgetsCompanion _planBudgetCompanion(PlanBudget value) =>
+    PlanBudgetsCompanion.insert(
+      planId: value.planId.value,
+      currencyCode: value.currencyCode,
+      minorUnits: CurrencyCatalog.find(value.currencyCode)!.minorUnits,
+      spendingLimitMinorUnits: Value(value.spendingLimitMinorUnits),
+      createdAtMicros: value.createdAt.microsecondsSinceEpoch,
+      updatedAtMicros: value.updatedAt.microsecondsSinceEpoch,
+      payloadJson: jsonEncode(value.toCanonicalJson()),
+    );
+
+PlanExpensesCompanion _planExpenseCompanion(PlanExpense value) =>
+    PlanExpensesCompanion.insert(
+      id: value.id.value,
+      planId: value.planId.value,
+      name: value.name,
+      categoryCode: value.category.code,
+      estimatedAmountMinorUnits: Value(value.estimatedAmountMinorUnits),
+      actualAmountMinorUnits: Value(value.actualAmountMinorUnits),
+      actualSpendingDate: Value(value.actualSpendingDate?.toJson()),
+      notes: Value(value.notes),
+      createdAtMicros: value.createdAt.microsecondsSinceEpoch,
+      updatedAtMicros: value.updatedAt.microsecondsSinceEpoch,
+      payloadJson: jsonEncode(value.toCanonicalJson()),
+    );
+
 PlanMilestoneEvent _decodePlanMilestoneEventRow(PlanMilestoneEventRow row) {
   final value = _decode(
     row.payloadJson,
@@ -2011,6 +2227,17 @@ void _ensureMilestoneMutationAllowed(
       (!allowActive &&
           (plan.status == MomentPlanStatus.approved ||
               plan.status == MomentPlanStatus.active))) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+}
+
+void _ensureBudgetMutationAllowed(MomentPlan plan) {
+  if (plan.planType != PlanType.special ||
+      plan.status == MomentPlanStatus.completed ||
+      plan.status == MomentPlanStatus.cancelled ||
+      plan.status == MomentPlanStatus.proposed ||
+      plan.status == MomentPlanStatus.awaitingApproval ||
+      plan.status == MomentPlanStatus.approved) {
     throw const RepositoryFailure(RepositoryFailureCode.conflict);
   }
 }

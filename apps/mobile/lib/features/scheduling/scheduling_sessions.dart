@@ -4,6 +4,7 @@ import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/message_reminder.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/planning_budget.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
@@ -18,6 +19,8 @@ final class SchedulingApplicationSession {
   final Map<UuidV4, List<PlanMilestoneEvent>> _milestoneEvents = {};
   final Map<UuidV4, List<PlanMilestoneTaskAssociation>>
   _milestoneTaskAssociations = {};
+  final Map<UuidV4, PlanBudget> _planBudgets = {};
+  final Map<UuidV4, List<PlanExpense>> _planExpenses = {};
   final List<Occasion> _occasions = [];
   final List<ReminderDefinition> _reminders = [];
   final List<MessageReminder> _messageReminders = [];
@@ -39,6 +42,20 @@ final class SchedulingApplicationSession {
 
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) =>
       _watch(() => List.unmodifiable(_steps[planId] ?? const []));
+
+  Stream<PlanBudget?> watchPlanBudget(UuidV4 planId) =>
+      _watch(() => _planBudgets[planId]);
+
+  Stream<List<PlanExpense>> watchPlanExpenses(UuidV4 planId) => _watch(() {
+    final values = [...?_planExpenses[planId]]
+      ..sort((a, b) {
+        final byCategory = a.category.code.compareTo(b.category.code);
+        if (byCategory != 0) return byCategory;
+        final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        return byName != 0 ? byName : a.id.value.compareTo(b.id.value);
+      });
+    return List.unmodifiable(values);
+  });
 
   Stream<List<PlanStepDependency>> watchDependenciesForPlan(UuidV4 planId) =>
       _watch(() => List.unmodifiable(_dependencies[planId] ?? const []));
@@ -250,6 +267,88 @@ final class SchedulingApplicationSession {
       ..sort(_compareMilestoneTaskAssociation);
     return List.unmodifiable(values);
   });
+
+  Future<void> savePlanBudget(PlanBudget budget) async {
+    final plan = _budgetMutationPlan(_plans, budget.planId);
+    if (plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final old = _planBudgets[budget.planId];
+    if (old == null) {
+      if (budget.createdAt != budget.updatedAt) {
+        throw const RepositoryFailure(
+          RepositoryFailureCode.constraintViolation,
+        );
+      }
+    } else {
+      if (budget.createdAt != old.createdAt ||
+          budget.updatedAt.compareTo(old.updatedAt) < 0) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+      if (old.currencyCode != budget.currencyCode &&
+          (_planExpenses[budget.planId]?.isNotEmpty ?? false)) {
+        throw const RepositoryFailure(RepositoryFailureCode.conflict);
+      }
+    }
+    _planBudgets[budget.planId] = budget;
+    _publish();
+  }
+
+  Future<PlanExpense> createPlanExpense(PlanExpense expense) async {
+    _budgetMutationPlan(_plans, expense.planId);
+    if (!_planBudgets.containsKey(expense.planId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    if (expense.createdAt != expense.updatedAt ||
+        _planExpenses.values.any(
+          (items) => items.any((item) => item.id == expense.id),
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
+    _planExpenses[expense.planId] = List.unmodifiable([
+      ...?_planExpenses[expense.planId],
+      expense,
+    ]);
+    _publish();
+    return expense;
+  }
+
+  Future<PlanExpense> updatePlanExpense(PlanExpense expense) async {
+    _budgetMutationPlan(_plans, expense.planId);
+    if (!_planBudgets.containsKey(expense.planId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final existing = _planExpenses[expense.planId]
+        ?.where((item) => item.id == expense.id)
+        .firstOrNull;
+    if (existing == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (existing.createdAt != expense.createdAt ||
+        expense.updatedAt.compareTo(existing.updatedAt) < 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    final items = [...?_planExpenses[expense.planId]];
+    items[items.indexOf(existing)] = expense;
+    _planExpenses[expense.planId] = List.unmodifiable(items);
+    _publish();
+    return expense;
+  }
+
+  Future<void> deletePlanExpense({
+    required UuidV4 planId,
+    required UuidV4 expenseId,
+  }) async {
+    _budgetMutationPlan(_plans, planId);
+    final items = _planExpenses[planId] ?? const <PlanExpense>[];
+    if (!items.any((item) => item.id == expenseId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _planExpenses[planId] = List.unmodifiable(
+      items.where((item) => item.id != expenseId),
+    );
+    _publish();
+  }
 
   Future<void> replaceMilestoneTasks({
     required UuidV4 planId,
@@ -649,6 +748,10 @@ final class SchedulingApplicationSession {
     required List<PlanStep> steps,
     required List<PlanStepDependency> dependencies,
   }) async {
+    if (_planBudgets.containsKey(plan.id) &&
+        plan.planType != PlanType.special) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
     if ((_milestones[plan.id]?.isNotEmpty ?? false) &&
         plan.planType != PlanType.special) {
       throw const RepositoryFailure(RepositoryFailureCode.conflict);
@@ -754,6 +857,8 @@ final class SchedulingApplicationSession {
     _steps.remove(planId);
     _dependencies.remove(planId);
     _milestoneTaskAssociations.remove(planId);
+    _planBudgets.remove(planId);
+    _planExpenses.remove(planId);
     for (final milestone
         in _milestones.remove(planId) ?? const <PlanMilestone>[]) {
       _milestoneEvents.remove(milestone.id);
@@ -1421,3 +1526,19 @@ List<T> _replace<T, I>(Iterable<T> values, T next, I Function(T) id) => [
     if (id(value) != id(next)) value,
   next,
 ];
+
+MomentPlan _budgetMutationPlan(List<MomentPlan> plans, UuidV4 planId) {
+  final plan = plans.where((item) => item.id == planId).firstOrNull;
+  if (plan == null) {
+    throw const RepositoryFailure(RepositoryFailureCode.notFound);
+  }
+  if (plan.planType != PlanType.special ||
+      plan.status == MomentPlanStatus.proposed ||
+      plan.status == MomentPlanStatus.awaitingApproval ||
+      plan.status == MomentPlanStatus.approved ||
+      plan.status == MomentPlanStatus.completed ||
+      plan.status == MomentPlanStatus.cancelled) {
+    throw const RepositoryFailure(RepositoryFailureCode.conflict);
+  }
+  return plan;
+}

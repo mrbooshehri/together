@@ -3,6 +3,7 @@ import 'calendar_source.dart';
 import 'canonical_care_models.dart';
 import 'inventory_item.dart';
 import 'planning_models.dart';
+import 'planning_budget.dart';
 import 'reminder_models.dart';
 import 'recorded_actions.dart';
 import 'saved_idea.dart';
@@ -319,6 +320,36 @@ abstract final class CanonicalDeserializer {
       targetDate: _nullableLocalDate(json['targetDate']),
       notes: _nullableString(json, 'notes'),
       status: PlanMilestoneStatus.parse(_string(json, 'status')),
+      createdAt: UtcInstant.fromJson(json['createdAtMicros']),
+      updatedAt: UtcInstant.fromJson(json['updatedAtMicros']),
+    );
+  }
+
+  static PlanBudget planBudget(Map<String, Object?> json) {
+    _version(json, 'PlanBudget');
+    return PlanBudget(
+      planId: UuidV4.fromJson(json['planId']),
+      currencyCode: _string(json, 'currencyCode'),
+      spendingLimitMinorUnits: _nullableInt(json, 'spendingLimitMinorUnits'),
+      createdAt: UtcInstant.fromJson(json['createdAtMicros']),
+      updatedAt: UtcInstant.fromJson(json['updatedAtMicros']),
+    );
+  }
+
+  static PlanExpense planExpense(Map<String, Object?> json) {
+    _version(json, 'PlanExpense');
+    return PlanExpense(
+      id: UuidV4.fromJson(json['id']),
+      planId: UuidV4.fromJson(json['planId']),
+      name: _string(json, 'name'),
+      category: PlanExpenseCategory.parse(_string(json, 'categoryCode')),
+      estimatedAmountMinorUnits: _nullableInt(
+        json,
+        'estimatedAmountMinorUnits',
+      ),
+      actualAmountMinorUnits: _nullableInt(json, 'actualAmountMinorUnits'),
+      actualSpendingDate: _nullableLocalDate(json['actualSpendingDate']),
+      notes: _nullableString(json, 'notes'),
       createdAt: UtcInstant.fromJson(json['createdAtMicros']),
       updatedAt: UtcInstant.fromJson(json['updatedAtMicros']),
     );
@@ -897,6 +928,33 @@ extension PlanMilestoneJson on PlanMilestone {
     'targetDate': targetDate?.toJson(),
     'notes': notes,
     'status': status.code,
+    'createdAtMicros': createdAt.toJson(),
+    'updatedAtMicros': updatedAt.toJson(),
+  };
+}
+
+extension PlanBudgetJson on PlanBudget {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope('PlanBudget', version: PlanBudget.serializationVersion),
+    'planId': planId.toJson(),
+    'currencyCode': currencyCode,
+    'spendingLimitMinorUnits': spendingLimitMinorUnits,
+    'createdAtMicros': createdAt.toJson(),
+    'updatedAtMicros': updatedAt.toJson(),
+  };
+}
+
+extension PlanExpenseJson on PlanExpense {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope('PlanExpense', version: PlanExpense.serializationVersion),
+    'id': id.toJson(),
+    'planId': planId.toJson(),
+    'name': name,
+    'categoryCode': category.code,
+    'estimatedAmountMinorUnits': estimatedAmountMinorUnits,
+    'actualAmountMinorUnits': actualAmountMinorUnits,
+    'actualSpendingDate': actualSpendingDate?.toJson(),
+    'notes': notes,
     'createdAtMicros': createdAt.toJson(),
     'updatedAtMicros': updatedAt.toJson(),
   };

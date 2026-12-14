@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/planning_budget.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/scheduling_data_providers.dart';
@@ -649,4 +650,85 @@ void main() {
       'Write a note',
     );
   });
+
+  test(
+    'budget commands preserve exact amounts and lock currency with expenses',
+    () async {
+      final application = app();
+      final container = containerFor(application);
+      addTearDown(container.dispose);
+      await application.scheduling.savePlanAggregate(
+        plan: draft(),
+        steps: const [],
+        dependencies: const [],
+      );
+      final commands = container.read(schedulingCommandsProvider(application));
+      final budget = PlanBudget(
+        planId: planId,
+        currencyCode: 'IRR',
+        spendingLimitMinorUnits: 0,
+        createdAt: start,
+        updatedAt: start,
+      );
+      await commands.savePlanBudget(budget);
+      final expense = PlanExpense(
+        id: thirdTaskId,
+        planId: planId,
+        name: 'Flowers',
+        category: PlanExpenseCategory.flowersAndDecorations,
+        estimatedAmountMinorUnits: null,
+        actualAmountMinorUnits: 0,
+        actualSpendingDate: LocalDate(2026, 12, 14),
+        notes: 'Paid in person',
+        createdAt: start,
+        updatedAt: start,
+      );
+      await commands.createPlanExpense(expense);
+      expect(await application.scheduling.watchPlanExpenses(planId).first, [
+        expense,
+      ]);
+
+      final later = UtcInstant.fromMicrosecondsSinceEpoch(
+        start.microsecondsSinceEpoch + 1,
+      );
+      await expectLater(
+        commands.savePlanBudget(
+          budget.edit(
+            currencyCode: 'USD',
+            spendingLimitMinorUnits: null,
+            at: later,
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await commands.savePlanBudget(
+        budget.edit(
+          currencyCode: 'IRR',
+          spendingLimitMinorUnits: null,
+          at: later,
+        ),
+      );
+      expect(
+        (await application.scheduling.watchPlanBudget(planId).first)
+            ?.currencyCode,
+        'IRR',
+      );
+      expect(
+        (await application.scheduling.watchPlanExpenses(planId).first)
+            .single
+            .actualAmountMinorUnits,
+        0,
+      );
+
+      await commands.deletePlanAggregate(planId);
+      expect(
+        await application.scheduling.watchPlanBudget(planId).first,
+        isNull,
+      );
+      expect(
+        await application.scheduling.watchPlanExpenses(planId).first,
+        isEmpty,
+      );
+    },
+  );
 }

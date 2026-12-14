@@ -11,6 +11,7 @@ import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/calendar_source.dart';
 import 'package:together/domain/canonical_serializers.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/planning_budget.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/reminder_models.dart';
 import 'package:together/domain/repository_contracts.dart';
@@ -103,7 +104,7 @@ void main() {
     await database.customStatement('PRAGMA user_version = 9');
 
     await expectLater(
-      database.migration.onUpgrade(Migrator(database), 9, 11),
+      database.migration.onUpgrade(Migrator(database), 9, 12),
       throwsA(anything),
     );
 
@@ -235,7 +236,7 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 11);
+      expect(foundationSchemaVersion, 12);
       expect((await planning.watchPlanMilestones(planId).first), isEmpty);
       expect(
         (await (database.select(
@@ -606,11 +607,11 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 11);
+      expect(foundationSchemaVersion, 12);
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        11,
+        12,
       );
       expect(
         (await database
@@ -2064,6 +2065,7 @@ void main() {
         at: _instant(1816),
       );
       await _dropPlanMilestoneTaskAssociationSchema(database);
+      await _dropPlanBudgetSchema(database);
       await database.customStatement('PRAGMA user_version = 10');
       await coordinator.close();
       coordinator = DatabaseLifecycleCoordinator(
@@ -2103,7 +2105,7 @@ void main() {
     },
   );
 
-  test('v10 to v11 migration failure rolls back association schema', () async {
+  test('v10 to v12 migration failure rolls back all additive schema', () async {
     final plan = MomentPlan(
       id: _id(1820),
       title: 'Rollback synthetic plan',
@@ -2130,13 +2132,14 @@ void main() {
     );
     await planning.createPlanMilestone(milestone);
     await _dropPlanMilestoneTaskAssociationSchema(database);
+    await _dropPlanBudgetSchema(database);
     await database.customStatement('''
       CREATE TRIGGER plan_milestone_task_link_insert_guard
       BEFORE INSERT ON moment_plans BEGIN SELECT 1; END
     ''');
     await database.customStatement('PRAGMA user_version = 10');
     await expectLater(
-      database.migration.onUpgrade(Migrator(database), 10, 11),
+      database.migration.onUpgrade(Migrator(database), 10, 12),
       throwsA(anything),
     );
     expect(
@@ -2161,6 +2164,251 @@ void main() {
       milestone.id,
     );
   });
+
+  test(
+    'v11 to v12 migration preserves planning and encrypted budget round trips',
+    () async {
+      final plan = MomentPlan(
+        id: _id(1830),
+        title: 'Budget migration synthetic plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.celebration,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(1830),
+        modifiedAt: _instant(1830),
+      );
+      final firstStep = PlanStep(
+        id: _id(1831),
+        planId: plan.id,
+        title: 'Choose a venue',
+        isRequired: true,
+        sequence: 0,
+        notes: 'Preserve this metadata',
+        createdAt: _instant(1831),
+        updatedAt: _instant(1831),
+      );
+      final secondStep = PlanStep(
+        id: _id(1832),
+        planId: plan.id,
+        title: 'Confirm the details',
+        isRequired: false,
+        sequence: 1,
+        createdAt: _instant(1832),
+        updatedAt: _instant(1832),
+      );
+      final milestone = PlanMilestone(
+        id: _id(1833),
+        planId: plan.id,
+        name: 'The venue is ready',
+        targetDate: _date,
+        notes: 'Existing milestone history stays intact',
+        status: PlanMilestoneStatus.upcoming,
+        createdAt: _instant(1833),
+        updatedAt: _instant(1833),
+      );
+      final dependency = PlanStepDependency(
+        planId: plan.id,
+        prerequisiteStepId: firstStep.id,
+        dependentStepId: secondStep.id,
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: [firstStep, secondStep],
+        dependencies: [dependency],
+      );
+      await planning.createPlanMilestone(milestone);
+      await planning.reachPlanMilestone(
+        planId: plan.id,
+        milestoneId: milestone.id,
+        eventId: _id(1834),
+        at: _instant(1834),
+      );
+      await planning.replaceMilestoneTasks(
+        planId: plan.id,
+        milestoneId: milestone.id,
+        stepIds: [firstStep.id],
+      );
+      final originalPlanPayload = (await (database.select(
+        database.momentPlans,
+      )..where((row) => row.id.equals(plan.id.value))).getSingle()).payloadJson;
+      final originalStepPayloads =
+          (await (database.select(
+                database.planSteps,
+              )..where((row) => row.planId.equals(plan.id.value))).get())
+              .map((row) => row.payloadJson)
+              .toList();
+      final originalMilestonePayload =
+          (await (database.select(
+                database.planMilestones,
+              )..where((row) => row.id.equals(milestone.id.value))).getSingle())
+              .payloadJson;
+      final originalEvents = await planning
+          .watchPlanMilestoneEvents(milestone.id)
+          .first;
+      final originalLinks = await planning
+          .watchPlanMilestoneTaskAssociations(plan.id)
+          .first;
+
+      await _dropPlanBudgetSchema(database);
+      await database.customStatement('PRAGMA user_version = 11');
+      await database.customStatement('''
+      CREATE TRIGGER plan_budget_insert_guard
+      BEFORE INSERT ON moment_plans BEGIN SELECT 1; END
+    ''');
+      await expectLater(
+        database.migration.onUpgrade(Migrator(database), 11, 12),
+        throwsA(anything),
+      );
+      expect(
+        (await database.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        11,
+      );
+      expect(
+        await database
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('plan_budgets', 'plan_expenses')",
+            )
+            .get(),
+        isEmpty,
+      );
+      expect(
+        (await (database.select(
+              database.momentPlans,
+            )..where((row) => row.id.equals(plan.id.value))).getSingle())
+            .payloadJson,
+        originalPlanPayload,
+      );
+      await database.customStatement('DROP TRIGGER plan_budget_insert_guard');
+      await database.migration.onUpgrade(Migrator(database), 11, 12);
+      expect(
+        (await database.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        12,
+      );
+      expect(await planning.watchPlanBudget(plan.id).first, isNull);
+      expect(await planning.watchPlanExpenses(plan.id).first, isEmpty);
+      expect(
+        (await (database.select(
+              database.momentPlans,
+            )..where((row) => row.id.equals(plan.id.value))).getSingle())
+            .payloadJson,
+        originalPlanPayload,
+      );
+      expect(
+        (await (database.select(
+          database.planSteps,
+        )..where((row) => row.planId.equals(plan.id.value))).get()).map(
+          (row) => row.payloadJson,
+        ),
+        originalStepPayloads,
+      );
+      expect(
+        (await (database.select(
+              database.planMilestones,
+            )..where((row) => row.id.equals(milestone.id.value))).getSingle())
+            .payloadJson,
+        originalMilestonePayload,
+      );
+      expect(
+        (await planning.watchPlanMilestoneEvents(milestone.id).first)
+            .map((event) => event.toCanonicalJson())
+            .toList(),
+        originalEvents.map((event) => event.toCanonicalJson()).toList(),
+      );
+      expect(
+        await planning.watchPlanMilestoneTaskAssociations(plan.id).first,
+        originalLinks,
+      );
+      expect(await planning.dependenciesForPlan(plan.id), [dependency]);
+
+      final budget = PlanBudget(
+        planId: plan.id,
+        currencyCode: 'IRR',
+        spendingLimitMinorUnits: 0,
+        createdAt: _instant(1835),
+        updatedAt: _instant(1835),
+      );
+      await planning.savePlanBudget(budget);
+      final expense = PlanExpense(
+        id: _id(1835),
+        planId: plan.id,
+        name: 'Flowers',
+        category: PlanExpenseCategory.flowersAndDecorations,
+        // Larger than IEEE-754's exact integer range to prove encrypted
+        // persistence does not round canonical minor-unit values.
+        estimatedAmountMinorUnits: 9007199254740991,
+        actualAmountMinorUnits: 0,
+        actualSpendingDate: _date,
+        notes: 'Recorded zero is distinct from unknown',
+        createdAt: _instant(1835),
+        updatedAt: _instant(1835),
+      );
+      await planning.createPlanExpense(expense);
+      await expectLater(
+        planning.savePlanBudget(
+          budget.edit(
+            currencyCode: 'USD',
+            spendingLimitMinorUnits: null,
+            at: _instant(1836),
+          ),
+        ),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      expect(
+        (await planning.watchPlanExpenses(plan.id).first)
+            .map((item) => item.toCanonicalJson())
+            .toList(),
+        [expense.toCanonicalJson()],
+      );
+      await coordinator.close();
+      coordinator = DatabaseLifecycleCoordinator(
+        persistenceEnabled: true,
+        keyVault: vault,
+        opener: SqlCipherDatabaseOpener(),
+      );
+      final reopened = await coordinator.openExisting();
+      expect(reopened.phase, DatabaseLifecyclePhase.ready);
+      database = reopened.database! as TogetherFoundationDatabase;
+      guard = RepositoryAccessGuard(
+        persistenceEnabled: () => true,
+        lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+      );
+      actions = DriftRecordedActionRepository(database, guard);
+      planning = DriftPlanningRepository(database, guard, actions);
+      expect(
+        (await planning.watchPlanBudget(plan.id).first)?.toCanonicalJson(),
+        budget.toCanonicalJson(),
+      );
+      expect(
+        (await planning.watchPlanExpenses(plan.id).first)
+            .map((item) => item.toCanonicalJson())
+            .toList(),
+        [expense.toCanonicalJson()],
+      );
+      await database.customStatement('''
+        CREATE TRIGGER reject_plan_expense_delete
+        BEFORE DELETE ON plan_expenses
+        BEGIN SELECT RAISE(ABORT, 'injected_expense_delete_failure'); END
+      ''');
+      await expectLater(
+        planning.deletePlanAggregate(plan.id),
+        throwsA(anything),
+      );
+      expect(await planning.findPlan(plan.id), isNotNull);
+      expect(await planning.watchPlanBudget(plan.id).first, isNotNull);
+      expect(
+        (await planning.watchPlanExpenses(plan.id).first)
+            .map((item) => item.toCanonicalJson())
+            .toList(),
+        [expense.toCanonicalJson()],
+      );
+      await database.customStatement('DROP TRIGGER reject_plan_expense_delete');
+      await planning.deletePlanAggregate(plan.id);
+      expect(await planning.watchPlanBudget(plan.id).first, isNull);
+      expect(await planning.watchPlanExpenses(plan.id).first, isEmpty);
+    },
+  );
 }
 
 final _date = LocalDate(2026, 12, 6);
@@ -2173,6 +2421,7 @@ UuidV4 _id(int value) => UuidV4.parse(
 Future<void> _dropPlanMilestoneSchema(
   TogetherFoundationDatabase database,
 ) async {
+  await _dropPlanBudgetSchema(database);
   for (final trigger in [
     'moment_plan_preserve_milestone_owner',
     'plan_milestone_special_owner_insert',
@@ -2205,6 +2454,20 @@ Future<void> _dropPlanMilestoneTaskAssociationSchema(
   await database.customStatement(
     'DROP TABLE IF EXISTS plan_milestone_task_links',
   );
+}
+
+Future<void> _dropPlanBudgetSchema(TogetherFoundationDatabase database) async {
+  for (final trigger in [
+    'plan_budget_insert_guard',
+    'plan_budget_update_guard',
+    'plan_expense_insert_guard',
+    'plan_expense_update_guard',
+    'moment_plan_budget_type_guard',
+  ]) {
+    await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
+  }
+  await database.customStatement('DROP TABLE IF EXISTS plan_expenses');
+  await database.customStatement('DROP TABLE IF EXISTS plan_budgets');
 }
 
 UtcInstant _instant(int value) =>

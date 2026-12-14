@@ -8,6 +8,7 @@ import 'package:together/app/demo_configuration.dart';
 import 'package:together/domain/calendar_source.dart';
 import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/planning_budget.dart';
 import 'package:together/domain/reminder_models.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/value_types.dart';
@@ -72,6 +73,86 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'budget and expense providers observe the shared session repository path',
+    () async {
+      final application = app();
+      final planId = id(700);
+      final start = instant(100);
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      await application.scheduling.savePlanAggregate(
+        plan: MomentPlan(
+          id: planId,
+          title: 'A small synthetic plan',
+          planType: PlanType.special,
+          specialPlanCategory: SpecialPlanCategory.celebration,
+          scheduleAnchor: PlanScheduleAnchor.standalone(),
+          status: MomentPlanStatus.draft,
+          createdAt: start,
+          modifiedAt: start,
+        ),
+        steps: const [],
+        dependencies: const [],
+      );
+      final budgetValue = Completer<PlanBudget>();
+      final expenseValue = Completer<List<PlanExpense>>();
+      final budgetSubscription = container.listen(
+        planningBudgetProvider((application, planId)),
+        (_, next) => next.whenData((value) {
+          if (value != null && !budgetValue.isCompleted) {
+            budgetValue.complete(value);
+          }
+        }),
+        fireImmediately: true,
+      );
+      addTearDown(budgetSubscription.close);
+      final expenseSubscription = container.listen(
+        planningExpensesProvider((application, planId)),
+        (_, next) => next.whenData((values) {
+          if (values.isNotEmpty && !expenseValue.isCompleted) {
+            expenseValue.complete(values);
+          }
+        }),
+        fireImmediately: true,
+      );
+      addTearDown(expenseSubscription.close);
+
+      final commands = container.read(schedulingCommandsProvider(application));
+      final budget = PlanBudget(
+        planId: planId,
+        currencyCode: 'USD',
+        spendingLimitMinorUnits: null,
+        createdAt: start,
+        updatedAt: start,
+      );
+      await commands.savePlanBudget(budget);
+      final expense = PlanExpense(
+        id: id(701),
+        planId: planId,
+        name: 'Dinner',
+        category: PlanExpenseCategory.foodAndDining,
+        estimatedAmountMinorUnits: 2500,
+        actualAmountMinorUnits: null,
+        actualSpendingDate: null,
+        notes: null,
+        createdAt: start,
+        updatedAt: start,
+      );
+      await commands.createPlanExpense(expense);
+      expect(
+        await budgetValue.future.timeout(const Duration(seconds: 2)),
+        budget,
+      );
+      expect(
+        (await expenseValue.future.timeout(const Duration(seconds: 2))).single,
+        expense,
+      );
+    },
+  );
 
   test(
     'demo calendar examples do not populate canonical source settings',
