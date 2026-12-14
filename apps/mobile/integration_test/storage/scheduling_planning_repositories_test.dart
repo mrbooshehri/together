@@ -214,6 +214,7 @@ void main() {
       await database.customStatement('DROP TABLE plan_milestone_task_links');
       await database.customStatement('DROP TABLE plan_milestone_events');
       await database.customStatement('DROP TABLE plan_milestones');
+      await _dropPlanBudgetSchema(database);
       await database.customStatement('PRAGMA user_version = 9');
       await coordinator.close();
 
@@ -342,7 +343,7 @@ void main() {
   );
 
   test(
-    'schema v7 through v10 preserves plans, task revisions and dependencies',
+    'schema v6 through v12 preserves plans, task revisions and dependencies',
     () async {
       final planId = _id(901);
       final step = PlanStep(
@@ -517,7 +518,7 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        11,
+        12,
       );
     },
   );
