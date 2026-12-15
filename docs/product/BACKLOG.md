@@ -21,6 +21,8 @@ The P1.4 managed runtime log reported 201 and 235 skipped frames during startup 
 
 P2.6 and M4 P3.5 runtime also showed startup skipped-frame and keyboard-transition frame-jank notices. These remain observations only; no cause or user-visible impact was established and no performance investigation was performed.
 
+R1.1 showcase startup reported 46 skipped frames. This is an observation only; cause and user-visible impact were not investigated, and no startup optimization was attempted.
+
 ## M1 verification follow-up
 
 Two existing Flutter tests fail on the current branch and were reproduced against pre-M1 `HEAD`; they are not regressions from M1:

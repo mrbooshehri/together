@@ -243,14 +243,21 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
       const TogetherSectionHeader(title: 'Typography'),
       const SizedBox(height: 16),
       for (final item in <(String, TextStyle)>[
-        ('Display · 44 / 700', TogetherTypography.display),
-        ('Page title · 32 / 700', TogetherTypography.page),
-        ('Section · 24 / 700', TogetherTypography.section),
-        ('Card · 18 / 600', TogetherTypography.card),
-        ('Body · 15 / 400', TogetherTypography.body),
-        ('Label · 14 / 500', TogetherTypography.label),
-        ('Caption · 12 / 400', TogetherTypography.caption),
-      ]) ...[Text(item.$1, style: item.$2), const SizedBox(height: 16)],
+        ('Display', TogetherTypography.display),
+        ('Page title', TogetherTypography.page),
+        ('Section', TogetherTypography.section),
+        ('Card', TogetherTypography.card),
+        ('Body', TogetherTypography.body),
+        ('Label', TogetherTypography.label),
+        ('Caption', TogetherTypography.caption),
+      ]) ...[
+        Text(
+          '${item.$1} · ${item.$2.fontSize?.round()} / '
+          '${item.$2.fontWeight?.value}',
+          style: item.$2,
+        ),
+        const SizedBox(height: 16),
+      ],
       const Text('System text scaling remains enabled for all samples.'),
       const SizedBox(height: 8),
       MediaQuery(
