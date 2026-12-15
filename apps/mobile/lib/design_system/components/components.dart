@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../tokens/tokens.dart';
 import '../theme/together_theme.dart';
@@ -32,7 +33,84 @@ class TogetherCompletionProgress extends StatelessWidget {
 
 enum TogetherGradient { connection, care, moments, budget }
 
-enum TogetherButtonVariant { primary, secondary, outlined, text }
+enum TogetherCardVariant { featured, standard, compactRecord, inlineSupporting }
+
+enum TogetherButtonVariant {
+  primary,
+  contextualPrimary,
+  secondary,
+  emphasis,
+  destructive,
+  tertiary,
+  // Retained source-compatible aliases.
+  outlined,
+  text,
+}
+
+enum TogetherSymbol {
+  activity,
+  arrowBack,
+  calendar,
+  calendarHeart,
+  check,
+  chevronRight,
+  close,
+  gift,
+  heart,
+  lightbulb,
+  message,
+  more,
+  pencil,
+  plus,
+  search,
+  trash,
+}
+
+/// Semantic icon mapping for shared UI. Feature code can name an action
+/// without depending on the Lucide package's generated API.
+abstract final class TogetherIconography {
+  static IconData of(TogetherSymbol symbol) => switch (symbol) {
+    TogetherSymbol.activity => LucideIcons.activity,
+    TogetherSymbol.arrowBack => LucideIcons.arrowLeftDir,
+    TogetherSymbol.calendar => LucideIcons.calendar,
+    TogetherSymbol.calendarHeart => LucideIcons.calendarHeart,
+    TogetherSymbol.check => LucideIcons.check,
+    TogetherSymbol.chevronRight => LucideIcons.chevronRightDir,
+    TogetherSymbol.close => LucideIcons.x,
+    TogetherSymbol.gift => LucideIcons.gift,
+    TogetherSymbol.heart => LucideIcons.heart,
+    TogetherSymbol.lightbulb => LucideIcons.lightbulb,
+    TogetherSymbol.message => LucideIcons.messageCircle,
+    TogetherSymbol.more => LucideIcons.ellipsis,
+    TogetherSymbol.pencil => LucideIcons.pencil,
+    TogetherSymbol.plus => LucideIcons.plus,
+    TogetherSymbol.search => LucideIcons.search,
+    TogetherSymbol.trash => LucideIcons.trash,
+  };
+}
+
+class TogetherSymbolIcon extends StatelessWidget {
+  const TogetherSymbolIcon(
+    this.symbol, {
+    super.key,
+    this.size = TogetherIcons.standard,
+    this.color,
+    this.semanticLabel,
+  });
+
+  final TogetherSymbol symbol;
+  final double size;
+  final Color? color;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    TogetherIconography.of(symbol),
+    size: size,
+    color: color,
+    semanticLabel: semanticLabel,
+  );
+}
 
 enum TogetherPillStyle {
   neutral,
@@ -444,36 +522,84 @@ class TogetherCard extends StatelessWidget {
   const TogetherCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(TogetherSpacing.card),
+    this.variant,
+    this.padding,
+    this.featuredColor = TogetherColors.sage,
     this.prominent = false,
     this.onTap,
     this.elevated = false,
     this.semanticLabel,
   });
   final Widget child;
-  final EdgeInsetsGeometry padding;
+  final TogetherCardVariant? variant;
+  final EdgeInsetsGeometry? padding;
+  final Color featuredColor;
+  @Deprecated('Use variant: TogetherCardVariant.featured')
   final bool prominent, elevated;
   final VoidCallback? onTap;
   final String? semanticLabel;
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(
-      prominent ? TogetherRadius.extraLarge : TogetherRadius.large,
-    );
+    final theme = Theme.of(context);
+    final effectiveVariant =
+        variant ??
+        (prominent
+            ? TogetherCardVariant.featured
+            : TogetherCardVariant.standard);
+    final radiusValue = switch (effectiveVariant) {
+      TogetherCardVariant.featured ||
+      TogetherCardVariant.standard => TogetherRadius.large,
+      TogetherCardVariant.compactRecord => TogetherRadius.medium,
+      TogetherCardVariant.inlineSupporting => TogetherRadius.small,
+    };
+    final defaultPadding = switch (effectiveVariant) {
+      TogetherCardVariant.featured || TogetherCardVariant.standard =>
+        const EdgeInsets.all(TogetherSpacing.card),
+      TogetherCardVariant.compactRecord => const EdgeInsets.all(
+        TogetherSpacing.x16,
+      ),
+      TogetherCardVariant.inlineSupporting => const EdgeInsets.all(
+        TogetherSpacing.x12,
+      ),
+    };
+    final fill = switch (effectiveVariant) {
+      TogetherCardVariant.featured => featuredColor,
+      TogetherCardVariant.standard ||
+      TogetherCardVariant.compactRecord => theme.colorScheme.surface,
+      TogetherCardVariant.inlineSupporting =>
+        theme.brightness == Brightness.dark
+            ? theme.colorScheme.surfaceContainerHighest
+            : TogetherColors.canvas,
+    };
+    final radius = BorderRadius.circular(radiusValue);
+    final wantsShadow =
+        (effectiveVariant == TogetherCardVariant.standard || elevated) &&
+        theme.brightness != Brightness.dark;
     return Semantics(
       label: semanticLabel,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: elevated ? TogetherShadows.subtle : null,
+          boxShadow: wantsShadow ? TogetherShadows.subtle : null,
         ),
         child: Material(
-          color: Theme.of(context).colorScheme.surface,
+          color: fill,
           borderRadius: radius,
           child: InkWell(
             onTap: onTap,
             borderRadius: radius,
-            child: Padding(padding: padding, child: child),
+            child: Padding(
+              padding: padding ?? defaultPadding,
+              child: effectiveVariant == TogetherCardVariant.featured
+                  ? DefaultTextStyle.merge(
+                      style: const TextStyle(color: TogetherColors.ink),
+                      child: IconTheme(
+                        data: const IconThemeData(color: TogetherColors.ink),
+                        child: child,
+                      ),
+                    )
+                  : child,
+            ),
           ),
         ),
       ),
@@ -538,6 +664,9 @@ class TogetherButton extends StatelessWidget {
     this.variant = TogetherButtonVariant.primary,
     this.leading,
     this.trailing,
+    this.leadingSymbol,
+    this.trailingSymbol,
+    this.contextualColor = TogetherColors.blue,
     this.loading = false,
     this.fullWidth = false,
   });
@@ -545,10 +674,21 @@ class TogetherButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final TogetherButtonVariant variant;
   final IconData? leading, trailing;
+  final TogetherSymbol? leadingSymbol, trailingSymbol;
+  final Color contextualColor;
   final bool loading, fullWidth;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
     final enabled = loading ? null : onPressed;
+    Icon? iconFor(IconData? data, TogetherSymbol? symbol) =>
+        data == null && symbol == null
+        ? null
+        : Icon(
+            symbol == null ? data : TogetherIconography.of(symbol),
+            size: TogetherIcons.button,
+          );
     final child = Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -559,35 +699,80 @@ class TogetherButton extends StatelessWidget {
             width: 18,
             height: 18,
             child: MediaQuery.disableAnimationsOf(context)
-                ? const Icon(Icons.more_horiz, size: 18)
+                ? const TogetherSymbolIcon(
+                    TogetherSymbol.more,
+                    size: TogetherIcons.button,
+                  )
                 : const CircularProgressIndicator(strokeWidth: 2),
           )
-        else if (leading != null)
-          Icon(leading, size: 18),
-        Text(label, textAlign: TextAlign.center),
-        if (trailing != null) Icon(trailing, size: 18),
+        else
+          ?iconFor(leading, leadingSymbol),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TogetherTypography.label,
+        ),
+        ?iconFor(trailing, trailingSymbol),
       ],
+    );
+    const shape = StadiumBorder();
+    final baseStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+      ),
+      shape: const WidgetStatePropertyAll(shape),
+      textStyle: const WidgetStatePropertyAll(TogetherTypography.label),
+      iconSize: const WidgetStatePropertyAll(TogetherIcons.button),
+    );
+    ButtonStyle filled(Color background, Color foreground) =>
+        FilledButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          disabledBackgroundColor: theme.disabledColor.withValues(alpha: 0.12),
+          disabledForegroundColor: theme.disabledColor,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+          shape: shape,
+          textStyle: TogetherTypography.label,
+        );
+    final outline = OutlinedButton.styleFrom(
+      backgroundColor: theme.colorScheme.surface,
+      foregroundColor: theme.colorScheme.onSurface,
+      side: BorderSide(color: palette.controlOutline),
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+      shape: shape,
+      textStyle: TogetherTypography.label,
     );
     Widget button = switch (variant) {
       TogetherButtonVariant.primary => FilledButton(
+        style: filled(TogetherColors.sage, TogetherColors.ink),
         onPressed: enabled,
         child: child,
       ),
-      TogetherButtonVariant.secondary => FilledButton.tonal(
-        style: FilledButton.styleFrom(
-          backgroundColor: Theme.of(context)
-              .extension<TogetherPalette>()!
-              .border,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-        ),
+      TogetherButtonVariant.contextualPrimary => FilledButton(
+        style: filled(contextualColor, TogetherColors.ink),
         onPressed: enabled,
         child: child,
       ),
-      TogetherButtonVariant.outlined => OutlinedButton(
+      TogetherButtonVariant.secondary || TogetherButtonVariant.outlined =>
+        OutlinedButton(style: outline, onPressed: enabled, child: child),
+      TogetherButtonVariant.emphasis => FilledButton(
+        style: filled(TogetherColors.ink, TogetherColors.lightInverseText),
         onPressed: enabled,
         child: child,
       ),
+      TogetherButtonVariant.destructive => FilledButton(
+        style: filled(TogetherColors.errorBackground, TogetherColors.error),
+        onPressed: enabled,
+        child: child,
+      ),
+      TogetherButtonVariant.tertiary ||
       TogetherButtonVariant.text => TextButton(
+        style: baseStyle.copyWith(
+          foregroundColor: WidgetStatePropertyAll(theme.colorScheme.onSurface),
+        ),
         onPressed: enabled,
         child: child,
       ),
@@ -605,28 +790,186 @@ class TogetherButton extends StatelessWidget {
 class TogetherIconButton extends StatelessWidget {
   const TogetherIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.symbol,
     required this.label,
     this.onPressed,
     this.selected = false,
     this.primary = false,
+    this.destructive = false,
+    this.backgroundColor,
   });
-  final IconData icon;
+  final IconData? icon;
+  final TogetherSymbol? symbol;
   final String label;
   final VoidCallback? onPressed;
-  final bool selected, primary;
+  final bool selected, primary, destructive;
+  final Color? backgroundColor;
   @override
-  Widget build(BuildContext context) => IconButton.filledTonal(
-    onPressed: onPressed,
-    tooltip: label,
-    isSelected: selected,
-    style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      backgroundColor: primary ? Theme.of(context).colorScheme.primary : null,
-      foregroundColor: primary ? Theme.of(context).colorScheme.onPrimary : null,
-    ),
-    icon: Icon(icon),
-  );
+  Widget build(BuildContext context) {
+    assert(icon != null || symbol != null, 'Provide icon or semantic symbol.');
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    final background =
+        backgroundColor ??
+        (destructive
+            ? TogetherColors.errorBackground
+            : primary
+            ? TogetherColors.sage
+            : theme.colorScheme.surfaceContainerHighest);
+    final neutralDefault = backgroundColor == null && !primary && !destructive;
+    final foreground = destructive
+        ? palette.error
+        : neutralDefault
+        ? theme.colorScheme.onSurface
+        : TogetherColors.ink;
+    final visibleBackground = onPressed == null
+        ? theme.colorScheme.surfaceContainerLow
+        : background;
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: onPressed != null,
+      selected: selected,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: IconButton(
+          onPressed: onPressed,
+          tooltip: label,
+          isSelected: selected,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: EdgeInsets.zero,
+            shape: const CircleBorder(),
+          ),
+          icon: AnimatedContainer(
+            duration: TogetherMotion.fast,
+            width: selected ? 44 : 42,
+            height: selected ? 44 : 42,
+            decoration: BoxDecoration(
+              color: visibleBackground,
+              shape: BoxShape.circle,
+              border: selected
+                  ? Border.all(color: theme.colorScheme.onSurface, width: 1.5)
+                  : null,
+            ),
+            child: Center(
+              child: Icon(
+                symbol == null ? icon : TogetherIconography.of(symbol!),
+                size: TogetherIcons.standard,
+                color: foreground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+@immutable
+class TogetherMenuAction<T> {
+  const TogetherMenuAction({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.symbol,
+    this.enabled = true,
+    this.visible = true,
+    this.destructive = false,
+  });
+
+  final T value;
+  final String label;
+  final IconData? icon;
+  final TogetherSymbol? symbol;
+  final bool enabled, visible, destructive;
+}
+
+/// Anchored, context-configurable overflow actions. Callers own action
+/// authorization, lifecycle rules, and any required confirmation.
+class TogetherOverflowMenu<T> extends StatelessWidget {
+  const TogetherOverflowMenu({
+    super.key,
+    required this.actions,
+    required this.onSelected,
+    this.label = 'More options',
+  });
+
+  final List<TogetherMenuAction<T>> actions;
+  final ValueChanged<T> onSelected;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    final visible = actions.where((action) => action.visible).toList();
+    final firstDestructive = visible.indexWhere((action) => action.destructive);
+    return MenuAnchor(
+      consumeOutsideTap: false,
+      crossAxisUnconstrained: false,
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(1),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
+        side: WidgetStatePropertyAll(BorderSide(color: palette.controlOutline)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          ),
+        ),
+      ),
+      menuChildren: [
+        for (var index = 0; index < visible.length; index++) ...[
+          if (index == firstDestructive && firstDestructive >= 0)
+            const Divider(height: 8),
+          _menuItem(context, visible[index], index),
+        ],
+      ],
+      builder: (context, controller, child) => PopScope<void>(
+        canPop: !controller.isOpen,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && controller.isOpen) controller.close();
+        },
+        child: TogetherIconButton(
+          symbol: TogetherSymbol.more,
+          label: label,
+          selected: controller.isOpen,
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+        ),
+      ),
+    );
+  }
+
+  Widget _menuItem(
+    BuildContext context,
+    TogetherMenuAction<T> action,
+    int index,
+  ) {
+    final palette = Theme.of(context).extension<TogetherPalette>()!;
+    return MenuItemButton(
+      key: ValueKey('together-overflow-${action.value}-$index'),
+      onPressed: action.enabled ? () => onSelected(action.value) : null,
+      leadingIcon: action.icon == null && action.symbol == null
+          ? null
+          : Icon(
+              action.symbol == null
+                  ? action.icon
+                  : TogetherIconography.of(action.symbol!),
+              size: TogetherIcons.inline,
+              color: action.destructive ? palette.error : null,
+            ),
+      style: MenuItemButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        foregroundColor: action.destructive ? palette.error : null,
+      ),
+      child: Text(action.label, style: TogetherTypography.label),
+    );
+  }
 }
 
 /// Compact, object-labeled action for section headers and grouped collections.

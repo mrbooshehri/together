@@ -4,6 +4,7 @@
 **Repository checkpoint:** P3.5 closeout is based on `e67ef47879d4fa3e0d33c7d19dc4c278874a25bc` plus the acceptance test fixture correction recorded in the current handover entry.
 **Current implementation status:** M4 Special Plan organization features use the shared PlanningRepository boundary through schema v12. The integrated synthetic workflow, encrypted migration/repository matrix, and full regression were reviewed. The full suite has two previously documented baseline failures; no M4 regression was found. Normal feature use remains session-backed and production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
+**Redesign status:** R0 complete; R1.1 accepted; **R1.2 is the only active work package**.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
 
@@ -17,12 +18,12 @@ The product is human-first: Together may organize and occasionally surface infor
 
 ## Approved redesign program — R0–R8
 
-The following is the approved redesign target, separate from the current source baseline below. R1.1 Visual Foundation Tokens is the **only active work package**, with runtime acceptance pending. R1–R8 remain program boundaries and do not authorize work beyond the specifically approved active package. Each milestone needs its reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
+The following is the approved redesign target, separate from the current source baseline below. R1.1 Visual Foundation Tokens is accepted. R1.2 Cards, Buttons and Iconography is the **only active work package**. R1–R8 remain program boundaries and do not authorize work beyond the specifically approved active package. Each milestone needs its reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
 
 | Milestone | Scope | Status / dependency |
 |---|---|---|
 | R0 | Baseline verification and documentation | **Complete at documentation scope**; baseline and approved target recorded. |
-| R1 | Shared design system | Active substage: **R1.1 Visual Foundation Tokens implemented; focused code checks pass; emulator acceptance blocked pending AndroidX metadata resolution. R1.2 not started.** |
+| R1 | Shared design system | **R1.1 accepted**; **R1.2 Cards, Buttons and Iconography active**; R1.3 not started. |
 | R2 | Navigation and application shell | Approved sequence; not started. Depends on R1; retain four permanent destinations and add Planning/Your Space contexts as specified in `NAVIGATION_AUDIT.md`. |
 | R3 | Your Space and personal collections | Approved sequence; not started. Depends on R1–R2; preserve domain owners and session/persistence boundaries. |
 | R4 | Planning redesign | Approved sequence; not started. Reuses the completed M2–M4 Planning implementation; no duplicate plan state. |
@@ -33,7 +34,7 @@ The following is the approved redesign target, separate from the current source 
 
 After R8 acceptance, M5 remains **on hold** until redesign acceptance is reviewed. M6 Scheduling Integration and M7 Contextual Today remain subsequent feature-development milestones, separate from R0–R8. Existing Planning P4 resource connections, P5 scheduling and P6 Today records remain proposals from the earlier Planning roadmap; they are not implementation evidence or authorization and must be reconciled with M5–M7 before those scopes begin.
 
-The redesign's navigation, presentation, screen ownership and known unresolved decisions are recorded in [Navigation Audit](../architecture/NAVIGATION_AUDIT.md), [Screen Inventory](../design/SCREEN_INVENTORY.md), [UI Completeness Audit](../design/UI_COMPLETENESS_AUDIT.md), [Design System](../design/DESIGN_SYSTEM.md), and [Architecture Decisions](../adr/DECISIONS.md). These R0 target records alone do not imply that R1–R8 screens or feature behaviors are implemented; the current R1.1 token/showcase implementation status is recorded below.
+The redesign's navigation, presentation, screen ownership and known unresolved decisions are recorded in [Navigation Audit](../architecture/NAVIGATION_AUDIT.md), [Screen Inventory](../design/SCREEN_INVENTORY.md), [UI Completeness Audit](../design/UI_COMPLETENESS_AUDIT.md), [Design System](../design/DESIGN_SYSTEM.md), and [Architecture Decisions](../adr/DECISIONS.md). These R0 target records alone do not imply that R1–R8 screens or feature behaviors are implemented; the current R1.2 shared-component status is recorded below.
 
 ## Baseline and present state
 
@@ -86,7 +87,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. R0 baseline documentation is complete. R1.1 foundation tokens and showcase changes are implemented; focused design-system tests, formatting and analysis pass, but required emulator runtime verification is blocked by dynamic AndroidX metadata requests returning HTTP 403. **R1.1 is the only active work package pending runtime acceptance; R1.2 has not started.** M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. Production persistence and all security gates remain unchanged. Next action: resolve the local debug build prerequisite without changing dependency versions or weakening verification, then complete R1.1 runtime acceptance and review.
+M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. R0 baseline documentation is complete. R1.1 foundation tokens and showcase were accepted at `d76ac5d0fd69dcbecac0fe03873745045e565f70`. **R1.2 Cards, Buttons and Iconography is the only active work package**; focused component tests, analysis, formatting, diff checks and managed-emulator runtime verification are complete and recorded in the handover. Await user visual acceptance before starting R1.3. M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. Production persistence and all security gates remain unchanged. Next action: user reviews the R1.2 component showcase; do not begin R1.3 before acceptance.
 
 ## Explicit non-goals and gates
 

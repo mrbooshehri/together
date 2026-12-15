@@ -111,12 +111,19 @@ abstract final class TogetherMotion {
 }
 
 abstract final class TogetherIcons {
-  static const small = 16.0, standard = 24.0, large = 32.0, target = 48.0;
+  static const inline = 16.0,
+      button = 20.0,
+      standard = 24.0,
+      feature = 32.0,
+      emptyState = 48.0,
+      target = 48.0;
+  // Compatibility aliases for existing components.
+  static const small = inline, large = feature;
 }
 
 abstract final class TogetherShadows {
   static const subtle = [
-    BoxShadow(color: Color(0x0A202320), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x0B202320), blurRadius: 8, offset: Offset(0, 2)),
   ];
   static const floating = [
     BoxShadow(color: Color(0x1A202320), blurRadius: 24, offset: Offset(0, 8)),

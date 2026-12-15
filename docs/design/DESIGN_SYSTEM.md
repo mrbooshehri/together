@@ -4,7 +4,7 @@ The owner approved the Phase 1 shared design concept and implementation scope. S
 
 ## Tokens
 
-### R1.1 visual foundation (implemented; runtime verification blocked)
+### R1.1 visual foundation (accepted)
 
 The design-system source defines the approved foundation tokens. Light foundations are canvas `#F3F3F0`, surface `#FFFFFF`, primary text `#202320`, secondary text `#626860`, decorative border `#DEDFD9`, and inverse text `#FFFFFF`. Dark foundations are canvas `#202421`, surface `#303630`, primary text `#F4F4ED`, secondary text `#B3BCB3`, decorative border `#495149`, and inverse text `#202320`. The earlier raw muted palette values remain available where already used; body secondary text resolves to the higher-contrast secondary tokens.
 
@@ -18,15 +18,27 @@ Spacing tokens are 4, 8, 12, 16, 20, 24, 32, and 48dp; standard card padding is 
 
 The approved decorative border values do not meet the 3:1 non-text contrast target when used as the sole active-control outline. They remain unchanged for decorative borders and dividers. A supplemental `controlOutline` uses the approved secondary-text color for active outlined inputs, dropdowns, and date controls. Current measured text contrast ratios (foreground/background) are: primary/secondary text on light canvas 14.28:1 / 5.15:1 and light surface 15.88:1 / 5.72:1; dark canvas 14.23:1 / 8.06:1 and dark surface 11.21:1 / 6.34:1. Semantic pairs are 6.06:1, 5.17:1, 5.61:1, and 5.95:1 respectively. Active control outlines measure at least 5.15:1 against their foundation surfaces. Dark ink on each approved signature-gradient endpoint measures at least 10.81:1. These values pass the requested 4.5:1 normal-text and 3:1 non-text thresholds; exact approved values were preserved.
 
-The debug showcase now presents light/dark foundations, signature colors and gradients, semantic pairs, inverse text, the full type hierarchy, spacing/radii, scaled text, and RTL content. Focused widget coverage exercises 320, 375, 390, and 430dp widths; 1×, 1.5×, and 2× text; LTR and RTL; and both themes. Flutter tests and analysis pass. Emulator capture is **blocked**: the managed debug build fails while resolving dynamic AndroidX instrumentation-test metadata with HTTP 403 (see current checkpoint in `HANDOVER.md`). No emulator screenshot is claimed for this checkpoint.
+The debug showcase presents light/dark foundations, signature colors and gradients, semantic pairs, inverse text, the full type hierarchy, spacing/radii, scaled text, and RTL content. Focused widget coverage exercises 320, 375, 390, and 430dp widths; 1×, 1.5×, and 2× text; LTR and RTL; and both themes. R1.1 visual runtime verification was completed and accepted before R1.2 began; the prior HTTP 403 build blocker is resolved and is not an active limitation.
 
-Shared token changes have global visual effects on screens that consume `ThemeData` or the palette: editorial text roles and line heights, active form/control outlines, semantic status colors, and inverse foregrounds may change appearance. This is foundation work only; feature pages were not individually redesigned or visually accepted. The dark-versus-pastel Save-button conflict and icon-family decision remain open.
+Shared token changes have global visual effects on screens that consume `ThemeData` or the palette: editorial text roles and line heights, active form/control outlines, semantic status colors, and inverse foregrounds may change appearance. R1.1 did not redesign or separately accept feature pages.
+
+### R1.2 shared cards, buttons, iconography and overflow menus
+
+R1.2 is the only active work package. `TogetherCard` now provides Featured (24dp, 20dp, signature pastel/dark foreground), Standard (24dp, 20dp, neutral surface with subtle 4.3%-ink/8dp/2dp light shadow), Compact record (18dp, 16dp), and Inline supporting (12dp, 12dp) variants. Dark neutral cards rely on surface tone instead of shadows. Gradient feature cards retain their existing shared component and dark foreground. Explicit padding remains supported; legacy `prominent` and `elevated` parameters remain source-compatible.
+
+`TogetherButton` provides sage Primary, signature-pastel Contextual primary, outlined neutral Secondary, charcoal Exceptional emphasis, semantic Destructive, and text Tertiary actions. All use pill geometry, 48dp minimum height, 22dp horizontal padding, the 14sp/500 label token and 20dp icon spacing/sizing. `outlined` and `text` remain compatibility aliases. Ordinary Save actions use sage; charcoal is reserved for exceptional emphasis. Buttons grow with wrapping text and retain Material disabled, focus and pressed states.
+
+`TogetherIconButton` uses a 42–44dp circular surface within a 48dp target, a 24dp icon and semantic labels/tooltips. Neutral surfaces adapt their foreground to the theme; contextual pastels keep dark ink. `TogetherOverflowMenu<T>` is an anchored `MenuAnchor` with icon-and-label actions, caller-controlled visibility/enabled state, a destructive divider, viewport-aware placement, outside-tap dismissal, and explicit Android Back dismissal through `PopScope`. It owns no record actions or confirmation policy.
+
+Lucide is the shared icon family. `TogetherSymbol` and `TogetherIconography` provide a semantic mapping so app features do not import generated provider symbols. R1.2 samples use 16, 20, 24, 32 and 48dp sizes; directional back/chevron symbols mirror in RTL. The vendored regular-weight icon package is upstream version 4.0.5 at immutable commit `ad59c41b62fa5a23b49908043cb2150e2f4a233d`. Its local source, exact file hashes and license notices are recorded under `packages/lucide_icons_flutter/`. Only its Flutter dependency, regular icon map and one local font are included; no runtime network access is used.
+
+The debug showcase now demonstrates all card/button/icon/menu variants and an integrated sample layout in both appearances. Shared component changes intentionally affect existing TogetherCard, TogetherButton and TogetherIconButton call sites across feature screens; those screens were not individually redesigned. Focused component and showcase tests cover light/dark rendering, 320/375/390/430dp widths, 1×/1.5×/2× scale, LTR/RTL, target sizing, menu selection and dismissal. Runtime acceptance and screenshots are recorded in the current handover.
 
 ThemeData provides light/dark ColorScheme, typography and common component defaults; TogetherPalette extends it for supplemental semantic colors and supports interpolation. Components: card, gradient card, button, icon button, pill, section header, page header, date tile, text field, empty, loading and error states. Components are presentation-only. Prefer directional layout, labels, keyboard/semantic behavior and 48 dp targets; do not clamp text scaling or rely on color alone. Static reduced-motion loading is used when platform animations are disabled.
 
 ## Remaining work and decisions
 
-The custom font and icon family remain undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. R1.1's specified foreground/background pairs and active control outlines have focused contrast checks; exhaustive component-level accessibility review remains follow-up work. The original image was unavailable; implementation follows the supplied written concept. Historical Phase 1 emulator previews are at screenshots/preview-light.png and screenshots/preview-dark.png; they do not represent R1.1 runtime acceptance. R1.1 emulator capture is currently blocked as recorded above. Physical-device and assistive-technology review remain. Together is Android-only; the retained iOS scaffold is not an active target.
+The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. R1.1 foundation foreground/background pairs and active control outlines pass focused contrast checks; exhaustive assistive-technology review remains follow-up work. Physical-device review remains outstanding. Together is Android-only; the retained iOS scaffold is not an active target.
 
 ## R0 redesign presentation target (approved direction; not implemented)
 
@@ -39,7 +51,7 @@ The R0→R8 redesign retains the existing light/dark palette above as its starti
 - Dark theme uses soft sage-charcoal surfaces while retaining signature pastels. Appearance remains System/Light/Dark with immediate application and the existing durable, non-sensitive preference source.
 - The target navigation dock is visible on browsing pages, including secondary destinations, and unavailable during modal interactions and active editors.
 
-The R1.1 foundation tokens above implement the approved base palette and hierarchy. The unresolved conflict between the earlier dark Save button treatment and the later pastel primary-button standard remains open, as does the icon-family decision. R1.1 does not resolve either question or redesign feature pages. R1.2 components have not started.
+R1.1 is accepted. R1.2 supersedes the earlier R0 dark Save-button treatment for ordinary actions: ordinary Save uses sage, while charcoal remains available only for exceptional emphasis. R1.2 also establishes Lucide as the approved icon family. Feature-page migration remains outside this work package.
 
 ## Responsive width
 

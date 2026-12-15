@@ -704,6 +704,313 @@ void main() {
       });
     }
   }
+
+  testWidgets('four card variants use approved geometry and surfaces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            const TogetherCard(
+              key: ValueKey('featured-card'),
+              variant: TogetherCardVariant.featured,
+              child: Text('Featured'),
+            ),
+            const TogetherCard(
+              key: ValueKey('standard-card'),
+              variant: TogetherCardVariant.standard,
+              child: Text('Standard'),
+            ),
+            const TogetherCard(
+              key: ValueKey('compact-card'),
+              variant: TogetherCardVariant.compactRecord,
+              child: Text('Compact'),
+            ),
+            const TogetherCard(
+              key: ValueKey('inline-card'),
+              variant: TogetherCardVariant.inlineSupporting,
+              child: Text('Inline'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    Container container(String key) => tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+
+    final featured = container('featured-card');
+    final standard = container('standard-card');
+    final compact = container('compact-card');
+    final inline = container('inline-card');
+    expect(
+      (featured.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(24),
+    );
+    expect((featured.decoration! as BoxDecoration).boxShadow, isNull);
+    expect(
+      (standard.decoration! as BoxDecoration).boxShadow,
+      TogetherShadows.subtle,
+    );
+    expect(
+      (compact.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(18),
+    );
+    expect(
+      (inline.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(12),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('button variants resolve approved light and dark colors', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final variant in [
+                    TogetherButtonVariant.primary,
+                    TogetherButtonVariant.contextualPrimary,
+                    TogetherButtonVariant.secondary,
+                    TogetherButtonVariant.emphasis,
+                    TogetherButtonVariant.destructive,
+                    TogetherButtonVariant.tertiary,
+                  ])
+                    TogetherButton(
+                      key: ValueKey(variant),
+                      label: variant.name,
+                      variant: variant,
+                      onPressed: _noop,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      FilledButton filled(TogetherButtonVariant variant) =>
+          tester.widget<FilledButton>(
+            find.descendant(
+              of: find.byKey(ValueKey(variant)),
+              matching: find.byType(FilledButton),
+            ),
+          );
+      Color background(TogetherButtonVariant variant) =>
+          filled(variant).style!.backgroundColor!.resolve({})!;
+      Color foreground(TogetherButtonVariant variant) =>
+          filled(variant).style!.foregroundColor!.resolve({})!;
+
+      expect(background(TogetherButtonVariant.primary), TogetherColors.sage);
+      expect(foreground(TogetherButtonVariant.primary), TogetherColors.ink);
+      expect(
+        background(TogetherButtonVariant.contextualPrimary),
+        TogetherColors.blue,
+      );
+      expect(background(TogetherButtonVariant.emphasis), TogetherColors.ink);
+      expect(
+        foreground(TogetherButtonVariant.emphasis),
+        TogetherColors.lightInverseText,
+      );
+      expect(
+        background(TogetherButtonVariant.destructive),
+        TogetherColors.errorBackground,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('shared action colors meet text and outline contrast targets', (
+    tester,
+  ) async {
+    final light = TogetherTheme.light();
+    final dark = TogetherTheme.dark();
+    for (final pastel in [
+      TogetherColors.sage,
+      TogetherColors.blue,
+      TogetherColors.cream,
+      TogetherColors.rose,
+      TogetherColors.lavender,
+      TogetherColors.mutedSage,
+    ]) {
+      expect(_contrast(TogetherColors.ink, pastel), greaterThanOrEqualTo(4.5));
+    }
+    expect(
+      _contrast(TogetherColors.error, TogetherColors.errorBackground),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(light.colorScheme.outline, light.colorScheme.surface),
+      greaterThanOrEqualTo(3),
+    );
+    expect(
+      _contrast(dark.colorScheme.outline, dark.colorScheme.surface),
+      greaterThanOrEqualTo(3),
+    );
+    expect(
+      _contrast(
+        dark.colorScheme.onSurface,
+        dark.colorScheme.surfaceContainerHighest,
+      ),
+      greaterThanOrEqualTo(4.5),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('semantic Lucide icon buttons have 48dp targets and tooltips', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        const TogetherIconButton(
+          symbol: TogetherSymbol.heart,
+          label: 'Favorite',
+          onPressed: _noop,
+        ),
+      ),
+    );
+    final target = find.byType(TogetherIconButton);
+    expect(tester.getSize(target), const Size(48, 48));
+    expect(find.byTooltip('Favorite'), findsOneWidget);
+    expect(find.byType(TogetherSymbolIcon), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('neutral icon button foreground follows dark theme contrast', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: const Scaffold(
+          body: TogetherIconButton(
+            symbol: TogetherSymbol.more,
+            label: 'More',
+            onPressed: _noop,
+          ),
+        ),
+      ),
+    );
+    final icon = tester.widget<Icon>(find.byType(Icon));
+    expect(icon.color, TogetherColors.darkInk);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('overflow menu separates destructive actions and selects', (
+    tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      app(
+        TogetherOverflowMenu<String>(
+          actions: const [
+            TogetherMenuAction(
+              value: 'edit',
+              label: 'Edit',
+              symbol: TogetherSymbol.pencil,
+            ),
+            TogetherMenuAction(
+              value: 'hidden',
+              label: 'Hidden',
+              visible: false,
+            ),
+            TogetherMenuAction(
+              value: 'delete',
+              label: 'Delete',
+              symbol: TogetherSymbol.trash,
+              destructive: true,
+            ),
+          ],
+          onSelected: (value) => selected = value,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Hidden'), findsNothing);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.byType(Divider), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(selected, 'delete');
+    expect(find.text('Delete'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 375.0, 390.0, 430.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      for (final direction in TextDirection.values) {
+        testWidgets(
+          'overflow menu fits width $width, scale $scale, $direction',
+          (tester) async {
+            await tester.binding.setSurfaceSize(Size(width, 700));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: TogetherTheme.dark(),
+                home: Directionality(
+                  textDirection: direction,
+                  child: MediaQuery(
+                    data: MediaQueryData(
+                      size: Size(width, 700),
+                      textScaler: TextScaler.linear(scale),
+                    ),
+                    child: Scaffold(
+                      body: Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: TogetherOverflowMenu<String>(
+                          actions: const [
+                            TogetherMenuAction(
+                              value: 'one',
+                              label: 'A deliberately longer action label',
+                              symbol: TogetherSymbol.pencil,
+                            ),
+                          ],
+                          onSelected: (_) {},
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.tap(find.byTooltip('More options'));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(
+              find.text('A deliberately longer action label'),
+              findsNothing,
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
 }
 
 void _noop() {}
+
+double _contrast(Color foreground, Color background) {
+  final light = foreground.computeLuminance();
+  final dark = background.computeLuminance();
+  final brighter = light > dark ? light : dark;
+  final darker = light > dark ? dark : light;
+  return (brighter + 0.05) / (darker + 0.05);
+}

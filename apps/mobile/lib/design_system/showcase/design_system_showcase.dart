@@ -20,6 +20,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   int section = 0;
   bool selected = false;
   int taps = 0;
+  String? selectedMenuAction;
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
@@ -284,9 +285,41 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
     children: [
       const TogetherSectionHeader(
         title: 'Components',
-        subtitle: 'Interactive examples',
+        subtitle: 'Shared cards, buttons and iconography',
       ),
       const SizedBox(height: 16),
+      const TogetherSectionHeader(title: 'Card variants'),
+      const SizedBox(height: 12),
+      const TogetherCard(
+        variant: TogetherCardVariant.featured,
+        child: Text(
+          'Featured · signature sage',
+          style: TogetherTypography.card,
+        ),
+      ),
+      const SizedBox(height: 12),
+      const TogetherCard(
+        variant: TogetherCardVariant.standard,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Standard · neutral surface', style: TogetherTypography.card),
+            SizedBox(height: 12),
+            TogetherCard(
+              variant: TogetherCardVariant.inlineSupporting,
+              child: Text('Inline supporting · restrained tone'),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      const TogetherCard(
+        variant: TogetherCardVariant.compactRecord,
+        child: Text('Compact record · concise content'),
+      ),
+      const SizedBox(height: 24),
+      const TogetherSectionHeader(title: 'Buttons and icon actions'),
+      const SizedBox(height: 12),
       TogetherCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,23 +335,51 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               children: [
                 TogetherButton(
                   label: 'Primary',
+                  leadingSymbol: TogetherSymbol.heart,
                   onPressed: () => setState(() => taps++),
                 ),
                 TogetherButton(
-                  label: 'Secondary',
+                  label: 'Cancel',
                   variant: TogetherButtonVariant.secondary,
                   onPressed: () => setState(() => taps++),
                 ),
                 TogetherButton(
-                  label: 'Outlined',
-                  variant: TogetherButtonVariant.outlined,
+                  label: 'Contextual',
+                  variant: TogetherButtonVariant.contextualPrimary,
+                  contextualColor: TogetherColors.cream,
+                  onPressed: () => setState(() => taps++),
+                ),
+                TogetherButton(
+                  label: 'Emphasis',
+                  variant: TogetherButtonVariant.emphasis,
+                  onPressed: () => setState(() => taps++),
+                ),
+                TogetherButton(
+                  label: 'Delete',
+                  variant: TogetherButtonVariant.destructive,
+                  onPressed: () => setState(() => taps++),
+                ),
+                TogetherButton(
+                  label: 'Learn more',
+                  variant: TogetherButtonVariant.tertiary,
+                  onPressed: () => setState(() => taps++),
+                ),
+                TogetherButton(
+                  label: 'Save',
+                  leadingSymbol: TogetherSymbol.check,
                   onPressed: () => setState(() => taps++),
                 ),
                 const TogetherButton(label: 'Disabled'),
                 const TogetherButton(label: 'Loading', loading: true),
                 TogetherIconButton(
-                  icon: Icons.add_circle_outline,
+                  symbol: TogetherSymbol.plus,
                   label: 'Add example',
+                  onPressed: () => setState(() => taps++),
+                ),
+                TogetherIconButton(
+                  symbol: TogetherSymbol.trash,
+                  label: 'Delete example',
+                  destructive: true,
                   onPressed: () => setState(() => taps++),
                 ),
                 TogetherPill(
@@ -329,6 +390,68 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               ],
             ),
             Text('Interactions: $taps'),
+            const SizedBox(height: 12),
+            const Text('Anchored actions'),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TogetherOverflowMenu<String>(
+                  actions: const [
+                    TogetherMenuAction(
+                      value: 'edit',
+                      label: 'Edit',
+                      symbol: TogetherSymbol.pencil,
+                    ),
+                    TogetherMenuAction(
+                      value: 'duplicate',
+                      label: 'Duplicate',
+                      symbol: TogetherSymbol.plus,
+                    ),
+                    TogetherMenuAction(
+                      value: 'delete',
+                      label: 'Delete',
+                      symbol: TogetherSymbol.trash,
+                      destructive: true,
+                    ),
+                  ],
+                  onSelected: (value) =>
+                      setState(() => selectedMenuAction = value),
+                ),
+                Text('Selected: ${selectedMenuAction ?? 'none'}'),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      const TogetherSectionHeader(
+        title: 'Lucide symbols',
+        subtitle: 'Semantic mapping and approved icon sizes',
+      ),
+      const SizedBox(height: 12),
+      TogetherCard(
+        variant: TogetherCardVariant.inlineSupporting,
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final item in <(TogetherSymbol, double, String)>[
+              (TogetherSymbol.heart, TogetherIcons.inline, '16'),
+              (TogetherSymbol.calendarHeart, TogetherIcons.button, '20'),
+              (TogetherSymbol.gift, TogetherIcons.standard, '24'),
+              (TogetherSymbol.message, TogetherIcons.feature, '32'),
+              (TogetherSymbol.lightbulb, TogetherIcons.emptyState, '48'),
+            ])
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TogetherSymbolIcon(item.$1, size: item.$2),
+                  Text('${item.$3} dp'),
+                ],
+              ),
           ],
         ),
       ),

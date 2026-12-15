@@ -1,0 +1,14 @@
+name: lucide_icons_flutter
+description: Vendored Lucide Flutter icon data and the regular local font.
+version: 4.0.5
+publish_to: none
+environment:
+  sdk: ^3.0.0
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  fonts:
+    - family: Lucide
+      fonts:
+        - asset: assets/lucide.ttf
