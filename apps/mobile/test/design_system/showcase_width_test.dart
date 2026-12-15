@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/design_system/showcase/design_system_showcase.dart';
+import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -61,4 +63,78 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'foundation showcase fits approved widths, scales, directions, and themes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      for (final width in [320.0, 375.0, 390.0, 430.0]) {
+        for (final scale in [1.0, 1.5, 2.0]) {
+          for (final direction in [TextDirection.ltr, TextDirection.rtl]) {
+            for (final dark in [false, true]) {
+              await tester.binding.setSurfaceSize(Size(width, 900));
+              await tester.pumpWidget(
+                MaterialApp(
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+                  home: Builder(
+                    builder: (context) => MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: TextScaler.linear(scale)),
+                      child: Directionality(
+                        textDirection: direction,
+                        child: DesignSystemShowcase(
+                          key: ValueKey('$width-$scale-$direction-dark=$dark'),
+                          isDark: dark,
+                          onThemeChanged: (_) {},
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+              expect(tester.takeException(), isNull);
+
+              for (final section in [
+                'Colors',
+                'Typography',
+                'Spacing',
+                'Preview',
+              ]) {
+                final tab = find.text(section).first;
+                await tester.scrollUntilVisible(
+                  tab,
+                  80,
+                  scrollable: find.byType(Scrollable).first,
+                );
+                await tester.tap(tab);
+                await tester.pump();
+                expect(
+                  tester.takeException(),
+                  isNull,
+                  reason:
+                      '$width dp, $scale×, $direction, dark=$dark, $section',
+                );
+                if (section == 'Typography') {
+                  final rtlSample = find.text(
+                    'نمونهٔ نوشتار راست‌به‌چپ — سلام، دوست عزیز',
+                  );
+                  expect(rtlSample, findsOneWidget);
+                  expect(
+                    Directionality.of(tester.element(rtlSample)),
+                    TextDirection.rtl,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+  );
 }

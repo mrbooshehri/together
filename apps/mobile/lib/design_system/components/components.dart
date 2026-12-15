@@ -754,18 +754,23 @@ class TogetherPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSelection = onSelected;
+    final palette = Theme.of(context).extension<TogetherPalette>()!;
     final color = switch (style) {
       TogetherPillStyle.connection => TogetherColors.blue,
       TogetherPillStyle.care => TogetherColors.sage,
       TogetherPillStyle.moments => TogetherColors.cream,
-      TogetherPillStyle.success => TogetherColors.sage,
-      TogetherPillStyle.warning => TogetherColors.cream,
-      TogetherPillStyle.error => const Color(0xFFF3DBD7),
+      TogetherPillStyle.success => palette.successBackground,
+      TogetherPillStyle.warning => palette.warningBackground,
+      TogetherPillStyle.error => palette.errorBackground,
       TogetherPillStyle.neutral => Theme.of(context).colorScheme.surface,
     };
-    final fg = style == TogetherPillStyle.neutral
-        ? Theme.of(context).colorScheme.onSurface
-        : TogetherColors.ink;
+    final fg = switch (style) {
+      TogetherPillStyle.success => palette.success,
+      TogetherPillStyle.warning => palette.warning,
+      TogetherPillStyle.error => palette.error,
+      TogetherPillStyle.neutral => Theme.of(context).colorScheme.onSurface,
+      _ => TogetherColors.ink,
+    };
     final content = Text(label, style: TextStyle(color: fg));
     if (onSelection == null) {
       return Chip(
@@ -995,7 +1000,7 @@ class TogetherDropdownField<T> extends StatelessWidget {
               .clamp(80.0, 480.0)
               .toDouble();
       final borderColor = error == null
-          ? palette.border
+          ? palette.controlOutline
           : theme.colorScheme.error;
 
       return Column(
@@ -1030,7 +1035,9 @@ class TogetherDropdownField<T> extends StatelessWidget {
               maximumSize: WidgetStatePropertyAll(Size(width, menuHeight)),
               padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
               elevation: const WidgetStatePropertyAll(1),
-              side: WidgetStatePropertyAll(BorderSide(color: palette.border)),
+              side: WidgetStatePropertyAll(
+                BorderSide(color: palette.controlOutline),
+              ),
               shape: WidgetStatePropertyAll(
                 RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(TogetherRadius.medium),
@@ -1291,11 +1298,11 @@ class TogetherDateField extends StatelessWidget {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(TogetherRadius.small),
-                    borderSide: BorderSide(color: palette.border),
+                    borderSide: BorderSide(color: palette.controlOutline),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(TogetherRadius.small),
-                    borderSide: BorderSide(color: palette.border),
+                    borderSide: BorderSide(color: palette.controlOutline),
                   ),
                 ),
                 child: Row(

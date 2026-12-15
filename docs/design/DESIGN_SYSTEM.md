@@ -4,17 +4,29 @@ The owner approved the Phase 1 shared design concept and implementation scope. S
 
 ## Tokens
 
-Light: canvas #F3F3F0, surface #FFFFFF, ink #202320, muted #747972, border #DEDFD9, blue #BCD3E9, sage #C5DECB, cream #EBE6D2. Dark: canvas #202421, surface #303630, text #F4F4ED, muted #B3BCB3, border #495149. Light secondary text uses #626860 for contrast; approved muted #747972 remains available as a raw palette value. Supplementary semantic status colors: success #315B3B, warning #70510D, error #8C3434, information #315A78; pale error pill #F3DBD7.
+### R1.1 visual foundation (implemented; runtime verification blocked)
 
-Connection gradient #C3D9EF → #E4EDF2; care #C4DBC6 → #E5EBD9; moments #E9DFC7 → #F5EFE4. All use the same diagonal and dark ink on pastel backgrounds in both themes.
+The design-system source defines the approved foundation tokens. Light foundations are canvas `#F3F3F0`, surface `#FFFFFF`, primary text `#202320`, secondary text `#626860`, decorative border `#DEDFD9`, and inverse text `#FFFFFF`. Dark foundations are canvas `#202421`, surface `#303630`, primary text `#F4F4ED`, secondary text `#B3BCB3`, decorative border `#495149`, and inverse text `#202320`. The earlier raw muted palette values remain available where already used; body secondary text resolves to the higher-contrast secondary tokens.
 
-Platform-default sans serif: display 44/700; page 32/700; section 24/700; card 18/600; body 15/400; caption 12/400. Spacing 4, 8, 12, 16, 24, 32, 48; card padding 20. Radii 12, 18, 24, 32, and pill 999. Shadows: subtle #202320 at 4% opacity, blur 12 and offset (0,3); floating at 10%, blur 24 and offset (0,8). Durations 180, 220, 250 ms. Rounded Material icons, visible sizes 16/24/32 and 48 dp target.
+Signature colors remain sage `#C5DECB`, powder blue `#BCD3E9`, cream `#EBE6D2`, rose `#E7C9C6`, lavender `#DDD6E9`, and muted sage `#D5E1DD`. Connection, Care, and Moments gradients retain their approved colors and diagonal orientation. Their text remains dark ink in both appearances.
+
+Semantic pairs are separate from signature colors: Success `#DDECE0` / `#365E40`, Warning `#F3E8CC` / `#795B24`, Error `#F5E0DD` / `#943C36`, and Information `#DFEAF4` / `#365A78` (background / foreground). These pairs are used for semantic status treatments, including status pills, in either appearance.
+
+Typography uses platform system sans-serif with no bundled font: Display 44/50sp, 700; Page 32/38sp, 700; Section 24/30sp, 600; Card 18/24sp, 600; Body 15/22sp, 400; Label 14/20sp, 500; Caption 12/16sp, 400. TextStyle height values are line-height multipliers. System scaling, platform font fallback, and directional text remain enabled.
+
+Spacing tokens are 4, 8, 12, 16, 20, 24, 32, and 48dp; standard card padding is 20dp, page and sheet horizontal margins are 24dp, related cards are separated by 12dp, and form fields by 16dp. Radius tokens are 12, 18, 24, 28, and 32dp plus pill/circular shapes; 28dp is the adaptive sheet radius. Interactive targets remain at least 48×48dp. Existing shadow, motion, and icon-size tokens are unchanged.
+
+The approved decorative border values do not meet the 3:1 non-text contrast target when used as the sole active-control outline. They remain unchanged for decorative borders and dividers. A supplemental `controlOutline` uses the approved secondary-text color for active outlined inputs, dropdowns, and date controls. Current measured text contrast ratios (foreground/background) are: primary/secondary text on light canvas 14.28:1 / 5.15:1 and light surface 15.88:1 / 5.72:1; dark canvas 14.23:1 / 8.06:1 and dark surface 11.21:1 / 6.34:1. Semantic pairs are 6.06:1, 5.17:1, 5.61:1, and 5.95:1 respectively. Active control outlines measure at least 5.15:1 against their foundation surfaces. Dark ink on each approved signature-gradient endpoint measures at least 10.81:1. These values pass the requested 4.5:1 normal-text and 3:1 non-text thresholds; exact approved values were preserved.
+
+The debug showcase now presents light/dark foundations, signature colors and gradients, semantic pairs, inverse text, the full type hierarchy, spacing/radii, scaled text, and RTL content. Focused widget coverage exercises 320, 375, 390, and 430dp widths; 1×, 1.5×, and 2× text; LTR and RTL; and both themes. Flutter tests and analysis pass. Emulator capture is **blocked**: the managed debug build fails while resolving dynamic AndroidX instrumentation-test metadata with HTTP 403 (see current checkpoint in `HANDOVER.md`). No emulator screenshot is claimed for this checkpoint.
+
+Shared token changes have global visual effects on screens that consume `ThemeData` or the palette: editorial text roles and line heights, active form/control outlines, semantic status colors, and inverse foregrounds may change appearance. This is foundation work only; feature pages were not individually redesigned or visually accepted. The dark-versus-pastel Save-button conflict and icon-family decision remain open.
 
 ThemeData provides light/dark ColorScheme, typography and common component defaults; TogetherPalette extends it for supplemental semantic colors and supports interpolation. Components: card, gradient card, button, icon button, pill, section header, page header, date tile, text field, empty, loading and error states. Components are presentation-only. Prefer directional layout, labels, keyboard/semantic behavior and 48 dp targets; do not clamp text scaling or rely on color alone. Static reduced-motion loading is used when platform animations are disabled.
 
 ## Remaining work and decisions
 
-The custom font remains undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. Theme variants for every Material control and exhaustive accessibility/contrast coverage remain follow-up work. The original image was unavailable; implementation follows the supplied written concept. The Android emulator showcase was visually inspected in light and dark mode; physical-device and assistive-technology review remain. Together is Android-only; the retained iOS scaffold is not an active target. See screenshots/preview-light.png and screenshots/preview-dark.png.
+The custom font and icon family remain undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. R1.1's specified foreground/background pairs and active control outlines have focused contrast checks; exhaustive component-level accessibility review remains follow-up work. The original image was unavailable; implementation follows the supplied written concept. Historical Phase 1 emulator previews are at screenshots/preview-light.png and screenshots/preview-dark.png; they do not represent R1.1 runtime acceptance. R1.1 emulator capture is currently blocked as recorded above. Physical-device and assistive-technology review remain. Together is Android-only; the retained iOS scaffold is not an active target.
 
 ## R0 redesign presentation target (approved direction; not implemented)
 
@@ -27,7 +39,7 @@ The R0→R8 redesign retains the existing light/dark palette above as its starti
 - Dark theme uses soft sage-charcoal surfaces while retaining signature pastels. Appearance remains System/Light/Dark with immediate application and the existing durable, non-sensitive preference source.
 - The target navigation dock is visible on browsing pages, including secondary destinations, and unavailable during modal interactions and active editors.
 
-The current approved palette is not being changed in R0. There is an unresolved conflict between the earlier dark Save button treatment and the later pastel primary-button standard; do not silently pick one. Final typography/icon decisions and detailed tokens remain open for R1 design work. These are target rules only, not claims about current screen compliance.
+The R1.1 foundation tokens above implement the approved base palette and hierarchy. The unresolved conflict between the earlier dark Save button treatment and the later pastel primary-button standard remains open, as does the icon-family decision. R1.1 does not resolve either question or redesign feature pages. R1.2 components have not started.
 
 ## Responsive width
 

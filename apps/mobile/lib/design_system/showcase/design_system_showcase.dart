@@ -95,8 +95,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const TogetherSectionHeader(
-        title: 'Colors',
-        subtitle: 'Core palette and signature gradients',
+        title: 'Foundation colors',
+        subtitle: 'Neutral surfaces and signature pastel colors',
       ),
       const SizedBox(height: 16),
       LayoutBuilder(
@@ -107,17 +107,22 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
             for (final item in <(String, Color)>[
               ('Canvas #F3F3F0', TogetherColors.canvas),
               ('Surface #FFFFFF', TogetherColors.surface),
-              ('Ink #202320', TogetherColors.ink),
-              ('Muted #747972', TogetherColors.muted),
+              ('Primary text #202320', TogetherColors.ink),
+              ('Secondary text #626860', TogetherColors.lightSecondaryText),
               ('Border #DEDFD9', TogetherColors.border),
-              ('Blue #BCD3E9', TogetherColors.blue),
-              ('Sage #C5DECB', TogetherColors.sage),
-              ('Cream #EBE6D2', TogetherColors.cream),
+              ('Inverse text #FFFFFF', TogetherColors.lightInverseText),
               ('Dark canvas #202421', TogetherColors.darkCanvas),
               ('Dark surface #303630', TogetherColors.darkSurface),
-              ('Dark text #F4F4ED', TogetherColors.darkInk),
-              ('Dark muted #B3BCB3', TogetherColors.darkMuted),
+              ('Dark primary text #F4F4ED', TogetherColors.darkInk),
+              ('Dark secondary text #B3BCB3', TogetherColors.darkMuted),
               ('Dark border #495149', TogetherColors.darkBorder),
+              ('Dark inverse text #202320', TogetherColors.darkInverseText),
+              ('Sage #C5DECB', TogetherColors.sage),
+              ('Powder blue #BCD3E9', TogetherColors.blue),
+              ('Cream #EBE6D2', TogetherColors.cream),
+              ('Rose #E7C9C6', TogetherColors.rose),
+              ('Lavender #DDD6E9', TogetherColors.lavender),
+              ('Muted sage #D5E1DD', TogetherColors.mutedSage),
             ])
               SizedBox(
                 width: (constraints.maxWidth - TogetherSpacing.x12) / 2,
@@ -139,6 +144,70 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
         ),
       ),
       const SizedBox(height: 24),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(TogetherSpacing.x12),
+            decoration: BoxDecoration(
+              color: TogetherColors.ink,
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
+            ),
+            child: const Text(
+              'Light inverse text',
+              style: TextStyle(color: TogetherColors.lightInverseText),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(TogetherSpacing.x12),
+            decoration: BoxDecoration(
+              color: TogetherColors.darkInk,
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
+            ),
+            child: const Text(
+              'Dark inverse text',
+              style: TextStyle(color: TogetherColors.darkInverseText),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 24),
+      const TogetherSectionHeader(
+        title: 'Semantic color pairs',
+        subtitle: 'State colors stay separate from decorative pastels',
+      ),
+      const SizedBox(height: 12),
+      _semanticColorPair(
+        label: 'Success',
+        background: TogetherColors.successBackground,
+        foreground: TogetherColors.success,
+      ),
+      const SizedBox(height: 8),
+      _semanticColorPair(
+        label: 'Warning',
+        background: TogetherColors.warningBackground,
+        foreground: TogetherColors.warning,
+      ),
+      const SizedBox(height: 8),
+      _semanticColorPair(
+        label: 'Error',
+        background: TogetherColors.errorBackground,
+        foreground: TogetherColors.error,
+      ),
+      const SizedBox(height: 8),
+      _semanticColorPair(
+        label: 'Information',
+        background: TogetherColors.informationBackground,
+        foreground: TogetherColors.information,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Control outlines use the theme contrast token; decorative borders '
+        'retain #DEDFD9 / #495149.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 24),
       for (final g in TogetherGradient.values) ...[
         TogetherGradientCard(
           gradient: g,
@@ -146,16 +215,28 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
         ),
         const SizedBox(height: 12),
       ],
-      const Wrap(
-        spacing: 8,
-        children: [
-          TogetherPill(label: 'Success', style: TogetherPillStyle.success),
-          TogetherPill(label: 'Warning', style: TogetherPillStyle.warning),
-          TogetherPill(label: 'Error', style: TogetherPillStyle.error),
-        ],
-      ),
     ],
   );
+
+  Widget _semanticColorPair({
+    required String label,
+    required Color background,
+    required Color foreground,
+  }) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(TogetherSpacing.x12),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(TogetherRadius.medium),
+    ),
+    child: Text(
+      '$label · foreground ${_hexColor(foreground)} · background ${_hexColor(background)}',
+      style: TogetherTypography.label.copyWith(color: foreground),
+    ),
+  );
+
+  String _hexColor(Color color) =>
+      '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
   Widget _typography(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -167,8 +248,28 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
         ('Section · 24 / 700', TogetherTypography.section),
         ('Card · 18 / 600', TogetherTypography.card),
         ('Body · 15 / 400', TogetherTypography.body),
+        ('Label · 14 / 500', TogetherTypography.label),
         ('Caption · 12 / 400', TogetherTypography.caption),
       ]) ...[Text(item.$1, style: item.$2), const SizedBox(height: 16)],
+      const Text('System text scaling remains enabled for all samples.'),
+      const SizedBox(height: 8),
+      MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: const Text(
+          'Representative text at 1.5×: A little thought can mean a lot.',
+          style: TogetherTypography.body,
+        ),
+      ),
+      const SizedBox(height: 8),
+      const Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text(
+          'نمونهٔ نوشتار راست‌به‌چپ — سلام، دوست عزیز',
+          textAlign: TextAlign.start,
+          style: TogetherTypography.body,
+        ),
+      ),
     ],
   );
   Widget _components(BuildContext context) => Column(
@@ -266,7 +367,16 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
     children: [
       const TogetherSectionHeader(title: 'Spacing and shape'),
       const SizedBox(height: 16),
-      for (final size in [4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 32.0, 48.0])
+      for (final size in [
+        TogetherSpacing.x4,
+        TogetherSpacing.x8,
+        TogetherSpacing.x12,
+        TogetherSpacing.x16,
+        TogetherSpacing.x20,
+        TogetherSpacing.x24,
+        TogetherSpacing.x32,
+        TogetherSpacing.x48,
+      ])
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(
@@ -281,7 +391,13 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
         spacing: 12,
         runSpacing: 12,
         children: [
-          for (final radius in [12.0, 18.0, 24.0, 32.0])
+          for (final radius in [
+            TogetherRadius.small,
+            TogetherRadius.medium,
+            TogetherRadius.large,
+            TogetherRadius.sheet,
+            TogetherRadius.extraLarge,
+          ])
             Container(
               width: 64,
               height: 64,

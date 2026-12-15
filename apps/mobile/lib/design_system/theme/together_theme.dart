@@ -7,36 +7,56 @@ class TogetherPalette extends ThemeExtension<TogetherPalette> {
   const TogetherPalette({
     required this.secondaryText,
     required this.border,
+    required this.controlOutline,
     required this.accent,
     required this.success,
+    required this.successBackground,
     required this.warning,
+    required this.warningBackground,
     required this.error,
+    required this.errorBackground,
     required this.information,
+    required this.informationBackground,
   });
   final Color secondaryText,
       border,
+      controlOutline,
       accent,
       success,
+      successBackground,
       warning,
+      warningBackground,
       error,
-      information;
+      errorBackground,
+      information,
+      informationBackground;
   @override
   TogetherPalette copyWith({
     Color? secondaryText,
     Color? border,
+    Color? controlOutline,
     Color? accent,
     Color? success,
+    Color? successBackground,
     Color? warning,
+    Color? warningBackground,
     Color? error,
+    Color? errorBackground,
     Color? information,
+    Color? informationBackground,
   }) => TogetherPalette(
     secondaryText: secondaryText ?? this.secondaryText,
     border: border ?? this.border,
+    controlOutline: controlOutline ?? this.controlOutline,
     accent: accent ?? this.accent,
     success: success ?? this.success,
+    successBackground: successBackground ?? this.successBackground,
     warning: warning ?? this.warning,
+    warningBackground: warningBackground ?? this.warningBackground,
     error: error ?? this.error,
+    errorBackground: errorBackground ?? this.errorBackground,
     information: information ?? this.information,
+    informationBackground: informationBackground ?? this.informationBackground,
   );
   @override
   TogetherPalette lerp(covariant TogetherPalette? other, double t) =>
@@ -45,11 +65,32 @@ class TogetherPalette extends ThemeExtension<TogetherPalette> {
       : TogetherPalette(
           secondaryText: Color.lerp(secondaryText, other.secondaryText, t)!,
           border: Color.lerp(border, other.border, t)!,
+          controlOutline: Color.lerp(controlOutline, other.controlOutline, t)!,
           accent: Color.lerp(accent, other.accent, t)!,
           success: Color.lerp(success, other.success, t)!,
+          successBackground: Color.lerp(
+            successBackground,
+            other.successBackground,
+            t,
+          )!,
           warning: Color.lerp(warning, other.warning, t)!,
+          warningBackground: Color.lerp(
+            warningBackground,
+            other.warningBackground,
+            t,
+          )!,
           error: Color.lerp(error, other.error, t)!,
+          errorBackground: Color.lerp(
+            errorBackground,
+            other.errorBackground,
+            t,
+          )!,
           information: Color.lerp(information, other.information, t)!,
+          informationBackground: Color.lerp(
+            informationBackground,
+            other.informationBackground,
+            t,
+          )!,
         );
 }
 
@@ -64,6 +105,9 @@ abstract final class TogetherTheme {
         ? TogetherColors.darkMuted
         : TogetherColors.lightSecondaryText;
     final border = dark ? TogetherColors.darkBorder : TogetherColors.border;
+    final controlOutline = dark
+        ? TogetherColors.darkControlOutline
+        : TogetherColors.lightControlOutline;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: TogetherColors.sage,
@@ -72,8 +116,11 @@ abstract final class TogetherTheme {
           surface: surface,
           onSurface: ink,
           primary: ink,
-          onPrimary: dark ? TogetherColors.ink : TogetherColors.surface,
-          outline: border,
+          onPrimary: dark
+              ? TogetherColors.darkInverseText
+              : TogetherColors.lightInverseText,
+          outline: controlOutline,
+          outlineVariant: border,
           error: dark ? const Color(0xFFFFB4AB) : TogetherColors.error,
         );
     final text = TextTheme(
@@ -83,6 +130,7 @@ abstract final class TogetherTheme {
       titleLarge: TogetherTypography.card,
       bodyMedium: TogetherTypography.body,
       bodySmall: TogetherTypography.caption,
+      labelLarge: TogetherTypography.label,
     ).apply(bodyColor: ink, displayColor: ink);
     final pill = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(TogetherRadius.pill),
@@ -97,11 +145,16 @@ abstract final class TogetherTheme {
         TogetherPalette(
           secondaryText: secondary,
           border: border,
+          controlOutline: controlOutline,
           accent: TogetherColors.blue,
           success: TogetherColors.success,
+          successBackground: TogetherColors.successBackground,
           warning: TogetherColors.warning,
+          warningBackground: TogetherColors.warningBackground,
           error: TogetherColors.error,
+          errorBackground: TogetherColors.errorBackground,
           information: TogetherColors.information,
+          informationBackground: TogetherColors.informationBackground,
         ),
       ],
       cardTheme: CardThemeData(
@@ -141,7 +194,19 @@ abstract final class TogetherTheme {
         fillColor: surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          borderSide: BorderSide(color: controlOutline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          borderSide: BorderSide(color: controlOutline),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
           borderSide: BorderSide(color: border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          borderSide: BorderSide(color: ink, width: 1.5),
         ),
       ),
       dividerTheme: DividerThemeData(color: border),

@@ -8,7 +8,10 @@ abstract final class TogetherColors {
       border = Color(0xFFDEDFD9),
       blue = Color(0xFFBCD3E9),
       sage = Color(0xFFC5DECB),
-      cream = Color(0xFFEBE6D2);
+      cream = Color(0xFFEBE6D2),
+      rose = Color(0xFFE7C9C6),
+      lavender = Color(0xFFDDD6E9),
+      mutedSage = Color(0xFFD5E1DD);
   static const insightsCommunication = Color(0xFFBCD3E9),
       insightsRomance = Color(0xFFE7C9C6),
       insightsQualityTime = Color(0xFFEBE6D2),
@@ -28,6 +31,8 @@ abstract final class TogetherColors {
       darkInk = Color(0xFFF4F4ED),
       darkMuted = Color(0xFFB3BCB3),
       darkBorder = Color(0xFF495149);
+  static const lightInverseText = Color(0xFFFFFFFF),
+      darkInverseText = Color(0xFF202320);
   static const calendarNavTrackLight = Color(0xFFE5EBE4),
       calendarNavArrowLight = Color(0xFFF5F5F1),
       calendarNavDividerLight = Color(0xFFB7C3B8),
@@ -41,10 +46,18 @@ abstract final class TogetherColors {
       navigationDockInactiveDark = Color(0xFFE4EAE4);
   // Accessible text variant of the approved muted color on light surfaces.
   static const lightSecondaryText = Color(0xFF626860);
-  static const success = Color(0xFF315B3B),
-      warning = Color(0xFF70510D),
-      error = Color(0xFF8C3434),
-      information = Color(0xFF315A78);
+  // Active control outlines use existing approved secondary text colors to
+  // meet non-text contrast without changing the decorative border tokens.
+  static const lightControlOutline = lightSecondaryText,
+      darkControlOutline = darkMuted;
+  static const successBackground = Color(0xFFDDECE0),
+      success = Color(0xFF365E40),
+      warningBackground = Color(0xFFF3E8CC),
+      warning = Color(0xFF795B24),
+      errorBackground = Color(0xFFF5E0DD),
+      error = Color(0xFF943C36),
+      informationBackground = Color(0xFFDFEAF4),
+      information = Color(0xFF365A78);
 }
 
 abstract final class TogetherGradients {
@@ -75,6 +88,7 @@ abstract final class TogetherSpacing {
       x8 = 8.0,
       x12 = 12.0,
       x16 = 16.0,
+      x20 = 20.0,
       card = 20.0,
       x24 = 24.0,
       x32 = 32.0,
@@ -85,6 +99,7 @@ abstract final class TogetherRadius {
   static const small = 12.0,
       medium = 18.0,
       large = 24.0,
+      sheet = 28.0,
       extraLarge = 32.0,
       pill = 999.0;
 }
@@ -112,35 +127,36 @@ abstract final class TogetherTypography {
   static const display = TextStyle(
     fontSize: 44,
     fontWeight: FontWeight.w700,
-    height: 1.05,
-    letterSpacing: -2.5,
+    height: 50 / 44,
   );
   static const page = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.w700,
-    height: 1.15,
-    letterSpacing: -1.5,
+    height: 38 / 32,
   );
   static const section = TextStyle(
     fontSize: 24,
-    fontWeight: FontWeight.w700,
-    height: 1.2,
-    letterSpacing: -0.8,
+    fontWeight: FontWeight.w600,
+    height: 30 / 24,
   );
   static const card = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,
-    height: 1.3,
-    letterSpacing: -0.3,
+    height: 24 / 18,
   );
   static const body = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    height: 1.5,
+    height: 22 / 15,
+  );
+  static const label = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 20 / 14,
   );
   static const caption = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    height: 1.4,
+    height: 16 / 12,
   );
 }

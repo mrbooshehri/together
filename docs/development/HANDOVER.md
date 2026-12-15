@@ -1,6 +1,14 @@
 # Together Calendar Handover
 
-## Current checkpoint — R0 Baseline Verification and Documentation; active
+## Current checkpoint — R1.1 Visual Foundation Tokens; runtime acceptance blocked
+
+Starting checkpoint: `d350f0a990231d9775401322cfe03212b0c7f458` on `feat/stage-3.3-c1-domain-foundations`; the starting working tree was clean. R0 documentation closeout remains complete. R1.1 updates the shared design tokens/theme, status treatments, shared control outlines, debug showcase, and focused design-system tests. Exact values and contrast measurements are in `docs/design/DESIGN_SYSTEM.md`. R1.2 and feature-page redesign have not started. Production persistence and security gates remain unchanged.
+
+**Focused verification:** `flutter test test/design_system` passed (all tests); `flutter analyze` reported no issues; targeted Dart format verification passed. Width/text-scale/direction/theme widget coverage ran at 320, 375, 390, and 430dp, 1×/1.5×/2×, LTR/RTL, light/dark. Contrast ratios met the stated text and non-text targets.
+
+**Runtime acceptance blocked:** existing visible `emulator-5554` was discovered and reports 16,384-byte runtime pages. `scripts/flutter-dev start` was attempted with the debug-only `SHOW_DESIGN_SYSTEM=true` switch, verified SQLCipher input directory, and the previously authorized local debug mirror variables. Gradle failed at `:app:mergeDebugAssets` / `:app:debugRuntimeClasspath` because `androidx.test:runner:1.2+`, `androidx.test:rules:1.2+`, and `androidx.test.espresso:espresso-core:3.3+` metadata requests to `https://storage.googleapis.com/download.flutter.io/.../maven-metadata.xml` returned HTTP 403. The managed Flutter process exited before installing or launching the changed app. No showcase runtime screenshot or visual runtime inspection is claimed. No dependency, Gradle, security, or persistence configuration was changed. The emulator remains running; R1.1 remains active until runtime acceptance succeeds.
+
+## Historical checkpoint — R0 Baseline Verification and Documentation; complete
 
 R0 baseline inspection was performed on 2026-12-15 in `/home/mhmd/Repos/github.com/mrbooshehri/together`. The starting branch was `feat/stage-3.3-c1-domain-foundations`, starting HEAD was `a96d1c6e1cc9dd07eecd8f9a999339270c5b2396`, the working tree was clean, and `origin` tracked the same branch. The verified implementation checkpoint is M4 P3.5 complete at schema v12. No M5 or P4 implementation was found in the inspected source; M5 remains on hold until redesign acceptance. Production persistence remains closed.
 

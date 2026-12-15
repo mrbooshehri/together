@@ -10,6 +10,10 @@ The approved visual direction keeps the existing palette as a starting point and
 
 The owner explicitly approved the shared design system concept and authorized Phase 1 implementation on 2026-11-29. This approval does not extend to the illustrative showcase preview or any production feature screen. For each production page or significant new component, define requirements, review an interactive concept outside the repository, refine and obtain explicit approval, then await a dedicated implementation prompt. Preserve approved designs.
 
+## R1.1 — Visual Foundation Tokens (implementation authorized; acceptance pending)
+
+The owner approved the R1.1 visual foundation specification: exact light/dark foundation colors, preserved signature colors and gradients, independent semantic foreground/background pairs, platform system sans-serif typography hierarchy, spacing and radius scales, and the debug-only foundation showcase. R1.1 does not approve feature-page redesign, new component families, navigation, persistence changes, or R1.2 implementation. The dark-versus-pastel Save-button reconciliation and icon-family choice remain unresolved. Implementation is recorded in `DESIGN_SYSTEM.md`; focused tests and analysis pass, but emulator runtime acceptance is blocked by AndroidX dynamic metadata HTTP 403 and remains pending.
+
 The owner explicitly approved Phase 2 Option A — separate quick action — on 2026-11-29. This covers the application shell and navigation, not the individual feature pages.
 
 The owner initially approved Year View Concept A — individual miniature calendars — for Phase 3.2. This was superseded by the annual overview below.
