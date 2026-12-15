@@ -1,7 +1,7 @@
 # UI Completeness Audit — M0
 
-**Checkpoint:** `7d03534` (`feat/stage-3.3-c1-domain-foundations`)
-**Scope:** Repository/source/documentation inspection only; no runtime or test execution.
+**R0 baseline:** `a96d1c6` (`feat/stage-3.3-c1-domain-foundations`)
+**Scope:** Source-backed status refresh for this documentation milestone. No R0 runtime or tests were run. The separate M4 P3.5 runtime/test evidence is recorded in `docs/development/HANDOVER.md`.
 **Production persistence:** Closed.
 
 ## Status vocabulary
@@ -20,20 +20,20 @@ The 46 inventory rows below are screen/workflow units, not a count of Flutter wi
 
 | Status | Rows | Interpretation |
 |---|---:|---|
-| Implemented and functional (bounded/session-only or non-sensitive) | 16 | Core operations work in their current memory-backed scope. |
-| Implemented but incomplete | 9 | UI or repository support exists but has material normal-mode/end-to-end gaps. |
-| Placeholder | 5 | Entry point exists; named workflow is not implemented. |
-| Approved direction, not implemented | 1 | Planning Experience 1.0 direction exists; no Planning UI. |
-| Missing | 15 | No user-facing workflow was found. |
+| Implemented and functional (bounded/session-only or non-sensitive) | 24 | Core operations work in their current memory-backed scope; this includes Planning P1–P3 and the Plan-a-moment flow. |
+| Implemented but incomplete | 10 | UI or repository support exists but has material normal-mode/end-to-end gaps; includes the broader Planning program. |
+| Placeholder | 4 | Entry point exists; named workflow is not implemented. |
+| Approved direction, not implemented | 0 | All user-facing planning work through M4/P3.5 exists; later target capabilities are counted as missing/deferred below. |
+| Missing | 8 | No user-facing workflow was found for this row. |
 | **Total** | **46** | Inventory below. |
 
 ## Screen and workflow inventory
 
 | # | Screen / workflow | Status | Verified behavior and limitation | Evidence |
 |---:|---|---|---|---|
-| 1 | Today, normal mode | Implemented but incomplete | Shows date, a neutral empty state and Agenda entry. It does not query plans, reminders, occasions, availability or saved context; the normal agenda is empty. | `apps/mobile/lib/features/today/today_page.dart`; `docs/architecture/DATA_MODEL.md` “Today and Daily Agenda” |
+| 1 | Today, normal mode | Implemented but incomplete | Shows date, Your plans entry, a featured thought card and agenda affordances. It does not assemble upcoming plans, general reminders, occasions, availability or explicit saved context in normal mode. | `apps/mobile/lib/features/today/today_page.dart`; `docs/architecture/DATA_MODEL.md` “Today and Daily Agenda” |
 | 2 | Today, debug demo mode | Implemented but incomplete | Fictional suggestion, agenda and summary fixtures appear only through explicit debug flags; completion is temporary presentation/session state and is not a Recorded Action. | `today_page.dart`, `app/demo_configuration.dart`, `agenda/agenda_data.dart` |
-| 3 | Calendar, normal mode | Implemented but incomplete | Month/Year navigation, selection and filters render, but normal mode has no external event projection and no user-created Together plan/occasion workflow. | `features/calendar_page.dart`, `features/calendar/calendar_month_view.dart`, `calendar_year_view.dart` |
+| 3 | Calendar, normal mode | Implemented but incomplete | Month/Year navigation, selection and filters render. Normal mode has no external event projection or user-managed occasion/reminder collections. Selecting an empty date only changes selection and returns; it does not open the daily detail/Agenda flow. | `features/calendar_page.dart`, `features/calendar/calendar_month_view.dart`, `calendar_year_view.dart` |
 | 4 | Calendar synthetic event/detail flow | Implemented but incomplete | Event and date details are reachable when Calendar demo fixtures supply events; these do not represent Android Calendar integration. | `calendar_page.dart`, `features/calendar/calendar_daily_sheet.dart`, `calendar_event_details.dart`, `calendar_fixtures.dart` |
 | 5 | Calendar source configuration | Implemented but incomplete | Calendar-source configuration is observed and can be enabled/disabled via a sheet. No Android provider discovery, permission flow, event query or synchronization exists. | `calendar_page.dart`, `features/calendar/calendar_components.dart`, `features/scheduling/scheduling_data_providers.dart` |
 | 6 | Daily Agenda | Implemented but incomplete | Date selection and temporary completion work for Together agenda items; normal mode is empty, completion is reversible/in-memory, and it does not create a plan or action. | `features/agenda/agenda_page.dart`, `agenda_data.dart` |
@@ -52,24 +52,24 @@ The 46 inventory rows below are screen/workflow units, not a count of Flutter wi
 | 19 | Message Treasury collection/editor | Implemented and functional (bounded) | Search, category/status filters, saved/draft/custom category state and user-authored content; app-scoped session only. | `features/messages/message_treasury_page.dart`, `message_treasury_editor_sheet.dart`, `message_treasury_session.dart` |
 | 20 | Message Details and lifecycle | Implemented and functional (bounded) | Body-only copy/share, explicit manually marked sent/undo, archive/restore, edit and confirmed delete. Never sends automatically. | `features/messages/message_details_sheet.dart`, `message_sharing.dart` |
 | 21 | Message reminder configuration | Implemented and functional (bounded) | Multiple specific-date or actual-occasion reminders per saved/draft message; edit/pause/resume/cancel and lifecycle choices. Session-only; not notification delivery. | `message_reminder_editor_sheet.dart`, `message_details_sheet.dart`, `scheduling_sessions.dart` |
-| 22 | Profile sheet and library links | Implemented but incomplete | Appearance works; library/history/message links work; Preferences, Working Hours and Settings & Privacy route to placeholder pages. | `app/app_shell.dart` (`ProfileSheet`, `showProfile`) |
-| 23 | Quick Actions | Implemented but incomplete | Log action, write message and save idea open real flows; Create Reminder and Plan a Moment open generic placeholders. | `app/app_shell.dart` (`QuickActionsSheet`, `_handleQuickAction`) |
+| 22 | Profile sheet and library links | Implemented but incomplete | Appearance works; library/history/message links work; Preferences, Working Hours and Settings & Privacy route to placeholder pages. It is an overloaded sheet relative to the approved Your Space collection destination. | `app/app_shell.dart` (`ProfileSheet`, `showProfile`) |
+| 23 | Quick Actions | Implemented but incomplete | Log action, write message, save idea and Plan a moment open real flows. Create Reminder remains a placeholder. Remember something and Add an occasion are not offered. | `app/app_shell.dart` (`QuickActionsSheet`, `_handleQuickAction`) |
 | 24 | Appearance setting | Implemented and functional | System/Light/Dark control applies immediately and persists only theme mode through non-sensitive SharedPreferences. It is the only ordinary persisted app setting. | `app/application_state.dart` (`AppearanceController`) |
-| 25 | Planning/reminder/availability repository integration | Implemented but incomplete | Canonical gated repositories, provider/session boundaries and domain contracts exist; they do not supply user-facing management screens or normal-mode persistence. | `domain/repository_contracts.dart`, `features/scheduling/scheduling_data_providers.dart`, `storage/scheduling_planning_repositories.dart` |
+| 25 | Planning/reminder/availability repository integration | Implemented but incomplete | Planning has full P1–P3 user flows and shared providers/repositories. General reminder and availability contracts/providers exist without user management screens; normal Planning UI uses the shared session while the production gate is closed. | `domain/repository_contracts.dart`, `features/scheduling/`, `storage/scheduling_planning_repositories.dart` |
 | 26 | Profile → Preferences | Placeholder | Generic placeholder page; not a functioning preference/settings workflow. Do not confuse with Care → Her Preferences. | `app/app_shell.dart` `openPlaceholder`; `AppDestination` enum |
 | 27 | Profile → Working Hours | Placeholder | Generic placeholder; no working-hours editor or rules UI. | `app/app_shell.dart`, `l10n/app_en.arb` |
 | 28 | Profile → Settings & Privacy | Placeholder | Generic placeholder; Appearance is a separate working control in the Profile sheet. | `app/app_shell.dart`, `application_state.dart` |
 | 29 | Quick Action → Create Reminder | Placeholder | Entry exists but opens generic placeholder. Message reminders do not make this a general reminder workflow. | `app/app_shell.dart` `_handleQuickAction` |
-| 30 | Quick Action → Plan a Moment | Placeholder | Entry exists but opens generic placeholder. | `app/app_shell.dart` `_handleQuickAction` |
-| 31 | Planning Experience 1.0 direction | Approved direction, not implemented | P1–P6 product sequence is stated in the M0 scope; no dedicated Planning page or approved screen artifact exists in repository. | `domain/planning_models.dart`, `storage/scheduling_planning_repositories.dart`; no `features/planning/` screen module |
+| 30 | Quick Action → Plan a Moment | Implemented and functional (bounded) | Opens the shared plan-type selection flow and the supported Simple/Special Plan editor. | `app/app_shell.dart` `_handleQuickAction`, `features/scheduling/` |
+| 31 | Planning Experience 1.0 overall workflow | Implemented but incomplete | P1.1–P1.6 and M3/M4 through P3.5 are implemented and accepted. Earlier P4 resource connections, P5 scheduling and P6 Today integration remain proposals; no broader infrastructure or authorizing scope is implied. | `features/scheduling/`, `domain/planning_models.dart`, `storage/scheduling_planning_repositories.dart`, `docs/development/HANDOVER.md` |
 | 32 | Onboarding / getting started | Missing | No onboarding flow, profile capture or progressive setup UI found. | `apps/mobile/lib/features` inventory; `app_shell.dart` starts Today |
-| 33 | Planning overview and plan listing/filters | Missing | No user-facing plan list/dashboard, despite plan providers/repositories. | No Planning page in `features/`; scheduling providers only |
-| 34 | Simple Plan create/edit | Missing | Canonical MomentPlan supports plan records, but no form/command UI. | `domain/planning_models.dart`; no planning page |
-| 35 | Plan details / workspace | Missing | No plan detail route or workspace screen. | no planning screen/route in `app_shell.dart` |
-| 36 | Flexible plan task management | Missing | PlanStep/dependency contracts exist but have no user-facing editor. | `domain/planning_models.dart`; `storage/scheduling_planning_tables.dart` |
-| 37 | Special Plan organization | Missing | No special-plan creation, preparation timeline or differentiated workflow UI. | no planning UI; roadmap concept only |
-| 38 | Optional milestones | Missing | No user-facing milestone/timeline controls identified. | no planning UI |
-| 39 | Optional budget | Missing | No user-facing budget model/workflow identified in current implemented features. | `docs/architecture/DATA_MODEL.md`; no planning UI |
+| 33 | Planning overview and plan listing/filters | Implemented and functional (bounded) | Overview, search, type/status filters, sorting and collection counts run against shared session state; filter/sort context is retained in the Planning navigator. | `features/scheduling/planning_overview_page.dart`, `scheduling_data_providers.dart` |
+| 34 | Simple Plan create/edit | Implemented and functional (bounded) | Simple Plan create/edit preserves identity and supports optional descriptions/dates/time and preparation tasks. | `simple_plan_editor_sheet.dart`, `plan_details_page.dart` |
+| 35 | Plan details / workspace | Implemented and functional (bounded) | Full details and lifecycle; Special Plans have Overview/Tasks/Progress workspace sections. | `plan_details_page.dart`, `planning_overview_page.dart` |
+| 36 | Flexible plan task management | Implemented and functional (bounded) | Task CRUD, completion/reopen, priority/deadline, ordering, dependencies/readiness and derived progress; protected operations reject atomically. | `plan_task_management.dart`, `domain/planning_models.dart`, `storage/scheduling_planning_repositories.dart` |
+| 37 | Special Plan organization | Implemented and functional (bounded) | Special Plan category and unified workspace; task prep, timeline, milestone and budget workflows. Inspiration/resource linking is not present. | `special_plan_editor_page.dart`, `plan_details_page.dart`, `plan_milestones_page.dart`, `plan_timeline_page.dart`, `plan_budget_page.dart` |
+| 38 | Optional milestones | Implemented and functional (bounded) | Milestone CRUD, explicit reach/reopen history and many-to-many task associations are supported. | `plan_milestones_page.dart`, `planning_models.dart`, PlanningRepository |
+| 39 | Optional budget | Implemented and functional (bounded) | Currency/limit setup, expense CRUD and derived summaries are supported; normal UI is session-backed. | `plan_budget_page.dart`, `domain/planning_budget.dart`, `domain/budget_money.dart` |
 | 40 | Occasion create/edit/manage | Missing | Occasion model and repository exist; no occasion-management page/form. | `domain/planning_models.dart`; scheduling repository/provider files |
 | 41 | General Reminder definition management | Missing | Reminder models, occurrences and repository exist, but no user-facing reminder management/create screen. | `domain/reminder_models.dart`; no reminder page |
 | 42 | Notification delivery / background schedule | Missing / deferred | No Android notification delivery, permissions, background scheduler or recurrence executor. Configured message reminders are not delivered. | `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/architecture/REMINDER_ENGINE.md` |
@@ -78,19 +78,25 @@ The 46 inventory rows below are screen/workflow units, not a count of Flutter wi
 | 45 | Today contextual saved-information aggregation | Missing | No production schedule/suggestion aggregation across plans, reminders, occasions, Care, saved data or availability. | `today_page.dart`; `docs/architecture/DATA_MODEL.md` |
 | 46 | Privacy/data management controls | Missing | Cycle-specific privacy and deletion controls exist, but there is no app-wide privacy, export, backup, per-domain deletion or recovery screen. | `docs/development/SECURITY_BACKLOG.md`; no Settings page |
 
+## R0 redesign and usability findings
+
+Approved target architecture and the target screen-by-screen presentation matrix are recorded in `SCREEN_INVENTORY.md` and `NAVIGATION_AUDIT.md`; they are not current implementation claims. Known design issues to address through R1–R7: Planning discoverability and hidden Special Plan destinations; empty Calendar dates not opening Agenda; an overloaded Profile sheet; inconsistent fields, filters and destructive-action patterns; unclear estimated/actual expense fields; keyboard-compressed editors; unused vertical space in some sheets; repeated summary headings; and root-route accumulation. M1 removed cross-tab Back history, but source inspection also found that direct non-Profile Message Treasury navigation calls `_pushRootPage` twice in `app_shell.dart`; this is an unresolved source defect, not fixed in R0.
+
+Screenshot coverage is incomplete, especially Cycle management, Goals, Action History, Message Treasury, Saved Ideas, General Activity Library and deeper Settings/Availability pages. Existing screenshots/design previews are evidence only for their recorded screen and theme; no R0 emulator run or screenshot refresh was performed.
+
 ## Design references found
 
 The repository contains the shared design-system previews/showcases in `docs/design/screenshots/` and `apps/mobile/lib/design_system/showcase/`, plus approved screen rules and interaction decisions in `DESIGN_APPROVALS.md`, `DESIGN_SYSTEM.md` and `SCREEN_INVENTORY.md`. No Planning Experience 1.0 screen mockups or original planning image references were found. Existing artifacts under `artifacts/` from earlier stages are runtime screenshots, not a Planning design specification.
 
 ## Documentation inconsistencies observed
 
-`SCREEN_INVENTORY.md` still contains historical descriptions saying Message Details/reminders were deferred and says Stage 3.8.C.1's General category labels await classification approval. Both statements are superseded by Stage 3.8.E2 and C.2 records in `HANDOVER.md`, `ROADMAP.md`, `DESIGN_APPROVALS.md`, and current source. This audit uses current implementation and later accepted milestone records as authority; it does not rewrite historical acceptance entries.
+Earlier inventory/architecture notes overstated missing Planning screens and underreported the C.2 activity classification and E2 message lifecycle/reminder UI; these are now corrected in the current inventory, while older phase entries remain explicitly historical. Top-level schema summaries in `SYSTEM_ARCHITECTURE.md` and `DATA_MODEL.md` also lagged at v9/v10 despite the current v12 database and P3.5 closeout; R0 corrects those current summaries without altering historical schema records. `NAVIGATION_AUDIT.md` records M1's actual stack behavior separately from the approved R0 navigation target.
 
 Some older `HANDOVER.md` sections describe earlier checkpoints as current. This M0 closeout adds an explicit current checkpoint while retaining those entries as historical records.
 
 ## Overall conclusion
 
-Screens and domain foundations are ahead of complete user journeys. Existing independent branch navigators, repository boundaries, canonical plans/reminders/availability models and session-only feature owners can be reused. The largest product gaps are Planning UI/workflow, general reminders, occasions, availability, contextual Today, Settings/privacy, and external calendar integration. See the dependency and journey documents before approving a next feature scope.
+The current app has substantial session-backed user flows and accepted Planning through M4/P3.5, but it does not implement the approved redesign information architecture and retains important incomplete journeys. R0 establishes the baseline and target map only. The largest remaining gaps are Your Space/About her, general reminder/occasion management, availability/Holidays, full Settings/privacy, native Calendar integration, contextual Today assembly and Planning Inspiration/resource links. Production persistence readiness remains separate and blocked by the security backlog.
 
 ## M1 navigation target clarification
 

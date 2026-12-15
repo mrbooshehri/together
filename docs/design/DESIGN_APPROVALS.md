@@ -2,6 +2,12 @@
 
 Later scoped approvals and implementation notes supersede earlier “pending” or placeholder status text for the same feature. The Phase 3.4.4 entry below records the current Cycle completion boundary.
 
+## R0 — approved redesign architecture and presentation direction (not implemented)
+
+The owner approved the R0–R8 redesign program as a target separate from current screens. The approved target keeps four permanent destinations (Today, Calendar, Care, Insights), adds retained secondary contexts for Planning and Your Space, and reorganizes collections and feature access without duplicating domain ownership. See `docs/development/DEVELOPMENT_PLAN.md`, `docs/architecture/NAVIGATION_AUDIT.md`, and `SCREEN_INVENTORY.md` for the baseline and complete target map.
+
+The approved visual direction keeps the existing palette as a starting point and specifies pastel editorial surfaces, adaptive pages/sheets/dialogs, shared fields and footers, one-principal-action details, accessible controls, soft-red destructive/error states and a sage-charcoal dark theme with retained pastels. This approval does not finalize typography, icon family or new token values. The earlier dark Save button and later pastel primary-button standard remain unresolved. No screen redesign or application behavior is approved for implementation by this R0 record; R0 itself is documentation-only, and R1–R8 require their scoped implementation reviews.
+
 The owner explicitly approved the shared design system concept and authorized Phase 1 implementation on 2026-11-29. This approval does not extend to the illustrative showcase preview or any production feature screen. For each production page or significant new component, define requirements, review an interactive concept outside the repository, refine and obtain explicit approval, then await a dedicated implementation prompt. Preserve approved designs.
 
 The owner explicitly approved Phase 2 Option A — separate quick action — on 2026-11-29. This covers the application shell and navigation, not the individual feature pages.

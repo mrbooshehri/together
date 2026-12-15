@@ -15,15 +15,35 @@ Together is an offline-first, completely AI-free companion for an individual who
 
 The product is human-first: Together may organize and occasionally surface information the user explicitly saved, but it does not infer a partner's feelings, author messages, or turn a suggestion into a commitment. The user decides what to do. Message sending, purchases, calls, bookings, and other external actions are never automatic.
 
+## Approved redesign program — R0–R8
+
+The following is the approved redesign target, separate from the current source baseline below. R0 is the **only active milestone**. R1–R8 are approved program boundaries, not implementation authorization. Each milestone will need its own reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
+
+| Milestone | Scope | Status / dependency |
+|---|---|---|
+| R0 | Baseline verification and documentation | **Active**. Source-backed current/target inventory, decision register, architecture and roadmap reconciliation. No application changes. |
+| R1 | Shared design system | Approved sequence; not started. Reconcile visual tokens and shared interaction patterns before feature redesign. |
+| R2 | Navigation and application shell | Approved sequence; not started. Depends on R1; retain four permanent destinations and add Planning/Your Space contexts as specified in `NAVIGATION_AUDIT.md`. |
+| R3 | Your Space and personal collections | Approved sequence; not started. Depends on R1–R2; preserve domain owners and session/persistence boundaries. |
+| R4 | Planning redesign | Approved sequence; not started. Reuses the completed M2–M4 Planning implementation; no duplicate plan state. |
+| R5 | Calendar and Care redesign | Approved sequence; not started. Reuses Agenda, Calendar sources, Care, Cycle and shared preference/activity owners. |
+| R6 | Insights and Today redesign | Approved sequence; not started. Reuses effective Recorded Actions, Goals and existing calculations; Today context remains explicit-data based. |
+| R7 | Cross-feature consistency | Approved sequence; not started. Depends on R2–R6 and reconciles fields, filters, confirmation, empty/error states and actions. |
+| R8 | Redesign acceptance and handover | Approved sequence; not started. Full approved redesign acceptance precedes feature program M5. |
+
+After R8 acceptance, M5 remains **on hold** until redesign acceptance is reviewed. M6 Scheduling Integration and M7 Contextual Today remain subsequent feature-development milestones, separate from R0–R8. Existing Planning P4 resource connections, P5 scheduling and P6 Today records remain proposals from the earlier Planning roadmap; they are not implementation evidence or authorization and must be reconciled with M5–M7 before those scopes begin.
+
+The redesign's navigation, presentation, screen ownership and known unresolved decisions are recorded in [Navigation Audit](../architecture/NAVIGATION_AUDIT.md), [Screen Inventory](../design/SCREEN_INVENTORY.md), [UI Completeness Audit](../design/UI_COMPLETENESS_AUDIT.md), [Design System](../design/DESIGN_SYSTEM.md), and [Architecture Decisions](../adr/DECISIONS.md). These R0 target records do not imply that any R1–R8 screen or behavior is implemented.
+
 ## Baseline and present state
 
 - Android-only Flutter application; Riverpod owns app-level providers and sessions.
 - **Current implementation at M0 checkpoint:** four dock destinations—Today, Calendar, Care, Insights—with Profile as a sheet and Agenda as a secondary route.
 - **M1 target (owner clarification):** preserve the four existing dock destinations—Today, Calendar, Care, Insights. Agenda remains a secondary child workflow whose root Back returns to Today or Calendar according to its entry point; Agenda child pages pop to Agenda. Profile remains a sheet; its Message Treasury, Saved Ideas and Settings links open full-page destinations, whose Back returns to Profile and whose sheet dismissal returns to the originating section and route. Planning receives a separate retained non-tab Navigator.
 - Session-backed, user-facing flows exist for Care, activities, Cycle, action capture/history, Goals, Saved Ideas, Message Treasury, and configured message reminders.
-- Canonical domain entities, Drift repositories, schema v10, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
+- Canonical domain entities, Drift repositories through schema v12, SQLCipher, and the Kotlin Keystore envelope exist for synthetic repository development. The lifecycle and repository gate remain closed for normal product use.
 - Appearance is the one ordinary setting stored outside the encrypted database, via the existing non-sensitive `AppearanceController`/`SharedPreferencesAsync` path.
-- Planning, occasions, general reminder management, working-hours/availability management, onboarding, and native Android calendar access do not have complete user-facing workflows.
+- Planning has user-facing flows accepted through M4/P3.5; Inspiration/resource connections and broader Calendar/Agenda/Today scheduling integration remain incomplete. Dedicated occasion management, general reminder management, availability/working-hours, onboarding, and native Android calendar access do not have complete user-facing workflows.
 - See [UI completeness audit](../design/UI_COMPLETENESS_AUDIT.md), [journey map](../product/USER_JOURNEY_MAP.md), [navigation audit](../architecture/NAVIGATION_AUDIT.md), and [feature dependency matrix](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
 
 ## Programs and sequence
@@ -66,7 +86,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. Production persistence and all security gates remain unchanged. No M5 work has started.
+M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. Production persistence and all security gates remain unchanged. M5 is on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. **R0 is the only active milestone.** Next action: obtain review of these baseline documents; do not begin R1 until explicit R0 acceptance.
 
 ## Explicit non-goals and gates
 

@@ -2,7 +2,7 @@
 
 Together is Android-only; Flutter remains the app framework and Kotlin is used for Android-specific integrations. The iOS scaffold is retained but inactive and excluded from active release and validation requirements. Stages 1–3.8.E2 are accepted at their recorded scopes. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
 
-## Current checkpoint — M4 P3.5 Integration and Acceptance; complete at approved scope
+## Verified implementation checkpoint — M4 P3.5 complete; current active milestone R0
 
 M0 and M1 remain accepted historical checkpoints. M2 P1.1 established the Planning overview and shared plan-type selection boundary. P1.2 added local search, type/lifecycle filtering, deterministic sorting, result counts and retained collection state. P1.3 added session-backed Simple Plan creation; P1.4 added categorized Special Plan creation. P1.5 added plan details, identity-preserving editing, lifecycle transitions, reopening and aggregate deletion. P1.6 completed integration acceptance: the full suite ran once (650 passed, 4 failed); two documented baseline failures remain, while the two other affected test failures were corrected and their focused tests passed. Focused Planning tests (50), encrypted scheduling/planning integration and migration tests (11), analysis, formatting and diff checks passed. Synthetic Simple and Special journeys were verified on the visible 16 KB emulator. The production persistence gate remains closed. Runtime startup/keyboard frame-jank warnings remain a measurement-only follow-up in `docs/product/BACKLOG.md`. See [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md), [`HANDOVER.md`](../development/HANDOVER.md), [`NAVIGATION_AUDIT.md`](../architecture/NAVIGATION_AUDIT.md), and [`FEATURE_DEPENDENCY_MATRIX.md`](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
 
@@ -11,6 +11,24 @@ M1 preserves independent stacks for the existing four tabs, parent-aware Agenda 
 M3 Plan Workspace work is complete at the approved scope. P2.1 added Overview, Tasks and derived Progress sections to Special Plan Details. P2.2 added shared task management to Simple Plan Details and Special Plan Tasks. P2.3 added priority, local-date deadlines, deterministic filters/sorts and explicit manual ordering. P2.4 added atomic prerequisite editing and graph-derived Ready/Blocked state. P2.5 added canonical derived progress and next-task links. P2.6 completed the single full-suite run, focused encrypted PlanningRepository acceptance and integrated synthetic runtime journey. The full-suite run had 678 passes and 3 failures; one stale Planning fixture was fixed and its focused suite passed (41 tests), leaving only the two documented baseline failures. Twelve encrypted scheduling/planning integration tests passed. Production persistence remains closed.
 
 M4 P3.1 Milestone Management, P3.2 Milestone–Task Relationships, P3.3 Planning Timeline and P3.4 Budget Management are complete at approved scope. P3.5 verifies their integration over schema v12. Runtime checks confirmed task readiness/progress changes, independent milestone links, unique timeline entries despite many-to-many associations, IRR expense summaries and Simple Plan collection compatibility. Encrypted migration and budget repository checks passed. Production persistence remains closed.
+
+## Approved redesign program — R0–R8
+
+This program is the approved redesign sequence, not a feature implementation record. R0 is the only active milestone; R1–R8 have not started. See `docs/development/DEVELOPMENT_PLAN.md` for the central plan and `docs/design/SCREEN_INVENTORY.md` for the target information architecture.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| R0 | Baseline verification and documentation | **Active** |
+| R1 | Shared design system | Approved, not started |
+| R2 | Navigation and application shell | Approved, not started |
+| R3 | Your Space and personal collections | Approved, not started |
+| R4 | Planning redesign | Approved, not started |
+| R5 | Calendar and Care redesign | Approved, not started |
+| R6 | Insights and Today redesign | Approved, not started |
+| R7 | Cross-feature consistency | Approved, not started |
+| R8 | Redesign acceptance and handover | Approved, not started |
+
+M5 remains on hold until R8 redesign acceptance. M6 Scheduling Integration and M7 Contextual Today remain later feature-development milestones. Earlier P4 Resource Connections, P5 Scheduling Integration and P6 Today Integration entries are preserved as proposals and must be reconciled with M5–M7 before implementation. R0 does not authorize R1 work.
 
 | Planning Experience 1.0 | P1.3 — Simple Plan Creation | **Implemented; review pending** | Root modal editor saves session-backed Simple Plan drafts with optional date/time, description and tasks. Empty aggregates remain Draft and valid; dependency graph integrity remains enforced. No production persistence or schema change. |
 | Planning Experience 1.0 | P1.4 — Special Plan Creation | **Implemented; review pending** | Full-page editor on the retained Planning stack creates categorized session-backed Special Plan drafts. Schema v8 adds a nullable constrained category code; v7→v8 is additive and preserves plans, steps, dependencies and schedule revisions. New Special Plans require a category; legacy null remains distinct from `other`. |

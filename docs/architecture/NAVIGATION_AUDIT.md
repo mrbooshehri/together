@@ -1,7 +1,7 @@
 # Navigation Audit — M0
 
-**Checkpoint:** `7d03534`; source is the current Flutter shell.
-**Status:** M1 navigation foundation accepted after focused automated and runtime verification.
+**R0 baseline checkpoint:** `a96d1c6`; source inspection only for this R0 update.
+**Current implementation:** M1 navigation foundation is accepted; M4 P3.5 is complete at approved scope. No R0 emulator or navigation tests were run.
 
 ## Current architecture
 
@@ -42,7 +42,51 @@ flowchart TD
 
 `nested` is a shell boolean updated by known branch route handlers and the shell's `back()` implementation. Planning has a retained shell-owned Navigator boundary without Planning screens. A synthetic route was pushed into that Navigator in widget-test infrastructure and remained present while other sections were selected. Automated shell tests cover destination switching, Profile return, modal behavior, Agenda and no-tab-history behavior.
 
+R0 source inspection found a duplicate call in `openMessageTreasury(returnToProfile: false)`: the non-Profile path pushes the same `/messages/treasury` root page twice. This is a concrete route accumulation defect to fix within an approved implementation package, not in this documentation-only milestone. It may affect the Quick Actions Write a message entry; the Profile return path uses `_pushProfilePage` instead. R0 did not run the app to verify its runtime manifestation.
+
 The accepted historical ADR 15 explicitly specifies “tab history” in the Back order. The current M0 user direction now requires each section's stack to be independent and switching not to create cross-section Back history. This new requirement supersedes that ADR behavior; the ADR should be amended only in a separately authorized documentation/architecture closeout.
+
+## R0 redesign navigation target (approved; not implemented)
+
+The current four dock destinations and M1 stack behavior remain the source baseline. The R0 target adds a **Your Space** retained secondary navigation context alongside the already retained **Planning** context. It does not add either to the permanent dock. The target dock remains Today, Calendar, Care and Insights and is visible on browsing pages, including secondary destinations; modal interactions and active editors cover/disable it. Current source does not keep the dock visible for every root-level full-page workflow, and Your Space has no Navigator or full-page destination yet.
+
+```mermaid
+flowchart TD
+  Android[Android Back] --> Overlay[Root modal/editor layer]
+  Overlay --> Dock[Four-destination shell]
+  Dock --> Today[Today retained stack]
+  Dock --> Calendar[Calendar retained stack]
+  Dock --> Care[Care retained stack]
+  Dock --> Insights[Insights retained stack]
+  Dock --> Planning[Planning retained context — no dock item]
+  Dock --> Space[Your Space retained context — no dock item]
+  Today -->|root Back exits normally| Exit[Android exit behavior]
+  Calendar -->|root Back| Today
+  Care -->|root Back| Today
+  Insights -->|root Back| Today
+  Planning -->|root Back| Today
+  Space -->|root Back| Origin[Exact originating context]
+```
+
+Approved target behavior:
+
+- Contexts retain in-process routes, scroll positions, filters, searches and selections. Process death starts a fresh browsing session at Today; this is not process restoration.
+- Back is hierarchical, never tab-switch history. Calendar, Care, Insights and Planning roots return to Today; Your Space root returns to its originating context. Today root follows normal Android exit behavior.
+- A contextual shortcut returns to the exact origin. Quick Action save/cancel returns to the origin. Editing temporarily replaces record details and restores them after save/cancel.
+- Prevent duplicate consecutive destinations. Modal dismissal returns to the prior route. The dock is hidden/unavailable during modal interactions and active editors.
+
+The route-stack lifecycle for re-entering Planning/Your Space and retaining an exact originating route, active dock reselection, the exact primary action for every record, and the safest approach for replacing details during edit remain unresolved design/architecture decisions. R0 records them; it does not choose implementations or add a Navigator.
+
+### R0 navigation acceptance scenarios for later scoped work
+
+1. Switch among all four dock destinations and retain each stack/state without adding Back history; Today at root still exits normally.
+2. Push children under Calendar/Care/Insights/Planning; Back pops locally and each non-Today root returns to Today.
+3. Open Your Space contextually from Today, Calendar, Care and Insights; browse and return to each exact origin, preserving session state.
+4. Open Planning from Today and a contextual entry point; return to its existing context without duplicate roots and Back from Planning root returns to Today.
+5. Launch every Quick Action; success, cancellation and validation failure restore the exact origin; no consecutive duplicate route is added.
+6. Open details, enter edit, save/cancel, and verify details plus collection state restore without duplicating the destination.
+7. Open a root modal from a browsing page; verify dock exclusion, keyboard/back priority, dirty-form confirmation and return to the same route.
+8. Force-stop/restart the app and confirm a fresh browsing session starts on Today. Verify no claim of process-death route restoration.
 
 ## Proposed architecture
 

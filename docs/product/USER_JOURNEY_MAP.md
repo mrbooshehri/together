@@ -77,6 +77,26 @@
 
 ## Product information architecture proposal
 
+## R0 redesign journey overlay (approved target; not implemented)
+
+The detailed journey rows above describe the inspected M0 implementation and its then-known gaps. This approved R0 overlay records where the same user intents belong in the target experience; it does not claim that target destinations or transitions exist. See `docs/design/SCREEN_INVENTORY.md` for screen-level statuses and `docs/architecture/NAVIGATION_AUDIT.md` for stack ownership and Back behavior.
+
+| Journey | Target entry and route | Current implementation at R0 baseline | Target completion / dependencies |
+|---|---|---|---|
+| Getting started and gradual capture | Fresh launch → Today; optional capture through Quick Actions or Your Space | Today shell exists; no onboarding or guided capture | R0 target starts a fresh browsing session on Today; onboarding remains unimplemented and requires its own approved scope |
+| Understand partner / record details | Your Space → About her; Favorites, Likes & dislikes, Interests & wishes, Personal details, Boundaries | Care → Her Preferences is implemented in session; no general personal-details workflow | Reuse canonical preference owner after model compatibility review; archive/expiry semantics remain explicit |
+| Save and retrieve ideas | Your Space → Saved Ideas; explicit user action can later lead to Planning | Saved Ideas collection works session-only through Profile | Preserve separate Idea and Plan records; conversion must be explicit and is not included in the shell redesign |
+| Write and retrieve messages | Your Space → Message Treasury; Today contextual entry only when appropriate; Quick Action → Write a message | Authored-message collection/editor/details and configured message reminders exist in session | User-authored content only; sending remains external/manual; message reminders remain separate from message state |
+| Everyday gestures and actual follow-through | Care → Activities for reusable definitions; Quick Action → Log a gesture for an action that happened | Shared Activity Library and explicit Recorded Action capture/history exist | Planning an intention and logging an action remain distinct; no completion-to-action conversion |
+| Create reminders and manage occasions | Quick Action → Create a reminder; Calendar → dedicated Reminders and Occasions; message details retain linked-message reminders | Message-specific reminder configuration exists; general reminder and occasion management UI are absent | Reuse scheduling owner; delivery, native Calendar, and available occasion creation depend on separate scoped work |
+| Plan meaningful moments | Today permanent Your plans or Quick Action → Plan a moment → retained Planning context | Planning Overview, Simple/Special creation, workspace, milestones, Timeline and Budget exist | Reuse canonical PlanningRepository; no idea, suggestion or activity silently becomes a plan |
+| Availability and working hours | Your Space → Availability; shared Calendar Sources owns holiday sources | Canonical availability/source contracts exist; normal user Availability UI and offline holiday datasets are absent | Preserve uncertainty; decide holiday data source, license, country coverage and update model before dataset work |
+| Goals, history and reflection | Insights → goals, canonical action history and reports | Insights/Goals/history are implemented with session-backed data, with reports limited | Reuse effective Recorded Actions and existing calculators; never score relationship quality |
+| Daily planning and contextual opportunities | Today combines Your day, A little thought, Looking ahead, Your plans and Little moments | Today shell exists; no assembled production schedule query; neutral/demonstration states remain | Requires shared scheduling projection and explicit saved information; suggestions stay occasional, non-pressuring and deterministic |
+| App maintenance and privacy | Your Space → Settings: Personalization, Notifications, Calendar, Privacy & security, Data management, About Together | Appearance works via its single non-sensitive controller; generic Settings/Preferences are placeholders; Cycle owns consent | Consolidate settings UI without a general settings repository; security, data control and notification capabilities remain separately gated |
+
+For all target journeys, contextual shortcuts return to their exact originating route; modal save/cancel returns to origin; browsing state is retained in-process; process restart starts on Today. These are approved navigation targets, not verified current runtime behaviors.
+
 M1 preserves the existing four-destination dock: Today, Calendar, Care and Insights. Agenda remains a secondary child workflow: its root Back returns to Today or Calendar according to the entry point, and child pages pop to Agenda. Profile remains a sheet; Message Treasury, Saved Ideas and Settings opened from it are full-page destinations whose Back returns to Profile, while sheet dismissal returns to the originating section and route. Planning uses a separate retained non-tab stack. M1 does not redesign the information architecture.
 
 ```mermaid

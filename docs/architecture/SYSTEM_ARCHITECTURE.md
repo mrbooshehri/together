@@ -1,6 +1,6 @@
 # System architecture
 
-Proposed layers: presentation → application → pure Dart domain; data and platform adapters implement contracts at the boundary. Stages 3.5.B–E add gated Drift repository adapters for Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar sources, and Personal Goals on the encrypted database foundation. The physical schema is version 9, but the production persistence gate remains closed, so normal startup and feature UI still use session state. No server is planned.
+Current architecture: presentation → application/Riverpod → pure-Dart domain, with local storage and platform adapters behind contracts. The encrypted Drift physical schema is **version 12**. Planning now includes plan/task workspaces, milestones, task associations, a derived Timeline and Budget/expenses. Normal feature use remains session-backed because the production persistence gate is closed; ordinary startup does not open the personal database. No server is planned.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
  Result --> Reconcile[Notification reconciliation]
 ```
 
-The application shell and in-memory domain/session models are implemented. Stage 3.5.A defines storage-independent repository contracts across the approved domains; Stages 3.5.B–E implement Activities/Recorded Actions, Preferences/Care/Ideas, Reminders/Planning/Availability/Calendar source configuration, and Personal Goals. Planning P1.1–P1.4 adds an overview, collection controls, and session-backed Simple and categorized Special Plan creation. Planning workspaces and lifecycle management remain deferred. No normal-mode repository access is enabled, and no real personal data is stored.
+The four-destination shell, application sessions, repository contracts/implementations, and Planning P1–P3 UI are implemented within their accepted scopes. The gate controls persistent repository selection; it is not an implicit feature-mode switch. This source baseline has no dedicated Your Space destination, About her collection, general reminder manager, occasion manager, availability/working-hours screens, full privacy/data-management settings, Holidays dataset browser, or native Calendar Provider integration. These target capabilities are distinct from the existing gated models/repositories and from session-only message reminders. R0 redesign destinations and ownership are proposals for the later R1–R8 implementation sequence, not current architecture.
 
 ## Stage 3.5.C — implemented repository boundary
 
@@ -135,7 +135,7 @@ Create/update/delete operations enforce typed conflict/not-found behavior at the
 
 ## Phase 2 application shell
 
-Phase 2 uses Flutter Navigator instances inside an IndexedStack: each destination owns an independent branch and inactive branches have tickers disabled. The four route identifiers are /today, /calendar, /care and /insights. Typed quick-action and profile identifiers lead only to placeholders. A root modal sheet precedes branch pop; otherwise back returns through tab history and exits normally at the Today root. Repeated selected-tab taps do nothing. Flutter built-ins avoid a new routing package; notification and external deep-link dispatch remain future work. Stage 3.2 persists only non-sensitive appearance mode; missing or invalid settings default to System.
+Phase 2 established Flutter Navigator instances inside an IndexedStack: each destination owns an independent branch and inactive branches have tickers disabled. The four route identifiers are /today, /calendar, /care and /insights. The original Phase 2 Back policy traversed tab history; M1 superseded that behavior with hierarchical active-branch Back and no tab-switch history. The accepted M1 behavior is documented in `NAVIGATION_AUDIT.md`. Repeated selected-tab taps do nothing. Flutter built-ins avoid a new routing package; notification and external deep-link dispatch remain future work. Stage 3.2 persists only non-sensitive appearance mode; missing or invalid settings default to System.
 
 ## Insights analytics — Phase 3.5.1
 
@@ -265,4 +265,8 @@ Budget and expense records extend the existing PlanningRepository and shared Sch
 
 `PlanBudget` and `PlanExpense` are versioned canonical entities. Offline ISO currency metadata, exact minor-unit parsing/formatting and overflow-checked derived summaries are local deterministic logic. The schema-v12 implementation adds one budget per explicitly classified Special Plan and owned expense rows with currency precision/ownership constraints. The v11→v12 migration is transactional and creates no defaults for existing plans. Parent aggregate deletion includes exclusively owned budget/expense data atomically. No exchange rate, network request, notification, payment, or external financial integration is introduced.
 
-Focused domain/command/provider/UI tests and synthetic 16 KB emulator UI checks passed, including normal-UI selection and display of USD on a second empty Special Plan, IRR actual/estimate display, category totals and light/dark summary contrast. The focused encrypted v11→v12 integration test passed migration preservation and rollback, exact minor-unit persistence (including explicit zero and an integer above 2^53), encrypted close/reopen, currency locking, and aggregate deletion rollback/success. It also exposed and verified a fix for duplicate association-trigger creation when upgrading an existing v11 database. Session and encrypted paths retain the shared PlanningRepository contract. Security and production persistence gates remain unchanged.
+Focused domain/command/provider/UI tests and synthetic 16 KB emulator UI checks passed, including normal-UI selection and display of USD on a second empty Special Plan, IRR actual/estimate display, category totals and light/dark summary contrast. P3.5 later completed encrypted v12 integration acceptance and full regression; see the current P3.5 entry in `HANDOVER.md`. Session and encrypted paths retain the shared PlanningRepository contract. Security and production persistence gates remain unchanged.
+
+## R0 redesign architecture target (approved, not implemented)
+
+The approved redesign keeps Today, Calendar, Care and Insights as the four permanent destinations and adds two independent retained secondary contexts: Planning and Your Space. It reuses canonical owners: Care and About her share partner preferences/activity data; the General and Care Activity Library remain contextual views; Planning, Timeline, Budget and Inspiration stay within one Planning context; Calendar sources are shared; Today consumes projections rather than owning duplicate plans/reminders. No state-owner migration or new persistence authorization is implied. `NAVIGATION_AUDIT.md` and `FEATURE_DEPENDENCY_MATRIX.md` distinguish current route/provider ownership from this target. R0 is the only active redesign milestone.

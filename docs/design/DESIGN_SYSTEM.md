@@ -16,6 +16,19 @@ ThemeData provides light/dark ColorScheme, typography and common component defau
 
 The custom font remains undecided. The showcase controls are localized but illustrative sample text is provisional English; no Persian translation has been implemented. Theme variants for every Material control and exhaustive accessibility/contrast coverage remain follow-up work. The original image was unavailable; implementation follows the supplied written concept. The Android emulator showcase was visually inspected in light and dark mode; physical-device and assistive-technology review remain. Together is Android-only; the retained iOS scaffold is not an active target. See screenshots/preview-light.png and screenshots/preview-dark.png.
 
+## R0 redesign presentation target (approved direction; not implemented)
+
+The R0→R8 redesign retains the existing light/dark palette above as its starting point. It does not finalize typography, icon family or refined design tokens. Target presentation rules:
+
+- Full pages for collections, workspaces, reports, settings and complex editors. Content-driven adaptive root bottom sheets for ordinary details, lightweight editors and selectors. Centered editorial dialogs for confirmations.
+- Content-first details with one principal action and compact secondary actions. Reuse shared outlined fields with external labels, clear required/optional states and keyboard-aware forms. Cancel/Save footers are equal width with an accessible narrow-layout fallback.
+- Editorial pastel identity, elegant typography and spacious adaptive layouts; floating cards, moderate radii and subtle shadows; soft rounded pastel buttons; circular icon buttons; compact overflow menus; soft-pill segmented controls and filled filters.
+- Sage switches, rounded-square checkboxes with shared interaction states, soft-red destructive actions, rounded-outline icons and no decorative illustrations. Empty states remain editorial; loading uses skeletons; errors use soft-red cards.
+- Dark theme uses soft sage-charcoal surfaces while retaining signature pastels. Appearance remains System/Light/Dark with immediate application and the existing durable, non-sensitive preference source.
+- The target navigation dock is visible on browsing pages, including secondary destinations, and unavailable during modal interactions and active editors.
+
+The current approved palette is not being changed in R0. There is an unresolved conflict between the earlier dark Save button treatment and the later pastel primary-button standard; do not silently pick one. Final typography/icon decisions and detailed tokens remain open for R1 design work. These are target rules only, not claims about current screen compliance.
+
 ## Responsive width
 
 Production screens and showcases should use the available safe-area width with symmetrical 24 dp horizontal page margins. Avoid fixed content or card widths on phones and avoid duplicated horizontal padding. Stretch section headers, cards, and gradient surfaces to their parent's available width when they are content sections; preserve intrinsic sizing for intentionally compact controls. Distribute two-column grids equally from the available width with a 12 dp gap, and allow labels to wrap. Validate widths and larger text sizes without clipping or horizontal overflow; adapt deliberately for other form factors.

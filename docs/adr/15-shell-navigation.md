@@ -19,3 +19,9 @@ The following owner-approved decisions supersede Phase 2's tab-history Back beha
 - App Preferences and Settings & Privacy are one Profile-owned Settings destination. Appearance continues using its existing single controller/storage path; Cycle settings remain Cycle-owned; Working Hours belongs to Availability/Planning.
 
 **Owner clarification for M1:** preserve the current `AppDestination` set (Today, Calendar, Care, Insights), keep Agenda secondary with its existing entry points and behavior, and keep Profile sheet-based. M1 must not change the dock destinations or promote Agenda/Profile. It may improve stack ownership and Back behavior, and must add a retained non-tab Planning Navigator. No application implementation is implied by this decision record alone.
+
+## R0 approved redesign target (2026-12-15; not implemented)
+
+The approved redesign keeps the same four permanent dock destinations and the M1 hierarchical Back model, while adding a second independent retained secondary context for **Your Space** alongside Planning. The target dock is visible on browsing pages, including secondary destinations, and unavailable during modal interactions and active editors. Calendar, Care, Insights and Planning roots return to Today; Today root follows normal Android exit; Your Space root returns to its exact originating context. Contextual shortcuts and Quick Action completion/cancel return to their exact origin; editing temporarily replaces details and restores them.
+
+M1 remains the current source behavior until the separately scoped R2 implementation. R0 does not add a Navigator or alter the shell. Session route/scroll/filter state is retained in process; after process restart browsing starts fresh at Today, not at a restored route. Open dock reselection and Planning/Your Space re-entry details remain unresolved. The full target and test scenarios are in `docs/architecture/NAVIGATION_AUDIT.md`.

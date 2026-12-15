@@ -1,5 +1,13 @@
 # Acceptance criteria
 
+## R0 — Baseline Verification and Documentation (2026-12-15)
+
+R0 source/documentation closeout began at clean branch `feat/stage-3.3-c1-domain-foundations`, commit `a96d1c6` (remote `origin` configured for the same branch). The accepted M4 P3.5 checkpoint is verified as complete at commit `a96d1c6`: schema v12; full suite 709 passed and the two documented baseline tests failed; encrypted migration/repository tests and integrated synthetic runtime verification are recorded in `docs/development/HANDOVER.md`. No M5 or P4 resource-connection feature implementation was found in the inspected source; P4 remains a proposal. Production persistence remains closed.
+
+The approved redesign target is recorded separately from current source in `DEVELOPMENT_PLAN.md`, `ROADMAP.md`, `DECISIONS.md`, `ADR 15`, `NAVIGATION_AUDIT.md`, `DESIGN_SYSTEM.md`, `DESIGN_APPROVALS.md`, `SCREEN_INVENTORY.md`, `UI_COMPLETENESS_AUDIT.md`, `FEATURE_DEPENDENCY_MATRIX.md`, `BACKLOG.md`, and `HANDOVER.md`. R0 is the only active milestone; R1–R8 are not started; M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent feature-development milestones.
+
+R0 is documentation-only. No application source/configuration, schema, dependencies, security settings or runtime behavior changed. No Flutter test/build, emulator or runtime verification was run. `git diff --check` is the applicable implementation check; source findings and prior test/runtime results are explicitly labeled rather than represented as new R0 verification.
+
 ## M2 P1.4 — Special Plan Creation (implemented; review pending)
 
 - `SpecialPlanCategory` exposes the stable codes `celebration`, `anniversary`, `birthday`, `trip`, `surprise`, and `other`. New Special Plans require a category; Simple Plans reject a Special category; legacy Special Plans may remain unclassified. Null remains distinct from `other`.
