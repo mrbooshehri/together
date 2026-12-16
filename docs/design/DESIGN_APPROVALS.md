@@ -265,6 +265,18 @@ Use one interface to select both start and end times. Each endpoint has its own 
 
 The selected Option B time-wheel and interval behaviors above are the recovered approved semantics. The original unselected alternative descriptions for these two time decisions were not recovered and are intentionally not reconstructed.
 
+### R1.3.2-C1 — Date and time consistency corrections
+
+The owner approved these screenshot-driven corrections while R1.3.2 remains pending acceptance:
+
+- Date-range selection uses a continuous soft-blue band through adjacent dates and week rows, with sage circular start/end markers. The band reaches each endpoint center and respects same-day ranges, RTL/LTR, month boundaries and dark appearance.
+- Single-time and interval selection share one coordinated wheel with a continuous rounded selection band. Precision uses the shared segmented control with a soft track, sage selected state and the labels “5 min” and “Exact.”
+- Exact entry separates numeric hour/minute fields from AM/PM selection. Twelve-hour mode uses an accessible AM/PM segmented control; 24-hour mode omits it. Exact minutes are preserved across precision changes; an unrepresentable five-minute conversion is rejected with feedback rather than rounded.
+- Interval selection uses explicit Start time and End time tiles as its endpoint selectors. Provisional values and missing endpoints are shown clearly, Apply remains unavailable until valid, cancellation preserves the committed interval, and overnight behavior remains explicitly configured.
+- Date/time fields share geometry and retain a consistent trailing-action slot when an optional clear action appears. Picker sheets size to content within the safe viewport, scroll as needed and keep actions accessible with the keyboard open.
+
+These corrections preserve existing public APIs, provisional confirmation and validation behavior. They do not authorize feature-page migration, persistence changes, schema changes, Jalali conversion or R1.3.3 work.
+
 ### Selection controls
 
 **Single selection:** Option D, adaptive selection list, with contextual hybrid presentation (Option C).

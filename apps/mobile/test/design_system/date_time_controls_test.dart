@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
@@ -265,9 +264,13 @@ void main() {
     );
     await tester.tap(find.text('Open exact'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enter exact time'));
+    await tester.tap(find.text('Exact'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '09:32');
+    await tester.enterText(find.byKey(const ValueKey('exact-time-hour')), '09');
+    await tester.enterText(
+      find.byKey(const ValueKey('exact-time-minute')),
+      '32',
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
@@ -275,7 +278,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('five-minute default shows the same time as the wheel', (
+  testWidgets('non-five-minute values stay exact instead of being rounded', (
     tester,
   ) async {
     TimeOfDay? result;
@@ -300,7 +303,8 @@ void main() {
     );
     await tester.tap(find.text('Open five-minute time'));
     await tester.pumpAndSettle();
-    expect(find.text('09:30'), findsOneWidget);
+    expect(find.text('09:32'), findsOneWidget);
+    expect(find.text('Exact'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(result, isNull);
@@ -326,9 +330,9 @@ void main() {
     );
     await tester.tap(find.text('Open keyboard time'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enter exact time'));
+    await tester.tap(find.text('Exact'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextField));
+    await tester.tap(find.byKey(const ValueKey('exact-time-hour')));
     await tester.pumpAndSettle();
     expect(find.text('Select'), findsOneWidget);
     expect(tester.getBottomLeft(find.text('Select')).dy, lessThan(800));
@@ -401,20 +405,418 @@ void main() {
     );
     await tester.tap(find.text('Open interval'));
     await tester.pumpAndSettle();
-    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    expect(find.byKey(const ValueKey('shared-time-wheel')), findsOneWidget);
     expect(
-      tester
-          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
-          .minuteInterval,
-      5,
+      find.byKey(const ValueKey('together-time-wheel-selection-band')),
+      findsOneWidget,
     );
+    expect(find.text('5 min'), findsOneWidget);
+    expect(find.text('Exact'), findsOneWidget);
     await tester.tap(find.text('End time'));
     await tester.pumpAndSettle();
-    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    expect(find.byKey(const ValueKey('shared-time-wheel')), findsOneWidget);
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(result?.start, initial.start);
     expect(result?.end, initial.end);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'range band joins date cells and continues across a week in LTR',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTogetherDateRangePicker(
+                  context: context,
+                  initialRange: TogetherDateRange(
+                    start: DateTime(2026, 12, 4),
+                    end: DateTime(2026, 12, 8),
+                  ),
+                  firstDate: DateTime(2026, 12, 1),
+                  lastDate: DateTime(2026, 12, 31),
+                ),
+                child: const Text('Open range'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open range'));
+      await tester.pumpAndSettle();
+      final startBand = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-4')),
+      );
+      final sameWeekInterior = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-5')),
+      );
+      final nextWeekInterior = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-6')),
+      );
+      final endBand = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-8')),
+      );
+      expect(startBand.right, closeTo(sameWeekInterior.left, 0.1));
+      final firstWeek = tester.getRect(
+        find.byKey(const ValueKey('together-calendar-week-0')),
+      );
+      final secondWeek = tester.getRect(
+        find.byKey(const ValueKey('together-calendar-week-1')),
+      );
+      expect(startBand.left, lessThan(firstWeek.right));
+      expect(sameWeekInterior.right, closeTo(firstWeek.right, 0.1));
+      expect(sameWeekInterior.right, closeTo(firstWeek.right, 0.1));
+      expect(nextWeekInterior.left, closeTo(secondWeek.left, 0.1));
+      final nextWeekNeighbor = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-7')),
+      );
+      expect(nextWeekInterior.right, closeTo(nextWeekNeighbor.left, 0.1));
+      expect(nextWeekNeighbor.right, closeTo(endBand.left, 0.1));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('range band mirrors in RTL and same-day keeps only sage marker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTogetherDateRangePicker(
+                  context: context,
+                  initialRange: TogetherDateRange(
+                    start: DateTime(2026, 12, 4),
+                    end: DateTime(2026, 12, 8),
+                  ),
+                  firstDate: DateTime(2026, 12, 1),
+                  lastDate: DateTime(2026, 12, 31),
+                ),
+                child: const Text('Open RTL range'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open RTL range'));
+    await tester.pumpAndSettle();
+    final startBand = tester.getRect(
+      find.byKey(const ValueKey('together-range-band-2026-12-4')),
+    );
+    final sameWeekInterior = tester.getRect(
+      find.byKey(const ValueKey('together-range-band-2026-12-5')),
+    );
+    final firstWeek = tester.getRect(
+      find.byKey(const ValueKey('together-calendar-week-0')),
+    );
+    final secondWeek = tester.getRect(
+      find.byKey(const ValueKey('together-calendar-week-1')),
+    );
+    expect(startBand.left, closeTo(sameWeekInterior.right, 0.1));
+    expect(sameWeekInterior.left, closeTo(firstWeek.left, 0.1));
+    final nextWeekInterior = tester.getRect(
+      find.byKey(const ValueKey('together-range-band-2026-12-6')),
+    );
+    expect(nextWeekInterior.right, closeTo(secondWeek.right, 0.1));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showTogetherDateRangePicker(
+                context: context,
+                initialRange: TogetherDateRange(
+                  start: DateTime(2026, 12, 8),
+                  end: DateTime(2026, 12, 8),
+                ),
+                firstDate: DateTime(2026, 12, 1),
+                lastDate: DateTime(2026, 12, 31),
+              ),
+              child: const Text('Open same-day range'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open same-day range'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('together-range-band-2026-12-8')),
+      findsNothing,
+    );
+    expect(find.text('8'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('12-hour exact entry uses numeric fields and explicit AM/PM', (
+    tester,
+  ) async {
+    TimeOfDay? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherTimePicker(
+                  context: context,
+                  initialTime: const TimeOfDay(hour: 9, minute: 5),
+                  formatPreference: TogetherTimeFormatPreference.twelveHour,
+                  initialPrecision: TogetherTimePrecision.exact,
+                );
+              },
+              child: const Text('Open exact period'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open exact period'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('exact-time-hour')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exact-time-minute')), findsOneWidget);
+    expect(find.text('AM'), findsOneWidget);
+    expect(find.text('PM'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('exact-time-hour')), '9');
+    await tester.enterText(
+      find.byKey(const ValueKey('exact-time-minute')),
+      '32',
+    );
+    await tester.tap(find.text('PM'));
+    await tester.pumpAndSettle();
+    expect(find.text('9:32 PM'), findsOneWidget);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 21, minute: 32));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    '24-hour exact entry omits AM/PM and precision switch does not round',
+    (tester) async {
+      TimeOfDay? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  result = await showTogetherTimePicker(
+                    context: context,
+                    initialTime: const TimeOfDay(hour: 9, minute: 32),
+                    formatPreference:
+                        TogetherTimeFormatPreference.twentyFourHour,
+                  );
+                },
+                child: const Text('Open non-step time'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open non-step time'));
+      await tester.pumpAndSettle();
+      expect(find.text('Exact'), findsOneWidget);
+      expect(find.text('AM'), findsNothing);
+      expect(find.text('PM'), findsNothing);
+      expect(find.text('09:32'), findsOneWidget);
+      await tester.tap(find.text('5 min'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not on a 5-minute step'), findsOneWidget);
+      expect(find.text('09:32'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+    },
+  );
+
+  testWidgets('interval endpoint tiles preserve unset state and exact values', (
+    tester,
+  ) async {
+    TogetherTimeInterval? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherTimeIntervalPicker(
+                  context: context,
+                  initialValue: const TogetherTimeInterval(),
+                  formatPreference: TogetherTimeFormatPreference.twentyFourHour,
+                );
+              },
+              child: const Text('Open empty interval'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open empty interval'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-start-time')),
+        matching: find.text('Choose time'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-end-time')),
+        matching: find.text('Choose time'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('active-interval-endpoint-summary')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TogetherButton>(
+            find
+                .ancestor(
+                  of: find.text('Apply'),
+                  matching: find.byType(TogetherButton),
+                )
+                .first,
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const ValueKey('interval-endpoint-end-time')));
+    await tester.tap(find.text('Exact'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('exact-time-hour')), '10');
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('exact-time-minute')),
+      '17',
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-end-time')),
+        matching: find.textContaining('10:17'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-start-time')),
+        matching: find.text('Choose time'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('5 min'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not on a 5-minute step'), findsOneWidget);
+    expect(
+      tester
+          .widget<TogetherButton>(
+            find
+                .ancestor(
+                  of: find.text('Apply'),
+                  matching: find.byType(TogetherButton),
+                )
+                .first,
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-end-time')),
+        matching: find.textContaining('10:17'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('interval-endpoint-start-time')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('exact-time-hour')), '9');
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('exact-time-minute')),
+      '45',
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('interval-endpoint-start-time')),
+        matching: find.textContaining('09:45'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('active-interval-endpoint-summary')),
+      findsNothing,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date-time fields share geometry and clear keeps width stable', (
+    tester,
+  ) async {
+    DateTime? value;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(24),
+              child: TogetherDateField(
+                label: 'Date',
+                value: null,
+                selectedDate: value,
+                placeholder: 'Choose date',
+                showShortcuts: true,
+                onPressed: () {},
+                onClear: () => setState(() => value = null),
+                onDateSelected: (date) => setState(() => value = date),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const ValueKey('together-date-time-control-Date'));
+    final emptySize = tester.getSize(field);
+    expect(emptySize.height, greaterThanOrEqualTo(56));
+    await tester.tap(find.text('Choose date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(field).width, emptySize.width);
+    expect(tester.getSize(field).height, emptySize.height);
+    await tester.tap(find.byTooltip('Clear date'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(field).width, emptySize.width);
     expect(tester.takeException(), isNull);
   });
 

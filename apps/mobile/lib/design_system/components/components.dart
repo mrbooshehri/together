@@ -688,6 +688,9 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
     this.semanticLabel,
     this.enabled = true,
     this.animateSelection = false,
+    this.trackColor,
+    this.selectedColor,
+    this.selectedForegroundColor,
   });
 
   final List<TogetherSegmentOption<T>> segments;
@@ -700,6 +703,12 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
   ///
   /// Defaults to false so existing selectors retain their current behavior.
   final bool animateSelection;
+
+  /// Optional colors for a context-specific approved variant. When omitted,
+  /// the established shared selector colors remain unchanged.
+  final Color? trackColor;
+  final Color? selectedColor;
+  final Color? selectedForegroundColor;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -730,15 +739,20 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
           !constraints.hasBoundedWidth ||
           constraints.maxWidth >= minimumHorizontalWidth;
       final dark = theme.brightness == Brightness.dark;
-      final outerColor = Color.alphaBlend(
-        TogetherColors.sage.withValues(alpha: dark ? 0.12 : 0.32),
-        dark ? TogetherColors.darkCanvas : TogetherColors.canvas,
-      );
-      final selectedColor = !enabled
-          ? theme.colorScheme.surfaceContainerLow
-          : dark
-          ? TogetherColors.darkBorder
-          : TogetherColors.surface;
+      final outerColor =
+          trackColor ??
+          Color.alphaBlend(
+            TogetherColors.sage.withValues(alpha: dark ? 0.12 : 0.32),
+            dark ? TogetherColors.darkCanvas : TogetherColors.canvas,
+          );
+      final resolvedSelectedColor =
+          selectedColor ??
+          (!enabled
+              ? theme.colorScheme.surfaceContainerLow
+              : dark
+              ? TogetherColors.darkBorder
+              : TogetherColors.surface);
+      final resolvedSelectedForegroundColor = selectedForegroundColor;
       final selectedIndex = segments.indexWhere(
         (segment) => segment.value == selected,
       );
@@ -750,7 +764,7 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
       Widget selectionSurface() => Container(
         key: const ValueKey('together-segmented-selection'),
         decoration: BoxDecoration(
-          color: selectedColor,
+          color: resolvedSelectedColor,
           borderRadius: BorderRadius.circular(TogetherRadius.pill),
         ),
       );
@@ -787,7 +801,7 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
                       color: animateSelection
                           ? Colors.transparent
                           : isSelected
-                          ? selectedColor
+                          ? resolvedSelectedColor
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(TogetherRadius.pill),
                     ),
@@ -803,7 +817,8 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
                         color: !enabled
                             ? theme.extension<TogetherPalette>()!.secondaryText
                             : isSelected
-                            ? theme.colorScheme.onSurface
+                            ? (resolvedSelectedForegroundColor ??
+                                  theme.colorScheme.onSurface)
                             : theme.extension<TogetherPalette>()!.secondaryText,
                         fontWeight: isSelected
                             ? FontWeight.w600

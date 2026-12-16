@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../tokens/tokens.dart';
 import '../theme/together_theme.dart';
@@ -106,12 +107,6 @@ class _TogetherDateFieldState extends State<TogetherDateField> {
               .formatMediumDate(widget.selectedDate!);
     final effectiveText = dateText ?? widget.placeholder;
     final active = widget.enabled && !widget.readOnly;
-    final surface = theme.colorScheme.surface;
-    final outline = widget.error != null
-        ? theme.colorScheme.error
-        : _focused
-        ? palette.controlOutline
-        : palette.border;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,84 +114,20 @@ class _TogetherDateFieldState extends State<TogetherDateField> {
         const SizedBox(height: TogetherSpacing.x8),
         Focus(
           onFocusChange: (value) => setState(() => _focused = value),
-          child: Semantics(
-            label: widget.semanticLabel ?? widget.label,
+          child: _DateTimeFieldControl(
+            label: widget.label,
+            semanticLabel: widget.semanticLabel,
             value: effectiveText,
-            hint: widget.error,
-            button: true,
-            readOnly: widget.readOnly,
-            enabled:
-                active &&
-                (widget.onPressed != null || widget.onDateSelected != null),
-            child: Material(
-              color: surface,
-              borderRadius: BorderRadius.circular(TogetherRadius.small),
-              child: InkWell(
-                onTap: active ? _open : null,
-                canRequestFocus: active,
-                borderRadius: BorderRadius.circular(TogetherRadius.small),
-                child: InputDecorator(
-                  isEmpty: dateText == null,
-                  isFocused: _focused,
-                  decoration: InputDecoration(
-                    enabled: active,
-                    errorText: null,
-                    filled: true,
-                    fillColor: surface,
-                    contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                      16,
-                      8,
-                      8,
-                      8,
-                    ),
-                    border: _dateBorder(outline),
-                    enabledBorder: _dateBorder(outline),
-                    focusedBorder: _dateBorder(palette.controlOutline, 1.5),
-                    disabledBorder: _dateBorder(palette.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 20,
-                        color: active
-                            ? theme.colorScheme.onSurface
-                            : palette.secondaryText,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          effectiveText,
-                          softWrap: true,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: dateText == null
-                                ? palette.secondaryText
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (widget.onClear != null && dateText != null && active)
-                        IconButton(
-                          tooltip: widget.clearLabel,
-                          onPressed: widget.onClear,
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          icon: const Icon(Icons.close, size: 20),
-                        )
-                      else
-                        Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.chevron_left
-                              : Icons.chevron_right,
-                          color: palette.secondaryText,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            placeholder: widget.placeholder,
+            isEmpty: dateText == null,
+            leadingIcon: Icons.calendar_today_outlined,
+            enabled: active,
+            focused: _focused,
+            onPressed: active ? _open : null,
+            error: widget.error,
+            palette: palette,
+            clearLabel: widget.onClear == null ? null : widget.clearLabel,
+            onClear: active && dateText != null ? widget.onClear : null,
           ),
         ),
         if (widget.error != null) ...[
@@ -240,12 +171,6 @@ class _TogetherDateFieldState extends State<TogetherDateField> {
   }
 }
 
-OutlineInputBorder _dateBorder(Color color, [double width = 1]) =>
-    OutlineInputBorder(
-      borderRadius: BorderRadius.circular(TogetherRadius.small),
-      borderSide: BorderSide(color: color, width: width),
-    );
-
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel({required this.label, required this.required});
   final String label;
@@ -265,6 +190,126 @@ class _FieldLabel extends StatelessWidget {
     ),
     style: Theme.of(context).textTheme.labelLarge,
   );
+}
+
+/// Shared geometry and trailing-action slot for outlined date/time fields.
+/// The trailing slot remains 48 dp wide whether it contains Clear or a
+/// directional affordance, so values do not shift when cleared.
+class _DateTimeFieldControl extends StatelessWidget {
+  const _DateTimeFieldControl({
+    required this.label,
+    required this.value,
+    required this.placeholder,
+    required this.leadingIcon,
+    required this.enabled,
+    required this.focused,
+    required this.onPressed,
+    required this.error,
+    required this.palette,
+    this.semanticLabel,
+    this.clearLabel,
+    this.onClear,
+    this.isEmpty,
+  });
+
+  final String label;
+  final String value;
+  final String placeholder;
+  final IconData leadingIcon;
+  final bool enabled;
+  final bool focused;
+  final VoidCallback? onPressed;
+  final String? error;
+  final TogetherPalette palette;
+  final String? semanticLabel;
+  final String? clearLabel;
+  final VoidCallback? onClear;
+  final bool? isEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final empty = isEmpty ?? value == placeholder;
+    final outline = error != null
+        ? theme.colorScheme.error
+        : focused
+        ? palette.controlOutline
+        : palette.border;
+    final activeClear = enabled && onClear != null && clearLabel != null;
+    return Semantics(
+      label: semanticLabel ?? label,
+      value: value,
+      hint: error,
+      button: onPressed != null,
+      enabled: enabled,
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(TogetherRadius.small),
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          canRequestFocus: enabled,
+          borderRadius: BorderRadius.circular(TogetherRadius.small),
+          child: Container(
+            key: ValueKey('together-date-time-control-$label'),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(TogetherRadius.small),
+              border: Border.all(
+                color: outline,
+                width: focused && error == null ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  leadingIcon,
+                  size: 20,
+                  color: enabled
+                      ? theme.colorScheme.onSurface
+                      : palette.secondaryText,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    value,
+                    softWrap: true,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: empty
+                          ? palette.secondaryText
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: activeClear && !empty
+                      ? IconButton(
+                          tooltip: clearLabel,
+                          onPressed: onClear,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(Icons.close, size: 20),
+                        )
+                      : Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left
+                              : Icons.chevron_right,
+                          color: palette.secondaryText,
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens the approved provisional calendar in a root-level bottom sheet.
@@ -291,6 +336,7 @@ Future<DateTime?> showTogetherDatePicker({
 }) {
   assert(!firstDate.isAfter(lastDate));
   assert(!initialDate.isBefore(firstDate) && !initialDate.isAfter(lastDate));
+  final textDirection = Directionality.of(context);
   final rootContext = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<DateTime>(
     context: rootContext,
@@ -304,19 +350,22 @@ Future<DateTime?> showTogetherDatePicker({
         top: Radius.circular(TogetherRadius.sheet),
       ),
     ),
-    builder: (context) => _TogetherDatePickerSheet(
-      initialDate: _day(initialDate),
-      firstDate: _day(firstDate),
-      lastDate: _day(lastDate),
-      currentDate: currentDate == null ? null : _day(currentDate),
-      purposeLabel: purposeLabel,
-      cancelLabel: cancelLabel,
-      selectLabel: selectLabel,
-      todayLabel: todayLabel,
-      tomorrowLabel: tomorrowLabel,
-      nextWeekLabel: nextWeekLabel,
-      showShortcuts: showShortcuts,
-      selectableDayPredicate: selectableDayPredicate,
+    builder: (context) => Directionality(
+      textDirection: textDirection,
+      child: _TogetherDatePickerSheet(
+        initialDate: _day(initialDate),
+        firstDate: _day(firstDate),
+        lastDate: _day(lastDate),
+        currentDate: currentDate == null ? null : _day(currentDate),
+        purposeLabel: purposeLabel,
+        cancelLabel: cancelLabel,
+        selectLabel: selectLabel,
+        todayLabel: todayLabel,
+        tomorrowLabel: tomorrowLabel,
+        nextWeekLabel: nextWeekLabel,
+        showShortcuts: showShortcuts,
+        selectableDayPredicate: selectableDayPredicate,
+      ),
     ),
   );
 }
@@ -604,6 +653,7 @@ class _TogetherCalendarMonth extends StatelessWidget {
                 ),
                 for (var week = 0; week < weekCount; week++)
                   Row(
+                    key: ValueKey('together-calendar-week-$week'),
                     children: [
                       for (var weekday = 0; weekday < 7; weekday++)
                         Expanded(
@@ -651,6 +701,10 @@ class _TogetherCalendarMonth extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<TogetherPalette>()!;
     final selected = isSelected || isStart || isEnd;
+    final showBand = inRange && !(isStart && isEnd);
+    final rangeKey = ValueKey(
+      'together-range-band-${date.year}-${date.month}-${date.day}',
+    );
     return Semantics(
       label: localizations.formatFullDate(date),
       button: true,
@@ -659,35 +713,56 @@ class _TogetherCalendarMonth extends StatelessWidget {
       child: Tooltip(
         message: localizations.formatFullDate(date),
         child: Material(
-          color: inRange && !selected
-              ? TogetherColors.blue.withValues(alpha: .42)
-              : Colors.transparent,
+          color: Colors.transparent,
           child: InkWell(
             onTap: isEnabled ? () => onDateSelected(date) : null,
-            child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: 40,
-                height: 40,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Stack(
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? TogetherColors.sage : Colors.transparent,
-                  border: isToday && !selected
-                      ? Border.all(color: TogetherColors.sage, width: 1.5)
-                      : null,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  localizations.formatDecimal(day),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: !isEnabled
-                        ? palette.secondaryText.withValues(alpha: .55)
-                        : selected
-                        ? TogetherColors.ink
-                        : theme.colorScheme.onSurface,
-                    fontWeight: selected ? FontWeight.w600 : null,
+                children: [
+                  if (showBand)
+                    PositionedDirectional(
+                      start: isStart ? null : 0,
+                      end: isEnd ? null : 0,
+                      top: 10,
+                      bottom: 10,
+                      child: SizedBox(
+                        key: rangeKey,
+                        width: isStart || isEnd
+                            ? constraints.maxWidth / 2
+                            : null,
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(color: Color(0x66BCD3E9)),
+                        ),
+                      ),
+                    ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? TogetherColors.sage
+                          : Colors.transparent,
+                      border: isToday && !selected
+                          ? Border.all(color: TogetherColors.sage, width: 1.5)
+                          : null,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      localizations.formatDecimal(day),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: !isEnabled
+                            ? palette.secondaryText.withValues(alpha: .55)
+                            : selected
+                            ? TogetherColors.ink
+                            : theme.colorScheme.onSurface,
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -738,61 +813,32 @@ class TogetherDateRangeField extends StatelessWidget {
       children: [
         _FieldLabel(label: label, required: false),
         const SizedBox(height: TogetherSpacing.x8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: enabled && onChanged != null
-                    ? () async {
-                        final result = await showTogetherDateRangePicker(
-                          context: context,
-                          initialRange: value,
-                          firstDate: firstDate,
-                          lastDate: lastDate,
-                          currentDate: currentDate,
-                        );
-                        if (result != null) onChanged?.call(result);
-                      }
-                    : null,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 52),
-                  alignment: AlignmentDirectional.centerStart,
-                  side: BorderSide(
-                    color: error == null
-                        ? palette.controlOutline
-                        : theme.colorScheme.error,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(TogetherRadius.small),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.date_range_outlined, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        text,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: value.isComplete
-                              ? null
-                              : palette.secondaryText,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-              ),
-            ),
-            if (value.isComplete && enabled)
-              IconButton(
-                tooltip: 'Clear dates',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                onPressed: () => onChanged?.call(null),
-                icon: const Icon(Icons.close, size: 20),
-              ),
-          ],
+        _DateTimeFieldControl(
+          label: label,
+          value: text,
+          placeholder: placeholder,
+          isEmpty: !value.isComplete,
+          leadingIcon: Icons.date_range_outlined,
+          enabled: enabled,
+          focused: false,
+          onPressed: enabled && onChanged != null
+              ? () async {
+                  final result = await showTogetherDateRangePicker(
+                    context: context,
+                    initialRange: value,
+                    firstDate: firstDate,
+                    lastDate: lastDate,
+                    currentDate: currentDate,
+                  );
+                  if (result != null) onChanged?.call(result);
+                }
+              : null,
+          error: error,
+          palette: palette,
+          clearLabel: 'Clear dates',
+          onClear: enabled && value.isComplete
+              ? () => onChanged?.call(null)
+              : null,
         ),
         if (error != null)
           Padding(
@@ -826,6 +872,7 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
   String confirmLabel = 'Apply',
 }) {
   assert(!firstDate.isAfter(lastDate));
+  final textDirection = Directionality.of(context);
   final root = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<TogetherDateRange>(
     context: root,
@@ -839,16 +886,19 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
         top: Radius.circular(TogetherRadius.sheet),
       ),
     ),
-    builder: (context) => _TogetherDateRangeSheet(
-      initialRange: initialRange,
-      firstDate: _day(firstDate),
-      lastDate: _day(lastDate),
-      currentDate: currentDate == null ? null : _day(currentDate),
-      title: title,
-      startLabel: startLabel,
-      endLabel: endLabel,
-      cancelLabel: cancelLabel,
-      confirmLabel: confirmLabel,
+    builder: (context) => Directionality(
+      textDirection: textDirection,
+      child: _TogetherDateRangeSheet(
+        initialRange: initialRange,
+        firstDate: _day(firstDate),
+        lastDate: _day(lastDate),
+        currentDate: currentDate == null ? null : _day(currentDate),
+        title: title,
+        startLabel: startLabel,
+        endLabel: endLabel,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+      ),
     ),
   );
 }
@@ -1107,11 +1157,6 @@ class _TogetherTimeFieldState extends State<TogetherTimeField> {
     final text = widget.value == null
         ? widget.placeholder
         : formatTogetherTime(context, widget.value!, widget.formatPreference);
-    final outline = widget.error != null
-        ? theme.colorScheme.error
-        : _focused
-        ? palette.controlOutline
-        : palette.border;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1119,77 +1164,33 @@ class _TogetherTimeFieldState extends State<TogetherTimeField> {
         const SizedBox(height: TogetherSpacing.x8),
         Focus(
           onFocusChange: (value) => setState(() => _focused = value),
-          child: Semantics(
+          child: _DateTimeFieldControl(
             label: widget.label,
             value: text,
-            hint: widget.error,
-            button: true,
-            readOnly: widget.readOnly,
+            placeholder: widget.placeholder,
+            isEmpty: widget.value == null,
+            leadingIcon: Icons.access_time,
             enabled: active,
-            child: Material(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(TogetherRadius.small),
-              child: InkWell(
-                onTap: active
-                    ? () async {
-                        final result = await showTogetherTimePicker(
-                          context: context,
-                          initialTime: widget.value ?? TimeOfDay.now(),
-                          formatPreference: widget.formatPreference,
-                          initialPrecision: widget.initialPrecision,
-                        );
-                        if (result != null && mounted) {
-                          widget.onChanged?.call(result);
-                        }
-                      }
-                    : null,
-                child: InputDecorator(
-                  isEmpty: widget.value == null,
-                  isFocused: _focused,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.colorScheme.surface,
-                    contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                      16,
-                      8,
-                      8,
-                      8,
-                    ),
-                    border: _dateBorder(outline),
-                    enabledBorder: _dateBorder(outline),
-                    focusedBorder: _dateBorder(palette.controlOutline, 1.5),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.access_time, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          text,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: widget.value == null
-                                ? palette.secondaryText
-                                : null,
-                          ),
-                        ),
-                      ),
-                      if (active && widget.showClear && widget.value != null)
-                        IconButton(
-                          tooltip: widget.clearLabel,
-                          onPressed: () => widget.onChanged?.call(null),
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          icon: const Icon(Icons.close, size: 20),
-                        )
-                      else
-                        Icon(Icons.chevron_right, color: palette.secondaryText),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            focused: _focused,
+            onPressed: active
+                ? () async {
+                    final result = await showTogetherTimePicker(
+                      context: context,
+                      initialTime: widget.value ?? TimeOfDay.now(),
+                      formatPreference: widget.formatPreference,
+                      initialPrecision: widget.initialPrecision,
+                    );
+                    if (result != null && mounted) {
+                      widget.onChanged?.call(result);
+                    }
+                  }
+                : null,
+            error: widget.error,
+            palette: palette,
+            clearLabel: widget.showClear ? widget.clearLabel : null,
+            onClear: active && widget.showClear && widget.value != null
+                ? () => widget.onChanged?.call(null)
+                : null,
           ),
         ),
         if (widget.error != null)
@@ -1238,6 +1239,7 @@ Future<TimeOfDay?> showTogetherTimePicker({
       TogetherTimeFormatPreference.device,
   TogetherTimePrecision initialPrecision = TogetherTimePrecision.fiveMinutes,
 }) {
+  final textDirection = Directionality.of(context);
   final root = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<TimeOfDay>(
     context: root,
@@ -1251,15 +1253,18 @@ Future<TimeOfDay?> showTogetherTimePicker({
         top: Radius.circular(TogetherRadius.sheet),
       ),
     ),
-    builder: (context) => _TogetherTimePickerSheet(
-      initialTime: initialTime,
-      title: title,
-      cancelLabel: cancelLabel,
-      confirmLabel: confirmLabel,
-      exactEntryLabel: exactEntryLabel,
-      wheelLabel: wheelLabel,
-      formatPreference: formatPreference,
-      initialPrecision: initialPrecision,
+    builder: (context) => Directionality(
+      textDirection: textDirection,
+      child: _TogetherTimePickerSheet(
+        initialTime: initialTime,
+        title: title,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+        exactEntryLabel: exactEntryLabel,
+        wheelLabel: wheelLabel,
+        formatPreference: formatPreference,
+        initialPrecision: initialPrecision,
+      ),
     ),
   );
 }
@@ -1286,40 +1291,42 @@ class _TogetherTimePickerSheet extends StatefulWidget {
 }
 
 class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
-  late TimeOfDay _selected =
-      widget.initialPrecision == TogetherTimePrecision.fiveMinutes
-      ? TimeOfDay(
-          hour: widget.initialTime.hour,
-          minute: (widget.initialTime.minute ~/ 5) * 5,
-        )
-      : widget.initialTime;
-  late TogetherTimePrecision _precision = widget.initialPrecision;
-  late bool _pm;
-  late final TextEditingController _exactController;
-  late final FixedExtentScrollController _hourController;
-  late final FixedExtentScrollController _minuteController;
-  late final FixedExtentScrollController _periodController;
+  late TimeOfDay _selected = widget.initialTime;
+  late TogetherTimePrecision _precision =
+      widget.initialPrecision == TogetherTimePrecision.fiveMinutes &&
+          widget.initialTime.minute % 5 != 0
+      ? TogetherTimePrecision.exact
+      : widget.initialPrecision;
+  late DayPeriod _period = widget.initialTime.period;
+  late final TextEditingController _hourInput;
+  late final TextEditingController _minuteInput;
+  late final FixedExtentScrollController _hourWheel;
+  late final FixedExtentScrollController _minuteWheel;
+  late final FixedExtentScrollController _periodWheel;
   bool _controllersInitialized = false;
+  String? _precisionError;
 
   @override
   void initState() {
     super.initState();
-    _pm = widget.initialTime.period == DayPeriod.pm;
-    _exactController = TextEditingController();
+    _hourInput = TextEditingController();
+    _minuteInput = TextEditingController();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_controllersInitialized) return;
-    _exactController.text = _formatExact(_selected);
-    _hourController = FixedExtentScrollController(
+    _syncInputs(_selected);
+    _hourWheel = FixedExtentScrollController(
       initialItem: _hourIndex(_selected),
     );
-    _minuteController = FixedExtentScrollController(
+    _minuteWheel = FixedExtentScrollController(
       initialItem: _selected.minute ~/ 5,
     );
-    _periodController = FixedExtentScrollController(initialItem: _pm ? 1 : 0);
+    _periodWheel = FixedExtentScrollController(
+      initialItem: _period == DayPeriod.pm ? 1 : 0,
+    );
     _controllersInitialized = true;
   }
 
@@ -1335,57 +1342,129 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
       ? time.hour
       : (time.hourOfPeriod == 0 ? 11 : time.hourOfPeriod - 1);
 
-  void _updateWheel({int? hourIndex, int? minuteIndex, int? periodIndex}) {
+  void _syncInputs(TimeOfDay time) {
+    _hourInput.text =
+        (_use24 ? time.hour : (time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod))
+            .toString();
+    _minuteInput.text = time.minute.toString().padLeft(2, '0');
+    _period = time.period;
+  }
+
+  void _setWheelTime(TimeOfDay time) {
     setState(() {
-      if (periodIndex != null) _pm = periodIndex == 1;
-      final hour = hourIndex == null
-          ? _selected.hour
-          : _use24
-          ? hourIndex
-          : (hourIndex + 1) % 12;
-      final minute = (minuteIndex ?? (_selected.minute ~/ 5)) * 5;
-      final adjusted = !_use24 ? (hour % 12) + (_pm ? 12 : 0) : hour;
-      _selected = TimeOfDay(hour: adjusted, minute: minute);
-      _exactController.text = _formatExact(_selected);
+      _selected = time;
+      _syncInputs(time);
+      _precisionError = null;
     });
   }
 
-  String _formatExact(TimeOfDay value) {
-    final minute = value.minute.toString().padLeft(2, '0');
-    if (_use24) return '${value.hour.toString().padLeft(2, '0')}:$minute';
-    final hour = value.hourOfPeriod == 0 ? 12 : value.hourOfPeriod;
-    return '$hour:$minute ${value.period == DayPeriod.am ? 'AM' : 'PM'}';
+  void _updateWheel({int? hourIndex, int? minuteIndex, int? periodIndex}) {
+    final old = _selected;
+    final hour =
+        hourIndex ??
+        (_use24
+            ? old.hour
+            : (old.hourOfPeriod == 0 ? 11 : old.hourOfPeriod - 1));
+    final hour24 = _use24
+        ? hour
+        : (hour % 12) +
+              ((periodIndex == null
+                          ? _period
+                          : (periodIndex == 1 ? DayPeriod.pm : DayPeriod.am)) ==
+                      DayPeriod.pm
+                  ? 12
+                  : 0);
+    final minute = (minuteIndex ?? old.minute ~/ 5) * 5;
+    _period = periodIndex == null
+        ? _period
+        : periodIndex == 1
+        ? DayPeriod.pm
+        : DayPeriod.am;
+    _setWheelTime(TimeOfDay(hour: hour24, minute: minute));
   }
 
-  bool _readExact() {
-    final match = _use24
-        ? RegExp(r'^(\d{1,2}):(\d{2})$')
-              .firstMatch(_exactController.text.trim())
-        : RegExp(
-            r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
-            caseSensitive: false,
-          ).firstMatch(_exactController.text.trim());
-    if (match == null) return false;
-    var hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    if (minute > 59) return false;
-    if (_use24) {
-      if (hour > 23) return false;
-    } else {
-      if (hour < 1 || hour > 12) return false;
-      hour %= 12;
-      if (match.group(3)!.toUpperCase() == 'PM') hour += 12;
+  void _onExactChanged() {
+    final hour = int.tryParse(_hourInput.text);
+    final minute = int.tryParse(_minuteInput.text);
+    final maxHour = _use24 ? 23 : 12;
+    if (hour == null ||
+        minute == null ||
+        hour < (_use24 ? 0 : 1) ||
+        hour > maxHour ||
+        minute < 0 ||
+        minute > 59) {
+      setState(() => _precisionError = 'Enter a valid hour and minute.');
+      return;
     }
-    setState(() => _selected = TimeOfDay(hour: hour, minute: minute));
-    return true;
+    final hour24 = _use24
+        ? hour
+        : (hour % 12) + (_period == DayPeriod.pm ? 12 : 0);
+    setState(() {
+      _selected = TimeOfDay(hour: hour24, minute: minute);
+      _precisionError = null;
+    });
+  }
+
+  void _choosePeriod(DayPeriod period) {
+    _period = period;
+    if (_precision == TogetherTimePrecision.exact) {
+      final hour = int.tryParse(_hourInput.text);
+      final minute = int.tryParse(_minuteInput.text);
+      if (hour == null ||
+          minute == null ||
+          hour < 1 ||
+          hour > 12 ||
+          minute > 59) {
+        setState(() => _precisionError = 'Enter a valid hour and minute.');
+        return;
+      }
+      setState(() {
+        _selected = TimeOfDay(
+          hour: (hour % 12) + (period == DayPeriod.pm ? 12 : 0),
+          minute: minute,
+        );
+        _precisionError = null;
+      });
+      return;
+    }
+    setState(() {
+      _selected = TimeOfDay(
+        hour: (_selected.hour % 12) + (period == DayPeriod.pm ? 12 : 0),
+        minute: _selected.minute,
+      );
+    });
+  }
+
+  void _changePrecision(TogetherTimePrecision value) {
+    if (value == _precision) return;
+    if (_precision == TogetherTimePrecision.exact &&
+        value == TogetherTimePrecision.fiveMinutes &&
+        _precisionError != null) {
+      return;
+    }
+    if (value == TogetherTimePrecision.fiveMinutes &&
+        _selected.minute % 5 != 0) {
+      setState(
+        () => _precisionError = 'This minute is not on a 5-minute step. Keep Exact or change the minute first.',
+      );
+      return;
+    }
+    setState(() {
+      if (value == TogetherTimePrecision.exact) _syncInputs(_selected);
+      _precision = value;
+      _precisionError = null;
+    });
   }
 
   @override
   void dispose() {
-    _exactController.dispose();
-    _hourController.dispose();
-    _minuteController.dispose();
-    _periodController.dispose();
+    _hourInput.dispose();
+    _minuteInput.dispose();
+    if (_controllersInitialized) {
+      _hourWheel.dispose();
+      _minuteWheel.dispose();
+      _periodWheel.dispose();
+    }
     super.dispose();
   }
 
@@ -1393,199 +1472,338 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final media = MediaQuery.of(context);
-    final keyboardInset = media.viewInsets.bottom;
-    final height = (media.size.height * .72 - keyboardInset).clamp(
-      240.0,
-      media.size.height,
-    );
+    final minutesValid = _precision == TogetherTimePrecision.exact
+        ? _precisionError == null && int.tryParse(_minuteInput.text) != null
+        : true;
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: keyboardInset),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: height),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(widget.title, style: theme.textTheme.titleLarge),
-                ),
-              ),
-              SegmentedButton<TogetherTimePrecision>(
-                segments: [
-                  ButtonSegment(
-                    value: TogetherTimePrecision.fiveMinutes,
-                    label: Text(widget.wheelLabel),
-                  ),
-                  ButtonSegment(
-                    value: TogetherTimePrecision.exact,
-                    label: Text(widget.exactEntryLabel),
-                  ),
-                ],
-                selected: {_precision},
-                onSelectionChanged: (values) {
-                  if (_precision == TogetherTimePrecision.exact &&
-                      !_readExact()) {
-                    return;
-                  }
-                  setState(() => _precision = values.first);
-                },
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_precision == TogetherTimePrecision.fiveMinutes)
-                        SizedBox(
-                          height: 190,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _wheel(
-                                  controller: _hourController,
-                                  count: _use24 ? 24 : 12,
-                                  label: 'Hour',
-                                  text: (i) => _use24
-                                      ? i.toString().padLeft(2, '0')
-                                      : (i + 1).toString(),
-                                  changed: (i) => _updateWheel(hourIndex: i),
+          constraints: BoxConstraints(maxHeight: _pickerMaxHeight(media)),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(widget.title, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 12),
+                _timePrecisionControl(_precision, _changePrecision),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_precision == TogetherTimePrecision.fiveMinutes)
+                          _TogetherTimeWheel(
+                            key: const ValueKey('shared-time-wheel'),
+                            value: _selected,
+                            use24Hour: _use24,
+                            hourController: _hourWheel,
+                            minuteController: _minuteWheel,
+                            periodController: _periodWheel,
+                            onChanged: _updateWheel,
+                          )
+                        else ...[
+                          _ExactTimeFields(
+                            key: const ValueKey('exact-time-fields'),
+                            hourController: _hourInput,
+                            minuteController: _minuteInput,
+                            use24Hour: _use24,
+                            period: _period,
+                            onPeriodChanged: _choosePeriod,
+                            onChanged: _onExactChanged,
+                          ),
+                          if (_precisionError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                _precisionError!,
+                                key: const ValueKey('time-precision-error'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.error,
                                 ),
                               ),
-                              Text(':', style: theme.textTheme.headlineMedium),
-                              Expanded(
-                                child: _wheel(
-                                  controller: _minuteController,
-                                  count: 12,
-                                  label: 'Minute',
-                                  text: (i) =>
-                                      (i * 5).toString().padLeft(2, '0'),
-                                  changed: (i) => _updateWheel(minuteIndex: i),
-                                ),
-                              ),
-                              if (!_use24)
-                                Expanded(
-                                  child: _wheel(
-                                    controller: _periodController,
-                                    count: 2,
-                                    label: 'Period',
-                                    text: (i) => i == 0 ? 'AM' : 'PM',
-                                    changed: (i) =>
-                                        _updateWheel(periodIndex: i),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        )
-                      else
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 16,
-                          ),
-                          child: TextField(
-                            controller: _exactController,
-                            keyboardType: TextInputType.datetime,
-                            textAlign: TextAlign.center,
-                            decoration: InputDecoration(
-                              labelText: _use24 ? 'HH:mm' : 'h:mm AM/PM',
-                              hintText: _use24 ? '09:32' : '9:32 PM',
                             ),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
+                        ],
+                        const SizedBox(height: 8),
+                        Text(
                           formatTogetherTime(
                             context,
                             _selected,
                             widget.formatPreference,
                           ),
-                          style: theme.textTheme.titleLarge,
+                          key: const ValueKey('time-selection-summary'),
+                          style: theme.textTheme.titleMedium,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TogetherButton(
-                        label: widget.cancelLabel,
-                        variant: TogetherButtonVariant.tertiary,
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TogetherButton(
-                        label: widget.confirmLabel,
-                        onPressed:
-                            _precision == TogetherTimePrecision.exact &&
-                                !_isExactValid
-                            ? null
-                            : () {
-                                if (_precision == TogetherTimePrecision.exact &&
-                                    !_readExact()) {
-                                  return;
-                                }
-                                Navigator.pop(context, _selected);
-                              },
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 12),
+                _pickerFooter(
+                  context,
+                  cancelLabel: widget.cancelLabel,
+                  confirmLabel: widget.confirmLabel,
+                  onCancel: () => Navigator.pop(context),
+                  onConfirm: () => Navigator.pop(context, _selected),
+                  canConfirm: minutesValid,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  bool get _isExactValid {
-    final match = _use24
-        ? RegExp(r'^(\d{1,2}):(\d{2})$')
-              .firstMatch(_exactController.text.trim())
-        : RegExp(
-            r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
-            caseSensitive: false,
-          ).firstMatch(_exactController.text.trim());
-    if (match == null) return false;
-    final hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    return (_use24 ? hour <= 23 : hour >= 1 && hour <= 12) && minute <= 59;
-  }
-
-  Widget _wheel({
-    required FixedExtentScrollController controller,
-    required int count,
-    required String label,
-    required String Function(int) text,
-    required ValueChanged<int> changed,
-  }) => Semantics(
-    label: label,
-    child: CupertinoPicker(
-      scrollController: controller,
-      itemExtent: 44,
-      selectionOverlay: const CupertinoPickerDefaultSelectionOverlay(
-        capEndEdge: false,
-      ),
-      onSelectedItemChanged: changed,
-      children: [
-        for (var index = 0; index < count; index++)
-          Center(child: Text(text(index))),
-      ],
+Widget _timePrecisionControl(
+  TogetherTimePrecision selected,
+  ValueChanged<TogetherTimePrecision> onSelected,
+) => TogetherSegmentedControl<TogetherTimePrecision>(
+  semanticLabel: 'Time precision',
+  segments: const [
+    TogetherSegmentOption(
+      value: TogetherTimePrecision.fiveMinutes,
+      label: '5 min',
     ),
+    TogetherSegmentOption(value: TogetherTimePrecision.exact, label: 'Exact'),
+  ],
+  selected: selected,
+  onSelected: onSelected,
+  animateSelection: true,
+  trackColor: const Color(0x33C5DECB),
+  selectedColor: TogetherColors.sage,
+  selectedForegroundColor: TogetherColors.ink,
+);
+
+double _pickerMaxHeight(MediaQueryData media) =>
+    (media.size.height - media.viewInsets.bottom - 24).clamp(
+      200.0,
+      media.size.height,
+    );
+
+Widget _pickerFooter(
+  BuildContext context, {
+  required String cancelLabel,
+  required String confirmLabel,
+  required VoidCallback onCancel,
+  required VoidCallback onConfirm,
+  bool canConfirm = true,
+}) => Padding(
+  padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 0, 0),
+  child: Row(
+    children: [
+      Expanded(
+        child: TogetherButton(
+          label: cancelLabel,
+          variant: TogetherButtonVariant.tertiary,
+          onPressed: onCancel,
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: TogetherButton(
+          label: confirmLabel,
+          onPressed: canConfirm ? onConfirm : null,
+        ),
+      ),
+    ],
+  ),
+);
+
+class _TogetherTimeWheel extends StatelessWidget {
+  const _TogetherTimeWheel({
+    super.key,
+    required this.value,
+    required this.use24Hour,
+    required this.hourController,
+    required this.minuteController,
+    required this.periodController,
+    required this.onChanged,
+  });
+
+  final TimeOfDay value;
+  final bool use24Hour;
+  final FixedExtentScrollController hourController;
+  final FixedExtentScrollController minuteController;
+  final FixedExtentScrollController periodController;
+  final void Function({int? hourIndex, int? minuteIndex, int? periodIndex})
+  onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textStyle = theme.textTheme.titleMedium;
+    Widget picker({
+      required String label,
+      required FixedExtentScrollController controller,
+      required int count,
+      required String Function(int) text,
+      required ValueChanged<int> onSelected,
+    }) => Semantics(
+      label: label,
+      child: CupertinoPicker(
+        scrollController: controller,
+        itemExtent: 44,
+        backgroundColor: Colors.transparent,
+        selectionOverlay: const SizedBox.shrink(),
+        onSelectedItemChanged: onSelected,
+        children: [
+          for (var index = 0; index < count; index++)
+            Center(child: Text(text(index), style: textStyle)),
+        ],
+      ),
+    );
+    final direction = Directionality.of(context);
+    return SizedBox(
+      key: const ValueKey('together-time-wheel'),
+      height: 190,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Align(
+            alignment: Alignment.center,
+            child: Container(
+              key: const ValueKey('together-time-wheel-selection-band'),
+              height: 44,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: TogetherColors.sage.withValues(alpha: .28),
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              textDirection: direction,
+              children: [
+                Expanded(
+                  child: picker(
+                    label: 'Hour',
+                    controller: hourController,
+                    count: use24Hour ? 24 : 12,
+                    text: (i) => use24Hour
+                        ? i.toString().padLeft(2, '0')
+                        : (i + 1).toString(),
+                    onSelected: (i) => onChanged(hourIndex: i),
+                  ),
+                ),
+                Text(':', style: theme.textTheme.titleLarge),
+                Expanded(
+                  child: picker(
+                    label: 'Minute',
+                    controller: minuteController,
+                    count: 12,
+                    text: (i) => (i * 5).toString().padLeft(2, '0'),
+                    onSelected: (i) => onChanged(minuteIndex: i),
+                  ),
+                ),
+                if (!use24Hour)
+                  Expanded(
+                    child: picker(
+                      label: 'AM/PM',
+                      controller: periodController,
+                      count: 2,
+                      text: (i) => i == 0 ? 'AM' : 'PM',
+                      onSelected: (i) => onChanged(periodIndex: i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExactTimeFields extends StatelessWidget {
+  const _ExactTimeFields({
+    super.key,
+    required this.hourController,
+    required this.minuteController,
+    required this.use24Hour,
+    required this.period,
+    required this.onPeriodChanged,
+    required this.onChanged,
+  });
+
+  final TextEditingController hourController;
+  final TextEditingController minuteController;
+  final bool use24Hour;
+  final DayPeriod period;
+  final ValueChanged<DayPeriod> onPeriodChanged;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth - 12) / 2;
+      Widget field(
+        String label,
+        TextEditingController controller,
+        String key,
+      ) => SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            TextField(
+              key: ValueKey(key),
+              controller: controller,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              onChanged: (_) => onChanged(),
+              decoration: InputDecoration(
+                hintText: label == 'Hour' ? (use24Hour ? '09' : '9') : '32',
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      return Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          field('Hour', hourController, 'exact-time-hour'),
+          field('Minute', minuteController, 'exact-time-minute'),
+          if (!use24Hour)
+            SizedBox(
+              width: constraints.maxWidth,
+              child: TogetherSegmentedControl<DayPeriod>(
+                semanticLabel: 'AM or PM',
+                segments: const [
+                  TogetherSegmentOption(value: DayPeriod.am, label: 'AM'),
+                  TogetherSegmentOption(value: DayPeriod.pm, label: 'PM'),
+                ],
+                selected: period,
+                onSelected: onPeriodChanged,
+                trackColor: const Color(0x33C5DECB),
+                selectedColor: TogetherColors.sage,
+                selectedForegroundColor: TogetherColors.ink,
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 
@@ -1603,6 +1821,7 @@ Future<TogetherTimeInterval?> showTogetherTimeIntervalPicker({
   TogetherTimeFormatPreference formatPreference =
       TogetherTimeFormatPreference.device,
 }) {
+  final textDirection = Directionality.of(context);
   final root = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<TogetherTimeInterval>(
     context: root,
@@ -1616,15 +1835,18 @@ Future<TogetherTimeInterval?> showTogetherTimeIntervalPicker({
         top: Radius.circular(TogetherRadius.sheet),
       ),
     ),
-    builder: (context) => _TogetherTimeIntervalSheet(
-      initialValue: initialValue,
-      allowOvernight: allowOvernight,
-      title: title,
-      startLabel: startLabel,
-      endLabel: endLabel,
-      cancelLabel: cancelLabel,
-      confirmLabel: confirmLabel,
-      formatPreference: formatPreference,
+    builder: (context) => Directionality(
+      textDirection: textDirection,
+      child: _TogetherTimeIntervalSheet(
+        initialValue: initialValue,
+        allowOvernight: allowOvernight,
+        title: title,
+        startLabel: startLabel,
+        endLabel: endLabel,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+        formatPreference: formatPreference,
+      ),
     ),
   );
 }
@@ -1656,8 +1878,15 @@ class _TogetherTimeIntervalSheetState
   late bool _overnight;
   int _activeEndpoint = 0;
   TogetherTimePrecision _precision = TogetherTimePrecision.fiveMinutes;
-  late final TextEditingController _exactController;
-  bool _exactInitialized = false;
+  late final TextEditingController _hourInput;
+  late final TextEditingController _minuteInput;
+  late final FixedExtentScrollController _hourWheel;
+  late final FixedExtentScrollController _minuteWheel;
+  late final FixedExtentScrollController _periodWheel;
+  bool _controllersInitialized = false;
+  late DayPeriod _period;
+  String? _inputError;
+  String? _precisionError;
 
   @override
   void initState() {
@@ -1665,20 +1894,27 @@ class _TogetherTimeIntervalSheetState
     _start = widget.initialValue.start;
     _end = widget.initialValue.end;
     _overnight = widget.initialValue.crossesMidnight;
-    if ((_start?.minute ?? 0) % 5 != 0 || (_end?.minute ?? 0) % 5 != 0) {
-      // Keep previously selected exact minutes visible in the exact editor
-      // instead of showing a rounded wheel beside an unrounded summary.
+    if ((_start != null && _start!.minute % 5 != 0) ||
+        (_end != null && _end!.minute % 5 != 0)) {
       _precision = TogetherTimePrecision.exact;
     }
-    _exactController = TextEditingController();
+    _period = (_activeValue ?? TimeOfDay.now()).period;
+    _hourInput = TextEditingController();
+    _minuteInput = TextEditingController();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_exactInitialized) return;
-    _exactController.text = _formatInput(_activeValue ?? TimeOfDay.now());
-    _exactInitialized = true;
+    if (_controllersInitialized) return;
+    _syncInputs(_activeValue ?? TimeOfDay.now());
+    final active = _activeValue ?? TimeOfDay.now();
+    _hourWheel = FixedExtentScrollController(initialItem: _hourIndex(active));
+    _minuteWheel = FixedExtentScrollController(initialItem: active.minute ~/ 5);
+    _periodWheel = FixedExtentScrollController(
+      initialItem: active.period == DayPeriod.pm ? 1 : 0,
+    );
+    _controllersInitialized = true;
   }
 
   TimeOfDay? get _activeValue => _activeEndpoint == 0 ? _start : _end;
@@ -1698,95 +1934,164 @@ class _TogetherTimeIntervalSheetState
       _end != null &&
       (_overnight || _minuteOfDay(_end!) >= _minuteOfDay(_start!));
 
-  String _formatInput(TimeOfDay value) {
-    if (_use24) {
-      return '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+  int _hourIndex(TimeOfDay time) => _use24
+      ? time.hour
+      : (time.hourOfPeriod == 0 ? 11 : time.hourOfPeriod - 1);
+
+  TimeOfDay get _wheelValue => _activeValue ?? TimeOfDay.now();
+
+  void _syncInputs(TimeOfDay value) {
+    _hourInput.text =
+        (_use24
+                ? value.hour
+                : (value.hourOfPeriod == 0 ? 12 : value.hourOfPeriod))
+            .toString();
+    _minuteInput.text = value.minute.toString().padLeft(2, '0');
+    _period = value.period;
+  }
+
+  TimeOfDay? _parsedInput() {
+    final hour = int.tryParse(_hourInput.text);
+    final minute = int.tryParse(_minuteInput.text);
+    if (hour == null || minute == null) return null;
+    if (minute > 59 || hour > (_use24 ? 23 : 12) || (!_use24 && hour < 1)) {
+      return null;
     }
-    final hour = value.hourOfPeriod == 0 ? 12 : value.hourOfPeriod;
-    return '$hour:${value.minute.toString().padLeft(2, '0')} ${value.period == DayPeriod.am ? 'AM' : 'PM'}';
+    return TimeOfDay(
+      hour: _use24 ? hour : (hour % 12) + (_period == DayPeriod.pm ? 12 : 0),
+      minute: minute,
+    );
   }
 
   void _selectEndpoint(int endpoint) {
+    if (endpoint == _activeEndpoint) return;
     setState(() {
       _activeEndpoint = endpoint;
-      _exactController.text = _formatInput(
-        (endpoint == 0 ? _start : _end) ?? TimeOfDay.now(),
-      );
+      _period = (_activeValue ?? TimeOfDay.now()).period;
+      _syncInputs(_activeValue ?? TimeOfDay.now());
+      _inputError = null;
+      _precisionError = null;
     });
+    if (!_controllersInitialized) return;
+    final value = _wheelValue;
+    _hourWheel.jumpToItem(_hourIndex(value));
+    _minuteWheel.jumpToItem(value.minute ~/ 5);
+    _periodWheel.jumpToItem(value.period == DayPeriod.pm ? 1 : 0);
   }
 
-  void _selectTime(TimeOfDay value) {
+  void _setActiveTime(TimeOfDay value, {bool syncInputs = true}) {
     setState(() {
       if (_activeEndpoint == 0) {
         _start = value;
       } else {
         _end = value;
       }
-      _exactController.text = _formatInput(value);
+      _period = value.period;
+      if (syncInputs) _syncInputs(value);
+      _inputError = null;
+      _precisionError = null;
     });
   }
 
-  void _parseExact(String input) {
-    final source = input.trim();
-    final match = _use24
-        ? RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(source)
-        : RegExp(
-            r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
-            caseSensitive: false,
-          ).firstMatch(source);
-    if (match == null) return;
-    var hour = int.tryParse(match.group(1)!) ?? 99;
-    final minute = int.tryParse(match.group(2)!) ?? 99;
-    if (minute > 59) return;
-    if (_use24) {
-      if (hour > 23) return;
-    } else {
-      if (hour < 1 || hour > 12) return;
-      hour %= 12;
-      if (match.group(3)!.toUpperCase() == 'PM') hour += 12;
+  void _updateWheel({int? hourIndex, int? minuteIndex, int? periodIndex}) {
+    final current = _wheelValue;
+    final displayHour =
+        hourIndex ??
+        (_use24
+            ? current.hour
+            : (current.hourOfPeriod == 0 ? 11 : current.hourOfPeriod - 1));
+    final period = periodIndex == null
+        ? _period
+        : periodIndex == 1
+        ? DayPeriod.pm
+        : DayPeriod.am;
+    final hour = _use24
+        ? displayHour
+        : (displayHour % 12) + (period == DayPeriod.pm ? 12 : 0);
+    final minute = (minuteIndex ?? current.minute ~/ 5) * 5;
+    _setActiveTime(TimeOfDay(hour: hour, minute: minute));
+  }
+
+  void _exactChanged() {
+    final value = _parsedInput();
+    if (value == null) {
+      setState(() => _inputError = 'Enter a valid hour and minute.');
+      return;
     }
-    _selectTime(TimeOfDay(hour: hour, minute: minute));
+    _setActiveTime(value, syncInputs: false);
+  }
+
+  void _changePrecision(TogetherTimePrecision value) {
+    if (value == _precision) return;
+    if (_inputError != null) return;
+    if (value == TogetherTimePrecision.fiveMinutes &&
+        _activeValue != null &&
+        _activeValue!.minute % 5 != 0) {
+      setState(
+        () => _precisionError = 'This minute is not on a 5-minute step. Keep Exact or change the minute first.',
+      );
+      return;
+    }
+    setState(() {
+      if (value == TogetherTimePrecision.exact) {
+        _syncInputs(_activeValue ?? TimeOfDay.now());
+      }
+      _precision = value;
+      _precisionError = null;
+    });
+  }
+
+  void _changePeriod(DayPeriod period) {
+    if (_precision == TogetherTimePrecision.exact) {
+      _period = period;
+      final value = _parsedInput();
+      if (value == null) {
+        setState(() => _inputError = 'Enter a valid hour and minute.');
+      } else {
+        _setActiveTime(value);
+      }
+      return;
+    }
+    final current = _activeValue ?? TimeOfDay.now();
+    _setActiveTime(
+      TimeOfDay(
+        hour: (current.hour % 12) + (period == DayPeriod.pm ? 12 : 0),
+        minute: current.minute,
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _exactController.dispose();
+    _hourInput.dispose();
+    _minuteInput.dispose();
+    if (_controllersInitialized) {
+      _hourWheel.dispose();
+      _minuteWheel.dispose();
+      _periodWheel.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final selectedTime = _activeValue ?? TimeOfDay.now();
-    final roundedInitial = DateTime(
-      2020,
-      1,
-      1,
-      selectedTime.hour,
-      (selectedTime.minute ~/ 5) * 5,
-    );
-    final precisionOptions = [
-      const TogetherSegmentOption(
-        value: TogetherTimePrecision.fiveMinutes,
-        label: '5 min',
-      ),
-      const TogetherSegmentOption(
-        value: TogetherTimePrecision.exact,
-        label: 'Exact',
-      ),
-    ];
     final media = MediaQuery.of(context);
-    final keyboardInset = media.viewInsets.bottom;
-    final height = (media.size.height * .72 - keyboardInset).clamp(
-      240.0,
-      media.size.height,
-    );
+    final missingEndpoint = _start == null
+        ? 0
+        : _end == null
+        ? 1
+        : null;
+    final canApply =
+        _valid &&
+        (_precision != TogetherTimePrecision.exact ||
+            (_inputError == null && _precisionError == null));
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: keyboardInset),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: height),
+          constraints: BoxConstraints(maxHeight: _pickerMaxHeight(media)),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
             child: Column(
@@ -1798,63 +2103,94 @@ class _TogetherTimeIntervalSheetState
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
-                TogetherSegmentedControl<int>(
-                  segments: [
-                    TogetherSegmentOption(value: 0, label: widget.startLabel),
-                    TogetherSegmentOption(value: 1, label: widget.endLabel),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TimeEndpointTile(
+                        label: widget.startLabel,
+                        value: _start,
+                        selected: _activeEndpoint == 0,
+                        formatPreference: widget.formatPreference,
+                        onTap: () => _selectEndpoint(0),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TimeEndpointTile(
+                        label: widget.endLabel,
+                        value: _end,
+                        selected: _activeEndpoint == 1,
+                        formatPreference: widget.formatPreference,
+                        onTap: () => _selectEndpoint(1),
+                      ),
+                    ),
                   ],
-                  selected: _activeEndpoint,
-                  onSelected: _selectEndpoint,
                 ),
                 const SizedBox(height: 8),
-                TogetherSegmentedControl<TogetherTimePrecision>(
-                  segments: precisionOptions,
-                  selected: _precision,
-                  onSelected: (value) => setState(() => _precision = value),
-                ),
+                if (missingEndpoint != null)
+                  Text(
+                    'Choose a ${missingEndpoint == 0 ? 'start' : 'end'} time to complete the interval.',
+                    key: const ValueKey('active-interval-endpoint-summary'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                const SizedBox(height: 8),
+                _timePrecisionControl(_precision, _changePrecision),
                 Flexible(
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (_precision == TogetherTimePrecision.fiveMinutes)
-                          SizedBox(
-                            height: 190,
-                            child: CupertinoDatePicker(
-                              key: ValueKey('interval-$_activeEndpoint'),
-                              mode: CupertinoDatePickerMode.time,
-                              initialDateTime: roundedInitial,
-                              minuteInterval: 5,
-                              use24hFormat: _use24,
-                              onDateTimeChanged: (value) => _selectTime(
-                                TimeOfDay(
-                                  hour: value.hour,
-                                  minute: value.minute,
-                                ),
+                          _TogetherTimeWheel(
+                            key: const ValueKey('shared-time-wheel'),
+                            value: _wheelValue,
+                            use24Hour: _use24,
+                            hourController: _hourWheel,
+                            minuteController: _minuteWheel,
+                            periodController: _periodWheel,
+                            onChanged: _updateWheel,
+                          )
+                        else ...[
+                          _ExactTimeFields(
+                            key: ValueKey(
+                              'exact-interval-fields-$_activeEndpoint',
+                            ),
+                            hourController: _hourInput,
+                            minuteController: _minuteInput,
+                            use24Hour: _use24,
+                            period: _period,
+                            onPeriodChanged: _changePeriod,
+                            onChanged: _exactChanged,
+                          ),
+                          if (_inputError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                _inputError!,
+                                key: const ValueKey('interval-input-error'),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
                               ),
                             ),
-                          )
-                        else
-                          TextField(
-                            controller: _exactController,
-                            keyboardType: TextInputType.datetime,
-                            textAlign: TextAlign.center,
-                            decoration: InputDecoration(
-                              labelText: _use24 ? 'HH:mm' : 'h:mm AM/PM',
-                              hintText: _use24 ? '09:32' : '9:32 PM',
+                          if (_precisionError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                _precisionError!,
+                                key: const ValueKey('interval-precision-error'),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                              ),
                             ),
-                            onChanged: _parseExact,
-                          ),
-                        Text(
-                          _activeValue == null
-                              ? 'Not selected'
-                              : formatTogetherTime(
-                                  context,
-                                  _activeValue!,
-                                  widget.formatPreference,
-                                ),
-                          textAlign: TextAlign.center,
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -1867,33 +2203,88 @@ class _TogetherTimeIntervalSheetState
                     onChanged: (value) =>
                         setState(() => _overnight = value ?? false),
                   ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TogetherButton(
-                        label: widget.cancelLabel,
-                        variant: TogetherButtonVariant.tertiary,
-                        onPressed: () => Navigator.pop(context),
-                      ),
+                const SizedBox(height: 12),
+                _pickerFooter(
+                  context,
+                  cancelLabel: widget.cancelLabel,
+                  confirmLabel: widget.confirmLabel,
+                  onCancel: () => Navigator.pop(context),
+                  onConfirm: () => Navigator.pop(
+                    context,
+                    TogetherTimeInterval(
+                      start: _start,
+                      end: _end,
+                      crossesMidnight: _overnight,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TogetherButton(
-                        label: widget.confirmLabel,
-                        onPressed: _valid
-                            ? () => Navigator.pop(
-                                context,
-                                TogetherTimeInterval(
-                                  start: _start,
-                                  end: _end,
-                                  crossesMidnight: _overnight,
-                                ),
-                              )
-                            : null,
-                      ),
-                    ),
-                  ],
+                  ),
+                  canConfirm: canApply,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeEndpointTile extends StatelessWidget {
+  const _TimeEndpointTile({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.formatPreference,
+    required this.onTap,
+  });
+
+  final String label;
+  final TimeOfDay? value;
+  final bool selected;
+  final TogetherTimeFormatPreference formatPreference;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    return Semantics(
+      label: label,
+      value: value == null
+          ? 'Not selected'
+          : formatTogetherTime(context, value!, formatPreference),
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey(
+            'interval-endpoint-${label.toLowerCase().replaceAll(' ', '-')}',
+          ),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? TogetherColors.sage.withValues(alpha: .28)
+                  : theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              border: Border.all(
+                color: selected ? palette.controlOutline : palette.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.labelMedium),
+                const SizedBox(height: 4),
+                Text(
+                  value == null
+                      ? 'Choose time'
+                      : formatTogetherTime(context, value!, formatPreference),
+                  style: theme.textTheme.titleSmall,
                 ),
               ],
             ),
@@ -1924,59 +2315,51 @@ class TogetherTimeIntervalField extends StatelessWidget {
   final TogetherTimeFormatPreference formatPreference;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _FieldLabel(label: label, required: false),
-      const SizedBox(height: TogetherSpacing.x8),
-      OutlinedButton(
-        onPressed: enabled && onChanged != null
-            ? () async {
-                final result = await showTogetherTimeIntervalPicker(
-                  context: context,
-                  initialValue: value,
-                  allowOvernight: allowOvernight,
-                  formatPreference: formatPreference,
-                );
-                if (result != null) onChanged?.call(result);
-              }
-            : null,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          alignment: AlignmentDirectional.centerStart,
-          side: BorderSide(
-            color: error == null
-                ? Theme.of(context).extension<TogetherPalette>()!.controlOutline
-                : Theme.of(context).colorScheme.error,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TogetherRadius.small),
-          ),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    final text =
+        '${value.start == null ? '—' : formatTogetherTime(context, value.start!, formatPreference)} – ${value.end == null ? '—' : formatTogetherTime(context, value.end!, formatPreference)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FieldLabel(label: label, required: false),
+        const SizedBox(height: TogetherSpacing.x8),
+        _DateTimeFieldControl(
+          label: label,
+          value: text,
+          placeholder: text,
+          isEmpty: value.start == null && value.end == null,
+          leadingIcon: Icons.access_time,
+          enabled: enabled,
+          focused: false,
+          onPressed: enabled && onChanged != null
+              ? () async {
+                  final result = await showTogetherTimeIntervalPicker(
+                    context: context,
+                    initialValue: value,
+                    allowOvernight: allowOvernight,
+                    formatPreference: formatPreference,
+                  );
+                  if (result != null) onChanged?.call(result);
+                }
+              : null,
+          error: error,
+          palette: palette,
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.access_time, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${value.start == null ? '—' : formatTogetherTime(context, value.start!, formatPreference)} – ${value.end == null ? '—' : formatTogetherTime(context, value.end!, formatPreference)}',
-              ),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
-      if (error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Semantics(
+        if (error != null) ...[
+          const SizedBox(height: 4),
+          Semantics(
             liveRegion: true,
             child: Text(
               error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
           ),
-        ),
-    ],
-  );
+        ],
+      ],
+    );
+  }
 }
