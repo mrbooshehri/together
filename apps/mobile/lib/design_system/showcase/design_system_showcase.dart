@@ -23,6 +23,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   String? selectedMenuAction;
   late final TogetherSwipeConfiguration swipeConfiguration;
   late final TogetherSlidableController slidableController;
+  late final TextEditingController _clearDemoController;
+  late final TextEditingController _limitedDemoController;
 
   @override
   void initState() {
@@ -31,12 +33,16 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
     slidableController = TogetherSlidableController(
       configuration: swipeConfiguration,
     );
+    _clearDemoController = TextEditingController();
+    _limitedDemoController = TextEditingController(text: 'A thoughtful note');
   }
 
   @override
   void dispose() {
     slidableController.dispose();
     swipeConfiguration.dispose();
+    _clearDemoController.dispose();
+    _limitedDemoController.dispose();
     super.dispose();
   }
 
@@ -583,6 +589,31 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
       const TogetherTextField(
         label: 'Validation',
         error: 'Please enter a value',
+      ),
+      const SizedBox(height: 12),
+      TogetherTextField(
+        controller: _clearDemoController,
+        label: 'Clearable field',
+        hint: 'Enter a value',
+        semanticIcon: TogetherSymbol.search,
+        clearable: true,
+      ),
+      const SizedBox(height: 12),
+      TogetherTextField(
+        controller: _limitedDemoController,
+        label: 'Limited note',
+        helper: 'Up to 40 characters.',
+        maxLength: 40,
+      ),
+      const SizedBox(height: 12),
+      const TogetherTextField(
+        label: 'Multiline note',
+        hint: 'Longer thoughts can grow and scroll',
+        minLines: 1,
+        maxLines: null,
+        maxHeight: 160,
+        prefixText: 'Note',
+        suffixText: 'Optional',
       ),
       const SizedBox(height: 12),
       const TogetherEmptyState(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -60,10 +61,15 @@ enum TogetherSymbol {
   close,
   copy,
   gift,
+  globe,
   heart,
   lightbulb,
+  lock,
+  mail,
   message,
   more,
+  eye,
+  eyeOff,
   pencil,
   plus,
   search,
@@ -85,10 +91,15 @@ abstract final class TogetherIconography {
     TogetherSymbol.close => LucideIcons.x,
     TogetherSymbol.copy => LucideIcons.copy,
     TogetherSymbol.gift => LucideIcons.gift,
+    TogetherSymbol.globe => LucideIcons.globe,
     TogetherSymbol.heart => LucideIcons.heart,
     TogetherSymbol.lightbulb => LucideIcons.lightbulb,
+    TogetherSymbol.lock => LucideIcons.lock,
+    TogetherSymbol.mail => LucideIcons.mail,
     TogetherSymbol.message => LucideIcons.messageCircle,
     TogetherSymbol.more => LucideIcons.ellipsis,
+    TogetherSymbol.eye => LucideIcons.eye,
+    TogetherSymbol.eyeOff => LucideIcons.eyeOff,
     TogetherSymbol.pencil => LucideIcons.pencil,
     TogetherSymbol.plus => LucideIcons.plus,
     TogetherSymbol.search => LucideIcons.search,
@@ -1775,7 +1786,7 @@ class TogetherDateTile extends StatelessWidget {
   );
 }
 
-class TogetherTextField extends StatelessWidget {
+class TogetherTextField extends StatefulWidget {
   const TogetherTextField({
     super.key,
     this.controller,
@@ -1788,28 +1799,335 @@ class TogetherTextField extends StatelessWidget {
     this.enabled = true,
     this.maxLines = 1,
     this.keyboardType,
-  });
+    this.focusNode,
+    this.onChanged,
+    this.onSubmitted,
+    this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
+    this.readOnly = false,
+    this.clearable = false,
+    this.clearLabel = 'Clear text',
+    this.onClear,
+    this.maxLength,
+    this.showCounter = true,
+    this.minLines,
+    this.maxHeight,
+    this.prefixText,
+    this.suffixText,
+    this.semanticIcon,
+    this.trailingActionIcon,
+    this.onTrailingAction,
+    this.trailingActionLabel,
+    this.obscureText = false,
+    this.showObscureTextToggle = false,
+    this.maxLengthEnforcement = MaxLengthEnforcement.enforced,
+    this.inputFormatters,
+    this.autofocus = false,
+  }) : assert(maxLength == null || maxLength > 0),
+       assert(maxHeight == null || maxHeight > 0),
+       assert(minLines == null || minLines > 0),
+       assert(
+         (trailingActionIcon == null) == (onTrailingAction == null),
+         'Provide both trailingActionIcon and onTrailingAction.',
+       ),
+       assert(
+         trailingActionIcon == null || trailingActionLabel != null,
+         'A trailing action requires an accessible label.',
+       ),
+       assert(
+         !showObscureTextToggle || obscureText,
+         'The visibility toggle is only valid for an obscured field.',
+       );
+
+  /// Optional externally owned controller. When omitted, this field owns a
+  /// controller for the lifetime of its State so clear and counter updates
+  /// work without moving form data into application state.
   final TextEditingController? controller;
   final String? label, hint, helper, error;
   final Widget? leading, trailing;
   final bool enabled;
   final int? maxLines;
   final TextInputType? keyboardType;
+
+  /// Optional externally owned focus node. The field creates and disposes a
+  /// local node when this is null.
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
+  final bool readOnly;
+  final bool clearable;
+  final String clearLabel;
+  final VoidCallback? onClear;
+  final int? maxLength;
+  final bool showCounter;
+  final int? minLines;
+  final double? maxHeight;
+  final String? prefixText, suffixText;
+  final TogetherSymbol? semanticIcon;
+  final Widget? trailingActionIcon;
+  final VoidCallback? onTrailingAction;
+  final String? trailingActionLabel;
+  final bool obscureText;
+  final bool showObscureTextToggle;
+  final MaxLengthEnforcement? maxLengthEnforcement;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool autofocus;
+
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    enabled: enabled,
-    maxLines: maxLines,
-    keyboardType: keyboardType,
-    decoration: InputDecoration(
-      labelText: label,
-      hintText: hint,
-      helperText: helper,
-      errorText: error,
-      prefixIcon: leading,
-      suffixIcon: trailing,
-    ),
-  );
+  State<TogetherTextField> createState() => _TogetherTextFieldState();
+}
+
+class _TogetherTextFieldState extends State<TogetherTextField> {
+  late TextEditingController _controller;
+  late FocusNode _focusNode;
+  bool _ownsController = false;
+  bool _ownsFocusNode = false;
+  bool _obscureTextVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _attachController(widget.controller);
+    _attachFocusNode(widget.focusNode);
+  }
+
+  @override
+  void didUpdateWidget(covariant TogetherTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      _detachController();
+      _attachController(widget.controller);
+    }
+    if (oldWidget.focusNode != widget.focusNode) {
+      _detachFocusNode();
+      _attachFocusNode(widget.focusNode);
+    }
+    if (!oldWidget.obscureText && widget.obscureText) {
+      _obscureTextVisible = false;
+    }
+  }
+
+  void _attachController(TextEditingController? controller) {
+    _ownsController = controller == null;
+    _controller = controller ?? TextEditingController();
+    _controller.addListener(_handleControllerChanged);
+  }
+
+  void _detachController() {
+    _controller.removeListener(_handleControllerChanged);
+    if (_ownsController) _controller.dispose();
+  }
+
+  void _attachFocusNode(FocusNode? focusNode) {
+    _ownsFocusNode = focusNode == null;
+    _focusNode = focusNode ?? FocusNode();
+    _focusNode.addListener(_handleFocusChanged);
+  }
+
+  void _detachFocusNode() {
+    _focusNode.removeListener(_handleFocusChanged);
+    if (_ownsFocusNode) _focusNode.dispose();
+  }
+
+  void _handleControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _handleFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _detachController();
+    _detachFocusNode();
+    super.dispose();
+  }
+
+  void _clear() {
+    if (!widget.enabled || widget.readOnly || _controller.text.isEmpty) return;
+    final preserveFocus = _focusNode.hasFocus;
+    _controller.clear();
+    widget.onChanged?.call('');
+    widget.onClear?.call();
+    if (preserveFocus) _focusNode.requestFocus();
+  }
+
+  void _handleChanged(String value) {
+    widget.onChanged?.call(value);
+  }
+
+  Widget? _counterBuilder(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    int? maxLength,
+  }) {
+    if (maxLength == null || !widget.showCounter) return null;
+    final palette = Theme.of(context).extension<TogetherPalette>()!;
+    final label = '$currentLength of $maxLength characters';
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: Text(
+          '$currentLength / $maxLength',
+          style: TogetherTypography.caption.copyWith(
+            color: currentLength > maxLength
+                ? Theme.of(context).colorScheme.error
+                : palette.secondaryText,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _buildSuffix(BuildContext context) {
+    final canMutate = widget.enabled && !widget.readOnly;
+    final showClear =
+        widget.clearable && canMutate && _controller.text.isNotEmpty;
+    final hasPasswordToggle = widget.showObscureTextToggle;
+    final hasAction =
+        widget.trailingActionIcon != null && widget.onTrailingAction != null;
+    final slots = [
+      if (widget.trailing != null) widget.trailing!,
+      if (hasAction)
+        IconButton(
+          tooltip: widget.trailingActionLabel,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: canMutate ? widget.onTrailingAction : null,
+          icon: widget.trailingActionIcon!,
+        ),
+      if (hasPasswordToggle)
+        IconButton(
+          tooltip: _obscureTextVisible ? 'Hide password' : 'Show password',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: canMutate
+              ? () => setState(() => _obscureTextVisible = !_obscureTextVisible)
+              : null,
+          icon: TogetherSymbolIcon(
+            _obscureTextVisible ? TogetherSymbol.eyeOff : TogetherSymbol.eye,
+            size: TogetherIcons.button,
+          ),
+        ),
+      if (showClear)
+        Focus(
+          canRequestFocus: false,
+          descendantsAreFocusable: false,
+          child: IconButton(
+            tooltip: widget.clearLabel,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: _clear,
+            icon: const TogetherSymbolIcon(
+              TogetherSymbol.close,
+              size: TogetherIcons.button,
+            ),
+          ),
+        ),
+    ];
+    if (slots.isEmpty) return null;
+    if (slots.length == 1) return slots.single;
+    return Row(mainAxisSize: MainAxisSize.min, children: slots);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    final hasError = widget.error?.isNotEmpty ?? false;
+    final radius = BorderRadius.circular(TogetherRadius.medium);
+    final normalBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: palette.controlOutline),
+    );
+    final disabledBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: palette.border),
+    );
+    final focusBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: palette.controlOutline, width: 1.5),
+    );
+    final errorBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: palette.error, width: 1.2),
+    );
+    final suffix = _buildSuffix(context);
+    final maxLines = widget.maxLines;
+    final minLines = widget.minLines ?? (maxLines == 1 ? null : 1);
+    final field = TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      enabled: widget.enabled,
+      readOnly: widget.readOnly,
+      autofocus: widget.autofocus,
+      maxLines: maxLines,
+      minLines: minLines,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      textCapitalization: widget.textCapitalization,
+      inputFormatters: widget.inputFormatters,
+      maxLength: widget.maxLength,
+      maxLengthEnforcement: widget.maxLengthEnforcement,
+      buildCounter: _counterBuilder,
+      obscureText: widget.obscureText && !_obscureTextVisible,
+      onChanged: _handleChanged,
+      onSubmitted: widget.onSubmitted,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+        helperText: hasError ? null : widget.helper,
+        errorText: hasError ? widget.error : null,
+        prefix: widget.prefixText == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text(
+                  widget.prefixText!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.secondaryText,
+                  ),
+                ),
+              ),
+        suffix: widget.suffixText == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Text(
+                  widget.suffixText!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.secondaryText,
+                  ),
+                ),
+              ),
+        prefixIcon:
+            widget.leading ??
+            (widget.semanticIcon == null
+                ? null
+                : TogetherSymbolIcon(
+                    widget.semanticIcon!,
+                    size: TogetherIcons.button,
+                  )),
+        suffixIcon: suffix,
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 48,
+          minHeight: 48,
+        ),
+        border: normalBorder,
+        enabledBorder: hasError ? errorBorder : normalBorder,
+        focusedBorder: hasError ? errorBorder : focusBorder,
+        disabledBorder: disabledBorder,
+        errorBorder: errorBorder,
+        focusedErrorBorder: errorBorder,
+      ),
+    );
+    if (widget.maxHeight == null || maxLines == 1) return field;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: widget.maxHeight!),
+      child: field,
+    );
+  }
 }
 
 @immutable

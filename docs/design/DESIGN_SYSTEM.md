@@ -105,6 +105,14 @@ Saved Ideas uses a category-first Concept B form: four selectable category tiles
 
 Activity context fields and read-only metadata use “Relevant situations”; the editor adds “Choose when this activity is relevant.” Existing context codes and “Any time” exclusivity are unchanged. Care Activity details use the canonical General category as the prominent classification, show the optional Care subtype when present, then the activity name, planning status, relevant information and preparation details. Edit is the primary dark action; pause/resume and duplicate are secondary; confirmed Delete is separated as destructive. The sheet remains a scrollable root modal and adapts to short viewports and text scaling.
 
+## R1.3.1 — Shared text field foundation
+
+`TogetherTextField` is the shared outlined text field for existing and future forms. Existing constructor parameters and defaults remain compatible: single-line, no clear action, no counter unless a maximum length is configured, and no new field adornments unless requested. The field uses Together theme palette borders (including the semantic focus outline and error color), with inline helper/error text and built-in Material semantics. It supports optional externally owned controller/focus node or state-owned local instances, explicit keyboard actions, input formatters, capitalization, submit callbacks and read-only behavior.
+
+Opt-in behavior includes a clear action, grapheme-aware Flutter maximum-length enforcement and optional count, growing multiline input with optional maximum height/internal scrolling, prefix/suffix text, semantic Lucide icons, accessible trailing actions and password visibility. Clear and configured actions are unavailable for disabled/read-only fields; clear preserves focus when already focused. Existing `leading` and `trailing` widgets remain supported. No feature pages were migrated and no form-level draft, cross-field navigation, footer, picker or selector architecture was added.
+
+Focused widget coverage lives in `apps/mobile/test/design_system/text_field_test.dart`; the component and selection regressions remain in their existing test files. The debug showcase includes controlled examples for the new optional behavior. R1.3.1 implementation/visual acceptance status and its latest verification are recorded in `docs/development/HANDOVER.md`; later R1.3 work packages remain separate.
+
 Goal forms place Reporting period before the target field and label the target “Target actions per week/month” with a matching helper. Targets count recorded actions, not distinct activity definitions. Goal Details remains a full page ordered as identity/status, progress, reporting target, eligible recent actions, configuration and management. Available zero history is shown as zero progress/empty history; unavailable history says progress cannot currently be measured.
 
 
