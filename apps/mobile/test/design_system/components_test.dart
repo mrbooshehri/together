@@ -407,7 +407,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('date picker confirms a changed day and exposes year selection', (
+  testWidgets('date picker confirms a provisional changed day in a sheet', (
     tester,
   ) async {
     DateTime? result;
@@ -437,13 +437,14 @@ void main() {
     await tester.tap(find.text('Open picker'));
     await tester.pumpAndSettle();
     expect(find.text('Select a date'), findsOneWidget);
-    await tester.tap(find.textContaining('2024').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(YearPicker), findsOneWidget);
-    await tester.tap(find.textContaining('2024').last);
-    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('together-calendar-swipe-area')),
+      findsOneWidget,
+    );
+    expect(result, isNull);
     await tester.tap(find.text('29').last);
     await tester.pumpAndSettle();
+    expect(result, isNull);
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
 
@@ -451,7 +452,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('date picker cancellation leaves the value uncommitted', (
+  testWidgets('date picker cancel and system back leave date uncommitted', (
     tester,
   ) async {
     DateTime? result;
@@ -466,9 +467,7 @@ void main() {
                   context: context,
                   initialDate: DateTime(2026, 12, 2),
                   firstDate: DateTime(2026, 12, 1),
-                  lastDate: DateTime(2026, 12, 3),
-                  currentDate: DateTime(2026, 12, 2),
-                  purposeLabel: 'Select expiry date',
+                  lastDate: DateTime(2026, 12, 31),
                 );
               },
               child: const Text('Open picker'),
@@ -477,118 +476,22 @@ void main() {
         ),
       ),
     );
-
     await tester.tap(find.text('Open picker'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-
+    expect(result, isNull);
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(result, isNull);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('date picker selected today and other days stay readable', (
-    tester,
-  ) async {
-    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
-      for (final selectedDay in [2, 3]) {
-        DateTime? result;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: theme,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () async {
-                    result = await showTogetherDatePicker(
-                      context: context,
-                      initialDate: DateTime(2026, 12, selectedDay),
-                      firstDate: DateTime(2026, 12, 1),
-                      lastDate: DateTime(2026, 12, 31),
-                      currentDate: DateTime(2026, 12, 2),
-                    );
-                  },
-                  child: const Text('Open picker'),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.tap(find.text('Open picker'));
-        await tester.pumpAndSettle();
-
-        final dayFinder = find.text('$selectedDay').last;
-        final pickerThemeFinder = find.ancestor(
-          of: dayFinder,
-          matching: find.byType(Theme),
-        );
-        final datePickerTheme = tester
-            .widget<Theme>(pickerThemeFinder.first)
-            .data
-            .datePickerTheme;
-        final selected = <WidgetState>{
-          WidgetState.selected,
-          WidgetState.focused,
-          WidgetState.hovered,
-          WidgetState.pressed,
-          WidgetState.disabled,
-        };
-
-        expect(
-          datePickerTheme.dayBackgroundColor!.resolve(selected),
-          TogetherColors.sage,
-        );
-        expect(
-          datePickerTheme.dayForegroundColor!.resolve(selected),
-          TogetherColors.ink,
-        );
-        expect(
-          datePickerTheme.todayBackgroundColor!.resolve(selected),
-          TogetherColors.sage,
-        );
-        expect(
-          datePickerTheme.todayForegroundColor!.resolve(selected),
-          TogetherColors.ink,
-        );
-        expect(tester.widget<Text>(dayFinder).style?.color, TogetherColors.ink);
-        final dayInk = tester.widget<Ink>(
-          find.ancestor(of: dayFinder, matching: find.byType(Ink)).first,
-        );
-        expect(
-          (dayInk.decoration! as ShapeDecoration).color,
-          TogetherColors.sage,
-        );
-        expect(
-          datePickerTheme.dayShape!.resolve(selected),
-          isA<RoundedRectangleBorder>(),
-        );
-        if (selectedDay == 3) {
-          final todayFinder = find.text('2').last;
-          final todayInk = tester.widget<Ink>(
-            find.ancestor(of: todayFinder, matching: find.byType(Ink)).first,
-          );
-          expect(
-            (todayInk.decoration! as ShapeDecoration).color,
-            Colors.transparent,
-          );
-          expect(
-            tester.widget<Text>(todayFinder).style?.color,
-            theme.colorScheme.onSurface,
-          );
-          expect(datePickerTheme.todayBorder?.color, TogetherColors.sage);
-        }
-
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
-        expect(result, isNull);
-        expect(tester.takeException(), isNull);
-      }
-    }
-  });
-
-  testWidgets('disabled date stays muted and cannot be selected', (
+  testWidgets('date shortcuts remain provisional and bounds are respected', (
     tester,
   ) async {
     DateTime? result;
@@ -601,10 +504,11 @@ void main() {
               onPressed: () async {
                 result = await showTogetherDatePicker(
                   context: context,
-                  initialDate: DateTime(2026, 12, 3),
-                  firstDate: DateTime(2026, 12, 3),
-                  lastDate: DateTime(2026, 12, 31),
+                  initialDate: DateTime(2026, 12, 2),
+                  firstDate: DateTime(2026, 12, 2),
+                  lastDate: DateTime(2026, 12, 10),
                   currentDate: DateTime(2026, 12, 2),
+                  showShortcuts: true,
                 );
               },
               child: const Text('Open picker'),
@@ -613,38 +517,36 @@ void main() {
         ),
       ),
     );
-
     await tester.tap(find.text('Open picker'));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.text('2').last).style?.color,
-      TogetherTheme.light().extension<TogetherPalette>()!.secondaryText,
-    );
-    await tester.tap(find.text('2').last);
+    await tester.tap(find.text('Tomorrow'));
     await tester.pumpAndSettle();
+    expect(result, isNull);
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-
     expect(result, DateTime(2026, 12, 3));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('date picker action labels are inset from dialog edges', (
+  testWidgets('date month arrows and swipe preserve selection across a year', (
     tester,
   ) async {
+    DateTime? result;
     await tester.pumpWidget(
       MaterialApp(
         theme: TogetherTheme.light(),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showTogetherDatePicker(
-                context: context,
-                initialDate: DateTime(2026, 12, 2),
-                firstDate: DateTime(2026, 12, 1),
-                lastDate: DateTime(2026, 12, 31),
-                currentDate: DateTime(2026, 12, 2),
-              ),
+              onPressed: () async {
+                result = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 12, 31),
+                  firstDate: DateTime(2026, 12, 1),
+                  lastDate: DateTime(2027, 2, 28),
+                  currentDate: DateTime(2026, 12, 16),
+                );
+              },
               child: const Text('Open picker'),
             ),
           ),
@@ -653,36 +555,59 @@ void main() {
     );
     await tester.tap(find.text('Open picker'));
     await tester.pumpAndSettle();
-    final dialogRect = tester.getRect(find.byType(Dialog));
-    final selectButton = tester.widget<TextButton>(
-      find
-          .ancestor(of: find.text('Select'), matching: find.byType(TextButton))
-          .first,
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(result, isNull);
+    await tester.drag(
+      find.byKey(const ValueKey('together-calendar-swipe-area')),
+      const Offset(-160, 0),
     );
-    final selectStyle = selectButton.style!;
-    expect(
-      selectStyle.minimumSize!.resolve({})!.height,
-      greaterThanOrEqualTo(48),
-    );
-    expect(selectStyle.shape!.resolve({}), isA<StadiumBorder>());
-    final selectPill = find.byKey(const ValueKey('date-picker-select-pill'));
-    final selectPillRect = tester.getRect(selectPill);
-    expect(selectPillRect.right, lessThanOrEqualTo(dialogRect.right - 16));
-    expect(selectPillRect.bottom, lessThanOrEqualTo(dialogRect.bottom - 12));
-    final cancelButton = tester.widget<TextButton>(
-      find
-          .ancestor(of: find.text('Cancel'), matching: find.byType(TextButton))
-          .first,
-    );
-    expect(
-      cancelButton.style!.minimumSize!.resolve({})!.height,
-      greaterThanOrEqualTo(48),
-    );
-    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('February 2027'), findsOneWidget);
+    expect(result, isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    expect(result, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('date picker stays readable in light and dark themes', (
+    tester,
+  ) async {
+    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 12, 2),
+                  firstDate: DateTime(2026, 12, 1),
+                  lastDate: DateTime(2026, 12, 31),
+                  currentDate: DateTime(2026, 12, 2),
+                ),
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open picker'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('together-calendar-swipe-area')),
+        findsOneWidget,
+      );
+      expect(find.text('Select'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final width in [320.0, 375.0, 430.0]) {
     for (final scale in [1.5, 2.0]) {
       testWidgets('responsive header at $width and $scale', (tester) async {

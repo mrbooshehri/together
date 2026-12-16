@@ -25,6 +25,10 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   late final TogetherSlidableController slidableController;
   late final TextEditingController _clearDemoController;
   late final TextEditingController _limitedDemoController;
+  DateTime? _dateExample;
+  TogetherDateRange _rangeExample = const TogetherDateRange();
+  TimeOfDay? _timeExample;
+  TogetherTimeInterval _intervalExample = const TogetherTimeInterval();
 
   @override
   void initState() {
@@ -55,6 +59,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
       strings.showcaseComponents,
       strings.showcaseSpacing,
       strings.showcasePreview,
+      'Date & time',
     ];
     final theme = Theme.of(context);
     final palette = theme.extension<TogetherPalette>()!;
@@ -109,7 +114,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               1 => _typography(context),
               2 => _components(context),
               3 => _spacing(context),
-              _ => _preview(context),
+              4 => _preview(context),
+              _ => _dateAndTime(context),
             },
           ],
         ),
@@ -783,6 +789,69 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
             Text('Recorded this week'),
           ],
         ),
+      ),
+    ],
+  );
+
+  Widget _dateAndTime(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const TogetherSectionHeader(
+        title: 'Date and time controls',
+        subtitle: 'Shared provisional pickers with synthetic values',
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherDateField(
+        label: 'Optional date',
+        value: null,
+        selectedDate: _dateExample,
+        placeholder: 'Choose a date',
+        onPressed: null,
+        onDateSelected: (date) => setState(() => _dateExample = date),
+        onClear: () => setState(() => _dateExample = null),
+        showShortcuts: true,
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherDateRangeField(
+        label: 'Date range',
+        value: _rangeExample,
+        placeholder: 'Choose a start and end date',
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2035, 12, 31),
+        onChanged: (range) =>
+            setState(() => _rangeExample = range ?? const TogetherDateRange()),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherTimeField(
+        label: 'Time',
+        value: _timeExample,
+        placeholder: 'Choose a time',
+        onChanged: (time) => setState(() => _timeExample = time),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherTimeIntervalField(
+        label: 'Time interval',
+        value: _intervalExample,
+        allowOvernight: true,
+        onChanged: (interval) => setState(
+          () => _intervalExample = interval ?? const TogetherTimeInterval(),
+        ),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      const TogetherDateField(
+        label: 'Disabled date',
+        value: null,
+        placeholder: 'Not available',
+        onPressed: null,
+        enabled: false,
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      const TogetherTimeField(
+        label: 'Validation example',
+        value: null,
+        placeholder: 'Choose a time',
+        onChanged: null,
+        error: 'Please choose a valid time.',
       ),
     ],
   );

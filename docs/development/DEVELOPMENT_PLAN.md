@@ -4,7 +4,7 @@
 **Repository checkpoint:** P3.5 closeout is based on `e67ef47879d4fa3e0d33c7d19dc4c278874a25bc` plus the acceptance test fixture correction recorded in the current handover entry.
 **Current implementation status:** M4 Special Plan organization features use the shared PlanningRepository boundary through schema v12. The integrated synthetic workflow, encrypted migration/repository matrix, and full regression were reviewed. The full suite has two previously documented baseline failures; no M4 regression was found. Normal feature use remains session-backed and production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
-**Redesign status:** R0 complete; R1.1 accepted; R1.2 implementation is awaiting its separate visual review; **R1.3.1 Shared Text Field Foundation is the currently authorized work package**.
+**Redesign status:** R0 complete; R1.1 accepted; R1.2 implementation is awaiting its separate visual review; R1.3.1 Shared Text Field Foundation accepted by the owner; **R1.3.2 Shared Date and Time Controls is the currently authorized work package**.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
 
@@ -18,12 +18,12 @@ The product is human-first: Together may organize and occasionally surface infor
 
 ## Approved redesign program — R0–R8
 
-The following is the approved redesign target, separate from the current source baseline below. R1.1 Visual Foundation Tokens is accepted. R1.2's implementation and separate visual review checkpoint are retained in the handover. The owner has specifically authorized R1.3.1 Shared Text Field Foundation as the **current active work package**; scoped tests, analysis and runtime checks are complete, pending owner review. This authorization does not start R1.3.2 or any other redesign package. R1–R8 remain program boundaries and do not authorize work beyond the specifically approved active package. Each milestone needs its reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
+The following is the approved redesign target, separate from the current source baseline below. R1.1 Visual Foundation Tokens is accepted. R1.2's implementation and separate visual review checkpoint are retained in the handover. R1.3.1 Shared Text Field Foundation has owner acceptance. R1.3.2 Shared Date and Time Controls is the **current active work package** under its approved scope. No feature-page migration is authorized. R1–R8 remain program boundaries and do not authorize work beyond the specifically approved active package. Each milestone needs its reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
 
 | Milestone | Scope | Status / dependency |
 |---|---|---|
 | R0 | Baseline verification and documentation | **Complete at documentation scope**; baseline and approved target recorded. |
-| R1 | Shared design system | **R1.1 accepted**; R1.2 implementation awaits separate visual review; **R1.3.1 implemented, pending owner review**; R1.3.2+ not started. |
+| R1 | Shared design system | **R1.1 accepted**; R1.2 implementation awaits separate visual review; **R1.3.1 accepted**; **R1.3.2 active**; R1.3.3+ not started. |
 | R2 | Navigation and application shell | Approved sequence; not started. Depends on R1; retain four permanent destinations and add Planning/Your Space contexts as specified in `NAVIGATION_AUDIT.md`. |
 | R3 | Your Space and personal collections | Approved sequence; not started. Depends on R1–R2; preserve domain owners and session/persistence boundaries. |
 | R4 | Planning redesign | Approved sequence; not started. Reuses the completed M2–M4 Planning implementation; no duplicate plan state. |
