@@ -2,7 +2,7 @@
 
 Together is Android-only; Flutter remains the app framework and Kotlin is used for Android-specific integrations. The iOS scaffold is retained but inactive and excluded from active release and validation requirements. Stages 1–3.8.E2 are accepted at their recorded scopes. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
 
-## Verified implementation checkpoint — M4 P3.5 complete; current active work package R1.2
+## Verified implementation checkpoint — M4 P3.5 complete; current active work package R1.2 revision
 
 M0 and M1 remain accepted historical checkpoints. M2 P1.1 established the Planning overview and shared plan-type selection boundary. P1.2 added local search, type/lifecycle filtering, deterministic sorting, result counts and retained collection state. P1.3 added session-backed Simple Plan creation; P1.4 added categorized Special Plan creation. P1.5 added plan details, identity-preserving editing, lifecycle transitions, reopening and aggregate deletion. P1.6 completed integration acceptance: the full suite ran once (650 passed, 4 failed); two documented baseline failures remain, while the two other affected test failures were corrected and their focused tests passed. Focused Planning tests (50), encrypted scheduling/planning integration and migration tests (11), analysis, formatting and diff checks passed. Synthetic Simple and Special journeys were verified on the visible 16 KB emulator. The production persistence gate remains closed. Runtime startup/keyboard frame-jank warnings remain a measurement-only follow-up in `docs/product/BACKLOG.md`. See [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md), [`HANDOVER.md`](../development/HANDOVER.md), [`NAVIGATION_AUDIT.md`](../architecture/NAVIGATION_AUDIT.md), and [`FEATURE_DEPENDENCY_MATRIX.md`](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
 
@@ -14,12 +14,12 @@ M4 P3.1 Milestone Management, P3.2 Milestone–Task Relationships, P3.3 Planning
 
 ## Approved redesign program — R0–R8
 
-This program is the approved redesign sequence, not a feature implementation record. R0 documentation and R1.1 Visual Foundation Tokens are accepted. R1.2 Cards, Buttons and Iconography is the only active work package; R2–R8 have not started. See `docs/development/DEVELOPMENT_PLAN.md` for the central plan and `docs/design/SCREEN_INVENTORY.md` for the target information architecture.
+This program is the approved redesign sequence, not a feature implementation record. R0 documentation and R1.1 Visual Foundation Tokens are accepted. R1.2 shared components with its approved Swipe-to-Reveal revision is the only active work package; R2–R8 have not started. Existing R1.2 card, button, typography and Lucide decisions remain accepted; the former record-overflow showcase presentation is superseded. See `docs/development/DEVELOPMENT_PLAN.md` for the central plan and `docs/design/SCREEN_INVENTORY.md` for the target information architecture.
 
 | Milestone | Scope | Status |
 |---|---|---|
 | R0 | Baseline verification and documentation | **Complete** |
-| R1 | Shared design system | **R1.1 accepted; R1.2 active; R1.3 not started** |
+| R1 | Shared design system | **R1.1 accepted; R1.2 implementation ready, awaiting visual acceptance; R1.3 not started** |
 | R2 | Navigation and application shell | Approved, not started |
 | R3 | Your Space and personal collections | Approved, not started |
 | R4 | Planning redesign | Approved, not started |

@@ -21,6 +21,25 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   bool selected = false;
   int taps = 0;
   String? selectedMenuAction;
+  late final TogetherSwipeConfiguration swipeConfiguration;
+  late final TogetherSlidableController slidableController;
+
+  @override
+  void initState() {
+    super.initState();
+    swipeConfiguration = TogetherSwipeConfiguration();
+    slidableController = TogetherSlidableController(
+      configuration: swipeConfiguration,
+    );
+  }
+
+  @override
+  void dispose() {
+    slidableController.dispose();
+    swipeConfiguration.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
@@ -390,40 +409,139 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               ],
             ),
             Text('Interactions: $taps'),
-            const SizedBox(height: 12),
-            const Text('Anchored actions'),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                TogetherOverflowMenu<String>(
-                  actions: const [
-                    TogetherMenuAction(
-                      value: 'edit',
-                      label: 'Edit',
-                      symbol: TogetherSymbol.pencil,
-                    ),
-                    TogetherMenuAction(
-                      value: 'duplicate',
-                      label: 'Duplicate',
-                      symbol: TogetherSymbol.plus,
-                    ),
-                    TogetherMenuAction(
-                      value: 'delete',
-                      label: 'Delete',
-                      symbol: TogetherSymbol.trash,
-                      destructive: true,
-                    ),
-                  ],
-                  onSelected: (value) =>
-                      setState(() => selectedMenuAction = value),
-                ),
-                Text('Selected: ${selectedMenuAction ?? 'none'}'),
-              ],
-            ),
           ],
         ),
+      ),
+      const SizedBox(height: 24),
+      const Text('Swipe actions · shared collection behavior'),
+      const SizedBox(height: 8),
+      TogetherSwipeDirectionSelector(configuration: swipeConfiguration),
+      const SizedBox(height: 8),
+      TogetherSlidableHint(controller: slidableController),
+      const SizedBox(height: 8),
+      TogetherSlidableCollection(
+        controller: slidableController,
+        child: Column(
+          children: [
+            for (final record in const [
+              ('sample-message', 'A little note for later', 'Appreciation'),
+              ('sample-idea', 'A quiet walk together', 'Simple idea'),
+            ]) ...[
+              TogetherSlidableCard(
+                recordId: record.$1,
+                controller: slidableController,
+                radius: TogetherRadius.medium,
+                actions: [
+                  TogetherSlidableAction(
+                    id: 'edit',
+                    label: 'Edit',
+                    symbol: TogetherSymbol.pencil,
+                    backgroundColor: TogetherColors.informationBackground,
+                    foregroundColor: TogetherColors.information,
+                    onPressed: () => setState(() {
+                      selectedMenuAction = 'Edit ${record.$2}';
+                      taps++;
+                    }),
+                  ),
+                  TogetherSlidableAction(
+                    id: 'copy',
+                    label: 'Copy',
+                    symbol: TogetherSymbol.copy,
+                    backgroundColor: TogetherColors.successBackground,
+                    foregroundColor: TogetherColors.success,
+                    onPressed: () => setState(() {
+                      selectedMenuAction = 'Copy ${record.$2}';
+                      taps++;
+                    }),
+                  ),
+                  TogetherSlidableAction(
+                    id: 'delete',
+                    label: 'Delete',
+                    symbol: TogetherSymbol.trash,
+                    backgroundColor: TogetherColors.errorBackground,
+                    foregroundColor: TogetherColors.error,
+                    onPressed: () async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Delete sample record?'),
+                          content: Text(
+                            'This only changes the showcase sample: ${record.$2}.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed == true && mounted) {
+                        setState(() {
+                          selectedMenuAction = 'Delete ${record.$2}';
+                          taps++;
+                        });
+                      }
+                    },
+                  ),
+                ],
+                child: TogetherCard(
+                  variant: TogetherCardVariant.compactRecord,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.favorite_border,
+                        size: TogetherIcons.standard,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(record.$2, style: TogetherTypography.card),
+                            Text(record.$3, style: TogetherTypography.caption),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
+      Text('Sample action selected: ${selectedMenuAction ?? 'none'} · $taps'),
+      const SizedBox(height: 12),
+      const Text('Anchored lightweight selector example'),
+      Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          TogetherOverflowMenu<String>(
+            actions: const [
+              TogetherMenuAction(
+                value: 'all',
+                label: 'All categories',
+                symbol: TogetherSymbol.activity,
+              ),
+              TogetherMenuAction(
+                value: 'saved',
+                label: 'Saved',
+                symbol: TogetherSymbol.check,
+              ),
+            ],
+            onSelected: (value) => setState(() => selectedMenuAction = value),
+          ),
+          Text('Selected: ${selectedMenuAction ?? 'none'}'),
+        ],
       ),
       const SizedBox(height: 16),
       const TogetherSectionHeader(

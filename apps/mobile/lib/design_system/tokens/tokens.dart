@@ -50,6 +50,7 @@ abstract final class TogetherColors {
   // meet non-text contrast without changing the decorative border tokens.
   static const lightControlOutline = lightSecondaryText,
       darkControlOutline = darkMuted;
+  static const darkIconActionBackground = Color(0xFF3B463F);
   static const successBackground = Color(0xFFDDECE0),
       success = Color(0xFF365E40),
       warningBackground = Color(0xFFF3E8CC),

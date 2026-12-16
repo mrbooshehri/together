@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../tokens/tokens.dart';
@@ -50,11 +51,14 @@ enum TogetherButtonVariant {
 enum TogetherSymbol {
   activity,
   arrowBack,
+  arrowLeft,
+  arrowRight,
   calendar,
   calendarHeart,
   check,
   chevronRight,
   close,
+  copy,
   gift,
   heart,
   lightbulb,
@@ -72,11 +76,14 @@ abstract final class TogetherIconography {
   static IconData of(TogetherSymbol symbol) => switch (symbol) {
     TogetherSymbol.activity => LucideIcons.activity,
     TogetherSymbol.arrowBack => LucideIcons.arrowLeftDir,
+    TogetherSymbol.arrowLeft => LucideIcons.arrowLeft,
+    TogetherSymbol.arrowRight => LucideIcons.arrowRight,
     TogetherSymbol.calendar => LucideIcons.calendar,
     TogetherSymbol.calendarHeart => LucideIcons.calendarHeart,
     TogetherSymbol.check => LucideIcons.check,
     TogetherSymbol.chevronRight => LucideIcons.chevronRightDir,
     TogetherSymbol.close => LucideIcons.x,
+    TogetherSymbol.copy => LucideIcons.copy,
     TogetherSymbol.gift => LucideIcons.gift,
     TogetherSymbol.heart => LucideIcons.heart,
     TogetherSymbol.lightbulb => LucideIcons.lightbulb,
@@ -87,6 +94,515 @@ abstract final class TogetherIconography {
     TogetherSymbol.search => LucideIcons.search,
     TogetherSymbol.trash => LucideIcons.trash,
   };
+}
+
+enum TogetherSwipeDirectionPreference { automatic, swipeLeft, swipeRight }
+
+/// Share one configuration between collection controllers to keep the swipe
+/// direction consistent throughout the application session.
+class TogetherSwipeConfiguration extends ChangeNotifier {
+  TogetherSwipeDirectionPreference _preference =
+      TogetherSwipeDirectionPreference.automatic;
+
+  TogetherSwipeDirectionPreference get preference => _preference;
+
+  void setPreference(TogetherSwipeDirectionPreference value) {
+    if (_preference == value) return;
+    _preference = value;
+    notifyListeners();
+  }
+
+  int swipeSign(TextDirection direction) => switch (_preference) {
+    TogetherSwipeDirectionPreference.automatic =>
+      direction == TextDirection.ltr ? -1 : 1,
+    TogetherSwipeDirectionPreference.swipeLeft => -1,
+    TogetherSwipeDirectionPreference.swipeRight => 1,
+  };
+}
+
+/// Shared, collection-local one-open-card and hint state.
+class TogetherSlidableController extends ChangeNotifier {
+  TogetherSlidableController({TogetherSwipeConfiguration? configuration})
+    : configuration = configuration ?? TogetherSwipeConfiguration(),
+      _ownsConfiguration = configuration == null {
+    this.configuration.addListener(_configurationChanged);
+  }
+
+  final TogetherSwipeConfiguration configuration;
+  final bool _ownsConfiguration;
+  String? _openRecordId;
+  bool _hintDismissed = false;
+  bool _isDisposed = false;
+
+  TogetherSwipeDirectionPreference get preference => configuration.preference;
+  String? get openRecordId => _openRecordId;
+  bool get hintDismissed => _hintDismissed;
+
+  int swipeSign(TextDirection direction) => configuration.swipeSign(direction);
+
+  void setPreference(TogetherSwipeDirectionPreference value) =>
+      configuration.setPreference(value);
+
+  void _configurationChanged() {
+    _openRecordId = null;
+    notifyListeners();
+  }
+
+  void reveal(String recordId) {
+    if (_openRecordId == recordId) return;
+    _openRecordId = recordId;
+    _hintDismissed = true;
+    notifyListeners();
+  }
+
+  /// Clears a removed record during widget teardown without notifying sibling
+  /// elements that may already be unmounting.
+  void forget(String recordId) {
+    if (_openRecordId == recordId) _openRecordId = null;
+  }
+
+  void close() {
+    if (_isDisposed || _openRecordId == null) return;
+    _openRecordId = null;
+    notifyListeners();
+  }
+
+  void dismissHint() {
+    if (_hintDismissed) return;
+    _hintDismissed = true;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    configuration.removeListener(_configurationChanged);
+    if (_ownsConfiguration) configuration.dispose();
+    super.dispose();
+  }
+}
+
+class TogetherSwipeDirectionSelector extends StatelessWidget {
+  const TogetherSwipeDirectionSelector({
+    super.key,
+    required this.configuration,
+  });
+
+  final TogetherSwipeConfiguration configuration;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: configuration,
+    builder: (context, _) =>
+        TogetherSegmentedControl<TogetherSwipeDirectionPreference>(
+          semanticLabel: 'Swipe action direction',
+          selected: configuration.preference,
+          onSelected: configuration.setPreference,
+          segments: const [
+            TogetherSegmentOption(
+              value: TogetherSwipeDirectionPreference.automatic,
+              label: 'Automatic',
+            ),
+            TogetherSegmentOption(
+              value: TogetherSwipeDirectionPreference.swipeLeft,
+              label: 'Swipe left',
+            ),
+            TogetherSegmentOption(
+              value: TogetherSwipeDirectionPreference.swipeRight,
+              label: 'Swipe right',
+            ),
+          ],
+        ),
+  );
+}
+
+@immutable
+class TogetherSlidableAction {
+  const TogetherSlidableAction({
+    required this.id,
+    required this.label,
+    required this.symbol,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    required this.onPressed,
+    this.available = true,
+  });
+
+  final String id;
+  final String label;
+  final TogetherSymbol symbol;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final bool available;
+  final VoidCallback onPressed;
+}
+
+/// Directional hint shared by collections that later adopt slidable records.
+class TogetherSlidableHint extends StatelessWidget {
+  const TogetherSlidableHint({
+    super.key,
+    required this.controller,
+    this.message = 'Swipe a card to reveal actions.',
+  });
+
+  final TogetherSlidableController controller;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) {
+      if (controller.hintDismissed) return const SizedBox.shrink();
+      final direction = Directionality.of(context);
+      final sign = controller.swipeSign(direction);
+      return Semantics(
+        liveRegion: true,
+        child: TogetherCard(
+          variant: TogetherCardVariant.inlineSupporting,
+          child: Row(
+            children: [
+              Icon(
+                TogetherIconography.of(
+                  sign < 0
+                      ? TogetherSymbol.arrowLeft
+                      : TogetherSymbol.arrowRight,
+                ),
+                size: TogetherIcons.inline,
+              ),
+              const SizedBox(width: TogetherSpacing.x8),
+              Expanded(child: Text(message, style: TogetherTypography.body)),
+              IconButton(
+                tooltip: 'Dismiss swipe hint',
+                onPressed: controller.dismissHint,
+                icon: const Icon(Icons.close, size: TogetherIcons.inline),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Collection wrapper for single-open-card, vertical-scroll and Back behavior.
+class TogetherSlidableCollection extends StatelessWidget {
+  const TogetherSlidableCollection({
+    super.key,
+    required this.controller,
+    required this.child,
+  });
+
+  final TogetherSlidableController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) => PopScope<void>(
+      canPop: controller.openRecordId == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && controller.openRecordId != null) controller.close();
+      },
+      child: NotificationListener<ScrollStartNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.axis == Axis.vertical) controller.close();
+          return false;
+        },
+        child: TapRegion(onTapOutside: (_) => controller.close(), child: child),
+      ),
+    ),
+  );
+}
+
+/// A full-width record card that translates over a continuous action surface.
+/// Action descriptors remain available to details UIs through [actions].
+class TogetherSlidableCard extends StatefulWidget {
+  const TogetherSlidableCard({
+    super.key,
+    required this.recordId,
+    required this.controller,
+    required this.actions,
+    required this.child,
+    this.radius = TogetherRadius.large,
+    this.available = true,
+  });
+
+  final String recordId;
+  final TogetherSlidableController controller;
+  final List<TogetherSlidableAction> actions;
+  final Widget child;
+  final double radius;
+  final bool available;
+
+  @override
+  State<TogetherSlidableCard> createState() => _TogetherSlidableCardState();
+}
+
+class _TogetherSlidableCardState extends State<TogetherSlidableCard> {
+  double _offset = 0;
+  double _revealWidth = 0;
+  double _dragDistance = 0;
+  double _swipeSign = -1;
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_controllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant TogetherSlidableCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_controllerChanged);
+      widget.controller.addListener(_controllerChanged);
+      _offset = 0;
+      _dragging = false;
+    }
+    if (!widget.available ||
+        oldWidget.recordId != widget.recordId ||
+        !widget.actions.any((action) => action.available)) {
+      widget.controller.close();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.forget(widget.recordId);
+    widget.controller.removeListener(_controllerChanged);
+    super.dispose();
+  }
+
+  void _controllerChanged() {
+    final open = widget.controller.openRecordId == widget.recordId;
+    if (!mounted) return;
+    setState(() {
+      if (!open) _offset = 0;
+      _dragging = false;
+    });
+  }
+
+  List<TogetherSlidableAction> _fitActions(BuildContext context, double width) {
+    final available = widget.actions.where((action) => action.available);
+    final maxWidth = width * .88;
+    final scaler = MediaQuery.textScalerOf(context);
+    final result = <TogetherSlidableAction>[];
+    var used = 0.0;
+    for (final action in available) {
+      final painter = TextPainter(
+        text: TextSpan(text: action.label, style: TogetherTypography.label),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 2,
+      )..layout(maxWidth: maxWidth);
+      final actionWidth = (painter.width + 40).clamp(72.0, maxWidth);
+      if (used + actionWidth > maxWidth && result.isNotEmpty) break;
+      if (used + actionWidth > maxWidth) break;
+      result.add(action);
+      used += actionWidth;
+    }
+    return result;
+  }
+
+  double _actionWidth(
+    BuildContext context,
+    TogetherSlidableAction action,
+    double maxWidth,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: action.label, style: TogetherTypography.label),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: maxWidth);
+    return (painter.width + 40).clamp(72.0, maxWidth);
+  }
+
+  void _startDrag(DragStartDetails details) {
+    if (widget.controller.openRecordId != null &&
+        widget.controller.openRecordId != widget.recordId) {
+      widget.controller.close();
+    }
+    _swipeSign = widget.controller
+        .swipeSign(Directionality.of(context))
+        .toDouble();
+    _dragDistance = 0;
+    setState(() => _dragging = true);
+  }
+
+  void _updateDrag(DragUpdateDetails details) {
+    final delta = details.primaryDelta ?? 0;
+    _dragDistance += delta;
+    final sign = _swipeSign;
+    final next = (_offset + delta)
+        .clamp(sign < 0 ? -_revealWidth : 0, sign < 0 ? 0 : _revealWidth)
+        .toDouble();
+    setState(() => _offset = next);
+  }
+
+  void _endDrag(DragEndDetails details) {
+    if (_revealWidth <= 0) {
+      widget.controller.close();
+      setState(() {
+        _dragging = false;
+        _offset = 0;
+      });
+      return;
+    }
+    final velocity = details.primaryVelocity ?? 0;
+    final velocityOpens = velocity * _swipeSign > 600;
+    final shouldOpen =
+        _dragDistance * _swipeSign >= _revealWidth * .45 || velocityOpens;
+    final currentOpen = _offset.abs() >= _revealWidth * .45;
+    final open = shouldOpen || (currentOpen && _dragDistance == 0);
+    setState(() {
+      _dragging = false;
+      _offset = open ? _swipeSign * _revealWidth : 0;
+    });
+    if (open) {
+      widget.controller.reveal(widget.recordId);
+    } else {
+      widget.controller.close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth.isFinite
+          ? constraints.maxWidth
+          : MediaQuery.sizeOf(context).width;
+      final actions = _fitActions(context, width);
+      final maxReveal = width * .88;
+      _revealWidth = actions.fold<double>(
+        0,
+        (total, action) => total + _actionWidth(context, action, maxReveal),
+      );
+      _swipeSign = widget.controller
+          .swipeSign(Directionality.of(context))
+          .toDouble();
+      final showOnRight = _swipeSign < 0;
+      final customActions = <CustomSemanticsAction, VoidCallback>{
+        if (widget.available)
+          for (final action in widget.actions.where(
+            (action) => action.available,
+          ))
+            CustomSemanticsAction(label: action.label): () {
+              widget.controller.close();
+              action.onPressed();
+            },
+      };
+      final disabledAnimations = MediaQuery.of(context).disableAnimations;
+      final duration = disabledAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 200);
+      return Semantics(
+        customSemanticsActions: customActions,
+        child: SizedBox(
+          width: width,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(widget.radius),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Row(
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        if (!showOnRight) ...[
+                          ..._actionSegments(context, actions, maxReveal),
+                          const Spacer(),
+                        ] else ...[
+                          const Spacer(),
+                          ..._actionSegments(context, actions, maxReveal),
+                        ],
+                      ],
+                    ),
+                  ),
+                  AnimatedContainer(
+                    key: ValueKey(
+                      'together-slidable-foreground-${widget.recordId}',
+                    ),
+                    duration: _dragging ? Duration.zero : duration,
+                    curve: Curves.easeOutCubic,
+                    transform: Matrix4.translationValues(_offset, 0, 0),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragStart: widget.available
+                          ? _startDrag
+                          : null,
+                      onHorizontalDragUpdate: widget.available
+                          ? _updateDrag
+                          : null,
+                      onHorizontalDragEnd: widget.available ? _endDrag : null,
+                      child: TapRegion(
+                        onTapUpInside: (_) => widget.controller.close(),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(widget.radius),
+                          child: widget.child,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  List<Widget> _actionSegments(
+    BuildContext context,
+    List<TogetherSlidableAction> actions,
+    double maxReveal,
+  ) => [
+    for (final action in actions)
+      SizedBox(
+        width: _actionWidth(context, action, maxReveal),
+        height: double.infinity,
+        child: Semantics(
+          button: true,
+          label: action.label,
+          child: Material(
+            color: action.backgroundColor,
+            child: InkWell(
+              onTap: () {
+                widget.controller.close();
+                action.onPressed();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      TogetherIconography.of(action.symbol),
+                      size: TogetherIcons.button,
+                      color: action.foregroundColor,
+                    ),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Text(
+                      action.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TogetherTypography.label.copyWith(
+                        color: action.foregroundColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+  ];
 }
 
 class TogetherSymbolIcon extends StatelessWidget {
@@ -816,6 +1332,8 @@ class TogetherIconButton extends StatelessWidget {
             ? TogetherColors.errorBackground
             : primary
             ? TogetherColors.sage
+            : theme.brightness == Brightness.dark
+            ? TogetherColors.darkIconActionBackground
             : theme.colorScheme.surfaceContainerHighest);
     final neutralDefault = backgroundColor == null && !primary && !destructive;
     final foreground = destructive
@@ -852,6 +1370,11 @@ class TogetherIconButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: selected
                   ? Border.all(color: theme.colorScheme.onSurface, width: 1.5)
+                  : neutralDefault && theme.brightness == Brightness.dark
+                  ? Border.all(
+                      color: TogetherColors.darkControlOutline,
+                      width: 1,
+                    )
                   : null,
             ),
             child: Center(
@@ -951,6 +1474,10 @@ class TogetherOverflowMenu<T> extends StatelessWidget {
     int index,
   ) {
     final palette = Theme.of(context).extension<TogetherPalette>()!;
+    final theme = Theme.of(context);
+    final destructiveColor = theme.brightness == Brightness.dark
+        ? theme.colorScheme.error
+        : palette.error;
     return MenuItemButton(
       key: ValueKey('together-overflow-${action.value}-$index'),
       onPressed: action.enabled ? () => onSelected(action.value) : null,
@@ -961,11 +1488,11 @@ class TogetherOverflowMenu<T> extends StatelessWidget {
                   ? action.icon
                   : TogetherIconography.of(action.symbol!),
               size: TogetherIcons.inline,
-              color: action.destructive ? palette.error : null,
+              color: action.destructive ? destructiveColor : null,
             ),
       style: MenuItemButton.styleFrom(
         minimumSize: const Size(48, 48),
-        foregroundColor: action.destructive ? palette.error : null,
+        foregroundColor: action.destructive ? destructiveColor : null,
       ),
       child: Text(action.label, style: TogetherTypography.label),
     );

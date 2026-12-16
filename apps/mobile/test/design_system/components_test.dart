@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 
@@ -909,6 +910,284 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('slidable card opens without executing actions and reverses', (
+    tester,
+  ) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    var actionsRun = 0;
+    await tester.pumpWidget(
+      _slidableApp(controller, onAction: () => actionsRun++),
+    );
+    final card = find.byKey(const ValueKey('slidable-record-a'));
+    await tester.drag(card, const Offset(-190, 0));
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'a');
+    expect(actionsRun, 0);
+
+    await tester.drag(
+      find.byKey(const ValueKey('slidable-record-a')),
+      const Offset(190, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, isNull);
+    expect(actionsRun, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('slidable foreground tracks partial finger movement', (
+    tester,
+  ) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_slidableApp(controller));
+    final card = find.byKey(const ValueKey('slidable-record-a'));
+    final gesture = await tester.startGesture(tester.getCenter(card));
+    await gesture.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    final foreground = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('together-slidable-foreground-a')),
+    );
+    expect(foreground.transform!.storage[12], lessThan(0));
+    expect(controller.openRecordId, isNull);
+    await gesture.moveBy(const Offset(-140, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'a');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reduced motion disables reveal settling animation', (
+    tester,
+  ) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: TogetherSlidableCollection(
+              controller: controller,
+              child: _slidableRecord('a', controller, null),
+            ),
+          ),
+        ),
+      ),
+    );
+    final foreground = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('together-slidable-foreground-a')),
+    );
+    expect(foreground.duration, Duration.zero);
+  });
+
+  testWidgets('direction preference and automatic RTL change side only', (
+    tester,
+  ) async {
+    for (final (preference, direction, delta) in [
+      (TogetherSwipeDirectionPreference.automatic, TextDirection.ltr, -190.0),
+      (TogetherSwipeDirectionPreference.automatic, TextDirection.rtl, 190.0),
+      (TogetherSwipeDirectionPreference.swipeLeft, TextDirection.rtl, -190.0),
+      (TogetherSwipeDirectionPreference.swipeRight, TextDirection.ltr, 190.0),
+    ]) {
+      final controller = TogetherSlidableController()
+        ..setPreference(preference);
+      await tester.pumpWidget(_slidableApp(controller, direction: direction));
+      await tester.drag(
+        find.byKey(const ValueKey('slidable-record-a')),
+        Offset(delta, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 220));
+      expect(controller.openRecordId, 'a');
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('one card remains open and Back closes it before popping', (
+    tester,
+  ) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_slidableApp(controller, twoCards: true));
+    await tester.drag(
+      find.byKey(const ValueKey('slidable-record-a')),
+      const Offset(-190, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'a');
+    await tester.drag(
+      find.byKey(const ValueKey('slidable-record-b')),
+      const Offset(-190, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'b');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(controller.openRecordId, isNull);
+    expect(find.text('Slidable showcase'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('vertical scroll closes reveal and custom actions stay named', (
+    tester,
+  ) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: TogetherSlidableCollection(
+            controller: controller,
+            child: ListView(
+              children: [
+                for (var index = 0; index < 20; index++)
+                  _slidableRecord('row-$index', controller, null),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final first = find.text('Slidable showcase').first;
+    await tester.drag(first, const Offset(-190, 0));
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'row-0');
+    final data = tester
+        .getSemantics(find.byKey(const ValueKey('slidable-record-row-0')))
+        .getSemanticsData();
+    final actionLabels = (data.customSemanticsActionIds ?? const <int>[])
+        .map(CustomSemanticsAction.getAction)
+        .whereType<CustomSemanticsAction>()
+        .map((action) => action.label);
+    expect(actionLabels, containsAll(['Edit', 'Copy', 'Delete']));
+
+    await tester.drag(
+      find.text('Slidable showcase').first,
+      const Offset(0, -180),
+    );
+    await tester.pump();
+    expect(controller.openRecordId, isNull);
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels,
+      greaterThan(0),
+    );
+    semantics.dispose();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping outside closes a revealed record', (tester) async {
+    final controller = TogetherSlidableController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              TogetherSlidableCollection(
+                controller: controller,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: _slidableRecord('a', controller, null),
+                ),
+              ),
+              const Expanded(child: SizedBox.expand()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.text('Slidable showcase'), const Offset(-190, 0));
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.openRecordId, 'a');
+    await tester.tapAt(const Offset(16, 580));
+    await tester.pump();
+    expect(controller.openRecordId, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark icon action has distinct outline and accessible delete', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              TogetherIconButton(
+                symbol: TogetherSymbol.more,
+                label: 'More',
+                onPressed: _noop,
+              ),
+              TogetherButton(
+                label: 'Delete',
+                variant: TogetherButtonVariant.destructive,
+                onPressed: _noop,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final circle = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byType(TogetherIconButton),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    final decoration = circle.decoration! as BoxDecoration;
+    expect(decoration.color, TogetherColors.darkIconActionBackground);
+    expect(decoration.border, isNotNull);
+    expect(
+      _contrast(TogetherColors.darkControlOutline, TogetherColors.darkSurface),
+      greaterThanOrEqualTo(3),
+    );
+    expect(
+      _contrast(TogetherColors.error, TogetherColors.errorBackground),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 375.0, 390.0, 430.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets('slidable card fits $width dp at ${scale}x', (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 720));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final controller = TogetherSlidableController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _slidableApp(
+            controller,
+            width: width,
+            scale: scale,
+            direction: TextDirection.rtl,
+          ),
+        );
+        await tester.drag(
+          find.byKey(const ValueKey('slidable-record-a')),
+          const Offset(190, 0),
+        );
+        await tester.pump(const Duration(milliseconds: 220));
+        expect(controller.openRecordId, 'a');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('overflow menu separates destructive actions and selects', (
     tester,
   ) async {
@@ -949,6 +1228,36 @@ void main() {
     expect(selected, 'delete');
     expect(find.text('Delete'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark overflow destructive label uses accessible error color', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: Scaffold(
+          body: TogetherOverflowMenu<String>(
+            actions: const [
+              TogetherMenuAction(
+                value: 'delete',
+                label: 'Delete',
+                symbol: TogetherSymbol.trash,
+                destructive: true,
+              ),
+            ],
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    final menuItem = tester.widget<MenuItemButton>(find.byType(MenuItemButton));
+    expect(
+      menuItem.style!.foregroundColor!.resolve({}),
+      TogetherTheme.dark().colorScheme.error,
+    );
   });
 
   for (final width in [320.0, 375.0, 390.0, 430.0]) {
@@ -1004,6 +1313,83 @@ void main() {
     }
   }
 }
+
+Widget _slidableApp(
+  TogetherSlidableController controller, {
+  VoidCallback? onAction,
+  TextDirection direction = TextDirection.ltr,
+  double width = 375,
+  double scale = 1,
+  bool twoCards = false,
+}) => MaterialApp(
+  theme: TogetherTheme.light(),
+  home: Directionality(
+    textDirection: direction,
+    child: MediaQuery(
+      data: MediaQueryData(
+        size: Size(width, 720),
+        textScaler: TextScaler.linear(scale),
+      ),
+      child: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            child: TogetherSlidableCollection(
+              controller: controller,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _slidableRecord('a', controller, onAction),
+                  if (twoCards) _slidableRecord('b', controller, onAction),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Widget _slidableRecord(
+  String id,
+  TogetherSlidableController controller,
+  VoidCallback? onAction,
+) => TogetherSlidableCard(
+  key: ValueKey('slidable-record-$id'),
+  recordId: id,
+  controller: controller,
+  actions: [
+    TogetherSlidableAction(
+      id: 'edit',
+      label: 'Edit',
+      symbol: TogetherSymbol.pencil,
+      backgroundColor: TogetherColors.informationBackground,
+      foregroundColor: TogetherColors.information,
+      onPressed: onAction ?? _noop,
+    ),
+    TogetherSlidableAction(
+      id: 'copy',
+      label: 'Copy',
+      symbol: TogetherSymbol.copy,
+      backgroundColor: TogetherColors.successBackground,
+      foregroundColor: TogetherColors.success,
+      onPressed: onAction ?? _noop,
+    ),
+    TogetherSlidableAction(
+      id: 'delete',
+      label: 'Delete',
+      symbol: TogetherSymbol.trash,
+      backgroundColor: TogetherColors.errorBackground,
+      foregroundColor: TogetherColors.error,
+      onPressed: onAction ?? _noop,
+    ),
+  ],
+  child: TogetherCard(
+    variant: TogetherCardVariant.compactRecord,
+    child: const Text('Slidable showcase'),
+  ),
+);
 
 void _noop() {}
 

@@ -23,7 +23,7 @@ The following is the approved redesign target, separate from the current source 
 | Milestone | Scope | Status / dependency |
 |---|---|---|
 | R0 | Baseline verification and documentation | **Complete at documentation scope**; baseline and approved target recorded. |
-| R1 | Shared design system | **R1.1 accepted**; **R1.2 Cards, Buttons and Iconography active**; R1.3 not started. |
+| R1 | Shared design system | **R1.1 accepted**; **R1.2 shared components and Swipe-to-Reveal revision active**; R1.3 not started. |
 | R2 | Navigation and application shell | Approved sequence; not started. Depends on R1; retain four permanent destinations and add Planning/Your Space contexts as specified in `NAVIGATION_AUDIT.md`. |
 | R3 | Your Space and personal collections | Approved sequence; not started. Depends on R1–R2; preserve domain owners and session/persistence boundaries. |
 | R4 | Planning redesign | Approved sequence; not started. Reuses the completed M2–M4 Planning implementation; no duplicate plan state. |
@@ -87,7 +87,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. R0 baseline documentation is complete. R1.1 foundation tokens and showcase were accepted at `d76ac5d0fd69dcbecac0fe03873745045e565f70`. **R1.2 Cards, Buttons and Iconography is the only active work package**; focused component tests, analysis, formatting, diff checks and managed-emulator runtime verification are complete and recorded in the handover. Await user visual acceptance before starting R1.3. M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. Production persistence and all security gates remain unchanged. Next action: user reviews the R1.2 component showcase; do not begin R1.3 before acceptance.
+M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. R0 baseline documentation is complete. R1.1 foundation tokens and showcase were accepted at `d76ac5d0fd69dcbecac0fe03873745045e565f70`. **R1.2 remains the only active work package pending visual acceptance.** Its accepted card, button, typography and Lucide decisions are preserved; the record-overflow showcase presentation was superseded by the approved Swipe-to-Reveal revision. The revision's focused tests, analysis, formatting and emulator verification passed; representative screenshots are recorded in `HANDOVER.md`. The shareable swipe-direction interface is session-only and durable Settings integration is deferred. Do not begin R1.3 before visual acceptance. M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. Production persistence and all security gates remain unchanged.
 
 ## Explicit non-goals and gates
 
