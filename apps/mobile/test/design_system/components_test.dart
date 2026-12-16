@@ -1,7 +1,10 @@
 import 'dart:ui' show Tristate;
+import 'dart:ui' as ui;
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 
@@ -958,6 +961,100 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('slidable rounded corners have no transparent action gaps', (
+    tester,
+  ) async {
+    for (final (preference, delta) in [
+      (TogetherSwipeDirectionPreference.swipeLeft, -12.0),
+      (TogetherSwipeDirectionPreference.swipeRight, 12.0),
+    ]) {
+      final controller = TogetherSlidableController()
+        ..setPreference(preference);
+      addTearDown(controller.dispose);
+      final captureKey = GlobalKey();
+      await tester.pumpWidget(
+        _slidableApp(
+          controller,
+          captureKey: captureKey,
+          direction: TextDirection.ltr,
+        ),
+      );
+      Future<(ui.Image, ByteData)> capture() => tester
+          .runAsync(() async {
+            final boundary =
+                captureKey.currentContext!.findRenderObject()
+                    as RenderRepaintBoundary;
+            final image = await boundary.toImage();
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            return (image, bytes);
+          })
+          .then((result) => result!);
+
+      final closed = await capture();
+      final closedCenterTop = (2 * closed.$1.width + closed.$1.width ~/ 2) * 4;
+      expect(
+        [
+          closed.$2.getUint8(closedCenterTop),
+          closed.$2.getUint8(closedCenterTop + 1),
+          closed.$2.getUint8(closedCenterTop + 2),
+        ],
+        [255, 255, 255],
+        reason: 'action color must remain hidden while the card is closed',
+      );
+      closed.$1.dispose();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('slidable-record-a'))),
+      );
+      await gesture.moveBy(Offset(delta, 0));
+      await tester.pump();
+
+      final partial = await capture();
+      final image = partial.$1;
+      final bytes = partial.$2;
+      final width = image.width;
+      final height = image.height;
+      const radius = TogetherRadius.medium;
+      for (var y = 1; y < radius + 5 && y < height; y++) {
+        for (var x = 1; x < radius + 5 && x < width; x++) {
+          for (final point in [
+            (x, y),
+            (width - 1 - x, y),
+            (x, height - 1 - y),
+            (width - 1 - x, height - 1 - y),
+          ]) {
+            final dx = math.max(radius - point.$1, point.$1 - (width - radius));
+            final dy = math.max(
+              radius - point.$2,
+              point.$2 - (height - radius),
+            );
+            if (dx > 0 &&
+                dy > 0 &&
+                dx * dx + dy * dy > (radius - 1) * (radius - 1)) {
+              continue;
+            }
+            final offset = (point.$2 * width + point.$1) * 4;
+            final isCanvasGap =
+                bytes.getUint8(offset) == 255 &&
+                bytes.getUint8(offset + 1) == 0 &&
+                bytes.getUint8(offset + 2) == 255;
+            expect(
+              isCanvasGap,
+              isFalse,
+              reason:
+                  'transparent corner pixel at ${point.$1},${point.$2} '
+                  'for $preference during partial swipe',
+            );
+          }
+        }
+      }
+      image.dispose();
+      await gesture.up();
+      await tester.pump();
+    }
+  });
+
   testWidgets('reduced motion disables reveal settling animation', (
     tester,
   ) async {
@@ -1316,6 +1413,7 @@ void main() {
 
 Widget _slidableApp(
   TogetherSlidableController controller, {
+  GlobalKey? captureKey,
   VoidCallback? onAction,
   TextDirection direction = TextDirection.ltr,
   double width = 375,
@@ -1336,12 +1434,31 @@ Widget _slidableApp(
             width: width,
             child: TogetherSlidableCollection(
               controller: controller,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _slidableRecord('a', controller, onAction),
-                  if (twoCards) _slidableRecord('b', controller, onAction),
-                ],
+              child: SizedBox(
+                width: width,
+                child: captureKey == null
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _slidableRecord('a', controller, onAction),
+                          if (twoCards)
+                            _slidableRecord('b', controller, onAction),
+                        ],
+                      )
+                    : RepaintBoundary(
+                        key: captureKey,
+                        child: ColoredBox(
+                          color: const Color(0xFFFF00FF),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _slidableRecord('a', controller, onAction),
+                              if (twoCards)
+                                _slidableRecord('b', controller, onAction),
+                            ],
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -1359,6 +1476,7 @@ Widget _slidableRecord(
   key: ValueKey('slidable-record-$id'),
   recordId: id,
   controller: controller,
+  radius: TogetherRadius.medium,
   actions: [
     TogetherSlidableAction(
       id: 'edit',

@@ -497,6 +497,11 @@ class _TogetherSlidableCardState extends State<TogetherSlidableCard> {
       final duration = disabledAnimations
           ? Duration.zero
           : const Duration(milliseconds: 200);
+      final cornerBleedColor = actions.isEmpty
+          ? Theme.of(context).colorScheme.surface
+          : showOnRight
+          ? actions.first.backgroundColor
+          : actions.last.backgroundColor;
       return Semantics(
         customSemanticsActions: customActions,
         child: SizedBox(
@@ -507,6 +512,11 @@ class _TogetherSlidableCardState extends State<TogetherSlidableCard> {
               constraints: const BoxConstraints(minHeight: 48),
               child: Stack(
                 children: [
+                  // A translated card can expose a few pixels outside the
+                  // action row at its opposite rounded corners. Continue the
+                  // adjacent action surface underneath that transparent edge;
+                  // the foreground fully covers it while the card is closed.
+                  Positioned.fill(child: ColoredBox(color: cornerBleedColor)),
                   Positioned.fill(
                     child: Row(
                       textDirection: TextDirection.ltr,

@@ -1,5 +1,10 @@
 # Backlog
 
+## R1.4 and feature-integration observations
+
+- **R1.4:** During R1.2 review, confirmation-dialog styling was observed to need a consistency pass against the approved centered editorial-dialog treatment. Record for R1.4; no dialog styling changed in the R1.2 corner correction.
+- **Feature integration:** Collection records need a clearer identification treatment when slidable actions are available, so users can recognize the affected record and discover its alternative detail actions. Address during approved feature integration; no feature collections were migrated here.
+
 ## R0 redesign baseline follow-up (documentation only)
 
 The R0 source audit at `a96d1c6` records known usability issues for R1–R7; no application behavior changed in R0:
