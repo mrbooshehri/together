@@ -128,3 +128,214 @@ Message cards open a root details sheet with category/status, dates, a cream rea
 ## Stage 3.8.E2.D — Message Reminders
 
 Approved implementation uses a Reminders section in Message Details below Copy/Share and above private metadata. It displays the message-appropriate fixed purpose wording, active count, and compact Add reminder action. Reminder cards use a soft blue connection surface while active and neutral surfaces otherwise; management actions expand in place. The root modal editor supports a specific local date or an actual existing occasion with offsets of on the day, 1, 3, or 7 days before, required local time, resolved summary, privacy note, fixed Cancel/Save footer, and discard protection. This milestone does not implement notification delivery or scheduling infrastructure.
+
+
+## R1.3 — Form controls and interactions (design approved; implementation not started)
+
+The owner completed the interactive R1.3 design review on 2026-12-16. This entry restores the selected lettered-option meanings that were missing from the repository record. The selected choices below are approvals; they do not authorize feature-page migration, persistence changes, navigation redesign, or security-setting changes. R1.3.0 source inspection is complete. Application implementation has not started.
+
+### Text fields
+
+- Focused outline: Option A.
+- Validation placement: inline.
+- Multiline text field presentation: Option B.
+- Auto-growing textarea maximum-height behavior: Option B.
+- Character counter: Option A; counters appear only when a character limit is configured.
+- Prefix and suffix presentation: Option A.
+- Semantic icons: contextual.
+- Trailing field actions: Option A.
+- Clear behavior: all applicable clearable fields.
+- Preserve the existing `TogetherTextField` public API and compatibility while extending it. Clear behavior must respect disabled/read-only/non-clearable states; character limits must be enforced consistently; multiline content grows only to its configured maximum and then scrolls internally.
+
+### Keyboard and form-footer decisions — recovered option definitions
+
+**Keyboard behavior — Option C: context-aware keyboard with explicit manual switching.**
+
+The field selects an appropriate keyboard automatically, while allowing the user to switch when needed. Examples from the approved review:
+- Email fields use an email keyboard.
+- Budget and quantity fields use a numeric keyboard.
+- Website fields use a URL keyboard.
+- Search fields use a search-enabled keyboard/action.
+- Notes and descriptions use a standard text keyboard.
+
+This is not a single fixed keyboard for every field. The manual switch is an available user override and must not silently change or clear the entered value.
+
+**Keyboard navigation — Option C: contextual Next/Done.**
+
+- Use Next when another eligible field follows.
+- Next moves focus to the next eligible field.
+- Use Done on the final eligible field to dismiss the keyboard.
+- Multiline fields may use Enter to insert a newline rather than prematurely advancing.
+- Validation must not discard entered content.
+- When focus advances, the next field scrolls into view and is not obscured by the keyboard or footer.
+
+**Keyboard dismissal — Option C: combined dismissal.**
+
+The keyboard can be dismissed by:
+- Tapping outside the active field where the target is not an interactive control.
+- Scrolling the form.
+- Using Done on the final field.
+- Android Back.
+
+Interactive controls must still perform their own action and must not accidentally dismiss the keyboard instead of responding to the tap. Dismissing the keyboard must not discard form state.
+
+**Form footer while keyboard is open — Option C: adaptive contextual footer.**
+
+- With the keyboard closed, show the full footer with equal-width Cancel and Save actions.
+- With the keyboard open, transition to a compact contextual action such as Done.
+- Save remains accessible after keyboard dismissal.
+- The transition is smooth; neither fields nor validation feedback may be covered.
+- Respect safe areas and available viewport height.
+
+### Date picker — recovered option definitions
+
+**Date selection presentation — Option C: bottom-sheet calendar.**
+
+The calendar opens as a bottom sheet over the existing page. It preserves the underlying form state and uses comfortable touch targets and Together pastel styling. It provides Cancel and Confirm actions. Date changes are provisional until Confirm; Cancel or Android Back discards provisional changes. Reopening the picker restores the committed date. The separate official-holiday workspace is not part of this picker approval.
+
+For context, the reviewed presentation alternatives were: Option A, compact native calendar dialog; Option B, full-screen calendar; Option C, bottom-sheet calendar. Option C was selected.
+
+**Calendar month navigation — Option C: arrows plus optional horizontal swipe.**
+
+- Previous/next arrows are available.
+- Horizontal month swiping is also supported.
+- Month navigation must work in LTR and RTL.
+- Navigating months must not accidentally change the committed selected date.
+- Preserve the selected date while browsing months.
+
+For context, Option A was arrow navigation only; Option B was swipe navigation; Option C combines arrows and optional swipe. Option C was selected.
+
+**Date selection behavior — Option B: select, then confirm.**
+
+- Tapping a date highlights it provisionally.
+- The picker remains open.
+- Confirm applies the selected date.
+- Cancel and Android Back discard the provisional date.
+- Reopening the picker restores the committed date.
+
+For context, the reviewed alternatives were Option A, immediate selection and close; Option B, select then confirm; Option C, hybrid behavior. Option B was selected.
+
+**Date picker shortcuts — Option B: standard quick shortcuts.**
+
+Provide standard shortcuts such as Today, Tomorrow and Next week where the component context supports them. Shortcut selection remains provisional until Confirm. Shortcuts are optional per component; do not add them to every date field by default.
+
+For context, Option A provided no shortcuts; Option B provided standard quick chips; Option C was contextual shortcuts. Option B was selected.
+
+**Date range selection — Option B: unified date/range picker.**
+
+Use one shared calendar interface for both endpoints:
+- Select the start date, then the end date.
+- Visually highlight the complete interval.
+- Confirm applies the range together.
+- Cancel or Android Back discards provisional range changes.
+- The end date cannot precede the start date.
+- Selecting a new start date resets an incompatible previously selected end date.
+- Same-day ranges are allowed.
+- Existing committed values remain unchanged until confirmation.
+- Support RTL and LTR.
+
+For context, Option A was single-date only; Option B was a unified date/range picker; Option C was a dedicated range picker. Option B was selected.
+
+### Time picker — recovered option definitions
+
+**Time selection — Option B: coordinated scrollable wheels.**
+
+Use three coordinated scrollable wheels for hours, minutes and AM/PM in 12-hour mode. Wheels snap smoothly to valid values. Selection is provisional until Confirm. Cancel or Android Back restores the previously committed time.
+
+**Time interval selection — Option B: unified start/end interface.**
+
+Use one interface to select both start and end times. Each endpoint has its own value and uses the same approved wheel interaction. The end time cannot precede the start time unless the user explicitly configures an interval crossing midnight. Changes remain provisional; Cancel restores the previously committed interval.
+
+**Time formatting — Option C: device regional default with a Together override.**
+
+- Use the device's regional 12/24-hour preference by default.
+- Support both 12-hour and 24-hour formats.
+- Allow a Together-level override where the app's approved settings expose it.
+- Apply formatting consistently across time fields, intervals and event times.
+- Changing presentation format must preserve the underlying selected time.
+- In 24-hour presentation, do not show an AM/PM wheel; in 12-hour presentation, include it.
+
+**Time precision — Option C: five-minute increments with precise entry.**
+
+- Five-minute increments are the default wheel step.
+- Provide exact-time entry for minute-level precision (for example, 09:32).
+- Switching between wheel and exact-entry modes preserves the selected time.
+- The configured time-format preference applies to both modes.
+- Validate exact entries and keep wheel and text-entry values synchronized.
+
+The selected Option B time-wheel and interval behaviors above are the recovered approved semantics. The original unselected alternative descriptions for these two time decisions were not recovered and are intentionally not reconstructed.
+
+### Selection controls
+
+**Single selection:** Option D, adaptive selection list, with contextual hybrid presentation (Option C).
+- Short lists use compact chips.
+- Medium lists use lightweight rows.
+- Long lists use searchable bottom sheets.
+- Adaptation considers available space, label length, accessibility settings and context, not item count alone.
+- Searchable lists use contextual discovery: search, recently used items when relevant, and browse-all with logical or alphabetical grouping.
+- Selection sheets use adaptive height and a sticky bottom Apply action. Apply commits provisional changes; Cancel and Android Back discard them.
+
+**Multi-selection:** adaptive multi-selection, Option C.
+- Short categorical selections use chips.
+- Structured lists use lightweight checkbox rows.
+- Long lists use searchable multi-selection sheets.
+- Inline selection applies immediately; dedicated sheets use provisional selection and Apply/Cancel.
+- Selected-item presentation is adaptive: individual removable chips for a few items, compact summary for many.
+- Searchable discovery follows the single-selection pattern.
+
+**Checkboxes:** supporting-description presentation, Option B. Independent checkboxes are the default; grouped behavior is contextual (Option C), with Select all only where useful and support for unchecked, partially selected and fully selected states.
+
+**Switches:** traditional switch with external label, Option A. Confirmation is contextual (Option C): routine settings update immediately; permission-related and consequential changes receive appropriate explanation or confirmation; destructive operations use dedicated confirmation workflows.
+
+**Segmented controls:** soft connected segments, Option A. Use for small mutually exclusive choice sets only.
+
+### Sliders and filters
+
+**Sliders:** Option C, slider with prominent numeric value and plus/minus adjustment. Update behavior is contextual (Option C): standalone preferences update immediately; form values remain unsaved until Save. Precision is Option C: configured increments plus exact numeric override, with valid range enforcement and synchronized controls.
+
+**Filter chips:** soft filled chips, Option A. Selected chips use soft pastel fill; unselected chips use neutral surfaces; multiple filters are supported and unnecessary checkmarks are avoided.
+
+**Filter organization:** contextual presentation, Option C. Frequently used filters remain in a horizontal scrolling row; less common filters open in a dedicated advanced-filter workspace.
+
+**Advanced filters:** adaptive filter workspace, Option C, with searchable discovery, relevant grouped/expandable sections, reusable controls, Reset all and sticky Show results.
+
+**Filter application:** contextual, Option C. Inline filters update immediately; advanced-filter changes remain provisional until Show results. Cancel and Android Back discard provisional changes.
+
+### Form architecture, validation and state
+
+**Form organization:** contextual hybrid, Option C. Essential fields remain visible; secondary sections expand as needed.
+
+**Section expansion:** contextual expansion, Option C. Essential sections remain open; secondary sections expand independently; multiple secondary sections may remain open. Collapsing never clears values.
+
+**Cross-section validation:** guided recovery, Option C. Save validates the entire form, shows an error summary grouped by section, and lets the user open the relevant section and focus the invalid field. Field-level messages remain inline. Entered values are preserved.
+
+**Form-state preservation:** contextual, Option C. Temporary navigation preserves in-memory form values, expanded sections and scroll position. Persistent draft storage is deferred and is not authorized by this approval.
+
+**Unsaved changes:** contextual safeguards, Option C. Android Back and explicit Cancel request confirmation before discarding dirty form state. Switching sections or opening a picker does not. Keep editing preserves changes; Discard clears the unfinished form.
+
+**Form footer:** contextual footer, Option C. Save is the primary sage action and Cancel is quieter. The footer adapts to keyboard visibility, safe areas and screen size without obscuring fields or validation. Save remains reachable after keyboard dismissal.
+
+**Save feedback:** contextual, Option C. Show progress in the Save action, prevent duplicate submissions, show lightweight success feedback, and preserve the form with retry on failure.
+
+### Empty, loading, error and accessibility behavior
+
+- Empty/no-results behavior: contextual recovery, Option C. Distinguish genuinely empty collections from search/filter no-results and offer relevant recovery actions.
+- Loading behavior: contextual, Option C. Avoid indicators for quick operations; use inline progress for search and skeletons for long retrieval when appropriate.
+- Error behavior: contextual recovery, Option C. Preserve selections and entered data, explain the problem and provide retry.
+- Accessibility: context-aware, Option C. Semantic labels/roles, screen-reader announcements, comfortable touch targets, visible focus, RTL/LTR, system text scaling, reduced motion and appropriate haptics. Color, sound or vibration must never be the sole state signal.
+
+### Design-system governance and implementation boundaries
+
+**Governance:** Option C — design-system governance.
+- One shared token and component foundation.
+- Approved contextual variants only.
+- Feature-specific exceptions require documented justification, token reuse, accessibility compliance and regression coverage.
+- No feature-specific duplicate implementation of an existing shared component.
+
+R1.3 extends the existing shared foundation and preserves existing public APIs where feasible. It does not authorize feature-page migration, production persistence, schema changes, security-setting changes, authentication changes, backend redesign, or unrelated navigation changes. Component-local state, form-unsaved state, provisional selector state and committed application state remain separate.
+
+### Record integrity
+
+This entry records the recovered selected-option semantics from the original R1.3 interactive review. Where an unselected alternative's exact wording was recoverable, it is included only as context. Where it was not recoverable, it is explicitly left unspecified rather than inferred. The consolidated R1.3 implementation specification remains the source for full component requirements and acceptance criteria.
+
+R1.3.0 architecture inventory is complete as source inspection only. No R1.3 application implementation is authorized by this record alone; the next scoped implementation prompt and explicit work-package acceptance remain required.
