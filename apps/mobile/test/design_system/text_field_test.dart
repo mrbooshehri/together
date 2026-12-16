@@ -225,6 +225,8 @@ void main() {
           minLines: 1,
           maxLines: null,
           maxHeight: 150,
+          prefixText: 'Note',
+          suffixText: 'Optional',
         ),
       ),
     );
@@ -296,6 +298,65 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets(
+    'multiline prefix and suffix keep 8 dp directional gaps at narrow widths',
+    (tester) async {
+      for (final width in [320.0, 375.0]) {
+        for (final direction in [TextDirection.ltr, TextDirection.rtl]) {
+          final controller = TextEditingController(text: 'Hello');
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _app(
+              TogetherTextField(
+                controller: controller,
+                label: 'Message',
+                minLines: 1,
+                maxLines: null,
+                maxHeight: 160,
+                prefixText: 'Note',
+                suffixText: 'Optional',
+              ),
+              direction: direction,
+              width: width,
+            ),
+          );
+
+          final editable = tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .renderEditable;
+          final startCaret = editable
+              .getLocalRectForCaret(const TextPosition(offset: 0))
+              .shift(editable.localToGlobal(Offset.zero));
+          final endCaret = editable
+              .getLocalRectForCaret(const TextPosition(offset: 5))
+              .shift(editable.localToGlobal(Offset.zero));
+          final prefix = tester.getRect(find.text('Note'));
+          final suffix = tester.getRect(find.text('Optional'));
+          final prefixGap = direction == TextDirection.ltr
+              ? startCaret.left - prefix.right
+              : prefix.left - startCaret.right;
+          final suffixGap = direction == TextDirection.ltr
+              ? suffix.left - endCaret.right
+              : endCaret.left - suffix.right;
+
+          expect(prefixGap, greaterThanOrEqualTo(TogetherSpacing.x8 - 1));
+          expect(suffixGap, greaterThanOrEqualTo(TogetherSpacing.x8 - 1));
+          expect(controller.text, 'Hello');
+          controller.selection = const TextSelection(
+            baseOffset: 1,
+            extentOffset: 3,
+          );
+          await tester.pump();
+          expect(
+            controller.selection,
+            const TextSelection(baseOffset: 1, extentOffset: 3),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
 
   testWidgets('trailing action is labeled, reachable and disabled with field', (
     tester,

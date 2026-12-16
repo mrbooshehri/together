@@ -2082,7 +2082,9 @@ class _TogetherTextFieldState extends State<TogetherTextField> {
         prefix: widget.prefixText == null
             ? null
             : Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
+                padding: const EdgeInsetsDirectional.only(
+                  end: TogetherSpacing.x8,
+                ),
                 child: Text(
                   widget.prefixText!,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -2093,7 +2095,9 @@ class _TogetherTextFieldState extends State<TogetherTextField> {
         suffix: widget.suffixText == null
             ? null
             : Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8),
+                padding: const EdgeInsetsDirectional.only(
+                  start: TogetherSpacing.x8,
+                ),
                 child: Text(
                   widget.suffixText!,
                   style: theme.textTheme.bodyMedium?.copyWith(
