@@ -452,6 +452,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Remember something saves to the shared About her collection', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quick actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remember something'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remember something'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('about-her-title')),
+      'Synthetic favorite place',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('about-her-save')));
+    await tester.pumpAndSettle();
+
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    expect(application.care.preferences, hasLength(1));
+    expect(
+      application.care.preferences.single.title,
+      'Synthetic favorite place',
+    );
+    expect(
+      application.care.preferences.single.canonicalCategoryCode?.value,
+      'about.interests',
+    );
+    expect(find.text('Today'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('your-space-about-her')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Interests & wishes').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic favorite place'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Quick Action saves an idea without leaving its origin', (
     tester,
   ) async {

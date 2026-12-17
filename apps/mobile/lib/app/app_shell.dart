@@ -27,6 +27,8 @@ import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/special_plan_editor_page.dart";
 import "../features/space/your_space_page.dart";
+import "../features/space/about_her_collection.dart";
+import "../features/care/care_personal_data_providers.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -195,11 +197,25 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   void openAboutHer() => _pushSpace(
     '/space/about-her',
     (_) => AboutHerPage(
+      sessions: sessions,
       onBack: back,
-      onOpenPreferences: openAboutHerPreferences,
-      onUnavailable: openUnavailable,
+      onOpenCategory: openAboutHerCategory,
     ),
   );
+
+  void openAboutHerCategory(AboutHerCategory category) {
+    _pushSpace(
+      '/space/about-her/${category.code}',
+      (_) => AboutHerCollectionPage(
+        sessions: sessions,
+        category: category,
+        onBack: back,
+        onProfile: showProfile,
+        bottomPadding:
+            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+      ),
+    );
+  }
 
   void openAboutHerContextual() {
     if (spaceVisible) {
@@ -212,17 +228,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => spaceVisible = true);
     _initializeSpaceAfterFrame(openAboutHer);
   }
-
-  void openAboutHerPreferences() => _pushSpace(
-    '/space/about-her/preferences',
-    (_) => AboutHerPreferencesPage(
-      sessions: sessions,
-      onBack: back,
-      onProfile: showProfile,
-      bottomPadding:
-          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
-    ),
-  );
 
   void openAvailability() => _pushSpace(
     '/space/availability',
@@ -385,7 +390,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       return;
     }
     if (result == QuickAction.rememberSomething) {
-      openUnavailable('Remember something');
+      unawaited(_openRememberSomething());
       return;
     }
     if (result == QuickAction.addOccasion) {
@@ -418,6 +423,29 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     if (saved == true && mounted) {
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(const SnackBar(content: Text('Idea saved')));
+    }
+  }
+
+  Future<void> _openRememberSomething() async {
+    final saved = await showTogetherModal<bool>(
+      context,
+      (_) => AboutHerPreferenceEditorSheet(
+        category: AboutHerCategory.interests,
+        now: sessions.clock(),
+        onSave: (value) async {
+          await ref
+              .read(carePersonalDataCommandsProvider(sessions.care))
+              .savePreference(value, isNew: true);
+          ref.read(applicationSessionsProvider.notifier).refresh();
+        },
+      ),
+      isDismissible: false,
+      enableDrag: false,
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Detail saved in About her')),
+      );
     }
   }
 

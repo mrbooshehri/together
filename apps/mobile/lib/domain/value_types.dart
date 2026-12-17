@@ -273,6 +273,11 @@ final class ActivityCategoryCode {
   ActivityCategoryCode(String value) : value = _validateCode(value, 'category');
 
   final String value;
+  static final aboutHerFavorites = ActivityCategoryCode('about.favorites');
+  static final aboutHerLikes = ActivityCategoryCode('about.likes');
+  static final aboutHerInterests = ActivityCategoryCode('about.interests');
+  static final aboutHerDetails = ActivityCategoryCode('about.details');
+  static final aboutHerBoundaries = ActivityCategoryCode('about.boundaries');
   static final careComfort = ActivityCategoryCode('care.comfort');
   static final carePracticalHelp = ActivityCategoryCode('care.practical_help');
   static final carePreparation = ActivityCategoryCode('care.preparation');

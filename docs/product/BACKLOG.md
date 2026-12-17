@@ -1,3 +1,9 @@
+## D3 runtime notes
+
+- About her category/editor workflows were visually exercised in dark appearance, with the overview also checked in light appearance.
+- No Message Treasury runtime blocker remains: a synthetic draft was created, retrieved, opened in details, copied by explicit action and deleted through confirmation. Broader lifecycle and reminder mutation coverage remains in the existing focused automated tests.
+- Android emitted skipped-frame warnings during keyboard show/hide transitions while exercising editors. No Flutter exception or layout overflow was observed; performance was not investigated.
+
 # Backlog
 
 ## D2 Alpha regression and deferred-work notes

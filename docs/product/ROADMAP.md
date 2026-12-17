@@ -2,16 +2,16 @@
 
 Together is Android-only; Flutter remains the app framework and Kotlin is used for Android-specific integrations. The iOS scaffold is retained but inactive and excluded from active release and validation requirements. Stages 1–3.8.E2 are accepted at their recorded scopes. Roadmap entries describe sequencing and do not authorize implementation; each milestone still requires its approved scope and required decisions.
 
-## Current authoritative plan — D2 complete; D3 next
+## Current authoritative plan — D3 complete; D4 next planned
 
-The forward development sequence is D0–D9 in [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md). D0–D2 are complete; D3 is next planned and not active. Product checkpoints are Prototype after D1, Alpha after D2, Beta after D7 and Version 1.0 after D9. Security requirements apply throughout; these checkpoints never permit real personal data before the production security gate passes.
+The forward development sequence is D0–D9 in [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md). D0–D3 are complete; D4 is next planned and is not active. Product checkpoints are Prototype after D1, Alpha after D2, Beta after D7 and Version 1.0 after D9. Security requirements apply throughout; these checkpoints never permit real personal data before the production security gate passes.
 
 | Deliverable | User-facing outcome | Existing work and open scope |
 |---|---|---|
 | D0 — Strategy and roadmap alignment | One binding methodology and coherent deliverable roadmap. | **Complete**; see current handover. |
 | D1 — Complete application skeleton and approved navigation structure | Installable skeleton with approved destinations and navigation contexts. | **Complete.** Four permanent destinations, retained Planning/Your Space contexts, Agenda selection from empty dates, seven Quick Actions, connected existing workflows and honest unavailable states verified in the debug application. Prototype checkpoint. |
 | D2 — Integrate existing functionality into the new application structure | Connected alpha using the new shell and existing capabilities. | Canonical Planning, Recorded Actions, Care and Saved Ideas flows connect through shared state; representative Today, Calendar, Agenda and cross-section journeys were verified. **Complete at approved scope.** Full-suite failures and unavailable future actions are recorded in the handover and backlog. Alpha checkpoint. |
-| D3 — Personal knowledge and collections | About her, Message Treasury, Saved Ideas and shared Activity Library. | Message Treasury, Saved Ideas and Activity Library exist at their recorded scopes; About her integration remains incomplete. |
+| D3 — Personal knowledge and collections | About her, Message Treasury, Saved Ideas and shared Activity Library. | About her collections and Remember something use canonical preference state; Message Treasury, Saved Ideas and Activity Library reuse their canonical implementations. Focused tests, integrated runtime checks and the installed debug APK passed; synthetic session records were cleared. **Complete at approved scope.** |
 | D4 — Planning | Cohesive Simple/Special Plans, Preparation, Timeline, Budget and Inspiration. | M2–M4 provide the planning domain and functional experiences; redesign integration and Inspiration remain. |
 | D5 — Calendar and scheduling | Occasions, reminders, Agenda, availability, holidays and native Calendar integration. | Calendar/Agenda and reminder foundations exist; dedicated workflows and integrations remain incomplete or gated. |
 | D6 — Care | Care overview, inventory, activities, Cycle care and contextual preferences. | Existing Care, Activity and Cycle capability is reusable; redesign and contextual preference integration remain. |

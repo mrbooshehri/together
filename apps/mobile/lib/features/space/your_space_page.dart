@@ -6,6 +6,7 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
+import 'about_her_collection.dart';
 
 /// Retained secondary-context landing page for personal collections and settings.
 final class YourSpacePage extends StatelessWidget {
@@ -134,81 +135,155 @@ final class YourSpacePage extends StatelessWidget {
   );
 }
 
-final class AboutHerPage extends StatelessWidget {
+final class AboutHerPage extends ConsumerStatefulWidget {
   const AboutHerPage({
     super.key,
+    required this.sessions,
     required this.onBack,
-    required this.onOpenPreferences,
-    required this.onUnavailable,
+    required this.onOpenCategory,
   });
 
+  final ApplicationSessions sessions;
   final VoidCallback onBack;
-  final VoidCallback onOpenPreferences;
-  final ValueChanged<String> onUnavailable;
+  final ValueChanged<AboutHerCategory> onOpenCategory;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          24,
-          12,
-          24,
-          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+  ConsumerState<AboutHerPage> createState() => _AboutHerPageState();
+}
+
+final class _AboutHerPageState extends ConsumerState<AboutHerPage> {
+  final _search = TextEditingController();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final values = ref.watch(
+      aboutHerPreferenceItemsProvider(widget.sessions.care),
+    );
+    final query = _search.text.trim().toLowerCase();
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+          ),
+          children: [
+            TogetherSecondaryPageHeader(onBack: widget.onBack),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text('About her', style: Theme.of(context).textTheme.headlineLarge),
+            const SizedBox(height: TogetherSpacing.x8),
+            const Text('A place for details she has chosen to share.'),
+            const SizedBox(height: TogetherSpacing.x16),
+            TextField(
+              key: const ValueKey('about-her-overview-search'),
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Search About her',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () => setState(_search.clear),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            values.when(
+              loading: () =>
+                  const TogetherLoadingState(label: 'Loading saved details'),
+              error: (_, _) => const TogetherEmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Details are unavailable.',
+                description: 'Existing records have not been changed.',
+              ),
+              data: (items) {
+                final matches = items
+                    .where(
+                      (item) =>
+                          query.isEmpty ||
+                          item.title.toLowerCase().contains(query) ||
+                          (item.notes?.toLowerCase().contains(query) ?? false),
+                    )
+                    .toList();
+                if (query.isNotEmpty && matches.isEmpty) {
+                  return const TogetherEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching details.',
+                    description:
+                        'Try another search or clear the search field.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final category in AboutHerCategory.values) ...[
+                      _category(
+                        context,
+                        category,
+                        items
+                            .where(
+                              (item) =>
+                                  AboutHerCategory.forItem(item) == category,
+                            )
+                            .length,
+                        query.isEmpty ||
+                            matches.any(
+                              (item) =>
+                                  AboutHerCategory.forItem(item) == category,
+                            ),
+                        () => widget.onOpenCategory(category),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (query.isNotEmpty) ...[
+                      Text(
+                        '${matches.length} matching ${matches.length == 1 ? 'detail' : 'details'}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      for (final item in matches)
+                        ListTile(
+                          title: Text(item.title),
+                          subtitle: Text(AboutHerCategory.forItem(item).label),
+                          onTap: () => widget.onOpenCategory(
+                            AboutHerCategory.forItem(item),
+                          ),
+                        ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
         ),
-        children: [
-          TogetherSecondaryPageHeader(onBack: onBack),
-          const SizedBox(height: TogetherSpacing.x24),
-          Text('About her', style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: TogetherSpacing.x8),
-          const Text('A place for details she has chosen to share.'),
-          const SizedBox(height: TogetherSpacing.x24),
-          _category(
-            context,
-            'Favorites',
-            Icons.favorite_border_rounded,
-            () => onUnavailable('Favorites'),
-          ),
-          _category(
-            context,
-            'Likes & dislikes',
-            Icons.thumb_up_alt_outlined,
-            onOpenPreferences,
-          ),
-          _category(
-            context,
-            'Interests & wishes',
-            Icons.auto_awesome_outlined,
-            () => onUnavailable('Interests & wishes'),
-          ),
-          _category(
-            context,
-            'Personal details',
-            Icons.person_outline_rounded,
-            () => onUnavailable('Personal details'),
-          ),
-          _category(
-            context,
-            'Boundaries',
-            Icons.verified_user_outlined,
-            () => onUnavailable('Boundaries'),
-          ),
-        ],
       ),
-    ),
-  );
+    );
+  }
 
   Widget _category(
     BuildContext context,
-    String title,
-    IconData icon,
+    AboutHerCategory category,
+    int count,
+    bool visible,
     VoidCallback onTap,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+  ) => Visibility(
+    visible: visible,
     child: TogetherCard(
       onTap: onTap,
-      child: _SpaceEntry(icon: icon, title: title),
+      child: _SpaceEntry(
+        icon: category.icon,
+        title: category.label,
+        description: '$count saved',
+      ),
     ),
   );
 }

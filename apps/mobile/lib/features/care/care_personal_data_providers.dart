@@ -14,7 +14,44 @@ final carePreferenceItemsProvider =
       List<care_preferences.CarePreference>,
       CareApplicationSession
     >((ref, session) {
-      if (_usesSession(ref, session)) return session.watchPreferences();
+      if (_usesSession(ref, session)) {
+        return session.watchPreferences().map(
+          (items) => List.unmodifiable(
+            items.where(
+              (item) =>
+                  !(item.canonicalCategoryCode?.value.startsWith('about.') ??
+                      false),
+            ),
+          ),
+        );
+      }
+      return ref
+          .watch(partnerPreferenceRepositoryProvider)
+          .watch(const PartnerPreferenceQuery())
+          .map(
+            (items) => List.unmodifiable(
+              items
+                  .where(
+                    (item) => !item.categoryCode.value.startsWith('about.'),
+                  )
+                  .map(preferenceForCare),
+            ),
+          );
+    });
+
+/// About her is a presentation over the same PartnerPreference aggregate.
+/// Existing records remain visible in Likes & dislikes; records explicitly
+/// classified for About her retain their category code without a new store.
+final aboutHerPreferenceItemsProvider =
+    StreamProvider.family<
+      List<care_preferences.CarePreference>,
+      CareApplicationSession
+    >((ref, session) {
+      if (_usesSession(ref, session)) {
+        return session.watchPreferences().map(
+          (items) => List.unmodifiable(items),
+        );
+      }
       return ref
           .watch(partnerPreferenceRepositoryProvider)
           .watch(const PartnerPreferenceQuery())
