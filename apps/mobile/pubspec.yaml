@@ -29,6 +29,8 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/data/calendars/iran_holidays_1405.json
 hooks:
   user_defines:
     sqlite3:

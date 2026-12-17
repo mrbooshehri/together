@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 1,
+  "country": "Iran",
+  "solarHijriYear": 1405,
+  "coverageStart": "2026-03-21",
+  "coverageEnd": "2027-03-20",
+  "source": "University of Tehran Calendar Center official calendar 1405; transcription in persian-calendar/events (CC0-1.0); machine-readable 1405 holiday listing: Persian Calendar API",
+  "license": "CC0-1.0",
+  "disclaimer": "Coverage is limited to solar Hijri year 1405. Later emergency closures and future years are not included. Holidays do not indicate personal availability.",
+  "holidays": [
+    {
+      "gregorianDate": "2026-03-21",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 1
+      },
+      "titles": [
+        {
+          "english": "Eid al-Fitr",
+          "persian": "عید سعید فطر",
+          "category": "religious"
+        },
+        {
+          "english": "Nowruz - New Year's Day",
+          "persian": "نوروز - جشن آغاز سال نو",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-03-22",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 2
+      },
+      "titles": [
+        {
+          "english": "Eid al-Fitr Holiday",
+          "persian": "تعطیل عید سعید فطر",
+          "category": "religious"
+        },
+        {
+          "english": "Nowruz Holiday - Day 2",
+          "persian": "عید نوروز - روز دوم",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-03-23",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 3
+      },
+      "titles": [
+        {
+          "english": "Nowruz Holiday - Day 3",
+          "persian": "عید نوروز - روز سوم",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-03-24",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 4
+      },
+      "titles": [
+        {
+          "english": "Nowruz Holiday - Day 4",
+          "persian": "عید نوروز - روز چهارم",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-04-01",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 12
+      },
+      "titles": [
+        {
+          "english": "Islamic Republic Day",
+          "persian": "روز جمهوری اسلامی ایران",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-04-02",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 13
+      },
+      "titles": [
+        {
+          "english": "Nature Day (Sizdah Bedar)",
+          "persian": "روز طبیعت (سیزده‌بدر)",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-04-14",
+      "solarHijri": {
+        "year": 1405,
+        "month": 1,
+        "day": 25
+      },
+      "titles": [
+        {
+          "english": "Martyrdom of Imam Ja'far al-Sadiq",
+          "persian": "شهادت امام جعفر صادق (ع)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-05-27",
+      "solarHijri": {
+        "year": 1405,
+        "month": 3,
+        "day": 6
+      },
+      "titles": [
+        {
+          "english": "Eid al-Adha",
+          "persian": "عید سعید قربان",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-06-04",
+      "solarHijri": {
+        "year": 1405,
+        "month": 3,
+        "day": 14
+      },
+      "titles": [
+        {
+          "english": "Eid al-Ghadir",
+          "persian": "عید سعید غدیر خم",
+          "category": "religious"
+        },
+        {
+          "english": "Passing of Imam Khomeini",
+          "persian": "رحلت امام خمینی (ره)",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-06-05",
+      "solarHijri": {
+        "year": 1405,
+        "month": 3,
+        "day": 15
+      },
+      "titles": [
+        {
+          "english": "15 Khordad Uprising Anniversary",
+          "persian": "قیام خونین ۱۵ خرداد",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-06-24",
+      "solarHijri": {
+        "year": 1405,
+        "month": 4,
+        "day": 3
+      },
+      "titles": [
+        {
+          "english": "Tasua",
+          "persian": "تاسوعای حسینی",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-06-25",
+      "solarHijri": {
+        "year": 1405,
+        "month": 4,
+        "day": 4
+      },
+      "titles": [
+        {
+          "english": "Ashura",
+          "persian": "عاشورای حسینی",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-08-04",
+      "solarHijri": {
+        "year": 1405,
+        "month": 5,
+        "day": 13
+      },
+      "titles": [
+        {
+          "english": "Arbaeen",
+          "persian": "اربعین حسینی",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-08-12",
+      "solarHijri": {
+        "year": 1405,
+        "month": 5,
+        "day": 21
+      },
+      "titles": [
+        {
+          "english": "Death of Prophet Muhammad & Martyrdom of Imam Hasan",
+          "persian": "رحلت حضرت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-08-13",
+      "solarHijri": {
+        "year": 1405,
+        "month": 5,
+        "day": 22
+      },
+      "titles": [
+        {
+          "english": "Martyrdom of Imam Reza",
+          "persian": "شهادت امام رضا (ع)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-08-21",
+      "solarHijri": {
+        "year": 1405,
+        "month": 5,
+        "day": 30
+      },
+      "titles": [
+        {
+          "english": "Martyrdom of Imam Hasan al-Askari",
+          "persian": "شهادت امام حسن عسکری (ع) و آغاز امامت حضرت ولیعصر (عج)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-08-30",
+      "solarHijri": {
+        "year": 1405,
+        "month": 6,
+        "day": 8
+      },
+      "titles": [
+        {
+          "english": "Birth of Prophet Muhammad & Imam Ja'far al-Sadiq",
+          "persian": "ولادت حضرت رسول اکرم (ص) و ولادت امام جعفر صادق (ع)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-11-13",
+      "solarHijri": {
+        "year": 1405,
+        "month": 8,
+        "day": 22
+      },
+      "titles": [
+        {
+          "english": "Martyrdom of Fatimah Zahra",
+          "persian": "شهادت حضرت فاطمه زهرا (س)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2026-12-23",
+      "solarHijri": {
+        "year": 1405,
+        "month": 10,
+        "day": 2
+      },
+      "titles": [
+        {
+          "english": "Birth of Imam Ali - Father's Day",
+          "persian": "ولادت امام علی (ع) - روز پدر",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-01-06",
+      "solarHijri": {
+        "year": 1405,
+        "month": 10,
+        "day": 16
+      },
+      "titles": [
+        {
+          "english": "Prophet's Mission (Mab'ath)",
+          "persian": "مبعث حضرت رسول اکرم (ص)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-01-24",
+      "solarHijri": {
+        "year": 1405,
+        "month": 11,
+        "day": 4
+      },
+      "titles": [
+        {
+          "english": "Birth of Imam Mahdi - Mid-Sha'ban",
+          "persian": "ولادت حضرت قائم (عج) - نیمه شعبان",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-02-11",
+      "solarHijri": {
+        "year": 1405,
+        "month": 11,
+        "day": 22
+      },
+      "titles": [
+        {
+          "english": "Victory of the Islamic Revolution (22 Bahman)",
+          "persian": "پیروزی انقلاب اسلامی ایران (۲۲ بهمن)",
+          "category": "national"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-02-28",
+      "solarHijri": {
+        "year": 1405,
+        "month": 12,
+        "day": 9
+      },
+      "titles": [
+        {
+          "english": "Martyrdom of Imam Ali",
+          "persian": "شهادت حضرت علی (ع)",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-03-10",
+      "solarHijri": {
+        "year": 1405,
+        "month": 12,
+        "day": 19
+      },
+      "titles": [
+        {
+          "english": "Eid al-Fitr",
+          "persian": "عید سعید فطر",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-03-11",
+      "solarHijri": {
+        "year": 1405,
+        "month": 12,
+        "day": 20
+      },
+      "titles": [
+        {
+          "english": "Eid al-Fitr Holiday",
+          "persian": "تعطیل عید سعید فطر",
+          "category": "religious"
+        }
+      ]
+    },
+    {
+      "gregorianDate": "2027-03-20",
+      "solarHijri": {
+        "year": 1405,
+        "month": 12,
+        "day": 29
+      },
+      "titles": [
+        {
+          "english": "Nationalization of Oil Industry Day",
+          "persian": "روز ملی شدن صنعت نفت ایران",
+          "category": "national"
+        }
+      ]
+    }
+  ]
+}

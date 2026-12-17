@@ -10,6 +10,41 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets('availability shows bundled Iran holidays with dual dates', (
+    tester,
+  ) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime.utc(2026, 12, 17),
+      demoSettings: const DemoSettings(),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        child: MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AvailabilityPage(application: app, onBack: () {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Public holidays'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)'),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026-03-21 · 1405/01/01'), findsOneWidget);
+    expect(find.textContaining('عید سعید فطر'), findsWidgets);
+    expect(find.textContaining('CC0-1.0'), findsWidgets);
+  });
+
   testWidgets('availability page saves and removes working hours', (
     tester,
   ) async {
@@ -36,7 +71,11 @@ void main() {
     expect(find.textContaining('09:00–17:00'), findsOneWidget);
     expect(find.textContaining('Timezone: UTC'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Add hours she shared'));
+    await tester.scrollUntilVisible(
+      find.text('Add hours she shared'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add hours she shared'));
     await tester.pumpAndSettle();

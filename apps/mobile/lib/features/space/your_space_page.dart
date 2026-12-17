@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:convert';
+
 import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
@@ -541,6 +543,24 @@ final class AvailabilityPage extends ConsumerWidget {
               },
             ),
             const SizedBox(height: TogetherSpacing.x24),
+            const TogetherCard(
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: Text('Public holidays'),
+                subtitle: Text(
+                  'Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)',
+                ),
+                children: [
+                  Text(
+                    'Holidays do not indicate personal or partner availability.',
+                  ),
+                  SizedBox(height: TogetherSpacing.x12),
+                  _IranHolidayList(),
+                ],
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
             Text('Exceptions', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: TogetherSpacing.x12),
             TogetherButton(
@@ -871,6 +891,65 @@ final class AvailabilityPage extends ConsumerWidget {
       }
     }
   }
+}
+
+final class _IranHolidayList extends StatelessWidget {
+  const _IranHolidayList();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String>(
+    future: DefaultAssetBundle.of(context)
+        .loadString('assets/data/calendars/iran_holidays_1405.json'),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const TogetherEmptyState(
+          icon: Icons.event_busy_outlined,
+          title: 'Holiday dates are unavailable.',
+          description: 'The bundled calendar could not be read.',
+        );
+      }
+      if (!snapshot.hasData) {
+        return const TogetherCard(
+          child: TogetherLoadingState(label: 'Loading public holidays'),
+        );
+      }
+      final records =
+          (jsonDecode(snapshot.data!) as Map<String, dynamic>)['holidays']
+              as List<dynamic>;
+      return Column(
+        children: [
+          for (final record in records)
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+              child: TogetherCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${record['gregorianDate']} · ${_jalaliDate(record['solarHijri'] as Map<String, dynamic>)}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    for (final title in record['titles'] as List<dynamic>)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${title['english']} · ${title['persian']}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          const Text(
+            'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage is limited to 1405; later emergency closures and future years are not included.',
+          ),
+        ],
+      );
+    },
+  );
+
+  static String _jalaliDate(Map<String, dynamic> date) =>
+      '${date['year']}/${date['month'].toString().padLeft(2, '0')}/${date['day'].toString().padLeft(2, '0')}';
 }
 
 String _weekdayLabel(Set<int> days) {
