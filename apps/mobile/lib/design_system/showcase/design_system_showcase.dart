@@ -29,6 +29,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
   TogetherDateRange _rangeExample = const TogetherDateRange();
   TimeOfDay? _timeExample;
   TogetherTimeInterval _intervalExample = const TogetherTimeInterval();
+  String? _singleSelection = 'coffee';
+  Set<String> _multiSelection = {'walk', 'music'};
 
   @override
   void initState() {
@@ -60,6 +62,7 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
       strings.showcaseSpacing,
       strings.showcasePreview,
       'Date & time',
+      'Selection',
     ];
     final theme = Theme.of(context);
     final palette = theme.extension<TogetherPalette>()!;
@@ -115,7 +118,8 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
               2 => _components(context),
               3 => _spacing(context),
               4 => _preview(context),
-              _ => _dateAndTime(context),
+              5 => _dateAndTime(context),
+              _ => _selection(context),
             },
           ],
         ),
@@ -852,6 +856,154 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
         placeholder: 'Choose a time',
         onChanged: null,
         error: 'Please choose a valid time.',
+      ),
+    ],
+  );
+
+  List<TogetherSelectionOption> get _selectionOptions => [
+    TogetherSelectionOption(
+      id: 'coffee',
+      label: 'Coffee',
+      icon: TogetherIconography.of(TogetherSymbol.heart),
+      searchTerms: ['cafe', 'drink'],
+    ),
+    TogetherSelectionOption(
+      id: 'walk',
+      label: 'A walk',
+      icon: TogetherIconography.of(TogetherSymbol.activity),
+      description: 'A little time outdoors',
+      searchTerms: ['outside', 'exercise'],
+    ),
+    TogetherSelectionOption(
+      id: 'music',
+      label: 'Music',
+      icon: TogetherIconography.of(TogetherSymbol.message),
+      searchTerms: ['concert', 'song'],
+    ),
+    TogetherSelectionOption(
+      id: 'bookshop',
+      label: 'Bookshop visit',
+      icon: TogetherIconography.of(TogetherSymbol.lightbulb),
+      description: 'Browse somewhere new',
+      searchTerms: ['books', 'reading'],
+    ),
+    TogetherSelectionOption(
+      id: 'unavailable',
+      label: 'Unavailable option',
+      description: 'Shown as unavailable in this demo',
+      enabled: false,
+    ),
+  ];
+
+  List<TogetherSelectionOption> get _largeSelectionOptions => [
+    for (var index = 0; index < 36; index++)
+      TogetherSelectionOption(
+        id: 'sample-$index',
+        label: 'Thoughtful idea ${index + 1}',
+        description: index % 4 == 0 ? 'A small synthetic example' : null,
+        searchTerms: ['idea-${index + 1}', 'sample'],
+      ),
+  ];
+
+  Widget _selection(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const TogetherSectionHeader(
+        title: 'Selection controls',
+        subtitle: 'Inline choices and provisional adaptive sheets',
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherAdaptiveSingleSelection(
+        label: 'Short single selection',
+        options: _selectionOptions.take(4).toList(),
+        selectedId: _singleSelection,
+        placeholder: 'Choose a moment',
+        onChanged: (id) => setState(() => _singleSelection = id),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherInlineMultiSelection(
+        options: _selectionOptions,
+        selectedIds: _multiSelection,
+        onChanged: (ids) => setState(() => _multiSelection = ids),
+        maximumSelection: 3,
+        error: _multiSelection.isEmpty ? 'Choose at least one example.' : null,
+        semanticLabel: 'Inline multiple selection',
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherSingleSelectionField(
+        label: 'Standard single-selection sheet',
+        options: _selectionOptions,
+        selectedId: _singleSelection,
+        placeholder: 'Choose a moment',
+        onChanged: (id) => setState(() => _singleSelection = id),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherSingleSelectionField(
+        label: 'Searchable large selection',
+        options: _largeSelectionOptions,
+        selectedId: _singleSelection?.startsWith('sample-') == true
+            ? _singleSelection
+            : null,
+        placeholder: 'Search or browse examples',
+        searchEnabled: true,
+        onChanged: (id) => setState(() => _singleSelection = id),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherMultiSelectionField(
+        label: 'Multiple selection sheet',
+        options: _selectionOptions,
+        selectedIds: _multiSelection,
+        placeholder: 'Choose examples',
+        searchEnabled: true,
+        maximumSelection: 3,
+        onChanged: (ids) => setState(() => _multiSelection = ids),
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherSingleSelectionField(
+        label: 'Disabled selection',
+        options: _selectionOptions,
+        selectedId: 'coffee',
+        placeholder: 'Not available',
+        enabled: false,
+        onChanged: (_) {},
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      TogetherSingleSelectionField(
+        label: 'Validation example',
+        options: _selectionOptions,
+        selectedId: null,
+        placeholder: 'Choose a required option',
+        required: true,
+        error: 'Please choose an option.',
+        onChanged: (_) {},
+      ),
+      const SizedBox(height: TogetherSpacing.x16),
+      Wrap(
+        spacing: TogetherSpacing.x8,
+        runSpacing: TogetherSpacing.x8,
+        children: [
+          TogetherButton(
+            label: 'Empty collection',
+            variant: TogetherButtonVariant.secondary,
+            onPressed: () => showTogetherSingleSelectionSheet(
+              context: context,
+              options: const [],
+              selectedId: null,
+              title: 'No examples',
+            ),
+          ),
+          TogetherButton(
+            label: 'Search / no results',
+            variant: TogetherButtonVariant.secondary,
+            onPressed: () => showTogetherSingleSelectionSheet(
+              context: context,
+              options: _largeSelectionOptions,
+              selectedId: null,
+              title: 'Find an example',
+              searchEnabled: true,
+            ),
+          ),
+        ],
       ),
     ],
   );

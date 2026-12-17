@@ -130,9 +130,9 @@ Message cards open a root details sheet with category/status, dates, a cream rea
 Approved implementation uses a Reminders section in Message Details below Copy/Share and above private metadata. It displays the message-appropriate fixed purpose wording, active count, and compact Add reminder action. Reminder cards use a soft blue connection surface while active and neutral surfaces otherwise; management actions expand in place. The root modal editor supports a specific local date or an actual existing occasion with offsets of on the day, 1, 3, or 7 days before, required local time, resolved summary, privacy note, fixed Cancel/Save footer, and discard protection. This milestone does not implement notification delivery or scheduling infrastructure.
 
 
-## R1.3 — Form controls and interactions (design approved; implementation not started)
+## R1.3 — Form controls and interactions (design approved)
 
-The owner completed the interactive R1.3 design review on 2026-12-16. This entry restores the selected lettered-option meanings that were missing from the repository record. The selected choices below are approvals; they do not authorize feature-page migration, persistence changes, navigation redesign, or security-setting changes. R1.3.0 source inspection is complete. Application implementation has not started.
+The owner completed the interactive R1.3 design review on 2026-12-16. This entry restores the selected lettered-option meanings that were missing from the repository record. The selected choices below are approvals; they do not authorize feature-page migration, persistence changes, navigation redesign, or security-setting changes. R1.3.0 source inspection is complete. R1.3.1 and R1.3.2/C1 have completed scoped acceptance; R1.3.3 is authorized by its dedicated implementation specification and remains pending owner acceptance.
 
 ### Text fields
 
@@ -350,4 +350,6 @@ R1.3 extends the existing shared foundation and preserves existing public APIs w
 
 This entry records the recovered selected-option semantics from the original R1.3 interactive review. Where an unselected alternative's exact wording was recoverable, it is included only as context. Where it was not recoverable, it is explicitly left unspecified rather than inferred. The consolidated R1.3 implementation specification remains the source for full component requirements and acceptance criteria.
 
-R1.3.0 architecture inventory is complete as source inspection only. No R1.3 application implementation is authorized by this record alone; the next scoped implementation prompt and explicit work-package acceptance remain required.
+R1.3.0 architecture inventory is complete as source inspection only. R1.3.1 Shared Text Field Foundation and R1.3.2 Shared Date and Time Controls (including C1 consistency corrections) have completed their scoped acceptance. R1.3.3 Adaptive Selection Infrastructure is approved by the dedicated implementation specification. This authorization is limited to shared selection components, tests, showcase and documentation; production feature-page migration, persistence, datasets and navigation changes remain excluded.
+
+For R1.3.3, the dedicated approved implementation specification clarifies contextual sheet actions: single selection confirms with Cancel / Select, while multi-selection confirms with Cancel / Apply (optionally including the selected count). This is the contextual realization of the general sticky Apply footer; it does not change provisional selection, cancellation or Back semantics.

@@ -4,25 +4,7 @@ import "../design_system/design_system.dart";
 import "../l10n/app_localizations.dart";
 import "app_destinations.dart";
 
-/// Presents an application-level sheet above the shell and its floating dock.
-Future<T?> showTogetherModal<T>(
-  BuildContext context,
-  WidgetBuilder builder, {
-  bool isDismissible = true,
-  bool enableDrag = true,
-}) => showModalBottomSheet<T>(
-  // Start from the root Navigator itself. Flutter captures inherited
-  // themes from the supplied context when a modal route is pushed; using
-  // a descendant context freezes local theme overrides at open time.
-  context: Navigator.of(context, rootNavigator: true).context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  isDismissible: isDismissible,
-  enableDrag: enableDrag,
-  builder: builder,
-);
+export "../design_system/modal.dart" show showTogetherModal;
 
 Future<T?> showTogetherDialog<T>(
   BuildContext context, {

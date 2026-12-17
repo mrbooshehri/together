@@ -1,8 +1,16 @@
 # Together Calendar Handover
 
-## Current checkpoint — R1.3.2 shared date and time controls accepted
+## Current checkpoint — R1.3.3 adaptive selection infrastructure implemented; pending owner acceptance
 
-R1.3.1 and R1.3.2, including the owner-approved C1 consistency corrections, have completed focused functional, visual and runtime acceptance. R1.3.3 has not started. The next planned package is R1.3.3 adaptive selection infrastructure; this closeout does not authorize beginning it. Feature-page migration, persistence, providers, navigation and schema remain out of scope for R1.3.2.
+R1.3.3 is implemented on top of `a5254f044a80c1f84b568dc746f5b05c9e963d6a`. It adds reusable stable-ID selection options, inline single/multi controls, adaptive single selection, provisional single and multi sheets, search, optional clearing, unavailable-option preservation and validation. `TogetherDropdownField` and other feature usages were not migrated. The root modal helper was extracted to `design_system/modal.dart` and re-exported from `shell_widgets.dart` for source compatibility. No dependency, data set, provider, feature repository, persistence, schema or navigation change was made.
+
+Focused tests passed: `adaptive_selection_test.dart`, `selection_controls_test.dart`, `components_test.dart`, and `showcase_width_test.dart` (111 tests). `flutter analyze`, targeted Dart format verification and `git diff --check` passed. The visible API 36 emulator (`emulator-5554`) reported a 16,384-byte runtime page size. On-device inspection covered the inline single/multi choices, the standard single sheet, search/no-results with keyboard open, single Cancel preserving the committed value, and multi-selection Apply updating its summary. Light and dark selection showcase states were inspected. Runtime logs contained IME/startup skipped-frame warnings (including a 41-frame startup event), but no Flutter exception or layout overflow was observed in the inspected flows. Runtime screenshot evidence is saved outside Git under `/tmp/together-r133/`.
+
+The debug showcase uses synthetic option values only. Returning to the showcase's initial state clears transient interaction choices; no production records or persistent personal data were created. Known limitation: the broad runtime matrix (all widths, text scales, RTL and every sheet action in both themes) is represented by widget coverage rather than individually exercised on-device. Runtime captures: `/tmp/together-r133/selection-inline-light.png`, `/tmp/together-r133/selection-inline-dark.png`, `/tmp/together-r133/single-selection-sheet-light.png`, `/tmp/together-r133/search-no-results-keyboard.png`, and `/tmp/together-r133/multi-selection-sheet-applied.png`. The emulator was API 36 `emulator-5554`, runtime page size 16384; the managed `together-flutter` session remains running. R1.3.3 remains pending owner acceptance; R1.3.4 has not started.
+
+## Accepted checkpoint — R1.3.2 shared date and time controls
+
+R1.3.1 and R1.3.2, including the owner-approved C1 consistency corrections, have completed focused functional, visual and runtime acceptance. Feature-page migration, persistence, providers, navigation and schema remain out of scope for R1.3.2.
 
 ## Accepted checkpoint — R1.3.1 shared text field foundation
 
