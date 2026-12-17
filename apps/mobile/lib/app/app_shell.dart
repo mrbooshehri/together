@@ -243,7 +243,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
 
   void openAvailability() => _pushSpace(
     '/space/availability',
-    (_) => AvailabilityPage(onBack: back, onUnavailable: openUnavailable),
+    (_) => AvailabilityPage(application: sessions, onBack: back),
   );
 
   void openSettings() => _pushSpace(

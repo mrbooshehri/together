@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/availability_models.dart';
+import '../../domain/value_types.dart';
+import '../scheduling/scheduling_data_providers.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
 import 'about_her_collection.dart';
@@ -358,32 +361,446 @@ final class AboutHerPreferencesPage extends ConsumerWidget {
   }
 }
 
-final class AvailabilityPage extends StatelessWidget {
+final class AvailabilityPage extends ConsumerWidget {
   const AvailabilityPage({
     super.key,
+    required this.application,
     required this.onBack,
-    required this.onUnavailable,
   });
 
+  final ApplicationSessions application;
   final VoidCallback onBack;
-  final ValueChanged<String> onUnavailable;
 
   @override
-  Widget build(BuildContext context) => _DestinationCollectionPage(
-    title: 'Availability',
-    subtitle: 'Make room for time together.',
-    onBack: onBack,
-    entries: const [
-      ('My schedule', Icons.event_available_outlined),
-      ('Her schedule', Icons.calendar_month_outlined),
-      ('Exceptions', Icons.event_busy_outlined),
-      ('Shared availability', Icons.people_outline_rounded),
-      ('Holidays', Icons.celebration_outlined),
-    ],
-    onSelected: onUnavailable,
-    unavailableDescription: 'Availability management is not available yet. No schedule has been created here.',
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final snapshot = ref.watch(availabilityConfigurationProvider(application));
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+          ),
+          children: [
+            TogetherSecondaryPageHeader(onBack: onBack),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text(
+              'Availability',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            const Text(
+              'Record the hours and commitments you know about. Unlisted time is uncertain, and your schedule does not tell us whether your partner is available.',
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherButton(
+              label: 'Set my working hours',
+              onPressed: () => _addWorkingHours(context, ref),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text('My schedule', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: TogetherSpacing.x12),
+            snapshot.when(
+              loading: () => const TogetherCard(
+                child: TogetherLoadingState(label: 'Loading availability'),
+              ),
+              error: (_, _) => const TogetherEmptyState(
+                icon: Icons.schedule_outlined,
+                title: 'Availability is unavailable.',
+                description: 'Try again when Scheduling is available.',
+              ),
+              data: (value) =>
+                  value.rules
+                      .where((item) => item.subject == AvailabilitySubject.user)
+                      .isEmpty
+                  ? const TogetherEmptyState(
+                      icon: Icons.schedule_outlined,
+                      title: 'No working hours saved.',
+                      description:
+                          'Add the hours you know you are usually available.',
+                    )
+                  : Column(
+                      children: [
+                        for (final rule in value.rules.where(
+                          (item) => item.subject == AvailabilitySubject.user,
+                        ))
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: TogetherSpacing.x12,
+                            ),
+                            child: TogetherCard(
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.schedule_outlined),
+                                  const SizedBox(width: TogetherSpacing.x12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${_weekdayLabel(rule.weekdays)} · ${rule.startTime}–${rule.endTime}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                        Text(
+                                          'Timezone: ${rule.timeZoneId.value}',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete working hours',
+                                    onPressed: () => ref
+                                        .read(
+                                          schedulingCommandsProvider(
+                                            application,
+                                          ),
+                                        )
+                                        .deleteAvailabilityRule(rule.id),
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text('Exceptions', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherButton(
+              label: 'Add an unavailable day',
+              onPressed: () => _addException(context, ref),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            snapshot.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (value) {
+                final exceptions = value.exceptions
+                    .where((item) => item.subject == AvailabilitySubject.user)
+                    .toList();
+                if (exceptions.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    for (final item in exceptions)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: TogetherSpacing.x12,
+                        ),
+                        child: TogetherCard(
+                          child: Row(
+                            children: [
+                              const Icon(Icons.event_busy_outlined),
+                              const SizedBox(width: TogetherSpacing.x12),
+                              Expanded(
+                                child: Text(
+                                  '${item.date.year}-${item.date.month.toString().padLeft(2, '0')}-${item.date.day.toString().padLeft(2, '0')} · Unavailable',
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete exception',
+                                onPressed: () => ref
+                                    .read(
+                                      schedulingCommandsProvider(application),
+                                    )
+                                    .deleteAvailabilityException(item.id),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text(
+              'Known commitments',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            const Text(
+              'A commitment you add is treated as busy even when working hours say available.',
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherButton(
+              label: 'Add a known commitment',
+              onPressed: () => _addCommitment(context, ref),
+            ),
+            snapshot.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (value) {
+                final commitments = value.commitments
+                    .where((item) => item.subject == AvailabilitySubject.user)
+                    .toList();
+                if (commitments.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    for (final item in commitments)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: TogetherSpacing.x12,
+                        ),
+                        child: TogetherCard(
+                          child: Row(
+                            children: [
+                              const Icon(Icons.event_busy_outlined),
+                              const SizedBox(width: TogetherSpacing.x12),
+                              Expanded(
+                                child: Text(
+                                  '${item.date.year}-${item.date.month.toString().padLeft(2, '0')}-${item.date.day.toString().padLeft(2, '0')} · ${item.startTime}–${item.endTime}',
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete commitment',
+                                onPressed: () => ref
+                                    .read(
+                                      schedulingCommandsProvider(application),
+                                    )
+                                    .deleteCommitment(item.id),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addWorkingHours(BuildContext context, WidgetRef ref) async {
+    final timezone = TextEditingController(text: 'UTC');
+    final days = <int>{
+      DateTime.monday,
+      DateTime.tuesday,
+      DateTime.wednesday,
+      DateTime.thursday,
+      DateTime.friday,
+    };
+    var start = const TimeOfDay(hour: 9, minute: 0);
+    var end = const TimeOfDay(hour: 17, minute: 0);
+    final saved = await showTogetherModal<bool>(
+      context,
+      (_) => StatefulBuilder(
+        builder: (context, setState) => Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'My working hours',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Enter a timezone identifier such as Asia/Tehran or Europe/London.',
+              ),
+              TextField(
+                controller: timezone,
+                decoration: const InputDecoration(labelText: 'Timezone'),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 4,
+                children: [
+                  for (var day = 1; day <= 7; day++)
+                    FilterChip(
+                      label: Text(_weekdayShort(day)),
+                      selected: days.contains(day),
+                      onSelected: (selected) => setState(() {
+                        selected ? days.add(day) : days.remove(day);
+                      }),
+                    ),
+                ],
+              ),
+              TextButton(
+                onPressed: () async {
+                  final value = await showTimePicker(
+                    context: context,
+                    initialTime: start,
+                  );
+                  if (value != null) setState(() => start = value);
+                },
+                child: Text('Starts ${start.format(context)}'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final value = await showTimePicker(
+                    context: context,
+                    initialTime: end,
+                  );
+                  if (value != null) setState(() => end = value);
+                },
+                child: Text('Ends ${end.format(context)}'),
+              ),
+              const SizedBox(height: 12),
+              TogetherButton(
+                label: 'Save working hours',
+                onPressed: days.isEmpty || start == end
+                    ? null
+                    : () =>
+                          Navigator.of(context, rootNavigator: true).pop(true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (saved != true || !context.mounted || days.isEmpty || start == end) {
+      return;
+    }
+    try {
+      final zone = TimeZoneId.parse(timezone.text.trim());
+      await ref
+          .read(schedulingCommandsProvider(application))
+          .saveAvailabilityRule(
+            AvailabilityRule(
+              id: SecureUuidV4Generator().next(),
+              subject: AvailabilitySubject.user,
+              provenance: AvailabilityProvenance.userEntered,
+              weekdays: days,
+              startTime: LocalTime(start.hour, start.minute),
+              endTime: LocalTime(end.hour, end.minute),
+              timeZoneId: zone,
+            ),
+          );
+    } on ArgumentError {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Enter a valid timezone identifier and a non-empty time range.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addException(BuildContext context, WidgetRef ref) async {
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      initialDate: application.clock(),
+    );
+    if (date == null || !context.mounted) return;
+    await ref
+        .read(schedulingCommandsProvider(application))
+        .saveAvailabilityException(
+          AvailabilityException(
+            id: SecureUuidV4Generator().next(),
+            subject: AvailabilitySubject.user,
+            provenance: AvailabilityProvenance.userEntered,
+            date: LocalDate(date.year, date.month, date.day),
+            isAvailable: false,
+          ),
+        );
+  }
+
+  Future<void> _addCommitment(BuildContext context, WidgetRef ref) async {
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      initialDate: application.clock(),
+    );
+    if (date == null || !context.mounted) return;
+    final start = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (start == null || !context.mounted) return;
+    final end = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 10, minute: 0),
+    );
+    if (end == null || !context.mounted) return;
+    final timezone = TextEditingController(text: 'UTC');
+    final confirmed = await showTogetherModal<bool>(
+      context,
+      (_) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Known commitment',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Confirm ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} · ${start.format(context)}–${end.format(context)}',
+            ),
+            TextField(
+              controller: timezone,
+              decoration: const InputDecoration(
+                labelText: 'Timezone identifier',
+              ),
+            ),
+            const SizedBox(height: 16),
+            TogetherButton(
+              label: 'Save commitment',
+              onPressed: () =>
+                  Navigator.of(context, rootNavigator: true).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref
+          .read(schedulingCommandsProvider(application))
+          .saveCommitment(
+            KnownCommitment(
+              id: SecureUuidV4Generator().next(),
+              subject: AvailabilitySubject.user,
+              provenance: AvailabilityProvenance.userEntered,
+              date: LocalDate(date.year, date.month, date.day),
+              startTime: LocalTime(start.hour, start.minute),
+              endTime: LocalTime(end.hour, end.minute),
+              timeZoneId: TimeZoneId.parse(timezone.text.trim()),
+            ),
+          );
+    } on ArgumentError {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Enter a valid timezone identifier and a non-empty time range.',
+            ),
+          ),
+        );
+      }
+    }
+  }
 }
+
+String _weekdayLabel(Set<int> days) {
+  final ordered = days.toList()..sort();
+  return ordered.map(_weekdayShort).join(', ');
+}
+
+String _weekdayShort(int day) =>
+    const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1];
 
 final class SettingsPage extends ConsumerWidget {
   const SettingsPage({
@@ -522,59 +939,6 @@ final class UnavailableDestinationPage extends StatelessWidget {
               variant: TogetherButtonVariant.secondary,
             ),
           ],
-        ],
-      ),
-    ),
-  );
-}
-
-final class _DestinationCollectionPage extends StatelessWidget {
-  const _DestinationCollectionPage({
-    required this.title,
-    required this.subtitle,
-    required this.onBack,
-    required this.entries,
-    required this.onSelected,
-    required this.unavailableDescription,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onBack;
-  final List<(String, IconData)> entries;
-  final ValueChanged<String> onSelected;
-  final String unavailableDescription;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          24,
-          12,
-          24,
-          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
-        ),
-        children: [
-          TogetherSecondaryPageHeader(onBack: onBack),
-          const SizedBox(height: TogetherSpacing.x24),
-          Text(title, style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: TogetherSpacing.x8),
-          Text(subtitle),
-          const SizedBox(height: TogetherSpacing.x24),
-          for (final entry in entries) ...[
-            TogetherCard(
-              onTap: () => onSelected(entry.$1),
-              child: _SpaceEntry(icon: entry.$2, title: entry.$1),
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-          ],
-          TogetherEmptyState(
-            icon: Icons.schedule_outlined,
-            title: 'Availability is not set up.',
-            description: unavailableDescription,
-          ),
         ],
       ),
     ),
