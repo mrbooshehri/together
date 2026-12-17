@@ -1,10 +1,10 @@
 # Together Calendar Handover
 
-## Current checkpoint — D3 Personal knowledge and collections complete; D4 next planned
+## Current checkpoint — D4 Complete Planning active
 
-The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D3 are complete at their approved scopes; D4 is next planned and is not active. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
+The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D3 are complete at their approved scopes; D4 is active under `AUTONOMOUS_DEVELOPMENT.md`. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
 
-D0–D3 are complete at their approved scopes. D2 connected existing state owners through the approved app structure; D3 adds the approved About her collection gap. Preserve canonical state ownership and keep production persistence closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
+D0–D3 are complete at their approved scopes. D4 is the only active deliverable. Existing plan/task/milestone/timeline/budget implementations are being integrated into the approved Planning collection and unified Special Plan workspace; Inspiration links will reference canonical Saved Ideas and Message Treasury records. Preserve canonical state ownership and keep production persistence closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
 
 ## D3 closeout — Personal knowledge and collections (complete at approved scope)
 
@@ -14,7 +14,7 @@ Message Treasury, Saved Ideas and Activity Library reuse their existing canonica
 
 **Focused verification:** 122 relevant feature/regression tests passed; the new Remember something integration test passed after the dropdown spacing correction; Flutter analysis reports no issues; targeted Dart format and `git diff --check` pass. The debug APK was built at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`, installed over package `dev.together.together`, and launched successfully on `emulator-5554`; runtime page size is 16384 bytes. Logs showed keyboard transition skipped-frame warnings but no Flutter exception or layout overflow in the reviewed log window. Runtime screenshots are outside Git under `/tmp/together-d3/`, including `about-her.png`, `about-her-populated.png`, `about-her-editor-keyboard.png`, `about-her-light.png`, `message-treasury.png`, `message-draft-populated.png`, `message-details.png`, `saved-ideas.png`, `saved-idea-populated.png`, `activity-library.png`, `activity-populated.png` and `today-final.png`.
 
-Production personal-data persistence remains closed. D3 is complete at the approved scope. D4 is next planned and must not start before explicit owner approval.
+Production personal-data persistence remains closed. D3 is complete at the approved scope. D4 is active under `AUTONOMOUS_DEVELOPMENT.md`; preserve its current uncommitted implementation while continuing.
 
 ### D3 focused correction and acceptance
 
@@ -22,7 +22,7 @@ Corrected featured pastel empty-state headings in dark appearance to use the sha
 
 Runtime acceptance on the existing visible API 36 emulator created a saved synthetic message with body text, created and retrieved a draft, reopened and edited it, exercised required-body validation and unsaved-change protection, and verified the keyboard-open editor/footer and scrollable validation content. The saved message and draft were deleted through the normal confirmed UI flow; Message Treasury returned to its empty state. Screenshot evidence is outside Git under `/tmp/together-d3-correction/`, including `your-space-dark-clean.png`, `your-space-bottom-dark.png`, `message-empty-dark-clean.png`, `message-editor-keyboard.png`, `message-saved-populated.png`, `message-validation-scrolled.png`, `draft-saved.png`, `draft-details.png`, `draft-discard-confirmation.png`, `draft-edited-saved-clean.png`, and `today-after-cleanup.png`. Runtime page size remained 16384 bytes. Reviewed logs showed no Flutter exceptions or layout overflows; keyboard transitions emitted frame-jank warnings, which were not investigated.
 
-Focused verification: 99 shell, design-system and Saved Ideas tests passed; `flutter analyze`, formatting verification and `git diff --check` passed. No feature migration, dependency, schema, persistence-gate, security, or Today redesign was included. D4 remains the next planned deliverable and is not active.
+Focused verification: 99 shell, design-system and Saved Ideas tests passed; `flutter analyze`, formatting verification and `git diff --check` passed. No feature migration, dependency, schema, persistence-gate, security, or Today redesign was included. D4 is active under `AUTONOMOUS_DEVELOPMENT.md`.
 
 ## D2 Alpha closeout — complete at approved scope
 
