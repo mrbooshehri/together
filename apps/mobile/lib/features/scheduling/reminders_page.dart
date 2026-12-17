@@ -39,9 +39,14 @@ final class RemindersPage extends ConsumerWidget {
             Text('Reminders', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: TogetherSpacing.x8),
             const Text(
-              'Choose a date and a lead time. Together records your reminder settings; delivery requires the app to schedule local notifications.',
+              'Keep occasion reminders and gentle, user-authored reminders together. Delivery is not scheduled yet.',
             ),
             const SizedBox(height: TogetherSpacing.x24),
+            TogetherButton(
+              label: 'Add a general reminder',
+              onPressed: () => unawaited(_createGeneral(context, ref)),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
             TogetherButton(
               label: 'Add an occasion reminder',
               onPressed: occasions.value?.isEmpty ?? true
@@ -62,7 +67,7 @@ final class RemindersPage extends ConsumerWidget {
                   ? const TogetherEmptyState(
                       icon: Icons.notifications_none_rounded,
                       title: 'No reminders yet.',
-                      description: 'Add an occasion first, then choose when you would like a reminder.',
+                      description: 'Add a reminder for an occasion or create a general reminder for a little thought.',
                     )
                   : Column(
                       children: [
@@ -221,5 +226,136 @@ final class RemindersPage extends ConsumerWidget {
     await ref
         .read(schedulingCommandsProvider(application))
         .saveReminder(reminder);
+  }
+
+  Future<void> _createGeneral(BuildContext context, WidgetRef ref) async {
+    final draft = await showTogetherModal<(String, int)>(
+      context,
+      (_) => const _GeneralReminderEditor(),
+    );
+    if (draft == null || !context.mounted) return;
+    final date = DateUtils.dateOnly(application.clock());
+    final now = UtcInstant.fromDateTime(application.clock());
+    final reminder = ReminderDefinition(
+      id: SecureUuidV4Generator().next(),
+      title: draft.$1,
+      trigger: SpontaneousReminderTrigger(
+        minimumIntervalDays: draft.$2,
+        maximumIntervalDays: draft.$2,
+        eligibleContexts: const [],
+      ),
+      recurrence: ReminderRecurrenceRule.daily(
+        anchorDate: LocalDate(date.year, date.month, date.day),
+        interval: draft.$2,
+      ),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    await ref
+        .read(schedulingCommandsProvider(application))
+        .saveReminder(reminder);
+  }
+}
+
+final class _GeneralReminderEditor extends StatefulWidget {
+  const _GeneralReminderEditor();
+
+  @override
+  State<_GeneralReminderEditor> createState() => _GeneralReminderEditorState();
+}
+
+final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
+  final _title = TextEditingController();
+  var _intervalDays = 7;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final insets = MediaQuery.viewInsetsOf(context).bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.only(bottom: insets),
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: (constraints.maxHeight - insets).clamp(
+              0,
+              double.infinity,
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'General reminder',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'A reminder you choose for yourself. It will not be sent automatically.',
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _title,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Reminder name',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: _intervalDays,
+                    decoration: const InputDecoration(
+                      labelText: 'Suggested interval',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 1,
+                        child: Text('About every day'),
+                      ),
+                      DropdownMenuItem(
+                        value: 3,
+                        child: Text('About every 3 days'),
+                      ),
+                      DropdownMenuItem(
+                        value: 7,
+                        child: Text('About every week'),
+                      ),
+                      DropdownMenuItem(
+                        value: 14,
+                        child: Text('About every 2 weeks'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _intervalDays = value);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TogetherButton(
+                    label: 'Save reminder',
+                    onPressed: _title.text.trim().isEmpty
+                        ? null
+                        : () => Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pop((_title.text.trim(), _intervalDays)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
