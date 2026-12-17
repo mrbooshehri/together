@@ -10,11 +10,11 @@ Follow `DEVELOPMENT_STRATEGY.md`. Prioritize usable deliverables, existing funct
 
 ## Delegation
 
-Use available local subagents selectively for bounded implementation, testing, UX, architecture and security responsibilities. The lead agent owns integration and final verification. Coordinate shared-file ownership and avoid conflicting concurrent modifications. Do not introduce agent orchestration platforms or external agent services as project dependencies. If subagents are unavailable, continue independently.
+Use available local subagents selectively for bounded implementation, testing, UX, architecture and security responsibilities. The lead agent owns integration and final verification. Coordinate shared-file ownership and avoid conflicting concurrent modifications. Do not introduce agent orchestration platforms or external agent services as project dependencies. If subagents are unavailable, continue independently. Subagent failure is a recoverable internal event, not an owner-intervention checkpoint. The lead agent remains responsible for completing delegated work.
 
 ## Autonomous progression
 
-For each milestone, inspect, implement, verify, correct blocking defects, document, build, commit, push and continue automatically. Do not wait for routine owner acceptance. Keep completed milestones closed unless a genuine regression or dependency requires correction.
+For each milestone, inspect, implement, verify, correct blocking defects, document, build, commit, push and continue automatically. Do not wait for routine owner acceptance. Analysis, subagent completion, commits and milestone completion are continuation points, not stopping points. Keep completed milestones closed unless a genuine regression or dependency requires correction. Routine technical failures must be investigated and resolved autonomously within existing security constraints.
 
 ## Owner-reserved decisions
 
@@ -38,7 +38,7 @@ Resolve ordinary technical blockers autonomously. Record non-blocking issues and
 
 ## Continuity
 
-Maintain `HANDOVER.md` as a durable continuation checkpoint. Before session termination or execution limits, record current implementation, pending changes, verification, blockers, Git status and next concrete action. A replacement agent must resume without reconstructing project context through the owner.
+Maintain `HANDOVER.md` as a durable continuation checkpoint. Before session termination or execution limits, record current implementation, pending changes, verification, blockers, Git status and next concrete action. A replacement agent must resume without reconstructing project context through the owner. Maintain accurate handover records so interrupted sessions resume without repeating completed work.
 
 ## Release boundary
 
