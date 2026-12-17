@@ -26,6 +26,7 @@ import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/occasions_page.dart";
+import "../features/scheduling/reminders_page.dart";
 import "../features/scheduling/special_plan_editor_page.dart";
 import "../features/space/your_space_page.dart";
 import "../features/space/about_her_collection.dart";
@@ -198,6 +199,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   void openOccasions() => _pushContextPage(
     name: '/calendar/occasions',
     builder: (_) => OccasionsPage(application: sessions, onBack: back),
+  );
+
+  void openReminders() => _pushContextPage(
+    name: '/calendar/reminders',
+    builder: (_) => RemindersPage(application: sessions, onBack: back),
   );
 
   void openAboutHer() => _pushSpace(
@@ -404,7 +410,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       return;
     }
     if (result == QuickAction.createReminder) {
-      openUnavailable(s.createReminder);
+      openReminders();
       return;
     }
     if (result == QuickAction.planMoment) {
@@ -606,8 +612,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                               ? CalendarPage(
                                   onAgenda: openAgenda,
                                   onOpenOccasions: () => openOccasions(),
-                                  onOpenReminders: () =>
-                                      openUnavailable('Reminders'),
+                                  onOpenReminders: () => openReminders(),
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
                                   clock: sessions.clock,
