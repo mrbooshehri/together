@@ -4,6 +4,16 @@
 - No Message Treasury runtime blocker remains: a synthetic draft was created, retrieved, opened in details, copied by explicit action and deleted through confirmation. Broader lifecycle and reminder mutation coverage remains in the existing focused automated tests.
 - Android emitted skipped-frame warnings during keyboard show/hide transitions while exercising editors. No Flutter exception or layout overflow was observed; performance was not investigated.
 
+## D3 visual consistency backlog
+
+Deferred non-blocking visual refinements from the focused Your Space and Message Treasury acceptance pass:
+
+- Your Space editorial pastel hierarchy.
+- Redundant section headings.
+- Message category grid density.
+- Legacy filled input appearance.
+- Details sheet and destructive confirmation styling.
+
 # Backlog
 
 ## D2 Alpha regression and deferred-work notes

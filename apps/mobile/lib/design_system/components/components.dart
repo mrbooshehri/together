@@ -1143,11 +1143,22 @@ class TogetherCard extends StatelessWidget {
             child: Padding(
               padding: padding ?? defaultPadding,
               child: effectiveVariant == TogetherCardVariant.featured
-                  ? DefaultTextStyle.merge(
-                      style: const TextStyle(color: TogetherColors.ink),
-                      child: IconTheme(
-                        data: const IconThemeData(color: TogetherColors.ink),
-                        child: child,
+                  ? Theme(
+                      // Explicit textTheme styles inside a featured card
+                      // must keep the approved dark foreground in both
+                      // appearances, just like inherited body text.
+                      data: theme.copyWith(
+                        textTheme: theme.textTheme.apply(
+                          bodyColor: TogetherColors.ink,
+                          displayColor: TogetherColors.ink,
+                        ),
+                      ),
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(color: TogetherColors.ink),
+                        child: IconTheme(
+                          data: const IconThemeData(color: TogetherColors.ink),
+                          child: child,
+                        ),
                       ),
                     )
                   : child,

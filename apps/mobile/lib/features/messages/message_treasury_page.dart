@@ -223,7 +223,11 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
       children: [
         const Icon(Icons.favorite_border_rounded, size: 32),
         const SizedBox(height: TogetherSpacing.x16),
-        Text('No messages yet', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'No messages yet',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: TogetherColors.ink),
+        ),
         const SizedBox(height: TogetherSpacing.x8),
         const Text('Keep your own words here for a moment you choose.'),
         const SizedBox(height: TogetherSpacing.x16),

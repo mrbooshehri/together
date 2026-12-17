@@ -3,6 +3,7 @@ import "package:flutter_test/flutter_test.dart";
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:together/app/app_shell.dart';
 import 'package:together/app/application_state.dart';
+import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/repository_contracts.dart';
@@ -251,10 +252,20 @@ void main() {
   ) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Make time for what matters.'), findsOneWidget);
+
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
     expect(find.text('Your Space'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsOneWidget);
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      isNull,
+    );
     final spaceScroll = find
         .descendant(
           of: find.byType(YourSpacePage),
@@ -271,14 +282,26 @@ void main() {
     await tester.tap(find.text('Saved Ideas'));
     await tester.pumpAndSettle();
     expect(find.text('Saved ideas.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back').last);
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      isNull,
+    );
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.drag(spaceScroll, const Offset(0, 1000));
     await tester.pumpAndSettle();
     expect(find.text('Your Space'), findsOneWidget);
     await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
-    expect(find.text('Make the little things count.'), findsOneWidget);
+    expect(find.text('Make time for what matters.'), findsOneWidget);
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
   });
 
   testWidgets("starts on Today and switches destinations", (tester) async {

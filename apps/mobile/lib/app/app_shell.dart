@@ -676,7 +676,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                   right: 16 + safePadding.right,
                   bottom: bottom + 12,
                   child: TogetherNavigationDock(
-                    selected: selected,
+                    // Your Space is a retained secondary context, not one
+                    // of the four permanent destinations. Keep the origin
+                    // selected in shell state, but do not highlight it while
+                    // the independent Space stack is foregrounded.
+                    selected: spaceVisible ? null : selected,
                     onSelect: select,
                     onQuickActions: showQuickActions,
                   ),

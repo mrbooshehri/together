@@ -26,10 +26,14 @@ void main() {
     tester,
   ) async {
     final application = createApplication();
-    await tester.pumpWidget(_app(application));
+    await tester.pumpWidget(_app(application, dark: true));
     await tester.pumpAndSettle();
 
     expect(find.text('No ideas saved yet'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('No ideas saved yet')).style?.color,
+      TogetherColors.ink,
+    );
     await tester.tap(find.byKey(const ValueKey('idea-add-first')));
     await tester.pumpAndSettle();
 

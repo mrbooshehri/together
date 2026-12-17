@@ -16,6 +16,14 @@ Message Treasury, Saved Ideas and Activity Library reuse their existing canonica
 
 Production personal-data persistence remains closed. D3 is complete at the approved scope. D4 is next planned and must not start before explicit owner approval.
 
+### D3 focused correction and acceptance
+
+Corrected featured pastel empty-state headings in dark appearance to use the shared dark ink foreground, including the Saved Ideas and Message Treasury empty headings. Your Space and its child destinations now show no dock destination selected while preserving the original section in shell state; returning from the secondary context restores the originating route and its selected dock destination. The focused retained-context regression test covers entry from Calendar, a Your Space child route, and return to Calendar.
+
+Runtime acceptance on the existing visible API 36 emulator created a saved synthetic message with body text, created and retrieved a draft, reopened and edited it, exercised required-body validation and unsaved-change protection, and verified the keyboard-open editor/footer and scrollable validation content. The saved message and draft were deleted through the normal confirmed UI flow; Message Treasury returned to its empty state. Screenshot evidence is outside Git under `/tmp/together-d3-correction/`, including `your-space-dark-clean.png`, `your-space-bottom-dark.png`, `message-empty-dark-clean.png`, `message-editor-keyboard.png`, `message-saved-populated.png`, `message-validation-scrolled.png`, `draft-saved.png`, `draft-details.png`, `draft-discard-confirmation.png`, `draft-edited-saved-clean.png`, and `today-after-cleanup.png`. Runtime page size remained 16384 bytes. Reviewed logs showed no Flutter exceptions or layout overflows; keyboard transitions emitted frame-jank warnings, which were not investigated.
+
+Focused verification: 99 shell, design-system and Saved Ideas tests passed; `flutter analyze`, formatting verification and `git diff --check` passed. No feature migration, dependency, schema, persistence-gate, security, or Today redesign was included. D4 remains the next planned deliverable and is not active.
+
 ## D2 Alpha closeout — complete at approved scope
 
 The installable Alpha connects Today and Calendar to the existing Planning repositories. The shared schedule projection feeds Today, Calendar and date-specific Agenda with canonical Occasion, plan, task and milestone records; undated items remain undated, plan/task actions are read-only in Agenda, and empty dates open their matching Agenda. Today now reflects the actual plan count, eligible upcoming records and session action-history availability. Quick Action “Save an idea” opens the existing editor over its origin and returns there after save; its state is visible in the canonical Saved Ideas collection. Existing Care Kit, Activity Library, action-capture/history and Insights flows remain canonical and reactive.

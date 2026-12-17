@@ -181,7 +181,8 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
         const SizedBox(height: TogetherSpacing.x16),
         Text(
           'No ideas saved yet',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: TogetherColors.ink),
         ),
         const SizedBox(height: TogetherSpacing.x8),
         const Text(

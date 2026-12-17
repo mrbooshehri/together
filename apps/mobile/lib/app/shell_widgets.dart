@@ -92,7 +92,7 @@ class TogetherNavigationDock extends StatelessWidget {
     required this.onSelect,
     required this.onQuickActions,
   });
-  final AppDestination selected;
+  final AppDestination? selected;
   final ValueChanged<AppDestination> onSelect;
   final VoidCallback onQuickActions;
   @override

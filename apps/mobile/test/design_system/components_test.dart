@@ -192,6 +192,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('featured card text theme keeps a dark foreground in dark mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        home: Scaffold(
+          body: TogetherCard(
+            variant: TogetherCardVariant.featured,
+            child: Builder(
+              builder: (context) => Text(
+                'Featured empty heading',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final heading = tester.widget<Text>(find.text('Featured empty heading'));
+    expect(heading.style?.color, TogetherColors.ink);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dropdown menu rows fill and align within the field width', (
     tester,
   ) async {
