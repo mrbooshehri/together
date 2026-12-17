@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/calendar_page.dart';
+import 'package:together/features/agenda/agenda_data.dart';
 import 'package:together/l10n/app_localizations.dart';
 
-Widget _calendar({required double textScale, double width = 320}) {
+Widget _calendar({
+  required double textScale,
+  double width = 320,
+  void Function(DateTime, AgendaSession?)? onAgenda,
+}) {
   return MediaQuery(
     data: MediaQueryData(
       size: Size(width, 800),
@@ -18,12 +23,42 @@ Widget _calendar({required double textScale, double width = 320}) {
         clock: () => DateTime(2026, 6, 15),
         onProfile: () {},
         bottomPadding: 24,
+        onAgenda: onAgenda,
       ),
     ),
   );
 }
 
 void main() {
+  testWidgets('selecting an empty month date opens its matching Agenda', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    DateTime? openedDate;
+    AgendaSession? openedSession;
+    await tester.pumpWidget(
+      _calendar(
+        textScale: 1,
+        width: 390,
+        onAgenda: (date, session) {
+          openedDate = date;
+          openedSession = session;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20').first);
+    await tester.pumpAndSettle();
+
+    expect(DateUtils.isSameDay(openedDate, DateTime(2026, 6, 20)), isTrue);
+    expect(openedSession, isNotNull);
+    expect(openedSession!.items, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'production Calendar Month mode renders at normal and large text',
     (tester) async {

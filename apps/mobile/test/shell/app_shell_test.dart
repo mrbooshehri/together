@@ -212,6 +212,37 @@ void main() {
     );
     expect(find.text('A small shared adventure'), findsOneWidget);
     expect(find.text('Showing 1 of 1 plans'), findsOneWidget);
+    await tester.tap(find.text('Today').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 saved plans'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Your plans creation is reflected on Today', (tester) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create your first plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create your first plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-plan-name')),
+      'Today connected synthetic plan',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Today').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1 saved plans'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -418,6 +449,37 @@ void main() {
       Theme.of(tester.element(find.text('Appearance'))).brightness,
       Brightness.dark,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Quick Action saves an idea without leaving its origin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insights').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quick actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save an idea'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('What are you thinking?'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-title-field')),
+      'A synthetic idea',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('idea-save')));
+    await tester.pumpAndSettle();
+
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    expect(application.savedIdeas.ideas, hasLength(1));
+    expect(application.savedIdeas.ideas.single.title, 'A synthetic idea');
+    expect(find.text('The little things add up.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -16,7 +16,7 @@ void main() {
       );
       expect(find.text('Enjoy the moment.'), findsNothing);
     } else {
-      expect(find.text('Enjoy the moment.'), findsOneWidget);
+      expect(find.text('Nothing urgent.'), findsOneWidget);
       expect(
         find.text(
           'A thoughtful moment can be as simple as asking what would help.',

@@ -1,5 +1,12 @@
 # Backlog
 
+## D2 Alpha regression and deferred-work notes
+
+- The one Alpha-wide `flutter test` run on 2026-12-17 reported **811 tests with 18 failures**. After that run, the stale normal-Today expectation in `test/widget_test.dart` was updated to match the supported “Nothing urgent” state; the focused shell/widget rerun then passed (**19 tests**). The schedule projection and Calendar/Agenda/Today integration set passed (**67 tests**), and shell tests/analyze/format/diff checks passed.
+- Focused diagnostics of existing non-D2 test files still report five failures: `application_state_test.dart` profile-appearance selection and four `theme_overlay_test.dart` cases (Care Kit, Care preference, Cycle record and date-picker overlays). Twelve other full-run failures were not individually identified in the captured summary. The full suite remains unclean; these failures are not confirmed as D2 regressions and need baseline classification before a later product-wide checkpoint. The two historically reproduced baseline failures remain listed below.
+- General Create Reminder, Remember something and Add an occasion Quick Actions remain explicitly unavailable. General occasion/reminder collections, native Calendar integration, Availability subpages/holiday datasets, unsupported About her data categories and the other D3–D9 capabilities were not implemented in D2.
+- D2 runtime startup showed 90 and 98 skipped frames on the fresh debug launch. This is an observation only; no cause or user-visible impact was investigated and no optimization was attempted.
+
 ## R1.3.3 runtime build interruption — resolved
 
 An earlier managed debug build stopped at `:app:mergeDebugAssets` on HTTP 403 responses for dynamic AndroidX test metadata. A later clean managed-session start built, installed and launched the corrected debug app without dependency or repository configuration changes. Runtime acceptance then passed on the existing 16 KB emulator; see the current R1.3.3 entry in `docs/development/HANDOVER.md`. No dependency workaround or security change was made.
@@ -30,7 +37,7 @@ The R0 source audit at `a96d1c6` records known usability issues for R1–R7; no 
 
 Screenshot coverage remains incomplete for deeper workflows, especially Cycle management, Goals, Action History, Message Treasury, Saved Ideas, General Activity Library and Settings/Availability subpages. D1 added representative shell/navigation runtime screenshots outside Git under `/tmp/together-d1/`; these do not verify every screen. See `docs/design/SCREEN_INVENTORY.md` for current-vs-target screen status and `docs/architecture/NAVIGATION_AUDIT.md` for navigation acceptance scenarios.
 
-Approved open decisions remain unresolved: typography/icon family; dark Save vs pastel primary button; active dock reselection; per-record primary actions; About her model compatibility/migration; holiday data provenance/license/coverage/update policy; deferred feature placement/open-source license; and all production-persistence security gates. D1 is complete and D2 is next planned; it needs separate owner authorization. M5 is on hold until redesign acceptance; M6 scheduling integration and M7 contextual Today remain later feature-development milestones. Do not treat this backlog note as implementation authorization.
+Approved open decisions remain unresolved: typography/icon family; dark Save vs pastel primary button; active dock reselection; per-record primary actions; About her model compatibility/migration; holiday data provenance/license/coverage/update policy; deferred feature placement/open-source license; and all production-persistence security gates. D1 and D2 are complete at their approved scopes; D3 is next planned and requires separate owner authorization. M5 is on hold until redesign acceptance; M6 scheduling integration and M7 contextual Today remain later feature-development milestones. Do not treat this backlog note as implementation authorization.
 
 ## Planning runtime performance follow-up
 

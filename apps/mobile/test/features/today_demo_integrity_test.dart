@@ -33,17 +33,18 @@ void main() {
     expect(find.byIcon(Icons.info_outline), findsNothing);
     expect(find.textContaining('chocolate'), findsNothing);
     expect(find.textContaining('example schedule'), findsNothing);
-    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    scroll.position.jumpTo(scroll.position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(find.text('Looking ahead'), findsOneWidget);
-    expect(find.text('Little moments'), findsOneWidget);
-    expect(
-      find.text(
-        'Upcoming plans and occasions will appear here when available.',
-      ),
-      findsOneWidget,
+    await tester.scrollUntilVisible(
+      find.text('Looking ahead'),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    expect(find.text('Looking ahead'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Little moments'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Little moments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -15,6 +15,8 @@ class CalendarEvent {
     this.location,
     this.reminder,
     this.notes,
+    this.actionable,
+    this.eligibleForLookingAhead = false,
   });
   final String title;
 
@@ -28,6 +30,12 @@ class CalendarEvent {
   final String? location;
   final String? reminder;
   final String? notes;
+
+  /// Only explicit, temporary demo activities may be completed from Agenda.
+  final bool? actionable;
+
+  /// Whether this record is eligible for the non-committal Today preview.
+  final bool eligibleForLookingAhead;
   bool get isAllDay => time == null;
 
   String timeLabel(BuildContext context) => time == null
@@ -63,6 +71,7 @@ class CalendarDemoFixtures {
       time: const TimeOfDay(hour: 12, minute: 30),
       category: CalendarCategory.plan,
       source: 'Together activities',
+      actionable: true,
     ),
     CalendarEvent(
       id: 'demo-dinner-together',
@@ -71,6 +80,7 @@ class CalendarDemoFixtures {
       time: const TimeOfDay(hour: 19, minute: 0),
       category: CalendarCategory.plan,
       source: 'Together activities',
+      actionable: true,
     ),
     CalendarEvent(
       id: 'demo-work-focus',

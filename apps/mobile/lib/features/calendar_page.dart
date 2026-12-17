@@ -14,6 +14,7 @@ import 'calendar/calendar_components.dart';
 import 'calendar/calendar_daily_sheet.dart';
 import 'calendar/calendar_upcoming.dart';
 import 'calendar/calendar_fixtures.dart';
+import 'calendar/calendar_scheduled_records.dart';
 import 'agenda/agenda_data.dart';
 import 'calendar/calendar_month_view.dart';
 import 'calendar/calendar_year_view.dart';
@@ -87,9 +88,15 @@ class _CalendarPageState extends State<CalendarPage> {
         final sourceState = ref.watch(
           calendarSourceConfigurationsProvider(sessions),
         );
+        final scheduledState = ref.watch(
+          calendarScheduledRecordsProvider(sessions),
+        );
         return _buildWithSources(
           context,
           sourceState.asData?.value ?? const [],
+          scheduledState: scheduledState,
+          onRetryScheduled: () =>
+              ref.invalidate(calendarScheduledRecordsProvider(sessions)),
         );
       },
     );
@@ -97,8 +104,10 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget _buildWithSources(
     BuildContext context,
-    List<CalendarSourceConfiguration> configuredSources,
-  ) {
+    List<CalendarSourceConfiguration> configuredSources, {
+    AsyncValue<CalendarScheduledRecords>? scheduledState,
+    VoidCallback? onRetryScheduled,
+  }) {
     final s = AppLocalizations.of(context)!;
     final visibleSources = {
       ...sources,
@@ -106,9 +115,10 @@ class _CalendarPageState extends State<CalendarPage> {
         if (source.enabled && source.state == CalendarSourceState.available)
           source.displayName,
     };
-    final sample = demo
-        ? CalendarDemoFixtures.events(today)
-        : <CalendarEvent>[];
+    final sample = <CalendarEvent>[
+      if (demo) ...CalendarDemoFixtures.events(today),
+      ...?scheduledState?.asData?.value.events,
+    ];
     final visible =
         sample
             .where(
@@ -160,6 +170,20 @@ class _CalendarPageState extends State<CalendarPage> {
               yearView: yearView,
               onYearViewChanged: (value) => setState(() => yearView = value),
             ),
+            if (scheduledState?.hasError ?? false) ...[
+              const SizedBox(height: 12),
+              TogetherErrorState(
+                title: 'Together records are unavailable.',
+                message: 'Calendar could not load plans and occasions. Existing records were not changed.',
+                retryLabel: 'Retry',
+                onRetry: onRetryScheduled,
+              ),
+            ] else if (scheduledState?.isLoading ?? false) ...[
+              const SizedBox(height: 12),
+              const TogetherLoadingState(
+                label: 'Loading Together calendar records',
+              ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -201,7 +225,10 @@ class _CalendarPageState extends State<CalendarPage> {
                             displayed = DateTime(d.year, d.month);
                             selected = d;
                           });
-                          widget.onAgenda?.call(d, null);
+                          widget.onAgenda?.call(
+                            d,
+                            AgendaSession(items: visible.map(AgendaItem.new)),
+                          );
                         },
                         onToday: _goToToday,
                       ),
@@ -230,13 +257,23 @@ class _CalendarPageState extends State<CalendarPage> {
                           selected = d;
                           displayed = DateTime(d.year, d.month);
                         });
+                        if (widget.onAgenda != null) {
+                          widget.onAgenda!(
+                            d,
+                            AgendaSession(items: visible.map(AgendaItem.new)),
+                          );
+                          return;
+                        }
                         final dayEvents = visible
                             .where(
                               (event) => DateUtils.isSameDay(event.date, d),
                             )
                             .toList();
                         if (dayEvents.isEmpty) {
-                          widget.onAgenda?.call(d, null);
+                          widget.onAgenda?.call(
+                            d,
+                            AgendaSession(items: visible.map(AgendaItem.new)),
+                          );
                           return;
                         }
                         final event = await showTogetherModal<Object>(

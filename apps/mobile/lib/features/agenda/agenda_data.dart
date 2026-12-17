@@ -17,7 +17,8 @@ class AgendaItem {
         event.time?.hour ?? 'all-day',
         event.time?.minute ?? 0,
       ].join(':');
-  bool get actionable => event.source == 'Together activities';
+  bool get actionable =>
+      event.actionable ?? event.source == 'Together activities';
 }
 
 /// A temporary schedule shared by a demo screen and its Agenda route.

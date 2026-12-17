@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/application_state.dart';
 import '../../app/demo_configuration.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../l10n/app_localizations.dart';
 import '../agenda/agenda_data.dart';
 import '../calendar/calendar_category.dart';
+import '../calendar/calendar_scheduled_records.dart';
+import '../insights/recorded_action_providers.dart';
 import 'today_strings.dart';
 
-class TodayPage extends StatefulWidget {
+class TodayPage extends ConsumerStatefulWidget {
   const TodayPage({
     super.key,
     required this.onProfile,
@@ -20,7 +24,9 @@ class TodayPage extends StatefulWidget {
     this.onAgenda,
     this.clock,
     this.agendaSession,
+    this.sessions,
     this.onSessionChanged,
+    this.onHistory,
     this.demoSettings,
   });
   final VoidCallback onProfile, onCalendar, onInsights, onPlanning;
@@ -28,19 +34,20 @@ class TodayPage extends StatefulWidget {
   final double bottomPadding;
   final DateTime Function()? clock;
   final AgendaSession? agendaSession;
+  final ApplicationSessions? sessions;
   final VoidCallback? onSessionChanged;
+  final VoidCallback? onHistory;
   final DemoSettings? demoSettings;
   @override
-  State<TodayPage> createState() => _TodayPageState();
+  ConsumerState<TodayPage> createState() => _TodayPageState();
 }
 
-class _TodayPageState extends State<TodayPage> {
+class _TodayPageState extends ConsumerState<TodayPage> {
   late final DateTime now = (widget.clock ?? DateTime.now)();
   bool get demo => (widget.demoSettings ?? DemoConfiguration.current).today;
   late final AgendaSession _demoAgenda =
       widget.agendaSession ??
       AgendaSession(items: demo ? demoAgenda(now) : const []);
-  List<AgendaItem> get _todayItems => agendaForDay(_demoAgenda.items, now);
   bool completed = false;
   bool snoozed = false;
   int count = 5;
@@ -74,12 +81,30 @@ class _TodayPageState extends State<TodayPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
+    final sessions = widget.sessions;
+    final scheduleState = sessions == null
+        ? null
+        : ref.watch(calendarScheduledRecordsProvider(sessions));
+    final scheduledRecords = scheduleState?.asData?.value;
+    final agenda = _agendaFor(scheduledRecords);
+    final todayItems = agendaForDay(agenda.items, now);
+    final actionState = sessions == null
+        ? null
+        : ref.watch(recordedActionHistoryProvider(sessions));
+    final actionHistory = actionState?.asData?.value.history;
+    final plansDescription = scheduleState?.hasError == true
+        ? 'Plans are unavailable right now.'
+        : scheduleState?.isLoading == true && scheduledRecords == null
+        ? 'Loading your plans…'
+        : (scheduledRecords?.plans.length ?? 0) == 0
+        ? 'No plans yet. Make time for what matters.'
+        : '${scheduledRecords!.plans.length} saved plans. Make time for what matters.';
     final children = <Widget>[
       TogetherShellHeader(onProfile: widget.onProfile),
       const SizedBox(height: 24),
       _TodayHeading(date: now, onCalendar: widget.onCalendar),
       const SizedBox(height: 16),
-      _YourPlansEntry(onTap: widget.onPlanning),
+      _YourPlansEntry(onTap: widget.onPlanning, description: plansDescription),
       const SizedBox(height: 32),
       _Header(title: s.featuredGesture),
       const SizedBox(height: 12),
@@ -133,15 +158,15 @@ class _TodayPageState extends State<TodayPage> {
         _Header(
           title: s.yourDay,
           trailing: 'View agenda',
-          onTrailing: () => widget.onAgenda?.call(now, _demoAgenda),
+          onTrailing: () => widget.onAgenda?.call(now, agenda),
         ),
         const SizedBox(height: 12),
         TogetherCard(
           child: Column(
             children: [
-              for (var index = 0; index < _todayItems.length; index++) ...[
+              for (var index = 0; index < todayItems.length; index++) ...[
                 if (index > 0) const Divider(),
-                _todayAgendaTile(_todayItems[index]),
+                _todayAgendaTile(todayItems[index], agenda),
               ],
             ],
           ),
@@ -179,10 +204,10 @@ class _TodayPageState extends State<TodayPage> {
           onTrailing: widget.onCalendar,
         ),
         const SizedBox(height: 12),
-        TogetherCard(
-          child: const Text(
-            'Upcoming plans and occasions will appear here when available.',
-          ),
+        _LookingAhead(
+          state: scheduleState,
+          records: scheduledRecords,
+          onOpenCalendar: widget.onCalendar,
         ),
         const SizedBox(height: 32),
         _Header(
@@ -192,14 +217,56 @@ class _TodayPageState extends State<TodayPage> {
         ),
         const SizedBox(height: 12),
         TogetherCard(
-          onTap: widget.onInsights,
-          child: const Text('Explore the small moments you choose to record.'),
+          onTap: widget.onHistory ?? widget.onInsights,
+          child: Text(
+            actionState?.hasError == true
+                ? 'Recorded moments are unavailable right now.'
+                : actionState?.isLoading == true && actionHistory == null
+                ? 'Loading recorded moments…'
+                : actionHistory == null
+                ? 'Activity history is not available in this session.'
+                : actionHistory.effectiveActions.isEmpty
+                ? 'No moments recorded yet.'
+                : '${actionHistory.effectiveActions.length} recorded moments. See what you have done together.',
+          ),
         ),
         const SizedBox(height: 32),
-        TextButton(
-          onPressed: () => widget.onAgenda?.call(now, _demoAgenda),
-          child: const Text('View agenda'),
+        _Header(
+          title: s.yourDay,
+          trailing: 'View agenda',
+          onTrailing: () => widget.onAgenda?.call(now, agenda),
         ),
+        const SizedBox(height: 12),
+        if (scheduleState?.hasError ?? false)
+          TogetherErrorState(
+            title: 'Today’s schedule is unavailable.',
+            message: 'Your saved records have not been changed.',
+            retryLabel: 'Open Calendar',
+            onRetry: widget.onCalendar,
+          )
+        else if ((scheduleState?.isLoading ?? false) &&
+            scheduledRecords == null)
+          const TogetherCard(
+            child: TogetherLoadingState(label: 'Loading today’s schedule'),
+          )
+        else if (todayItems.isEmpty)
+          const TogetherEmptyState(
+            icon: Icons.calendar_today_outlined,
+            title: 'Nothing scheduled for today.',
+            description: 'Your selected day has no scheduled Together records.',
+          )
+        else
+          TogetherCard(
+            child: Column(
+              children: [
+                for (var index = 0; index < todayItems.length; index++) ...[
+                  if (index > 0) const Divider(),
+                  _todayAgendaTile(todayItems[index], agenda),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 32),
         TogetherEmptyState(
           icon: Icons.auto_awesome_outlined,
           title: s.emptyTodayTitle,
@@ -224,6 +291,15 @@ class _TodayPageState extends State<TodayPage> {
     );
   }
 
+  AgendaSession _agendaFor(CalendarScheduledRecords? records) {
+    final explicitSession = widget.agendaSession;
+    if (explicitSession != null) return explicitSession;
+    if (records != null) {
+      return AgendaSession(items: records.events.map(AgendaItem.new));
+    }
+    return _demoAgenda;
+  }
+
   Future<void> _snooze() async {
     final result = await showTogetherModal<bool>(
       context,
@@ -232,7 +308,7 @@ class _TodayPageState extends State<TodayPage> {
     if (result == true && mounted) setState(() => snoozed = true);
   }
 
-  Widget _todayAgendaTile(AgendaItem item) => ListTile(
+  Widget _todayAgendaTile(AgendaItem item, AgendaSession agenda) => ListTile(
     contentPadding: EdgeInsets.zero,
     leading: Icon(
       item.event.category == CalendarCategory.plan
@@ -247,15 +323,15 @@ class _TodayPageState extends State<TodayPage> {
     ),
     trailing: item.actionable
         ? IconButton(
-            tooltip: _demoAgenda.isCompleted(item.id)
+            tooltip: agenda.isCompleted(item.id)
                 ? 'Mark ${item.event.title} incomplete'
                 : 'Complete ${item.event.title}',
             onPressed: () {
-              setState(() => _demoAgenda.toggle(item.id));
+              setState(() => agenda.toggle(item.id));
               widget.onSessionChanged?.call();
             },
             icon: Icon(
-              _demoAgenda.isCompleted(item.id)
+              agenda.isCompleted(item.id)
                   ? Icons.check_circle
                   : Icons.check_circle_outline,
             ),
@@ -274,10 +350,73 @@ class _TodayPageState extends State<TodayPage> {
   );
 }
 
+final class _LookingAhead extends StatelessWidget {
+  const _LookingAhead({
+    required this.state,
+    required this.records,
+    required this.onOpenCalendar,
+  });
+
+  final AsyncValue<CalendarScheduledRecords>? state;
+  final CalendarScheduledRecords? records;
+  final VoidCallback onOpenCalendar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state?.hasError ?? false) {
+      return TogetherErrorState(
+        title: 'Upcoming records are unavailable.',
+        message: 'Your saved records have not been changed.',
+        retryLabel: 'Open Calendar',
+        onRetry: onOpenCalendar,
+      );
+    }
+    if ((state?.isLoading ?? false) && records == null) {
+      return const TogetherCard(
+        child: TogetherLoadingState(label: 'Loading upcoming records'),
+      );
+    }
+    final events = records?.upcomingEvents.take(3).toList() ?? const [];
+    if (events.isEmpty) {
+      return const TogetherCard(
+        child: Text(
+          'No upcoming plans, preparation or occasions are available yet.',
+        ),
+      );
+    }
+    final locale = Localizations.localeOf(context).toString();
+    return TogetherCard(
+      padding: const EdgeInsetsDirectional.all(TogetherSpacing.x12),
+      child: Column(
+        children: [
+          for (var index = 0; index < events.length; index++) ...[
+            if (index > 0) const Divider(height: TogetherSpacing.x12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              onTap: onOpenCalendar,
+              leading: Icon(
+                events[index].category == CalendarCategory.occasion
+                    ? Icons.celebration_outlined
+                    : Icons.calendar_month_outlined,
+              ),
+              title: Text(events[index].title),
+              subtitle: Text(
+                '${DateFormat.MMMEd(locale).format(events[index].date)}'
+                '${events[index].time == null ? '' : ' · ${events[index].timeLabel(context)}'}',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 final class _YourPlansEntry extends StatelessWidget {
-  const _YourPlansEntry({required this.onTap});
+  const _YourPlansEntry({required this.onTap, required this.description});
 
   final VoidCallback onTap;
+  final String description;
 
   @override
   Widget build(BuildContext context) => TogetherCard(
@@ -313,10 +452,7 @@ final class _YourPlansEntry extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: TogetherSpacing.x4),
-              Text(
-                'Make time for what matters.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(description, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),

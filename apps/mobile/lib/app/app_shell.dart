@@ -21,6 +21,7 @@ import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
 import "../domain/planning_models.dart";
 import "../features/ideas/saved_ideas_page.dart";
+import "../features/ideas/saved_idea_form_sheet.dart";
 import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
@@ -380,7 +381,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       return;
     }
     if (result == QuickAction.saveIdea) {
-      openSavedIdeas();
+      unawaited(_openSaveIdea());
       return;
     }
     if (result == QuickAction.rememberSomething) {
@@ -408,6 +409,16 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       QuickAction.rememberSomething => 'Remember something',
       QuickAction.addOccasion => 'Add an occasion',
     });
+  }
+
+  Future<void> _openSaveIdea() async {
+    final saved = await sheet<bool>(
+      (_) => SavedIdeaFormSheet(application: sessions),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(const SnackBar(content: Text('Idea saved')));
+    }
   }
 
   void _pushContextPage({
@@ -543,8 +554,12 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
                                   onAgenda: openAgenda,
-                                  agendaSession: sessions.agenda,
+                                  agendaSession: sessions.demoSettings.agenda
+                                      ? sessions.agenda
+                                      : null,
+                                  sessions: sessions,
                                   onSessionChanged: sessionChanged,
+                                  onHistory: openActionHistory,
                                   demoSettings: sessions.demoSettings,
                                   clock: sessions.clock,
                                   onCalendar: () =>
