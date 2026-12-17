@@ -132,6 +132,7 @@ class CalendarSourcesSheet extends StatelessWidget {
     this.isDemo = false,
     this.configuredSources = const [],
     this.onConfiguredSourceChanged,
+    this.onReviewConfiguredSource,
     this.onDiscoverDeviceCalendars,
     this.isDiscoveringCalendars = false,
     this.discoveryMessage,
@@ -143,6 +144,8 @@ class CalendarSourcesSheet extends StatelessWidget {
   final List<CalendarSourceConfiguration> configuredSources;
   final void Function(CalendarSourceConfiguration, bool)?
   onConfiguredSourceChanged;
+  final Future<void> Function(CalendarSourceConfiguration)?
+  onReviewConfiguredSource;
   final Future<void> Function()? onDiscoverDeviceCalendars;
   final bool isDiscoveringCalendars;
   final String? discoveryMessage;
@@ -267,6 +270,7 @@ class CalendarSourcesSheet extends StatelessWidget {
                     _ConfiguredCalendarSourceRow(
                       source: source,
                       onChanged: onConfiguredSourceChanged,
+                      onReview: onReviewConfiguredSource,
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -293,10 +297,12 @@ class _ConfiguredCalendarSourceRow extends StatelessWidget {
   const _ConfiguredCalendarSourceRow({
     required this.source,
     required this.onChanged,
+    required this.onReview,
   });
 
   final CalendarSourceConfiguration source;
   final void Function(CalendarSourceConfiguration, bool)? onChanged;
+  final Future<void> Function(CalendarSourceConfiguration)? onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +353,13 @@ class _ConfiguredCalendarSourceRow extends StatelessWidget {
                     ? (enabled) => onChanged!(source, enabled)
                     : null,
               ),
+              if (source.state == CalendarSourceState.rediscoveredNeedsReview &&
+                  onReview != null)
+                IconButton(
+                  tooltip: 'Review calendar source',
+                  onPressed: () => onReview!(source),
+                  icon: const Icon(Icons.fact_check_outlined),
+                ),
             ],
           ),
         ),

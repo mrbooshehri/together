@@ -379,12 +379,25 @@ class _CalendarPageState extends State<CalendarPage> {
                       await AndroidCalendarBridge.discoverCalendars();
                   if (!context.mounted) return;
                   if (!discovery.permissionGranted) {
+                    final commands = ProviderScope.containerOf(
+                      context,
+                      listen: false,
+                    ).read(schedulingCommandsProvider(widget.sessions!));
+                    for (final source in configuredSources) {
+                      if (source.providerId == 'android-calendar-provider' &&
+                          source.enabled &&
+                          source.state == CalendarSourceState.available) {
+                        await commands.saveCalendarSource(
+                          source.revokePermission(),
+                        );
+                      }
+                    }
                     discoveryMessage = 'Calendar access was not granted. No calendars were added.';
                   } else {
-                    final identities = configuredSources
-                        .map((source) => source.providerScopedIdentity)
-                        .toSet();
+                    final discoveredIdentities = <String>{};
                     var added = 0;
+                    var returned = 0;
+                    var missing = 0;
                     final commands = ProviderScope.containerOf(
                       context,
                       listen: false,
@@ -393,22 +406,54 @@ class _CalendarPageState extends State<CalendarPage> {
                       final accountScope = calendar.accountScope;
                       final identity =
                           'android-calendar-provider|$accountScope|${calendar.calendarId}';
-                      if (!identities.add(identity)) continue;
-                      await commands.saveCalendarSource(
-                        CalendarSourceConfiguration(
-                          id: SecureUuidV4Generator().next(),
-                          providerId: 'android-calendar-provider',
-                          accountScope: accountScope,
-                          providerCalendarId: calendar.calendarId,
-                          displayName: calendar.displayName,
-                          enabled: false,
-                        ),
+                      discoveredIdentities.add(identity);
+                      final matching = configuredSources.where(
+                        (source) => source.providerScopedIdentity == identity,
                       );
-                      added++;
+                      final current = matching.isEmpty ? null : matching.first;
+                      if (current == null) {
+                        await commands.saveCalendarSource(
+                          CalendarSourceConfiguration(
+                            id: SecureUuidV4Generator().next(),
+                            providerId: 'android-calendar-provider',
+                            accountScope: accountScope,
+                            providerCalendarId: calendar.calendarId,
+                            displayName: calendar.displayName,
+                            enabled: false,
+                          ),
+                        );
+                        added++;
+                      } else if (current.state ==
+                          CalendarSourceState.available) {
+                        if (current.displayName != calendar.displayName) {
+                          await commands.saveCalendarSource(
+                            current.rename(calendar.displayName),
+                          );
+                        }
+                      } else {
+                        await commands.saveCalendarSource(
+                          current.rediscover(
+                            displayName: calendar.displayName,
+                            scopedIdentity: identity,
+                          ),
+                        );
+                        returned++;
+                      }
+                    }
+                    for (final source in configuredSources) {
+                      if (source.providerId != 'android-calendar-provider' ||
+                          discoveredIdentities.contains(
+                            source.providerScopedIdentity,
+                          ) ||
+                          source.state != CalendarSourceState.available) {
+                        continue;
+                      }
+                      await commands.saveCalendarSource(source.markMissing());
+                      missing++;
                     }
                     discoveryMessage = discovery.calendars.isEmpty
                         ? 'No readable calendars were found on this device.'
-                        : 'Found ${discovery.calendars.length} calendars. $added new; new calendars start off.';
+                        : 'Found ${discovery.calendars.length} calendars. $added new, $returned need review, $missing unavailable.';
                   }
                 } on PlatformException {
                   if (!context.mounted) return;
@@ -427,6 +472,45 @@ class _CalendarPageState extends State<CalendarPage> {
             ? null
             : (source, enabled) {
                 _setConfiguredSource(source, enabled);
+                updateSheet(() {});
+              },
+        onReviewConfiguredSource: widget.sessions == null
+            ? null
+            : (source) async {
+                final enable = await showTogetherModal<bool>(
+                  context,
+                  (modalContext) => AlertDialog(
+                    title: const Text('Review calendar source'),
+                    content: Text(
+                      '“${source.displayName}” is available again. Enable it in Together?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(modalContext).pop(false),
+                        child: const Text('Keep off'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(modalContext).pop(true),
+                        child: const Text('Enable'),
+                      ),
+                    ],
+                  ),
+                );
+                if (!context.mounted || enable == null) return;
+                try {
+                  await ProviderScope.containerOf(context, listen: false)
+                      .read(schedulingCommandsProvider(widget.sessions!))
+                      .saveCalendarSource(
+                        source.confirmRediscovered(enable: enable),
+                      );
+                } catch (_) {
+                  if (context.mounted) {
+                    setState(
+                      () => discoveryMessage =
+                          'Calendar source could not be updated.',
+                    );
+                  }
+                }
                 updateSheet(() {});
               },
         onChanged: (source, enabled) {

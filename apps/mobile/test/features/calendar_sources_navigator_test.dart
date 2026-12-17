@@ -4,6 +4,8 @@ import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/calendar/calendar_components.dart';
 import 'package:together/features/calendar/together_period_navigator.dart';
+import 'package:together/domain/calendar_source.dart';
+import 'package:together/domain/value_types.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -283,6 +285,46 @@ void main() {
       lessThan(800),
     );
     expect(find.text('Done'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rediscovered calendar requires an explicit review action', (
+    tester,
+  ) async {
+    final source =
+        CalendarSourceConfiguration(
+          id: UuidV4.parse('00000000-0000-4000-8000-000000000001'),
+          providerId: 'android-calendar-provider',
+          accountScope: 'local',
+          providerCalendarId: '12',
+          displayName: 'Personal',
+        ).rediscover(
+          displayName: 'Personal calendar',
+          scopedIdentity: 'android-calendar-provider|local|12',
+        );
+    CalendarSourceConfiguration? reviewed;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: CalendarSourcesSheet(
+            sources: const ['Together activities'],
+            selected: const {'Together activities'},
+            configuredSources: [source],
+            onChanged: (_, _) {},
+            onReviewConfiguredSource: (value) async {
+              reviewed = value;
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Review before enabling'), findsOneWidget);
+    await tester.tap(find.byTooltip('Review calendar source'));
+    await tester.pumpAndSettle();
+    expect(reviewed, same(source));
     expect(tester.takeException(), isNull);
   });
   testWidgets('dark sources switch changes once and Done dismisses safely', (
