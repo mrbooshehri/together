@@ -17,6 +17,7 @@ Widget careApp({
   CareActivitySession? activitySession,
   double scale = 1,
   bool dark = false,
+  VoidCallback? onOpenReminders,
 }) => ProviderScope(
   child: MaterialApp(
     theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
@@ -33,6 +34,7 @@ Widget careApp({
       clock: () => DateTime(2026, 11, 30),
       fixture: fixture,
       activitySession: activitySession,
+      onOpenReminders: onOpenReminders,
     ),
   ),
 );
@@ -62,6 +64,21 @@ Future<void> revealCareOverview(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('Care reminders open the canonical reminders destination', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(careApp(onOpenReminders: () => opened++));
+    await tester.pumpAndSettle();
+    final entry = find.byKey(const ValueKey('care-reminders-entry'));
+    await revealCareOverview(tester, entry);
+
+    expect(entry, findsOneWidget);
+    await tester.tap(entry);
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final scenario in [CareScenario.everyday, CareScenario.disabled]) {
     testWidgets(
       'generic $scenario ideas have no completion or logging controls',
@@ -593,7 +610,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-      expect(find.text('Ready when needed.'), findsOneWidget);
+      expect(find.text('No supplies tracked yet.'), findsOneWidget);
       expect(
         find.text('Add her essentials and keep track of supplies.'),
         findsOneWidget,

@@ -112,7 +112,7 @@ class InventorySummary {
       sufficient = items.where((i) => i.usable(now)).length;
   final int total, restock, sufficient;
   String get headline => total == 0
-      ? 'Ready when needed.'
+      ? 'No supplies tracked yet.'
       : restock == 1
       ? '1 item to restock'
       : restock > 1

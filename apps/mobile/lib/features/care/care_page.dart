@@ -26,6 +26,7 @@ class CarePage extends ConsumerStatefulWidget {
     super.key,
     required this.onProfile,
     this.onAboutHer,
+    this.onOpenReminders,
     required this.bottomPadding,
     this.clock,
     this.fixture,
@@ -35,6 +36,7 @@ class CarePage extends ConsumerStatefulWidget {
   });
   final VoidCallback onProfile;
   final VoidCallback? onAboutHer;
+  final VoidCallback? onOpenReminders;
   final double bottomPadding;
   final DateTime Function()? clock;
   final CareFixture? fixture;
@@ -393,6 +395,36 @@ class _CarePageState extends ConsumerState<CarePage> {
                 ),
               ),
               const SizedBox(height: 24),
+              if (widget.onOpenReminders != null) ...[
+                TogetherCard(
+                  key: const ValueKey('care-reminders-entry'),
+                  onTap: widget.onOpenReminders,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.notifications_none_rounded),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Care reminders',
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Manage user-authored reminders. Delivery is not scheduled yet.',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
               TogetherCard(
                 key: const ValueKey('care-about-her-entry'),
                 onTap: widget.onAboutHer,

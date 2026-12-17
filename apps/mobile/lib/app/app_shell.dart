@@ -623,6 +623,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                               ? CarePage(
                                   onProfile: showProfile,
                                   onAboutHer: openAboutHerContextual,
+                                  onOpenReminders: openReminders,
                                   bottomPadding: bottom + dockHeight + 48,
                                   clock: sessions.clock,
                                   sessions: sessions.care,

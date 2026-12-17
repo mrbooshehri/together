@@ -89,7 +89,7 @@ void main() {
     expect(item.copyWith(clearQuantity: true).stock, StockStatus.unknown);
     expect(item.copyWith(quantity: 0).stock, StockStatus.out);
     expect(item.copyWith(quantity: 1).stock, StockStatus.low);
-    expect(InventorySummary([], now).headline, 'Ready when needed.');
+    expect(InventorySummary([], now).headline, 'No supplies tracked yet.');
     expect(
       InventorySummary([item.copyWith(clearQuantity: true)], now).headline,
       'Some items need checking.',

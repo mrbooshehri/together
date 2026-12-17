@@ -1719,7 +1719,7 @@ void main() {
         .onSelect(AppDestination.care);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Build your care library'));
+    await revealCare(tester, find.text('Build your care library'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Build your care library'));
     await tester.pumpAndSettle();
@@ -1741,7 +1741,7 @@ void main() {
         .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
         .onSelect(AppDestination.care);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('View care activities'));
+    await revealCare(tester, find.text('View care activities'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('View care activities'));
     await tester.pumpAndSettle();
