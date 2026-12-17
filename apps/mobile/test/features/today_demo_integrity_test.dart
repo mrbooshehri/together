@@ -82,7 +82,9 @@ void main() {
     expect(find.text('Personal calendar — Example'), findsNothing);
     expect(find.text('Work calendar — Example'), findsNothing);
     expect(
-      find.text('Device calendar integration is not yet available.'),
+      find.text(
+        'Device calendars are read-only. Choose which calendars appear in Together.',
+      ),
       findsOneWidget,
     );
     expect(find.text('1 of 1 calendars visible'), findsOneWidget);

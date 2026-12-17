@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 import '../design_system/design_system.dart';
 import '../app/demo_configuration.dart';
 import '../app/application_state.dart';
 import '../domain/calendar_source.dart';
 import '../domain/repository_contracts.dart';
+import '../domain/value_types.dart';
+import '../platform/android_calendar_bridge.dart';
 import 'scheduling/scheduling_data_providers.dart';
 import 'calendar/calendar_category.dart';
 import 'calendar/calendar_components.dart';
@@ -353,30 +356,92 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _sourcesSheetContents(
     BuildContext context,
     List<CalendarSourceConfiguration> configuredSources,
-  ) => StatefulBuilder(
-    builder: (context, updateSheet) => CalendarSourcesSheet(
-      sources: availableSources,
-      isDemo: demo,
-      selected: sources,
-      configuredSources: configuredSources,
-      onConfiguredSourceChanged: widget.sessions == null
-          ? null
-          : (source, enabled) {
-              _setConfiguredSource(source, enabled);
-              updateSheet(() {});
-            },
-      onChanged: (source, enabled) {
-        setState(() {
-          if (enabled) {
-            sources.add(source);
-          } else {
-            sources.remove(source);
-          }
-        });
-        updateSheet(() {});
-      },
-    ),
-  );
+  ) {
+    var discovering = false;
+    String? discoveryMessage;
+    return StatefulBuilder(
+      builder: (context, updateSheet) => CalendarSourcesSheet(
+        sources: availableSources,
+        isDemo: demo,
+        selected: sources,
+        configuredSources: configuredSources,
+        isDiscoveringCalendars: discovering,
+        discoveryMessage: discoveryMessage,
+        onDiscoverDeviceCalendars: widget.sessions == null
+            ? null
+            : () async {
+                updateSheet(() {
+                  discovering = true;
+                  discoveryMessage = null;
+                });
+                try {
+                  final discovery =
+                      await AndroidCalendarBridge.discoverCalendars();
+                  if (!context.mounted) return;
+                  if (!discovery.permissionGranted) {
+                    discoveryMessage = 'Calendar access was not granted. No calendars were added.';
+                  } else {
+                    final identities = configuredSources
+                        .map((source) => source.providerScopedIdentity)
+                        .toSet();
+                    var added = 0;
+                    final commands = ProviderScope.containerOf(
+                      context,
+                      listen: false,
+                    ).read(schedulingCommandsProvider(widget.sessions!));
+                    for (final calendar in discovery.calendars) {
+                      final accountScope = calendar.accountScope;
+                      final identity =
+                          'android-calendar-provider|$accountScope|${calendar.calendarId}';
+                      if (!identities.add(identity)) continue;
+                      await commands.saveCalendarSource(
+                        CalendarSourceConfiguration(
+                          id: SecureUuidV4Generator().next(),
+                          providerId: 'android-calendar-provider',
+                          accountScope: accountScope,
+                          providerCalendarId: calendar.calendarId,
+                          displayName: calendar.displayName,
+                          enabled: false,
+                        ),
+                      );
+                      added++;
+                    }
+                    discoveryMessage = discovery.calendars.isEmpty
+                        ? 'No readable calendars were found on this device.'
+                        : 'Found ${discovery.calendars.length} calendars. $added new; new calendars start off.';
+                  }
+                } on PlatformException {
+                  if (!context.mounted) return;
+                  discoveryMessage =
+                      'Device calendars could not be read. You can try again.';
+                } catch (_) {
+                  if (!context.mounted) return;
+                  discoveryMessage = 'Device calendars could not be added. Review the list before trying again.';
+                } finally {
+                  if (context.mounted) {
+                    updateSheet(() => discovering = false);
+                  }
+                }
+              },
+        onConfiguredSourceChanged: widget.sessions == null
+            ? null
+            : (source, enabled) {
+                _setConfiguredSource(source, enabled);
+                updateSheet(() {});
+              },
+        onChanged: (source, enabled) {
+          setState(() {
+            if (enabled) {
+              sources.add(source);
+            } else {
+              sources.remove(source);
+            }
+          });
+          updateSheet(() {});
+        },
+      ),
+    );
+  }
 
   void _setConfiguredSource(CalendarSourceConfiguration source, bool enabled) {
     final sessions = widget.sessions;

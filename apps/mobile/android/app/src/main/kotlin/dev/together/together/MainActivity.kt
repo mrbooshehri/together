@@ -2,8 +2,11 @@ package dev.together.together
 
 import dev.together.together.storage.AndroidDatabaseKeyVault
 import dev.together.together.storage.DatabaseKeyFailure
+import android.Manifest
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.Intent
+import android.provider.CalendarContract
 import java.util.GregorianCalendar
 import java.util.TimeZone
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,6 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val productionVault by lazy { AndroidDatabaseKeyVault(applicationContext) }
+    private var pendingCalendarDiscovery: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -136,6 +140,92 @@ class MainActivity : FlutterActivity() {
                 startActivity(Intent.createChooser(intent, null))
                 result.success(null)
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CALENDAR_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasReadPermission" -> result.success(hasCalendarReadPermission())
+                    "discoverCalendars" -> discoverCalendars(result)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CALENDAR_PERMISSION_REQUEST) return
+        val pending = pendingCalendarDiscovery ?: return
+        pendingCalendarDiscovery = null
+        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+            pending.success(mapOf("granted" to false, "calendars" to emptyList<Map<String, Any>>()))
+            return
+        }
+        queryCalendars(pending)
+    }
+
+    private fun hasCalendarReadPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    private fun discoverCalendars(result: MethodChannel.Result) {
+        if (hasCalendarReadPermission()) {
+            queryCalendars(result)
+            return
+        }
+        if (pendingCalendarDiscovery != null) {
+            result.error("CalendarPermissionRequestPending", "Calendar access request is already in progress", null)
+            return
+        }
+        pendingCalendarDiscovery = result
+        requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), CALENDAR_PERMISSION_REQUEST)
+    }
+
+    private fun queryCalendars(result: MethodChannel.Result) {
+        Thread {
+            try {
+                val projection = arrayOf(
+                    CalendarContract.Calendars._ID,
+                    CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Calendars.ACCOUNT_TYPE,
+                    CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+                    CalendarContract.Calendars.VISIBLE,
+                )
+                val calendars = mutableListOf<Map<String, Any>>()
+                contentResolver.query(
+                    CalendarContract.Calendars.CONTENT_URI,
+                    projection,
+                    "${CalendarContract.Calendars.VISIBLE} = ? AND ${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ?",
+                    arrayOf("1", CalendarContract.Calendars.CAL_ACCESS_READ.toString()),
+                    "${CalendarContract.Calendars.CALENDAR_DISPLAY_NAME} COLLATE NOCASE ASC",
+                )?.use { cursor ->
+                    val idColumn = cursor.getColumnIndexOrThrow(CalendarContract.Calendars._ID)
+                    val nameColumn = cursor.getColumnIndexOrThrow(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+                    val typeColumn = cursor.getColumnIndexOrThrow(CalendarContract.Calendars.ACCOUNT_TYPE)
+                    while (cursor.moveToNext()) {
+                        val name = cursor.getString(nameColumn)?.trim().orEmpty()
+                        if (name.isEmpty()) continue
+                        calendars.add(
+                            mapOf(
+                                "calendarId" to cursor.getLong(idColumn).toString(),
+                                "displayName" to name,
+                                "accountType" to cursor.getString(typeColumn).orEmpty(),
+                            ),
+                        )
+                    }
+                }
+                runOnUiThread {
+                    result.success(mapOf("granted" to true, "calendars" to calendars))
+                }
+            } catch (_: SecurityException) {
+                runOnUiThread { result.success(mapOf("granted" to false, "calendars" to emptyList<Map<String, Any>>())) }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    result.error("CalendarDiscoveryFailed", "Device calendars could not be read", null)
+                }
+            }
+        }.start()
     }
 
     private fun vaultFor(namespace: String?): AndroidDatabaseKeyVault {
@@ -156,5 +246,7 @@ class MainActivity : FlutterActivity() {
         const val KEY_VAULT_CHANNEL = "dev.together.together/database_key_v1"
         const val ACTION_TIME_CHANNEL = "dev.together.together/action_time_v1"
         const val MESSAGE_SHARING_CHANNEL = "dev.together.together/message_sharing_v1"
+        const val CALENDAR_CHANNEL = "dev.together.together/calendar_v1"
+        const val CALENDAR_PERMISSION_REQUEST = 7312
     }
 }

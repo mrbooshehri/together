@@ -132,6 +132,9 @@ class CalendarSourcesSheet extends StatelessWidget {
     this.isDemo = false,
     this.configuredSources = const [],
     this.onConfiguredSourceChanged,
+    this.onDiscoverDeviceCalendars,
+    this.isDiscoveringCalendars = false,
+    this.discoveryMessage,
   });
   final Set<String> selected;
   final void Function(String, bool) onChanged;
@@ -140,6 +143,9 @@ class CalendarSourcesSheet extends StatelessWidget {
   final List<CalendarSourceConfiguration> configuredSources;
   final void Function(CalendarSourceConfiguration, bool)?
   onConfiguredSourceChanged;
+  final Future<void> Function()? onDiscoverDeviceCalendars;
+  final bool isDiscoveringCalendars;
+  final String? discoveryMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -177,8 +183,31 @@ class CalendarSourcesSheet extends StatelessWidget {
                   Text(
                     isDemo
                         ? 'Example sources are not connected device calendars.'
-                        : 'Device calendar integration is not yet available.',
+                        : 'Device calendars are read-only. Choose which calendars appear in Together.',
                   ),
+                  if (!isDemo && onDiscoverDeviceCalendars != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: isDiscoveringCalendars
+                          ? null
+                          : onDiscoverDeviceCalendars,
+                      icon: isDiscoveringCalendars
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded),
+                      label: Text(
+                        isDiscoveringCalendars
+                            ? 'Checking device calendars…'
+                            : 'Discover device calendars',
+                      ),
+                    ),
+                    if (discoveryMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(discoveryMessage!),
+                    ],
+                  ],
                   const SizedBox(height: 16),
                   Column(
                     mainAxisSize: MainAxisSize.min,
