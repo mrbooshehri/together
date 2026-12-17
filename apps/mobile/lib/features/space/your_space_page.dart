@@ -472,6 +472,75 @@ final class AvailabilityPage extends ConsumerWidget {
                     ),
             ),
             const SizedBox(height: TogetherSpacing.x24),
+            Text(
+              'Her shared schedule',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            const Text(
+              'Only record hours she explicitly chose to share. These are estimates, not confirmation of availability.',
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherButton(
+              label: 'Add hours she shared',
+              variant: TogetherButtonVariant.secondary,
+              onPressed: () => _addWorkingHours(
+                context,
+                ref,
+                subject: AvailabilitySubject.partner,
+              ),
+            ),
+            snapshot.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (value) {
+                final rules = value.rules
+                    .where(
+                      (item) => item.subject == AvailabilitySubject.partner,
+                    )
+                    .toList();
+                if (rules.isEmpty) {
+                  return const TogetherEmptyState(
+                    icon: Icons.people_outline_rounded,
+                    title: 'No shared hours saved.',
+                    description: 'Unshared time stays uncertain.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final rule in rules)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: TogetherSpacing.x12,
+                        ),
+                        child: TogetherCard(
+                          child: Row(
+                            children: [
+                              const Icon(Icons.people_outline_rounded),
+                              const SizedBox(width: TogetherSpacing.x12),
+                              Expanded(
+                                child: Text(
+                                  '${_weekdayLabel(rule.weekdays)} · ${rule.startTime}–${rule.endTime} · ${rule.timeZoneId.value}',
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete shared hours',
+                                onPressed: () => ref
+                                    .read(
+                                      schedulingCommandsProvider(application),
+                                    )
+                                    .deleteAvailabilityRule(rule.id),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
             Text('Exceptions', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: TogetherSpacing.x12),
             TogetherButton(
@@ -583,7 +652,11 @@ final class AvailabilityPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _addWorkingHours(BuildContext context, WidgetRef ref) async {
+  Future<void> _addWorkingHours(
+    BuildContext context,
+    WidgetRef ref, {
+    AvailabilitySubject subject = AvailabilitySubject.user,
+  }) async {
     final timezone = TextEditingController(text: 'UTC');
     final days = <int>{
       DateTime.monday,
@@ -604,12 +677,16 @@ final class AvailabilityPage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'My working hours',
+                subject == AvailabilitySubject.user
+                    ? 'My working hours'
+                    : 'Shared working hours',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Enter a timezone identifier such as Asia/Tehran or Europe/London.',
+              Text(
+                subject == AvailabilitySubject.user
+                    ? 'Enter a timezone identifier such as Asia/Tehran or Europe/London.'
+                    : 'Only enter information she explicitly chose to share. Enter a timezone such as Asia/Tehran or Europe/London.',
               ),
               TextField(
                 controller: timezone,
@@ -672,8 +749,10 @@ final class AvailabilityPage extends ConsumerWidget {
           .saveAvailabilityRule(
             AvailabilityRule(
               id: SecureUuidV4Generator().next(),
-              subject: AvailabilitySubject.user,
-              provenance: AvailabilityProvenance.userEntered,
+              subject: subject,
+              provenance: subject == AvailabilitySubject.user
+                  ? AvailabilityProvenance.userEntered
+                  : AvailabilityProvenance.partnerSharedManually,
               weekdays: days,
               startTime: LocalTime(start.hour, start.minute),
               endTime: LocalTime(end.hour, end.minute),
