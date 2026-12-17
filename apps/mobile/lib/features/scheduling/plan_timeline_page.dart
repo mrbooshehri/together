@@ -52,7 +52,12 @@ final class _PlanTimelinePageState extends ConsumerState<PlanTimelinePage> {
       body: SafeArea(
         child: ListView(
           key: const PageStorageKey<String>('special-plan-timeline'),
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+          ),
           children: [
             TogetherSecondaryPageHeader(
               onBack: () => Navigator.of(context).pop(),

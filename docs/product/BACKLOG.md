@@ -22,20 +22,21 @@ Deferred observations from date/time controls runtime review; functionality and 
 
 The R0 source audit at `a96d1c6` records known usability issues for R1–R7; no application behavior changed in R0:
 
-- Planning discoverability and hidden Special Plan destinations need clearer navigation/context.
-- Empty Calendar dates currently do not open the daily detail/Agenda flow.
-- The Profile sheet is overloaded relative to the approved full-page Your Space destination.
+- **Resolved in D1:** Planning is permanently discoverable from Today, and Calendar empty dates open the selected date's Agenda.
+- **Resolved in D1:** the avatar opens full-page Your Space; About her, collections, Availability and Settings have navigable destinations.
 - Fields, filters, destructive actions and form layouts are inconsistent across older screens.
 - Expense estimated/actual fields need clearer distinctions; some editors compress under the keyboard; some sheets leave excess unused space; some pages repeat summary headings.
-- M1 removed cross-tab Back history, but source inspection found a duplicate `/messages/treasury` root-page push on the non-Profile route in `app_shell.dart`; confirm and correct in an approved navigation implementation package.
+- **Resolved in D1:** shared context routing keeps secondary destinations within their retained owner and avoids the previously noted duplicate Message Treasury root push.
 
-Existing screenshot coverage is incomplete, especially Cycle management, Goals, Action History, Message Treasury, Saved Ideas, General Activity Library and deeper Settings/Availability screens. R0 did not launch the emulator or create new runtime evidence. See `docs/design/SCREEN_INVENTORY.md` for current-vs-target screen status and `docs/architecture/NAVIGATION_AUDIT.md` for navigation acceptance scenarios.
+Screenshot coverage remains incomplete for deeper workflows, especially Cycle management, Goals, Action History, Message Treasury, Saved Ideas, General Activity Library and Settings/Availability subpages. D1 added representative shell/navigation runtime screenshots outside Git under `/tmp/together-d1/`; these do not verify every screen. See `docs/design/SCREEN_INVENTORY.md` for current-vs-target screen status and `docs/architecture/NAVIGATION_AUDIT.md` for navigation acceptance scenarios.
 
-Approved open decisions remain unresolved: typography/icon family; dark Save vs pastel primary button; active dock reselection; Planning/Your Space re-entry; per-record primary actions; About her model compatibility/migration; holiday data provenance/license/coverage/update policy; deferred feature placement/open-source license; and all production-persistence security gates. R0 is the only active milestone. M5 is on hold until redesign acceptance; M6 scheduling integration and M7 contextual Today remain later feature-development milestones. Do not treat this backlog note as implementation authorization.
+Approved open decisions remain unresolved: typography/icon family; dark Save vs pastel primary button; active dock reselection; per-record primary actions; About her model compatibility/migration; holiday data provenance/license/coverage/update policy; deferred feature placement/open-source license; and all production-persistence security gates. D1 is complete and D2 is next planned; it needs separate owner authorization. M5 is on hold until redesign acceptance; M6 scheduling integration and M7 contextual Today remain later feature-development milestones. Do not treat this backlog note as implementation authorization.
 
 ## Planning runtime performance follow-up
 
 The P1.4 managed runtime log reported 201 and 235 skipped frames during startup and additional frame-jank warnings during keyboard show/hide. P1.6 runtime logs continued to show startup/IME frame-jank warnings, without a reproducible Flutter exception. These warnings were not investigated or attributed; no performance cause or user-visible impact has been established. Keep this as a separate follow-up and assess with repeatable runtime measurements before proposing a fix.
+
+D1 startup logs reported 54/38 skipped frames on the initial launch, 55/37 on a subsequent managed launch and 55/35 after the final clean managed start. These are observations only; no cause or user-visible impact was established and no optimization was attempted.
 
 P2.6 and M4 P3.5 runtime also showed startup skipped-frame and keyboard-transition frame-jank notices. These remain observations only; no cause or user-visible impact was established and no performance investigation was performed.
 

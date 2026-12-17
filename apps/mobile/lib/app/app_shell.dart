@@ -25,6 +25,7 @@ import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/special_plan_editor_page.dart";
+import "../features/space/your_space_page.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -38,28 +39,67 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
   };
   final planningNavigator = GlobalKey<NavigatorState>();
+  final spaceNavigator = GlobalKey<NavigatorState>();
   final planningOverviewKey = GlobalKey<PlanningOverviewPageState>();
-  TransitionRoute<void>? profileRoute;
   bool planningVisible = false;
   bool planningInitialized = false;
+  bool spaceVisible = false;
+  bool spaceInitialized = false;
+  bool spaceInitializationPending = false;
+  final List<VoidCallback> _afterSpaceInitialization = [];
+  bool spaceFromPlanning = false;
+  bool spaceReturnDirectly = false;
+  int spaceDirectDepth = 0;
+  bool planningEditorVisible = false;
+  late final _PlanningEditorObserver _planningEditorObserver;
   bool modalOpen = false;
   bool nested = false;
   late ApplicationSessions sessions;
+
+  @override
+  void initState() {
+    super.initState();
+    _planningEditorObserver = _PlanningEditorObserver((visible) {
+      if (mounted && planningEditorVisible != visible) {
+        setState(() => planningEditorVisible = visible);
+      }
+    });
+  }
 
   void sessionChanged() =>
       ref.read(applicationSessionsProvider.notifier).refresh();
 
   void select(AppDestination destination) {
-    if (selected == destination) return;
+    if (selected == destination && !spaceVisible && !planningVisible) return;
     setState(() {
+      spaceVisible = false;
+      planningVisible = false;
       selected = destination;
       nested = navigators[selected]!.currentState?.canPop() ?? false;
     });
   }
 
   Future<void> back() async {
-    if (profileRoute != null) {
-      Navigator.of(context, rootNavigator: true).pop();
+    if (spaceVisible) {
+      final space = spaceNavigator.currentState;
+      if (spaceReturnDirectly && spaceDirectDepth <= 1) {
+        if (space?.canPop() ?? false) space!.pop();
+        setState(() {
+          spaceVisible = false;
+          spaceReturnDirectly = false;
+          spaceDirectDepth = 0;
+        });
+        return;
+      }
+      if (space?.canPop() ?? false) {
+        space!.pop();
+        if (spaceReturnDirectly) spaceDirectDepth--;
+      } else {
+        setState(() {
+          spaceVisible = false;
+          planningVisible = spaceFromPlanning;
+        });
+      }
       return;
     }
     if (planningVisible) {
@@ -87,6 +127,112 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     }
   }
 
+  Future<void> showProfile() async => openYourSpace();
+
+  void openYourSpace() {
+    if (!spaceVisible) {
+      spaceFromPlanning = planningVisible;
+      setState(() => spaceVisible = true);
+      _initializeSpaceAfterFrame();
+    }
+  }
+
+  void _initializeSpaceAfterFrame([VoidCallback? afterRoot]) {
+    if (spaceInitialized) {
+      afterRoot?.call();
+      return;
+    }
+    if (afterRoot != null) _afterSpaceInitialization.add(afterRoot);
+    if (spaceInitializationPending) return;
+    spaceInitializationPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      spaceInitializationPending = false;
+      _pushSpaceRoot();
+      for (final callback in List<VoidCallback>.of(_afterSpaceInitialization)) {
+        callback();
+      }
+      _afterSpaceInitialization.clear();
+    });
+  }
+
+  void _pushSpaceRoot() {
+    spaceNavigator.currentState?.pushReplacement<void, void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/space'),
+        builder: (_) => YourSpacePage(
+          onBack: back,
+          onAboutHer: openAboutHer,
+          onMessages: openMessageTreasury,
+          onIdeas: openSavedIdeas,
+          onActivityLibrary: openActivityLibrary,
+          onAvailability: openAvailability,
+          onActivityHistory: openActionHistory,
+          onSettings: openSettings,
+        ),
+      ),
+    );
+    spaceInitialized = true;
+  }
+
+  void _pushSpace(String name, WidgetBuilder builder) {
+    if (!spaceInitialized) return;
+    if (spaceReturnDirectly) spaceDirectDepth++;
+    spaceNavigator.currentState?.push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: builder,
+      ),
+    );
+  }
+
+  void openUnavailable(String title) => _pushContextPage(
+    name: '/unavailable/${title.toLowerCase().replaceAll(' ', '-')}',
+    builder: (_) => UnavailableDestinationPage(title: title, onBack: back),
+  );
+
+  void openAboutHer() => _pushSpace(
+    '/space/about-her',
+    (_) => AboutHerPage(
+      onBack: back,
+      onOpenPreferences: openAboutHerPreferences,
+      onUnavailable: openUnavailable,
+    ),
+  );
+
+  void openAboutHerContextual() {
+    if (spaceVisible) {
+      openAboutHer();
+      return;
+    }
+    spaceFromPlanning = planningVisible;
+    spaceReturnDirectly = true;
+    spaceDirectDepth = 0;
+    setState(() => spaceVisible = true);
+    _initializeSpaceAfterFrame(openAboutHer);
+  }
+
+  void openAboutHerPreferences() => _pushSpace(
+    '/space/about-her/preferences',
+    (_) => AboutHerPreferencesPage(
+      sessions: sessions,
+      onBack: back,
+      onProfile: showProfile,
+      bottomPadding:
+          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+    ),
+  );
+
+  void openAvailability() => _pushSpace(
+    '/space/availability',
+    (_) => AvailabilityPage(onBack: back, onUnavailable: openUnavailable),
+  );
+
+  void openSettings() => _pushSpace(
+    '/space/settings',
+    (_) => SettingsPage(onBack: back, onUnavailable: openUnavailable),
+  );
+
   void openPlanning() {
     final planning = planningNavigator.currentState;
     if (!planningInitialized && planning != null) {
@@ -98,15 +244,27 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
             application: sessions,
             onBack: back,
             onProfile: showProfile,
+            bottomPadding:
+                MediaQuery.paddingOf(context).bottom +
+                ShellTokens.dockHeight +
+                48,
           ),
         ),
       );
       planningInitialized = true;
     }
-    setState(() => planningVisible = true);
+    setState(() {
+      spaceVisible = false;
+      planningVisible = true;
+    });
   }
 
-  Future<void> openPlanTypeSelection() async {
+  Future<void> openPlanTypeSelection({
+    bool returnToOriginOnCancel = false,
+  }) async {
+    final originTab = selected;
+    final originPlanning = planningVisible;
+    final originSpace = spaceVisible;
     final plan = await showPlanCreationFlow(
       context,
       sessions,
@@ -126,44 +284,20 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
             Future<MomentPlan?>.value();
       },
     );
-    if (!mounted || plan == null) return;
+    if (!mounted) return;
+    if (plan == null) {
+      if (returnToOriginOnCancel) {
+        setState(() {
+          selected = originTab;
+          planningVisible = originPlanning;
+          spaceVisible = originSpace;
+        });
+      }
+      return;
+    }
     openPlanning();
     await WidgetsBinding.instance.endOfFrame;
     planningOverviewKey.currentState?.revealCreatedPlan(plan);
-  }
-
-  void _pushProfilePage({
-    required String name,
-    required WidgetBuilder builder,
-  }) {
-    final route = MaterialPageRoute<void>(
-      settings: RouteSettings(name: name),
-      builder: (pageContext) => PopScope<Object?>(
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) return;
-          profileRoute = null;
-          if (mounted) {
-            unawaited(
-              Future<void>.delayed(Duration.zero, () {
-                if (mounted) unawaited(showProfile());
-              }),
-            );
-          }
-        },
-        child: builder(pageContext),
-      ),
-    );
-    profileRoute = route;
-    Navigator.of(context, rootNavigator: true).push(route);
-  }
-
-  void _pushRootPage({required String name, required WidgetBuilder builder}) {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(name: name),
-        builder: builder,
-      ),
-    );
   }
 
   Future<T?> sheet<T>(WidgetBuilder builder) async {
@@ -176,28 +310,14 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     }
   }
 
-  void openPlaceholder(String title, {bool returnToProfile = false}) {
-    if (returnToProfile) {
-      _pushProfilePage(
-        name: "/placeholder/$title",
-        builder: (_) =>
-            PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
-      );
-      return;
-    }
-    final navigator = navigators[selected]!.currentState!;
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(name: "/placeholder/$title"),
-        builder: (_) =>
-            PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
-      ),
-    );
-    setState(() => nested = true);
-  }
+  void openPlaceholder(String title) => _pushContextPage(
+    name: '/placeholder/$title',
+    builder: (_) =>
+        PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
+  );
 
   void openActivityLibrary() {
-    _pushProfilePage(
+    _pushContextPage(
       name: "/activities/library",
       builder: (_) => CareActivitiesPage(
         session: sessions.care.activities,
@@ -263,8 +383,20 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       openSavedIdeas();
       return;
     }
+    if (result == QuickAction.rememberSomething) {
+      openUnavailable('Remember something');
+      return;
+    }
+    if (result == QuickAction.addOccasion) {
+      openUnavailable('Add an occasion');
+      return;
+    }
+    if (result == QuickAction.createReminder) {
+      openUnavailable(s.createReminder);
+      return;
+    }
     if (result == QuickAction.planMoment) {
-      unawaited(openPlanTypeSelection());
+      unawaited(openPlanTypeSelection(returnToOriginOnCancel: true));
       return;
     }
     openPlaceholder(switch (result) {
@@ -273,40 +405,29 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       QuickAction.planMoment => s.planMoment,
       QuickAction.saveIdea => s.saveIdea,
       QuickAction.writeMessage => 'Write a message',
+      QuickAction.rememberSomething => 'Remember something',
+      QuickAction.addOccasion => 'Add an occasion',
     });
   }
 
-  Future<void> showProfile() async {
-    final result = await sheet<ProfileDestination>(
-      (context) => const ProfileSheet(),
+  void _pushContextPage({
+    required String name,
+    required WidgetBuilder builder,
+  }) {
+    if (spaceVisible) {
+      _pushSpace(name, builder);
+      return;
+    }
+    final navigator = planningVisible
+        ? planningNavigator.currentState
+        : navigators[selected]!.currentState;
+    navigator?.push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: builder,
+      ),
     );
-    if (!mounted || result == null) return;
-    final s = AppLocalizations.of(context)!;
-    if (result == ProfileDestination.activityLibrary) {
-      openActivityLibrary();
-      return;
-    }
-    if (result == ProfileDestination.history) {
-      openActionHistory();
-      return;
-    }
-    if (result == ProfileDestination.giftIdeas) {
-      openSavedIdeas(returnToProfile: true);
-      return;
-    }
-    if (result == ProfileDestination.messageTreasury) {
-      openMessageTreasury(returnToProfile: true);
-      return;
-    }
-    openPlaceholder(switch (result) {
-      ProfileDestination.preferences => s.preferences,
-      ProfileDestination.giftIdeas => s.giftIdeas,
-      ProfileDestination.messageTreasury => 'Message Treasury',
-      ProfileDestination.activityLibrary => s.activityLibrary,
-      ProfileDestination.history => s.history,
-      ProfileDestination.workingHours => s.workingHours,
-      ProfileDestination.settingsPrivacy => s.settingsPrivacy,
-    }, returnToProfile: true);
+    if (mounted) setState(() => nested = true);
   }
 
   void openActionCapture({RecordedAction? correction}) {
@@ -326,7 +447,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   void openActionHistory() {
     final safe = MediaQuery.paddingOf(context);
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    _pushProfilePage(
+    _pushContextPage(
       name: '/actions/history',
       builder: (_) => RecordedActionsPage(
         application: sessions,
@@ -368,11 +489,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       onProfile: showProfile,
       bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
     );
-    if (returnToProfile) {
-      _pushProfilePage(name: '/ideas/saved', builder: builder);
-    } else {
-      _pushRootPage(name: '/ideas/saved', builder: builder);
-    }
+    _pushContextPage(name: '/ideas/saved', builder: builder);
   }
 
   void openMessageTreasury({bool returnToProfile = false}) {
@@ -384,11 +501,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       onProfile: showProfile,
       bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
     );
-    if (returnToProfile) {
-      _pushProfilePage(name: '/messages/treasury', builder: builder);
-    } else {
-      _pushRootPage(name: '/messages/treasury', builder: builder);
-    }
+    _pushContextPage(name: '/messages/treasury', builder: builder);
   }
 
   @override
@@ -404,7 +517,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: PopScope<Object?>(
-        canPop: selected == AppDestination.today && !nested && !planningVisible,
+        canPop:
+            selected == AppDestination.today &&
+            !nested &&
+            !planningVisible &&
+            !spaceVisible,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) back();
         },
@@ -439,6 +556,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                               : destination == AppDestination.calendar
                               ? CalendarPage(
                                   onAgenda: openAgenda,
+                                  onOpenOccasions: () =>
+                                      openUnavailable('Occasions'),
+                                  onOpenReminders: () =>
+                                      openUnavailable('Reminders'),
                                   onProfile: showProfile,
                                   bottomPadding: bottom + dockHeight + 48,
                                   clock: sessions.clock,
@@ -448,6 +569,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                               : destination == AppDestination.care
                               ? CarePage(
                                   onProfile: showProfile,
+                                  onAboutHer: openAboutHerContextual,
                                   bottomPadding: bottom + dockHeight + 48,
                                   clock: sessions.clock,
                                   sessions: sessions.care,
@@ -462,6 +584,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   goalSession: sessions.goals,
                                   sessions: sessions,
                                   onManageGoals: openPersonalGoals,
+                                  onOpenHistory: openActionHistory,
+                                  onOpenReports: () =>
+                                      openUnavailable('Reports'),
                                 )
                               : DestinationPage(
                                   destination: destination,
@@ -473,7 +598,36 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                     ),
                 ],
               ),
-              if (!keyboard)
+              Positioned.fill(
+                child: Offstage(
+                  key: const ValueKey('planning-navigator-layer'),
+                  offstage: !planningVisible,
+                  child: Navigator(
+                    key: planningNavigator,
+                    observers: [_planningEditorObserver],
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      settings: const RouteSettings(
+                        name: '/planning-placeholder',
+                      ),
+                      builder: (_) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                key: const ValueKey('space-navigator-layer'),
+                child: Offstage(
+                  offstage: !spaceVisible,
+                  child: Navigator(
+                    key: spaceNavigator,
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: '/space-placeholder'),
+                      builder: (_) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+              if (!keyboard && !planningEditorVisible)
                 Positioned(
                   left: 16 + safePadding.left,
                   right: 16 + safePadding.right,
@@ -484,21 +638,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                     onQuickActions: showQuickActions,
                   ),
                 ),
-              Positioned.fill(
-                child: Offstage(
-                  key: const ValueKey('planning-navigator-layer'),
-                  offstage: !planningVisible,
-                  child: Navigator(
-                    key: planningNavigator,
-                    onGenerateRoute: (_) => MaterialPageRoute<void>(
-                      settings: const RouteSettings(
-                        name: '/planning-placeholder',
-                      ),
-                      builder: (_) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -711,8 +850,49 @@ class QuickActionsSheet extends StatelessWidget {
           icon: Icons.lightbulb_outline_rounded,
           onTap: () => _select(context, QuickAction.saveIdea),
         ),
+        TogetherActionRow(
+          title: 'Remember something',
+          description: 'This capture workflow is not available yet.',
+          icon: Icons.bookmark_add_outlined,
+          onTap: () => _select(context, QuickAction.rememberSomething),
+        ),
+        TogetherActionRow(
+          title: 'Add an occasion',
+          description: 'Occasion management is not available yet.',
+          icon: Icons.celebration_outlined,
+          onTap: () => _select(context, QuickAction.addOccasion),
+        ),
       ],
     );
+  }
+}
+
+final class _PlanningEditorObserver extends NavigatorObserver {
+  _PlanningEditorObserver(this.onEditorVisibilityChanged);
+
+  final ValueChanged<bool> onEditorVisibilityChanged;
+
+  bool _isEditor(Route<dynamic>? route) {
+    final name = route?.settings.name;
+    return name == '/planning/special/new' ||
+        name == '/planning/special/edit' ||
+        name == '/planning/simple/new' ||
+        name == '/planning/simple/edit';
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onEditorVisibilityChanged(_isEditor(route));
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onEditorVisibilityChanged(_isEditor(previousRoute));
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    onEditorVisibilityChanged(_isEditor(newRoute));
   }
 }
 

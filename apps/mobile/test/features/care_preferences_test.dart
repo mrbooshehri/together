@@ -3,25 +3,61 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/care/care_page.dart';
-import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_preferences.dart';
+import 'package:together/features/space/your_space_page.dart';
+import 'package:together/app/application_state.dart';
+import 'package:together/app/demo_configuration.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
-Widget app({bool demo = false}) => MaterialApp(
-  theme: TogetherTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => ProviderScope(child: child!),
-  home: CarePage(
-    onProfile: () {},
-    bottomPadding: 160,
+Widget app({bool demo = false, double scale = 1, bool dark = false}) {
+  final sessions = ApplicationSessions.create(
     clock: () => DateTime(2026, 12, 1),
-    fixture: demo
-        ? CareFixture.example(CareScenario.upcoming, DateTime(2026, 12, 1))
-        : const CareFixture(scenario: CareScenario.disabled),
-  ),
-);
+    demoSettings: DemoSettings(care: demo),
+  );
+  return ProviderScope(
+    child: MaterialApp(
+      theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => CarePage(
+          sessions: sessions.care,
+          onProfile: () {},
+          bottomPadding: 160,
+          clock: sessions.clock,
+          onAboutHer: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => AboutHerPreferencesPage(
+                sessions: sessions,
+                onBack: () => Navigator.of(context).pop(),
+                onProfile: () {},
+                bottomPadding: 160,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openPreferences(WidgetTester tester) async {
+  final destination = find.byKey(const ValueKey('care-about-her-entry'));
+  final scrollable = find
+      .descendant(of: find.byType(CarePage), matching: find.byType(Scrollable))
+      .first;
+  await tester.scrollUntilVisible(destination, 180, scrollable: scrollable);
+  await tester.ensureVisible(destination);
+  await tester.pumpAndSettle();
+  await tester.tap(destination);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('empty preferences add, edit and delete', (tester) async {
@@ -30,8 +66,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app());
-    await tester.tap(find.text('Preferences').first);
-    await tester.pumpAndSettle();
+    await openPreferences(tester);
     expect(find.text('Nothing saved yet.'), findsOneWidget);
     await tester.tap(find.text('Add first preference'));
     await tester.pumpAndSettle();
@@ -79,8 +114,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app(demo: true));
-    await tester.tap(find.text('Preferences').first);
-    await tester.pumpAndSettle();
+    await openPreferences(tester);
     expect(find.text('3 active preferences'), findsOneWidget);
     await tester.ensureVisible(find.text('Practical help'));
     await tester.pumpAndSettle();
@@ -136,28 +170,8 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: ProviderScope(child: child!),
-              ),
-              home: CarePage(
-                onProfile: () {},
-                bottomPadding: 160,
-                fixture: CareFixture.example(
-                  CareScenario.upcoming,
-                  DateTime(2026, 12, 1),
-                ),
-              ),
-            ),
-          );
-          await tester.tap(find.text('Preferences').first);
-          await tester.pumpAndSettle();
+          await tester.pumpWidget(app(demo: true, scale: scale, dark: dark));
+          await openPreferences(tester);
           expect(tester.takeException(), isNull);
           await tester.ensureVisible(find.text('Add preference').first);
           await tester.pumpAndSettle();
@@ -182,25 +196,8 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           addTearDown(tester.view.resetPadding);
           addTearDown(tester.view.resetViewInsets);
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: ProviderScope(child: child!),
-              ),
-              home: CarePage(
-                onProfile: () {},
-                bottomPadding: 160,
-                fixture: const CareFixture(scenario: CareScenario.disabled),
-              ),
-            ),
-          );
-          await tester.tap(find.text('Preferences').first);
-          await tester.pumpAndSettle();
+          await tester.pumpWidget(app(scale: scale, dark: dark));
+          await openPreferences(tester);
           await tester.ensureVisible(find.text('Add first preference'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Add first preference'));
@@ -241,8 +238,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Care').last);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Preferences').first);
-        await tester.pumpAndSettle();
+        await openPreferences(tester);
         await tester.tap(find.text('Food & drinks'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Add preference'));
@@ -261,7 +257,7 @@ void main() {
         await tester.tap(find.text('Care').last);
         await tester.pumpAndSettle();
         expect(find.text('4 active preferences'), findsOneWidget);
-        await tester.ensureVisible(find.text('Preferences').first);
+        await tester.ensureVisible(find.byTooltip('Profile and settings'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Overview').first);
         await tester.pumpAndSettle();

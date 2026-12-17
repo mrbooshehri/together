@@ -43,7 +43,6 @@ final class PlanDetailsPage extends ConsumerStatefulWidget {
 final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
   bool _mutating = false;
   String? _error;
-  _SpecialWorkspaceSection _specialSection = _SpecialWorkspaceSection.overview;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +99,12 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     }
     return ListView(
       key: const PageStorageKey<String>('planning-plan-details'),
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        24,
+        12,
+        24,
+        MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+      ),
       children: [
         TogetherSecondaryPageHeader(
           onBack: () => Navigator.of(context).pop(),
@@ -211,7 +215,12 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     final theme = Theme.of(context);
     return ListView(
       key: const PageStorageKey<String>('special-plan-workspace'),
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        24,
+        12,
+        24,
+        MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+      ),
       children: [
         TogetherSecondaryPageHeader(
           onBack: () => Navigator.of(context).pop(),
@@ -263,50 +272,19 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           _scheduleLabel(plan, occasion),
         ),
         const SizedBox(height: TogetherSpacing.x24),
-        TogetherSegmentedControl<_SpecialWorkspaceSection>(
-          key: const ValueKey('special-plan-workspace-sections'),
-          semanticLabel: 'Special Plan sections',
-          selected: _specialSection,
-          onSelected: (section) => setState(() => _specialSection = section),
-          segments: const [
-            TogetherSegmentOption(
-              value: _SpecialWorkspaceSection.overview,
-              label: 'Overview',
-              key: ValueKey('special-plan-section-overview'),
-            ),
-            TogetherSegmentOption(
-              value: _SpecialWorkspaceSection.tasks,
-              label: 'Tasks',
-              key: ValueKey('special-plan-section-tasks'),
-            ),
-            TogetherSegmentOption(
-              value: _SpecialWorkspaceSection.progress,
-              label: 'Progress',
-              key: ValueKey('special-plan-section-progress'),
-            ),
-          ],
-        ),
+        _specialOverview(plan, steps, dependencies, occasion),
         const SizedBox(height: TogetherSpacing.x24),
-        switch (_specialSection) {
-          _SpecialWorkspaceSection.overview => _specialOverview(
-            plan,
-            steps,
-            dependencies,
-            occasion,
-          ),
-          _SpecialWorkspaceSection.tasks => _specialTasks(plan, steps),
-          _SpecialWorkspaceSection.progress => _specialProgress(
-            plan,
-            steps,
-            dependencies,
-          ),
-        },
-        if (_specialSection == _SpecialWorkspaceSection.overview) ...[
-          const SizedBox(height: TogetherSpacing.x24),
-          Text('Plan status', style: theme.textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x8),
-          _lifecycleControls(plan, steps.value ?? const []),
-        ],
+        Text(
+          'Preparation tasks',
+          key: const ValueKey('special-plan-preparation-heading'),
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: TogetherSpacing.x8),
+        _specialTasks(plan, steps),
+        const SizedBox(height: TogetherSpacing.x24),
+        Text('Plan status', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        _lifecycleControls(plan, steps.value ?? const []),
         if (_error != null) ...[
           const SizedBox(height: TogetherSpacing.x12),
           Semantics(
@@ -349,7 +327,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
             description: 'You can still view the rest of this plan.',
           ),
           data: (items) => dependencies.when(
-            data: (edges) => _specialPreparationSummary(items, edges),
+            data: (edges) => _specialPreparationSummary(plan, items, edges),
             loading: () => const TogetherCard(
               child: TogetherLoadingState(label: 'Loading task readiness'),
             ),
@@ -386,6 +364,24 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         Text('Budget', style: theme.textTheme.titleLarge),
         const SizedBox(height: TogetherSpacing.x8),
         _budgetSummary(plan),
+        const SizedBox(height: TogetherSpacing.x24),
+        Text('Inspiration', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        TogetherCard(
+          onTap: widget.onProfile,
+          child: Row(
+            children: [
+              const Icon(Icons.lightbulb_outline_rounded),
+              const SizedBox(width: TogetherSpacing.x12),
+              const Expanded(
+                child: Text(
+                  'Saved Ideas are available in Your Space. Plan linking is not available yet.',
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -614,6 +610,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
   }
 
   Widget _specialPreparationSummary(
+    MomentPlan plan,
     List<PlanStep> items,
     List<PlanStepDependency> dependencies,
   ) {
@@ -624,13 +621,61 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
       today: _today,
     );
     return Semantics(
+      key: const ValueKey('special-plan-preparation-summary'),
       button: true,
       label:
           'Open Tasks. ${progress.ready} ready, ${progress.blocked} blocked, ${progress.completed} completed.',
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () =>
-            setState(() => _specialSection = _SpecialWorkspaceSection.tasks),
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(
+              name: '/planning/preparation-progress',
+            ),
+            builder: (_) => Scaffold(
+              body: SafeArea(
+                child: Consumer(
+                  builder: (context, progressRef, _) => ListView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      24,
+                      12,
+                      24,
+                      MediaQuery.paddingOf(context).bottom +
+                          ShellTokens.dockHeight +
+                          48,
+                    ),
+                    children: [
+                      TogetherSecondaryPageHeader(
+                        onBack: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(height: TogetherSpacing.x24),
+                      Text(
+                        'Preparation progress',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                      const SizedBox(height: TogetherSpacing.x24),
+                      _specialProgress(
+                        plan,
+                        progressRef.watch(
+                          planningStepsProvider((
+                            widget.application,
+                            widget.planId,
+                          )),
+                        ),
+                        progressRef.watch(
+                          planningDependenciesProvider((
+                            widget.application,
+                            widget.planId,
+                          )),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         child: TogetherGradientCard(
           gradient: TogetherGradient.care,
           child: Row(
@@ -1329,8 +1374,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     _ => 'This plan could not be updated. Try again.',
   };
 }
-
-enum _SpecialWorkspaceSection { overview, tasks, progress }
 
 String _planTypeLabel(PlanType? type) => switch (type) {
   PlanType.simple => 'Simple plan',

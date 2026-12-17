@@ -173,6 +173,29 @@ class _TodayPageState extends State<TodayPage> {
     } else {
       children.addAll([
         const SizedBox(height: 32),
+        _Header(
+          title: 'Looking ahead',
+          trailing: 'View calendar',
+          onTrailing: widget.onCalendar,
+        ),
+        const SizedBox(height: 12),
+        TogetherCard(
+          child: const Text(
+            'Upcoming plans and occasions will appear here when available.',
+          ),
+        ),
+        const SizedBox(height: 32),
+        _Header(
+          title: 'Little moments',
+          trailing: 'Insights',
+          onTrailing: widget.onInsights,
+        ),
+        const SizedBox(height: 12),
+        TogetherCard(
+          onTap: widget.onInsights,
+          child: const Text('Explore the small moments you choose to record.'),
+        ),
+        const SizedBox(height: 32),
         TextButton(
           onPressed: () => widget.onAgenda?.call(now, _demoAgenda),
           child: const Text('View agenda'),

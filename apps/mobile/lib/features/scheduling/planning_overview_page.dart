@@ -25,12 +25,14 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onProfile,
     this.idGenerator,
+    this.bottomPadding = 32,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback onProfile;
   final UuidV4Generator? idGenerator;
+  final double bottomPadding;
 
   @override
   ConsumerState<PlanningOverviewPage> createState() =>
@@ -69,7 +71,12 @@ final class PlanningOverviewPageState
       body: SafeArea(
         child: ListView(
           key: const PageStorageKey<String>('planning-overview'),
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 32),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            24,
+            12,
+            24,
+            widget.bottomPadding,
+          ),
           children: [
             TogetherSecondaryPageHeader(
               onBack: widget.onBack,

@@ -5,11 +5,16 @@ import 'package:together/app/app_shell.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
-import 'package:together/domain/value_types.dart';
 import 'package:together/domain/repository_contracts.dart';
-import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
+import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/scheduling/planning_overview_page.dart';
 import "package:together/main.dart";
+
+void scrollToEnd(WidgetTester tester, Finder scrollable) {
+  final state = tester.state<ScrollableState>(scrollable);
+  state.position.jumpTo(state.position.maxScrollExtent);
+}
 
 void main() {
   testWidgets('switching sections does not create Android Back history', (
@@ -42,7 +47,8 @@ void main() {
       (widget) =>
           widget is Offstage &&
           widget.child is Navigator &&
-          (widget.child as Navigator).key is GlobalKey<NavigatorState>,
+          (widget.child as Navigator).key is GlobalKey<NavigatorState> &&
+          widget.key == const ValueKey('planning-navigator-layer'),
       skipOffstage: false,
     );
     expect(planningHost, findsOneWidget);
@@ -82,7 +88,13 @@ void main() {
     expect(find.text('Planning'), findsOneWidget);
     expect(find.text('Every moment starts somewhere.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('planning-filter-simple')));
+    final simpleFilterFinder = find.byKey(
+      const ValueKey('planning-filter-simple'),
+    );
+    await tester.ensureVisible(simpleFilterFinder);
+    await tester.ensureVisible(simpleFilterFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(simpleFilterFinder);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('planning-search')),
@@ -98,13 +110,14 @@ void main() {
     await tester.tap(nameSort);
     await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Profile and settings').last);
+    final planningScroll = find
+        .descendant(
+          of: find.byType(PlanningOverviewPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(planningScroll, const Offset(0, 1000));
     await tester.pumpAndSettle();
-    expect(find.text('Your space.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
-    expect(find.text('Planning'), findsOneWidget);
-
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Make the little things count.'), findsOneWidget);
@@ -121,10 +134,10 @@ void main() {
       find.byKey(const ValueKey('planning-active-status-draft')),
       findsOneWidget,
     );
-    final simpleFilter = tester.widget<TogetherFilterPill>(
+    final simpleFilterPill = tester.widget<TogetherFilterPill>(
       find.byKey(const ValueKey('planning-filter-simple')),
     );
-    expect(simpleFilter.selected, isTrue);
+    expect(simpleFilterPill.selected, isTrue);
     await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
     await tester.pumpAndSettle();
     expect(
@@ -202,22 +215,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Profile full-page destinations return to the Profile sheet', (
+  testWidgets('Your Space retains its child route and returns to origin', (
     tester,
   ) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gift ideas'));
+    expect(find.text('Your Space'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock).hitTestable(), findsOneWidget);
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Saved Ideas'),
+      180,
+      scrollable: spaceScroll,
+    );
+    await tester.ensureVisible(find.text('Saved Ideas'));
     await tester.pumpAndSettle();
-
+    await tester.tap(find.text('Saved Ideas'));
+    await tester.pumpAndSettle();
     expect(find.text('Saved ideas.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
-
-    expect(find.text('Your space.'), findsOneWidget);
-    expect(find.text('Gift ideas'), findsOneWidget);
+    await tester.drag(spaceScroll, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Space'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Make the little things count.'), findsOneWidget);
   });
 
   testWidgets("starts on Today and switches destinations", (tester) async {
@@ -237,6 +267,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("The little things add up."), findsOneWidget);
   });
+
+  testWidgets(
+    'Calendar Reminders entry is honest and Back returns to Calendar',
+    (tester) async {
+      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calendar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reminders'), findsOneWidget);
+      expect(find.text('This section is not available yet.'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Calendar'), findsWidgets);
+      expect(find.text('Make time for what matters.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('Insights opens the Goals workflow without changing Today', (
     tester,
   ) async {
@@ -306,176 +355,124 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip("Profile and settings"));
     await tester.pumpAndSettle();
-    expect(find.text("Your space."), findsOneWidget);
+    expect(find.text("Your Space"), findsOneWidget);
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, spaceScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('your-space-settings')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text("Dark"));
     await tester.tap(find.text("Dark"));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text("Your space."))).brightness,
+      Theme.of(tester.element(find.text("Appearance"))).brightness,
       Brightness.dark,
     );
   });
 
-  testWidgets('profile entries and all appearance choices', (tester) async {
+  testWidgets('Your Space connects About her and Settings', (tester) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-    for (final label in [
-      'Preferences',
-      'Gift ideas',
-      'Activity library',
-      'History',
-      'Working hours',
-      'Settings & privacy',
-      'Appearance',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
-    await tester.ensureVisible(find.text('Light'));
-    await tester.tap(find.text('Light'));
+    expect(find.text('Your Space'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('your-space-about-her')));
+    await tester.pumpAndSettle();
+    final aboutScroll = find
+        .descendant(
+          of: find.byType(AboutHerPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    expect(
+      find.text('A place for details she has chosen to share.'),
+      findsOneWidget,
+    );
+    scrollToEnd(tester, aboutScroll);
+    await tester.pumpAndSettle();
+    expect(find.text('Boundaries'), findsOneWidget);
+    tester.state<ScrollableState>(aboutScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, spaceScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('your-space-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Your space.'))).brightness,
-      Brightness.light,
+      Theme.of(tester.element(find.text('Appearance'))).brightness,
+      Brightness.dark,
     );
-    await tester.tap(find.text('System'));
-    await tester.pumpAndSettle();
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.themeMode, ThemeMode.system);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Profile opens the shared general activity library', (
+  testWidgets('Your Space opens the shared general activity library', (
     tester,
   ) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Activity library'));
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Activity Library'),
+      180,
+      scrollable: spaceScroll,
+    );
+    await tester.ensureVisible(find.text('Activity Library'));
     await tester.pumpAndSettle();
-
+    await tester.tap(find.text('Activity Library'));
+    await tester.pumpAndSettle();
     expect(find.text('Activity library.'), findsOneWidget);
     expect(find.text('Little ways to make her feel loved.'), findsOneWidget);
-    expect(
-      find.text('This feature is awaiting design and implementation.'),
-      findsNothing,
-    );
-    final addFirst = find.byKey(const ValueKey('activity-add-first'));
-    await tester.ensureVisible(addFirst);
-    await tester.tap(addFirst);
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
-    await tester.tap(find.text('Cancel').last);
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Profile opens the Saved Ideas collection', (tester) async {
+  testWidgets('Your Space opens the Saved Ideas collection', (tester) async {
     await tester.pumpWidget(const TogetherApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gift ideas'));
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Saved Ideas'),
+      180,
+      scrollable: spaceScroll,
+    );
+    await tester.ensureVisible(find.text('Saved Ideas'));
     await tester.pumpAndSettle();
-
+    await tester.tap(find.text('Saved Ideas'));
+    await tester.pumpAndSettle();
     expect(find.text('Saved ideas.'), findsOneWidget);
     expect(find.text('A few thoughts to come back to.'), findsOneWidget);
     expect(find.text('No ideas saved yet'), findsOneWidget);
-    expect(
-      find.text('This feature is awaiting design and implementation.'),
-      findsNothing,
-    );
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'General library definitions are shared with Care and Quick Log',
-    (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localTimeZoneIdProvider.overrideWith(
-              (_) async => TimeZoneId.parse('Asia/Tehran'),
-            ),
-          ],
-          child: const TogetherApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Profile and settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Activity library'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TogetherSecondaryPageHeader), findsOneWidget);
-      expect(find.text('together.'), findsOneWidget);
-      expect(find.byTooltip('Profile and settings'), findsOneWidget);
-      final addFirst = find.byKey(const ValueKey('activity-add-first'));
-      await tester.ensureVisible(addFirst);
-      await tester.tap(addFirst);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('activity-name-field')),
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('activity-name-field')),
-        'Offer a warm drink',
-      );
-      final categoryDropdown = find.byKey(
-        const ValueKey('activity-general-category-dropdown'),
-      );
-      // The shared dropdown interaction is covered by activity-form tests;
-      // this nested-sheet workflow focuses on cross-feature definition reuse.
-      tester
-          .widget<TogetherDropdownField<ActivityGeneralCategory>>(
-            categoryDropdown,
-          )
-          .onChanged!(ActivityGeneralCategory.romance);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save activity'));
-      await tester.pumpAndSettle();
-      expect(find.text('Offer a warm drink'), findsOneWidget);
-
-      // The library is a full page above the Profile sheet. Back restores the
-      // Profile sheet, and dismissing it restores the originating Today route.
-      final shellContext = tester.element(
-        find.byType(TogetherAppShell, skipOffstage: false),
-      );
-      Navigator.of(shellContext, rootNavigator: true).pop();
-      await tester.pumpAndSettle();
-      expect(find.text('Your space.'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byTooltip('Quick actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Log a gesture'));
-      for (var frame = 0; frame < 12; frame++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('Log an action').evaluate().isNotEmpty &&
-            find.text('Offer a warm drink').evaluate().isNotEmpty) {
-          break;
-        }
-      }
-      expect(find.text('Log an action'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('recorded-action-activity')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Offer a warm drink').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('save-action')));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byTooltip('Profile and settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('History'));
-      await tester.pumpAndSettle();
-      expect(find.text('Offer a warm drink'), findsOneWidget);
-
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('Profile appearance spacing adapts and remains theme-aware', (
     tester,

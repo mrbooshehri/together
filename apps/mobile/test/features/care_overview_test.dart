@@ -480,7 +480,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'segments fill the available width with equal accessible targets',
+    'three Care sections fill the available width with equal accessible targets',
     (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
@@ -512,7 +512,7 @@ void main() {
       final controls = [
         find.byKey(const ValueKey('care-segment-overview')),
         find.byKey(const ValueKey('care-segment-kit')),
-        find.byKey(const ValueKey('care-segment-preferences')),
+        find.byKey(const ValueKey('care-segment-activities')),
       ];
       final rectangles = controls.map(tester.getRect).toList();
       for (var index = 0; index < rectangles.length; index++) {
@@ -736,11 +736,28 @@ void main() {
     await tester.tap(find.text('View care kit'));
     await tester.pumpAndSettle();
     expect(find.text('Your care kit'), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, 1500));
+    final careScroll = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const PageStorageKey('care')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    careScroll.position.jumpTo(0);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Preferences').first);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('care-segment-overview')),
+    );
+    await tester.tap(find.byKey(const ValueKey('care-segment-overview')));
     await tester.pumpAndSettle();
-    expect(find.text('What matters to her.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await revealCareOverview(tester, find.text('About her'));
+    expect(find.text('About her'), findsOneWidget);
+    expect(
+      find.text('Preferences and personal details in one place.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
   if (const bool.fromEnvironment('SHOW_CARE_DEMO')) {

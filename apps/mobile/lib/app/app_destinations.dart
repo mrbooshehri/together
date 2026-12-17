@@ -37,6 +37,8 @@ enum QuickAction {
   planMoment,
   saveIdea,
   writeMessage,
+  rememberSomething,
+  addOccasion,
 }
 
 enum ProfileDestination {

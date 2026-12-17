@@ -69,6 +69,36 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> revealWorkspaceTarget(WidgetTester tester, Finder target) async {
+    final workspace = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(
+              const PageStorageKey<String>('special-plan-workspace'),
+            ),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final viewportHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    for (var attempt = 0; attempt < 12; attempt++) {
+      final rect = tester.getRect(target);
+      if (rect.top >= 0 && rect.bottom <= viewportHeight) return;
+      final next = rect.top < 0
+          ? (workspace.position.pixels - 220).clamp(
+              workspace.position.minScrollExtent,
+              workspace.position.maxScrollExtent,
+            )
+          : (workspace.position.pixels + 220).clamp(
+              workspace.position.minScrollExtent,
+              workspace.position.maxScrollExtent,
+            );
+      workspace.position.jumpTo(next.toDouble());
+      await tester.pumpAndSettle();
+    }
+  }
+
   testWidgets('details show empty checklist until explicit completion', (
     tester,
   ) async {
@@ -326,23 +356,34 @@ void main() {
 
     expect(find.text('The intention'), findsOneWidget);
     expect(find.text('1 of 4 completed · 1 ready · 0 blocked'), findsOneWidget);
-    await tester.ensureVisible(
-      find.text('1 of 4 completed · 1 ready · 0 blocked'),
+    expect(
+      find.byKey(const ValueKey('special-plan-workspace-sections')),
+      findsNothing,
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1 of 4 completed · 1 ready · 0 blocked'));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('special-plan-preparation-heading')),
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byKey(
+              const PageStorageKey<String>('special-plan-workspace'),
+            ),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('Choose a garden'), findsOneWidget);
     expect(find.text('Completed'), findsWidgets);
     expect(find.text('Skipped · approved'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('plan-task-filter-completed')));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose a garden'), findsOneWidget);
-    expect(find.text('Pack a blanket'), findsNothing);
-
-    await tester.tap(find.text('Progress'));
+    await revealWorkspaceTarget(
+      tester,
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Total tasks'), findsOneWidget);
     expect(find.text('Remaining'), findsOneWidget);
@@ -387,7 +428,9 @@ void main() {
     expect(find.text('Special plan'), findsOneWidget);
     expect(find.text('Birthday'), findsNothing);
     expect(find.textContaining('January 12, 2027'), findsOneWidget);
-    await tester.tap(find.text('Progress'));
+    await tester.tap(
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No tasks to measure yet'), findsOneWidget);
     expect(find.text('No required tasks'), findsOneWidget);
@@ -414,7 +457,9 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application);
-    await tester.tap(find.text('Progress'));
+    await tester.tap(
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No tasks to measure yet'), findsOneWidget);
 
@@ -448,7 +493,7 @@ void main() {
     expect(find.text('No required tasks'), findsNothing);
   });
 
-  testWidgets('workspace sections render in dark mode at large text scale', (
+  testWidgets('unified workspace renders in dark mode at large text scale', (
     tester,
   ) async {
     final application = app();
@@ -469,8 +514,25 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application, dark: true, textScale: 2);
-    await tester.scrollUntilVisible(find.text('Progress'), 100);
-    await tester.tap(find.text('Progress'));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byKey(
+              const PageStorageKey<String>('special-plan-workspace'),
+            ),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await revealWorkspaceTarget(
+      tester,
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('special-plan-preparation-summary')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No tasks to measure yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -527,8 +589,17 @@ void main() {
       MomentPlanStatus.planned,
     );
 
-    await tester.drag(find.byType(ListView), const Offset(0, 700));
-    await tester.pumpAndSettle();
+    final workspace = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(
+              const PageStorageKey<String>('special-plan-workspace'),
+            ),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    workspace.position.jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
     await tester.pumpAndSettle();
@@ -560,8 +631,9 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application);
-    await tester.tap(find.text('Tasks'));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-details-overflow')),
+    );
     await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit plan'));
@@ -590,8 +662,12 @@ void main() {
     expect(updated?.title, 'Anniversary dinner');
     expect(updated?.description, 'Updated synthetic description.');
     expect(updated?.specialPlanCategory, SpecialPlanCategory.anniversary);
+    await tester.scrollUntilVisible(
+      find.text('No preparation tasks yet.'),
+      240,
+    );
     expect(find.text('No preparation tasks yet.'), findsOneWidget);
-    expect(find.text('The intention'), findsNothing);
+    expect(find.text('The intention'), findsOneWidget);
   });
 
   testWidgets(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -14,17 +16,16 @@ import 'care_activities_page.dart';
 import 'care_activity_library.dart';
 import 'care_inventory.dart';
 import 'care_kit.dart';
-import 'care_preferences.dart';
-import 'care_preferences_model.dart';
-import 'care_personal_data_providers.dart';
 import 'cycle_data_providers.dart';
+import 'care_personal_data_providers.dart';
 
-enum CareDestination { overview, kit, preferences }
+enum CareDestination { overview, kit, activities }
 
 class CarePage extends ConsumerStatefulWidget {
   const CarePage({
     super.key,
     required this.onProfile,
+    this.onAboutHer,
     required this.bottomPadding,
     this.clock,
     this.fixture,
@@ -33,6 +34,7 @@ class CarePage extends ConsumerStatefulWidget {
     this.onSessionChanged,
   });
   final VoidCallback onProfile;
+  final VoidCallback? onAboutHer;
   final double bottomPadding;
   final DateTime Function()? clock;
   final CareFixture? fixture;
@@ -77,23 +79,6 @@ class _CarePageState extends ConsumerState<CarePage> {
     await ref
         .read(carePersonalDataCommandsProvider(_sessions))
         .deleteInventory(id);
-    _notifySessionChanged();
-  }
-
-  Future<void> _savePreference(
-    CarePreference preference, {
-    required bool isNew,
-  }) async {
-    await ref
-        .read(carePersonalDataCommandsProvider(_sessions))
-        .savePreference(preference, isNew: isNew);
-    _notifySessionChanged();
-  }
-
-  Future<void> _deletePreference(String id) async {
-    await ref
-        .read(carePersonalDataCommandsProvider(_sessions))
-        .deletePreference(id);
     _notifySessionChanged();
   }
 
@@ -155,7 +140,7 @@ class _CarePageState extends ConsumerState<CarePage> {
 
   void _openCycleSettings() {
     final commands = ref.read(cycleDataCommandsProvider(_sessions));
-    Navigator.of(context, rootNavigator: true).push(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CycleSettingsPage(
           session: cycleSession,
@@ -171,7 +156,7 @@ class _CarePageState extends ConsumerState<CarePage> {
 
   void _openCycleDetails() {
     final commands = ref.read(cycleDataCommandsProvider(_sessions));
-    Navigator.of(context, rootNavigator: true).push(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CycleDetailsPage(
           session: cycleSession,
@@ -196,7 +181,7 @@ class _CarePageState extends ConsumerState<CarePage> {
   }
 
   Future<void> _openCareActivities() async {
-    await Navigator.of(context, rootNavigator: true).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CareActivitiesPage(
           session: activityLibrary,
@@ -204,7 +189,7 @@ class _CarePageState extends ConsumerState<CarePage> {
         ),
       ),
     );
-    if (mounted) setState(() {});
+    if (mounted) setState(() => destination = CareDestination.overview);
     _notifySessionChanged();
   }
 
@@ -213,11 +198,8 @@ class _CarePageState extends ConsumerState<CarePage> {
     final theme = Theme.of(context);
     final now = (widget.clock ?? DateTime.now)();
     final inventoryState = ref.watch(careInventoryItemsProvider(_sessions));
-    final preferenceState = ref.watch(carePreferenceItemsProvider(_sessions));
     ref.watch(cycleFeatureStateProvider(_sessions));
     final inventory = inventoryState.asData?.value ?? const <InventoryItem>[];
-    final preferences =
-        preferenceState.asData?.value ?? const <CarePreference>[];
     final demo = _sessions.demoSettings.care;
     final displayScenario = _cycleDisplay(now).scenario;
     final actionableDemo =
@@ -251,7 +233,12 @@ class _CarePageState extends ConsumerState<CarePage> {
             const SizedBox(height: 24),
             _CareSegments(
               selected: destination,
-              onSelected: (value) => setState(() => destination = value),
+              onSelected: (value) {
+                setState(() => destination = value);
+                if (value == CareDestination.activities) {
+                  unawaited(_openCareActivities());
+                }
+              },
             ),
             const SizedBox(height: 24),
             if (destination == CareDestination.overview) ...[
@@ -407,29 +394,19 @@ class _CarePageState extends ConsumerState<CarePage> {
               ),
               const SizedBox(height: 24),
               TogetherCard(
-                onTap: () =>
-                    setState(() => destination = CareDestination.preferences),
+                key: const ValueKey('care-about-her-entry'),
+                onTap: widget.onAboutHer,
                 child: Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Her preferences',
-                            style: theme.textTheme.titleLarge,
-                          ),
+                          Text('About her', style: theme.textTheme.titleLarge),
                           const SizedBox(height: 4),
-                          const Text('Remember what works for her.'),
-                          if (preferenceState.hasError)
-                            const Text('Preferences are unavailable.')
-                          else if (preferenceState.isLoading &&
-                              !preferenceState.hasValue)
-                            const LinearProgressIndicator()
-                          else if (preferences.isNotEmpty)
-                            Text(
-                              '${activePreferenceCount(preferences, (widget.clock ?? DateTime.now)())} active preferences',
-                            ),
+                          const Text(
+                            'Preferences and personal details in one place.',
+                          ),
                         ],
                       ),
                     ),
@@ -465,29 +442,8 @@ class _CarePageState extends ConsumerState<CarePage> {
                 onSave: _saveInventory,
                 onDelete: _deleteInventory,
               )
-            else if (destination == CareDestination.preferences &&
-                preferenceState.hasError)
-              _CareDataStatus(
-                message: 'Preferences could not be loaded.',
-                onRetry: () =>
-                    ref.invalidate(carePreferenceItemsProvider(_sessions)),
-              )
-            else if (destination == CareDestination.preferences &&
-                preferenceState.isLoading &&
-                !preferenceState.hasValue)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else
-              CarePreferences(
-                items: preferences,
-                now: now,
-                onSave: _savePreference,
-                onDelete: _deletePreference,
-              ),
+            else if (destination == CareDestination.activities)
+              const SizedBox.shrink(),
           ],
         ),
       ),
@@ -536,9 +492,9 @@ class _CareSegments extends StatelessWidget {
             key: ValueKey('care-segment-kit'),
           ),
           TogetherSegmentOption(
-            value: CareDestination.preferences,
-            label: 'Preferences',
-            key: ValueKey('care-segment-preferences'),
+            value: CareDestination.activities,
+            label: 'Activities',
+            key: ValueKey('care-segment-activities'),
           ),
         ],
         onSelected: onSelected,

@@ -29,6 +29,8 @@ class InsightsPage extends ConsumerStatefulWidget {
     this.historyCoverage,
     this.goalSession,
     this.sessions,
+    this.onOpenHistory,
+    this.onOpenReports,
     this.onManageGoals,
   });
 
@@ -40,6 +42,8 @@ class InsightsPage extends ConsumerStatefulWidget {
   final InsightsDemoFixture? demoFixture;
   final PersonalGoalSession? goalSession;
   final ApplicationSessions? sessions;
+  final VoidCallback? onOpenHistory;
+  final VoidCallback? onOpenReports;
   final VoidCallback? onManageGoals;
 
   /// Dates for which [actionHistory] is known to be complete. When omitted,
@@ -307,6 +311,30 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               locale: Localizations.localeOf(context).toString(),
               onManageGoals: widget.onManageGoals,
             ),
+            if (widget.onOpenHistory != null ||
+                widget.onOpenReports != null) ...[
+              const SizedBox(height: TogetherSpacing.x24),
+              Text(
+                'Explore your history',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: TogetherSpacing.x12),
+              if (widget.onOpenHistory != null)
+                TogetherActionRow(
+                  title: 'Activity history',
+                  description: 'Review the actions you have recorded.',
+                  icon: Icons.history_rounded,
+                  onTap: widget.onOpenHistory!,
+                ),
+              const SizedBox(height: TogetherSpacing.x8),
+              if (widget.onOpenReports != null)
+                TogetherActionRow(
+                  title: 'Reports',
+                  description: 'Reports are not available yet.',
+                  icon: Icons.assessment_outlined,
+                  onTap: widget.onOpenReports!,
+                ),
+            ],
             const SizedBox(height: TogetherSpacing.x24),
             Text(
               'These insights reflect your recorded actions, not the strength of your relationship.',

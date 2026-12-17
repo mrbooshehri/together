@@ -26,12 +26,16 @@ class CalendarPage extends StatefulWidget {
     required this.onProfile,
     required this.bottomPadding,
     this.onAgenda,
+    this.onOpenOccasions,
+    this.onOpenReminders,
     this.clock,
     this.demoSettings,
     this.sessions,
   });
   final VoidCallback onProfile;
-  final void Function(DateTime, AgendaSession)? onAgenda;
+  final void Function(DateTime, AgendaSession?)? onAgenda;
+  final VoidCallback? onOpenOccasions;
+  final VoidCallback? onOpenReminders;
   final double bottomPadding;
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
@@ -156,6 +160,23 @@ class _CalendarPageState extends State<CalendarPage> {
               yearView: yearView,
               onYearViewChanged: (value) => setState(() => yearView = value),
             ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.celebration_outlined),
+                  label: const Text('Occasions'),
+                  onPressed: widget.onOpenOccasions,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.notifications_none_rounded),
+                  label: const Text('Reminders'),
+                  onPressed: widget.onOpenReminders,
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             yearView
                 ? Column(
@@ -174,11 +195,14 @@ class _CalendarPageState extends State<CalendarPage> {
                             displayed = DateTime(next, displayed.month);
                           }
                         }),
-                        onPick: (d) => setState(() {
-                          yearView = false;
-                          displayed = DateTime(d.year, d.month);
-                          selected = d;
-                        }),
+                        onPick: (d) {
+                          setState(() {
+                            yearView = false;
+                            displayed = DateTime(d.year, d.month);
+                            selected = d;
+                          });
+                          widget.onAgenda?.call(d, null);
+                        },
                         onToday: _goToToday,
                       ),
                       const SizedBox(height: 16),
@@ -211,7 +235,10 @@ class _CalendarPageState extends State<CalendarPage> {
                               (event) => DateUtils.isSameDay(event.date, d),
                             )
                             .toList();
-                        if (dayEvents.isEmpty) return;
+                        if (dayEvents.isEmpty) {
+                          widget.onAgenda?.call(d, null);
+                          return;
+                        }
                         final event = await showTogetherModal<Object>(
                           context,
                           (sheetContext) => CalendarDailySheet(
