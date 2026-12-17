@@ -129,6 +129,8 @@ Dedicated single- and multi-selection sheets maintain provisional state. Single 
 
 Implemented APIs include `TogetherSelectionOption`, `TogetherSelectionPresentation`, `TogetherInlineSingleSelection`, `TogetherInlineMultiSelection`, `TogetherAdaptiveSingleSelection`, `TogetherSingleSelectionField`, `TogetherMultiSelectionField`, `showTogetherSingleSelectionSheet`, and `showTogetherMultiSelectionSheet`. `TogetherDropdownField` retains its existing immediate anchored behavior. The debug showcase contains synthetic examples. Focused tests (111), analysis, formatting and emulator checks are recorded in the R1.3.3 handover; owner acceptance is pending.
 
+The focused R1.3.3 correction pass standardizes multi-selection indicators as 24 dp rounded-square checkboxes with visible contrast against selected rows, separates multi-selection and inline row entries with 4 dp gaps, uses an external label for the shared outlined search field, and gives unavailable options a readable neutral surface and secondary-text color in both themes. Runtime review found no defect in the fully settled standard single-selection sheet, so its layout and row spacing remain unchanged. Current tests and runtime evidence are recorded in the latest R1.3.3 handover entry.
+
 Goal forms place Reporting period before the target field and label the target “Target actions per week/month” with a matching helper. Targets count recorded actions, not distinct activity definitions. Goal Details remains a full page ordered as identity/status, progress, reporting target, eligible recent actions, configuration and management. Available zero history is shown as zero progress/empty history; unavailable history says progress cannot currently be measured.
 
 

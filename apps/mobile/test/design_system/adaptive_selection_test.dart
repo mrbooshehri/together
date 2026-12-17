@@ -637,6 +637,201 @@ void main() {
     expect(tester.getRect(find.text('Apply')).bottom, lessThanOrEqualTo(800));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'multi-selection indicators keep square geometry and disabled options readable',
+    (tester) async {
+      for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+        await tester.pumpWidget(
+          _app(
+            theme: theme,
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTogetherMultiSelectionSheet(
+                  context: context,
+                  options: options,
+                  selectedIds: const {'one-id'},
+                  title: 'Geometry',
+                ),
+                child: const Text('Open geometry'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open geometry'));
+        await tester.pumpAndSettle();
+
+        final indicatorKeys = [
+          const ValueKey('together-selection-checkbox-one-id'),
+          const ValueKey('together-selection-checkbox-two-id'),
+          const ValueKey('together-selection-checkbox-disabled-id'),
+        ];
+        final rects = indicatorKeys.map((key) {
+          final indicator = find.descendant(
+            of: find.byKey(key),
+            matching: find.byType(AnimatedContainer),
+          );
+          return tester.getRect(indicator);
+        });
+        for (final rect in rects) {
+          expect(rect.width, 24);
+          expect(rect.height, 24);
+        }
+        final indicator = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(indicatorKeys.last),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final decoration = indicator.decoration! as BoxDecoration;
+        expect(decoration.borderRadius, BorderRadius.circular(6));
+
+        final selectedIndicator = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(indicatorKeys.first),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final selectedDecoration =
+            selectedIndicator.decoration! as BoxDecoration;
+        expect(selectedDecoration.color, theme.colorScheme.surface);
+        expect(
+          selectedDecoration.border?.top.color,
+          theme.extension<TogetherPalette>()!.controlOutline,
+        );
+
+        final disabledRow = find.byKey(
+          const ValueKey('together-selection-option-disabled-id'),
+        );
+        final disabledSemantics = tester.getSemantics(disabledRow);
+        expect(disabledSemantics.flagsCollection.isEnabled, Tristate.isFalse);
+        final rowSurface = tester.widget<Material>(
+          find
+              .descendant(of: disabledRow, matching: find.byType(Material))
+              .first,
+        );
+        expect(rowSurface.color, theme.colorScheme.surfaceContainerHighest);
+        final disabledLabel = tester.widget<Text>(find.text('Unavailable'));
+        expect(
+          disabledLabel.style?.color,
+          theme.extension<TogetherPalette>()!.secondaryText,
+        );
+        await tester.tap(find.text('Unavailable'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(disabledRow).flagsCollection.isSelected,
+          Tristate.isFalse,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+    },
+  );
+
+  testWidgets(
+    'multi-selection rows have gaps and search has an external label',
+    (tester) async {
+      final manyOptions = List.generate(
+        12,
+        (index) =>
+            TogetherSelectionOption(id: 'item-$index', label: 'Item $index'),
+      );
+      await tester.pumpWidget(
+        _app(
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showTogetherMultiSelectionSheet(
+                context: context,
+                options: manyOptions,
+                selectedIds: const {},
+                title: 'Choose an item',
+                searchEnabled: true,
+              ),
+              child: const Text('Open long list'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open long list'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Search options'), findsOneWidget);
+      final searchInput = tester.widget<TextField>(find.byType(TextField));
+      expect(searchInput.decoration?.labelText, isNull);
+      expect(searchInput.decoration?.hintText, 'Search options');
+      expect(find.text('Apply'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      final first = tester.getRect(
+        find.byKey(const ValueKey('together-selection-option-item-0')),
+      );
+      final second = tester.getRect(
+        find.byKey(const ValueKey('together-selection-option-item-1')),
+      );
+      expect(second.top - first.bottom, closeTo(TogetherSpacing.x4, 0.1));
+
+      await tester.tap(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'Item 11');
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(
+        find.byKey(const ValueKey('together-selection-option-item-11')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(find.text('Item 0'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(find.text('Item 11'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('long single-selection sheet scrolls with footer visible', (
+    tester,
+  ) async {
+    final manyOptions = List.generate(
+      24,
+      (index) =>
+          TogetherSelectionOption(id: 'single-$index', label: 'Choice $index'),
+    );
+    await tester.pumpWidget(
+      _app(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showTogetherSingleSelectionSheet(
+              context: context,
+              options: manyOptions,
+              selectedId: null,
+              title: 'Choose one',
+            ),
+            child: const Text('Open single list'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open single list'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Choice 23'),
+      find.byType(ListView).first,
+      const Offset(0, -300),
+    );
+    expect(find.text('Choice 23'), findsOneWidget);
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 void _ignoreSingle(String? value) {}

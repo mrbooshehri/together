@@ -1,5 +1,9 @@
 # Backlog
 
+## R1.3.3 runtime build interruption — resolved
+
+An earlier managed debug build stopped at `:app:mergeDebugAssets` on HTTP 403 responses for dynamic AndroidX test metadata. A later clean managed-session start built, installed and launched the corrected debug app without dependency or repository configuration changes. Runtime acceptance then passed on the existing 16 KB emulator; see the current R1.3.3 entry in `docs/development/HANDOVER.md`. No dependency workaround or security change was made.
+
 ## R1.3.2 non-blocking visual polish
 
 Deferred observations from date/time controls runtime review; functionality and accessibility checks passed, and no cosmetic changes were made:

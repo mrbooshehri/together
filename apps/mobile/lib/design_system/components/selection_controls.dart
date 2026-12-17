@@ -4,7 +4,11 @@ import '../modal.dart';
 import '../tokens/tokens.dart';
 import '../theme/together_theme.dart';
 import 'components.dart'
-    show TogetherButton, TogetherButtonVariant, TogetherTextField;
+    show
+        TogetherButton,
+        TogetherButtonVariant,
+        TogetherSymbol,
+        TogetherTextField;
 
 /// A selection option whose stable [id] is independent from its presentation.
 @immutable
@@ -1018,11 +1022,13 @@ class _MultiSelectionSheetState extends State<_MultiSelectionSheet> {
               if (hasRows)
                 Flexible(
                   fit: FlexFit.loose,
-                  child: ListView.builder(
+                  child: ListView.separated(
                     shrinkWrap: true,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: filtered.length + unavailable.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: TogetherSpacing.x4),
                     itemBuilder: (context, index) {
                       if (index < unavailable.length) {
                         final id = unavailable[index];
@@ -1189,27 +1195,35 @@ class _SelectionSearchField extends StatelessWidget {
   final VoidCallback onChanged;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Expanded(
-        child: TogetherTextField(
-          controller: controller,
-          label: label,
-          textInputAction: TextInputAction.search,
-          onChanged: (_) => onChanged(),
-        ),
+      _FieldLabel(label: label, required: false),
+      const SizedBox(height: TogetherSpacing.x8),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: TogetherTextField(
+              controller: controller,
+              hint: '$label options',
+              semanticIcon: TogetherSymbol.search,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) => onChanged(),
+            ),
+          ),
+          if (controller.text.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear search',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () {
+                controller.clear();
+                onChanged();
+              },
+              icon: const Icon(Icons.close),
+            ),
+        ],
       ),
-      if (controller.text.isNotEmpty)
-        IconButton(
-          tooltip: 'Clear search',
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          onPressed: () {
-            controller.clear();
-            onChanged();
-          },
-          icon: const Icon(Icons.close),
-        ),
     ],
   );
 }
@@ -1245,15 +1259,18 @@ class _InlineSelectionRows extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _FieldLabel(label: label, required: required),
-      for (final option in options)
+      for (var index = 0; index < options.length; index++) ...[
+        if (index > 0) const SizedBox(height: TogetherSpacing.x4),
         _SelectionRow(
-          option: option,
-          selected: selectedId == option.id,
-          enabled: enabled && (option.enabled || selectedId == option.id),
+          option: options[index],
+          selected: selectedId == options[index].id,
+          enabled:
+              enabled &&
+              (options[index].enabled || selectedId == options[index].id),
           onTap: () {
-            final next = allowClear && selectedId == option.id
+            final next = allowClear && selectedId == options[index].id
                 ? null
-                : option.id;
+                : options[index].id;
             final validationError =
                 validator?.call(next) ??
                 (required && next == null ? 'Choose an option.' : null);
@@ -1265,6 +1282,7 @@ class _InlineSelectionRows extends StatelessWidget {
           },
           semanticLabel: semanticLabel,
         ),
+      ],
       if (error != null) _SelectionError(error: error!),
     ],
   );
@@ -1290,6 +1308,18 @@ class _SelectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<TogetherPalette>()!;
+    final unavailable = !option.enabled;
+    final selectedAvailable = selected && !unavailable;
+    final foreground = unavailable
+        ? palette.secondaryText
+        : selectedAvailable
+        ? TogetherColors.ink
+        : theme.colorScheme.onSurface;
+    final rowColor = unavailable
+        ? theme.colorScheme.surfaceContainerHighest
+        : selectedAvailable
+        ? TogetherColors.sage
+        : Colors.transparent;
     return Semantics(
       key: ValueKey('together-selection-option-${option.id}'),
       label: option.label,
@@ -1299,7 +1329,7 @@ class _SelectionRow extends StatelessWidget {
       enabled: enabled,
       button: true,
       child: Material(
-        color: selected ? TogetherColors.sage : Colors.transparent,
+        color: rowColor,
         borderRadius: BorderRadius.circular(TogetherRadius.small),
         child: InkWell(
           onTap: enabled ? onTap : null,
@@ -1314,17 +1344,15 @@ class _SelectionRow extends StatelessWidget {
               child: Row(
                 children: [
                   if (checkbox)
-                    _SelectionCheck(checked: selected, enabled: enabled)
+                    _SelectionCheck(
+                      key: ValueKey('together-selection-checkbox-${option.id}'),
+                      checked: selected,
+                      optionEnabled: option.enabled,
+                    )
                   else if (option.icon != null)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 12),
-                      child: Icon(
-                        option.icon,
-                        size: 20,
-                        color: selected
-                            ? TogetherColors.ink
-                            : palette.secondaryText,
-                      ),
+                      child: Icon(option.icon, size: 20, color: foreground),
                     ),
                   Expanded(
                     child: Column(
@@ -1334,10 +1362,8 @@ class _SelectionRow extends StatelessWidget {
                         Text(
                           option.label,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: selected
-                                ? TogetherColors.ink
-                                : theme.colorScheme.onSurface,
-                            fontWeight: selected
+                            color: foreground,
+                            fontWeight: selectedAvailable
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                           ),
@@ -1365,9 +1391,13 @@ class _SelectionRow extends StatelessWidget {
 }
 
 class _SelectionCheck extends StatelessWidget {
-  const _SelectionCheck({required this.checked, required this.enabled});
+  const _SelectionCheck({
+    super.key,
+    required this.checked,
+    required this.optionEnabled,
+  });
   final bool checked;
-  final bool enabled;
+  final bool optionEnabled;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1377,15 +1407,27 @@ class _SelectionCheck extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: checked ? TogetherColors.sage : Colors.transparent,
-        borderRadius: BorderRadius.circular(TogetherRadius.small),
+        // A selected row is already sage. Use the neutral surface in its
+        // checkbox so the control remains visibly distinct from that row.
+        color: checked
+            ? Theme.of(context).colorScheme.surface
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: checked ? TogetherColors.sage : Theme.of(context).dividerColor,
+          color: Theme.of(context).extension<TogetherPalette>()!.controlOutline,
           width: 1.5,
         ),
       ),
       child: checked
-          ? Icon(Icons.check, size: 18, color: TogetherColors.ink)
+          ? Icon(
+              Icons.check,
+              size: 18,
+              color: optionEnabled
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(context)
+                        .extension<TogetherPalette>()!
+                        .secondaryText,
+            )
           : null,
     ),
   );
