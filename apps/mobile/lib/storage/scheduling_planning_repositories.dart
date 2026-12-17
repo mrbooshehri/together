@@ -9,6 +9,7 @@ import '../domain/calendar_source.dart';
 import '../domain/canonical_serializers.dart';
 import '../domain/currency_catalog.dart';
 import '../domain/planning_models.dart';
+import '../domain/plan_inspiration_link.dart';
 import '../domain/planning_budget.dart';
 import '../domain/recorded_actions.dart';
 import '../domain/reminder_models.dart';
@@ -426,6 +427,73 @@ final class DriftPlanningRepository implements PlanningRepository {
       return List.unmodifiable(values);
     });
   }
+
+  @override
+  Stream<List<PlanInspirationLink>> watchPlanInspirationLinks(UuidV4 planId) {
+    accessGuard.ensureReady();
+    final source =
+        (database.select(database.planInspirationLinks)
+              ..where((row) => row.planId.equals(planId.value))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.linkedAtMicros),
+                (row) => OrderingTerm.asc(row.id),
+              ]))
+            .watch();
+    return _safeStream(
+      accessGuard,
+      source,
+      (rows) => List.unmodifiable(
+        rows.map(
+          (row) => PlanInspirationLink(
+            id: UuidV4.parse(row.id),
+            planId: UuidV4.parse(row.planId),
+            source: PlanInspirationSource.parse(row.sourceCode),
+            sourceId: UuidV4.parse(row.sourceId),
+            linkedAt: UtcInstant.fromMicrosecondsSinceEpoch(row.linkedAtMicros),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> addPlanInspirationLink(PlanInspirationLink link) =>
+      _guarded(accessGuard, () async {
+        final plan = await findPlan(link.planId);
+        if (plan == null) {
+          throw const RepositoryFailure(RepositoryFailureCode.notFound);
+        }
+        if (plan.planType != PlanType.special) {
+          throw const RepositoryFailure(RepositoryFailureCode.conflict);
+        }
+        await database
+            .into(database.planInspirationLinks)
+            .insert(
+              PlanInspirationLinksCompanion.insert(
+                id: link.id.value,
+                planId: link.planId.value,
+                sourceCode: link.source.code,
+                sourceId: link.sourceId.value,
+                linkedAtMicros: link.linkedAt.microsecondsSinceEpoch,
+              ),
+            );
+      });
+
+  @override
+  Future<void> deletePlanInspirationLink({
+    required UuidV4 planId,
+    required UuidV4 linkId,
+  }) => _guarded(accessGuard, () async {
+    final deleted =
+        await (database.delete(database.planInspirationLinks)..where(
+              (row) =>
+                  row.planId.equals(planId.value) & row.id.equals(linkId.value),
+            ))
+            .go();
+    if (deleted == 0) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+  });
 
   @override
   Stream<List<PlanMilestone>> watchPlanMilestones(UuidV4 specialPlanId) {

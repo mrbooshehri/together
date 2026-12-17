@@ -131,6 +131,32 @@ class MomentPlans extends Table {
   ];
 }
 
+@DataClassName('PlanInspirationLinkRow')
+@TableIndex(name: 'idx_plan_inspiration_plan', columns: {#planId})
+class PlanInspirationLinks extends Table {
+  @override
+  String get tableName => 'plan_inspiration_links';
+
+  TextColumn get id => text()();
+  TextColumn get planId =>
+      text().references(MomentPlans, #id, onDelete: KeyAction.cascade)();
+  TextColumn get sourceCode => text()();
+  TextColumn get sourceId => text()();
+  IntColumn get linkedAtMicros => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (length(id) = 36)',
+    'CHECK (length(plan_id) = 36)',
+    'CHECK (length(source_id) = 36)',
+    "CHECK (source_code IN ('saved_idea', 'message'))",
+    'UNIQUE (plan_id, source_code, source_id)',
+  ];
+}
+
 @DataClassName('PlanMilestoneRow')
 @TableIndex(
   name: 'idx_plan_milestones_plan_status',

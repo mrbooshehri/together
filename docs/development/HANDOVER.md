@@ -1,10 +1,18 @@
 # Together Calendar Handover
 
-## Current checkpoint — D4 Complete Planning active
+## Current checkpoint — D4 Planning complete; D5 Calendar and scheduling active
 
-The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D3 are complete at their approved scopes; D4 is active under `AUTONOMOUS_DEVELOPMENT.md`. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
+The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D4 are complete at their approved scopes; D5 is active under `AUTONOMOUS_DEVELOPMENT.md`. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
 
-D0–D3 are complete at their approved scopes. D4 is the only active deliverable. Existing plan/task/milestone/timeline/budget implementations are being integrated into the approved Planning collection and unified Special Plan workspace; Inspiration links will reference canonical Saved Ideas and Message Treasury records. Preserve canonical state ownership and keep production persistence closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
+D0–D4 are complete at their approved scopes. D5 is the only active deliverable. D4 added canonical Inspiration links from Special Plans to Saved Ideas and Message Treasury, with unlink preserving source records. Production persistence remains closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
+
+## D4 closeout — Planning (complete at approved scope)
+
+Added the plan inspiration link model, serialization, repository contract, SQLCipher/Drift table and schema v13 migration, in-memory session behavior, scheduling commands/providers and the Special Plan Inspiration picker. Link deletion affects only the link; deleting a plan cascades its links. Existing plan, task, milestone, timeline and budget workflows remain integrated in Planning. Corrected the Special Plan widget test to assert visible section behavior rather than assume a task title remains in view after scrolling the expanded workspace.
+
+Verification: `flutter analyze` clean; 32 focused Planning/provider/schema/serialization tests passed; Android SQLCipher repository integration test `plan inspiration links are independent and cascade only with plan` passed. Managed Flutter hot reload succeeded, app installed/launched on `emulator-5554`, runtime page size is 16384 bytes. Runtime checked the Planning collection, created a synthetic Special Plan through the editor, inspected details and Inspiration empty state, then deleted the synthetic plan through the confirmed UI flow. No linkable source existed in that manual runtime session, so the populated picker flow was verified in widget tests while encrypted repository linking was verified in the Android integration test. Logs show startup/keyboard frame-jank warnings, no Flutter exception or layout overflow in the reviewed window. Screenshot artifacts are in `/tmp/together-d4-*.png`; not committed. APK: `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
+
+Production persistence remains NO-GO; this does not enable real personal-data storage. Schema v13 is covered by a new-database SQLCipher integration test; physical ARM64, backup/restore and provenance prerequisites remain open as recorded in `SECURITY_BACKLOG.md`. Next: inspect D5 occasion/reminder workflows and implement against canonical scheduling state.
 
 ## D3 closeout — Personal knowledge and collections (complete at approved scope)
 

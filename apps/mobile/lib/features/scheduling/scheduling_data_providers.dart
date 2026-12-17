@@ -4,6 +4,7 @@ import '../../app/application_state.dart';
 import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/plan_inspiration_link.dart';
 import '../../domain/planning_budget.dart';
 import '../../domain/message_reminder.dart';
 import '../../domain/reminder_models.dart';
@@ -21,6 +22,19 @@ final planningPlansProvider =
       return ref
           .watch(planningRepositoryProvider)
           .watchPlans(MomentPlanQuery());
+    });
+
+final planningInspirationLinksProvider =
+    StreamProvider.family<
+      List<PlanInspirationLink>,
+      (ApplicationSessions, UuidV4)
+    >((ref, key) {
+      if (_useSession(ref, key.$1)) {
+        return key.$1.scheduling.watchPlanInspirationLinks(key.$2);
+      }
+      return ref
+          .watch(planningRepositoryProvider)
+          .watchPlanInspirationLinks(key.$2);
     });
 
 final planningStepsProvider =
@@ -286,6 +300,25 @@ final class SchedulingCommands {
       return session.savePlanBudget(budget);
     }
     await repository.savePlanBudget(budget);
+  }
+
+  Future<void> addPlanInspirationLink(PlanInspirationLink link) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.addPlanInspirationLink(link);
+    }
+    await repository.addPlanInspirationLink(link);
+  }
+
+  Future<void> deletePlanInspirationLink({
+    required UuidV4 planId,
+    required UuidV4 linkId,
+  }) async {
+    final repository = planningRepository?.call();
+    if (repository == null) {
+      return session.deletePlanInspirationLink(planId: planId, linkId: linkId);
+    }
+    await repository.deletePlanInspirationLink(planId: planId, linkId: linkId);
   }
 
   Future<PlanExpense> createPlanExpense(PlanExpense expense) async {

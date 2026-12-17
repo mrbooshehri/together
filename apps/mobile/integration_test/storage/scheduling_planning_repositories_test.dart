@@ -11,6 +11,7 @@ import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/calendar_source.dart';
 import 'package:together/domain/canonical_serializers.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/plan_inspiration_link.dart';
 import 'package:together/domain/planning_budget.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/reminder_models.dart';
@@ -68,6 +69,56 @@ void main() {
     await coordinator.close();
     await vault.cleanupSynthetic();
   });
+
+  test(
+    'plan inspiration links are independent and cascade only with plan',
+    () async {
+      final plan = MomentPlan(
+        id: _id(930),
+        title: 'Synthetic inspiration plan',
+        planType: PlanType.special,
+        specialPlanCategory: SpecialPlanCategory.celebration,
+        scheduleAnchor: PlanScheduleAnchor.standalone(),
+        createdAt: _instant(930),
+        modifiedAt: _instant(930),
+      );
+      await planning.savePlanAggregate(
+        plan: plan,
+        steps: const [],
+        dependencies: const [],
+      );
+      final link = PlanInspirationLink(
+        id: _id(931),
+        planId: plan.id,
+        source: PlanInspirationSource.savedIdea,
+        sourceId: _id(932),
+        linkedAt: _instant(932),
+      );
+      await planning.addPlanInspirationLink(link);
+      final restored =
+          (await planning.watchPlanInspirationLinks(plan.id).first).single;
+      expect(restored.id, link.id);
+      expect(restored.planId, link.planId);
+      expect(restored.source, link.source);
+      expect(restored.sourceId, link.sourceId);
+      expect(restored.linkedAt, link.linkedAt);
+      await expectLater(
+        planning.addPlanInspirationLink(link),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await planning.deletePlanInspirationLink(
+        planId: plan.id,
+        linkId: link.id,
+      );
+      expect(await planning.watchPlanInspirationLinks(plan.id).first, isEmpty);
+      await planning.addPlanInspirationLink(link);
+      await planning.deletePlanAggregate(plan.id);
+      expect(
+        await database.select(database.planInspirationLinks).get(),
+        isEmpty,
+      );
+    },
+  );
 
   test('v9 to v10 migration failure rolls back every partial object', () async {
     final plan = MomentPlan(

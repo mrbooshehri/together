@@ -1,8 +1,8 @@
 # Together Master Development Plan
 
-**Plan status:** D4 — Complete Planning — active
+**Plan status:** D5 — Calendar and scheduling — active
 **Repository checkpoint:** P3.5 closeout is based on `e67ef47879d4fa3e0d33c7d19dc4c278874a25bc` plus the acceptance test fixture correction recorded in the current handover entry.
-**Current implementation status:** D3 is complete. D4 integrates the existing Planning capabilities into the approved collection and unified Special Plan workspace; Inspiration linking is being implemented. Production persistence remains closed.
+**Current implementation status:** D0–D4 are complete at their approved scopes. D4 includes the unified Planning collection, Special Plan workspace and canonical Saved Idea/Message Treasury Inspiration links. D5 is active. Production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 **Prior redesign status for traceability:** R0 complete; R1.1 accepted; R1.2 implementation awaits its separate visual review; R1.3.1 and R1.3.2/C1 accepted; R1.3.3 focused corrections and runtime verification are complete and owner acceptance remains pending. Later standalone R1 infrastructure packages are no longer prerequisites to product deliverables; their approved requirements will be applied where a deliverable needs them.
 
@@ -37,7 +37,7 @@ Security and data-integrity requirements apply throughout every milestone. No ch
 
 ## Historical approved redesign target — R0–R8
 
-The approved redesign target, screens, visual direction, navigation decisions and unresolved questions remain recorded in the existing design and architecture documents. The R0–R8 identifiers are retained here for traceability, but are no longer the forward implementation sequence or prerequisites for the D milestones. R1.1, R1.3.1 and R1.3.2/C1 are accepted; R1.2 awaits its separate visual review; R1.3.3 focused corrections and runtime verification are complete, with owner acceptance pending. Requirements from unstarted standalone design-system packages should be implemented with the deliverable that needs them, not as isolated prerequisites. D1–D3 are complete at their approved scopes; D4 is active under `AUTONOMOUS_DEVELOPMENT.md`.
+The approved redesign target, screens, visual direction, navigation decisions and unresolved questions remain recorded in the existing design and architecture documents. The R0–R8 identifiers are retained here for traceability, but are no longer the forward implementation sequence or prerequisites for the D milestones. R1.1, R1.3.1 and R1.3.2/C1 are accepted; R1.2 awaits its separate visual review; R1.3.3 focused corrections and runtime verification are complete, with owner acceptance pending. Requirements from unstarted standalone design-system packages should be implemented with the deliverable that needs them, not as isolated prerequisites. D1–D4 are complete at their approved scopes; D5 is active under `AUTONOMOUS_DEVELOPMENT.md`.
 
 | Milestone | Scope | Status / dependency |
 |---|---|---|
@@ -108,7 +108,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. R1.3.3 focused corrections and runtime verification are complete and await owner acceptance; exact evidence is in `HANDOVER.md`. **D0–D3 are complete at their approved scopes. D4 — Planning — is active under `AUTONOMOUS_DEVELOPMENT.md`.** Historical M/R/P records remain available in `ROADMAP.md` and `HANDOVER.md`. The redesign's approved architecture and unresolved decisions remain in the existing audit/design documents. Production persistence remains closed and all security gates are unchanged.
+M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. R1.3.3 focused corrections and runtime verification are complete and await owner acceptance; exact evidence is in `HANDOVER.md`. **D0–D4 are complete at their approved scopes. D5 — Calendar and scheduling — is active under `AUTONOMOUS_DEVELOPMENT.md`.** Historical M/R/P records remain available in `ROADMAP.md` and `HANDOVER.md`. The redesign's approved architecture and unresolved decisions remain in the existing audit/design documents. Production persistence remains closed and all security gates are unchanged.
 
 ## Explicit non-goals and gates
 

@@ -10,7 +10,7 @@ part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 12;
+const foundationSchemaVersion = 13;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -49,6 +49,7 @@ const foundationMetadataFormatVersion = 1;
     PersonalGoals,
     PlanBudgets,
     PlanExpenses,
+    PlanInspirationLinks,
   ],
 )
 final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
@@ -126,6 +127,9 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
           }
           if (from <= 11) {
             await _createVersionTwelveSchema(migrator);
+          }
+          if (from <= 12) {
+            await migrator.createTable(planInspirationLinks);
           }
           // The v10->v11 upgrade creates these guards after adding the
           // association table. Existing v11 databases already contain them;

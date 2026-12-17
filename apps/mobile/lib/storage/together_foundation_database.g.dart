@@ -15631,6 +15631,379 @@ class PlanExpensesCompanion extends UpdateCompanion<PlanExpenseRow> {
   }
 }
 
+class $PlanInspirationLinksTable extends PlanInspirationLinks
+    with TableInfo<$PlanInspirationLinksTable, PlanInspirationLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanInspirationLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES moment_plans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sourceCodeMeta = const VerificationMeta(
+    'sourceCode',
+  );
+  @override
+  late final GeneratedColumn<String> sourceCode = GeneratedColumn<String>(
+    'source_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linkedAtMicrosMeta = const VerificationMeta(
+    'linkedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> linkedAtMicros = GeneratedColumn<int>(
+    'linked_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    planId,
+    sourceCode,
+    sourceId,
+    linkedAtMicros,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_inspiration_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanInspirationLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('source_code')) {
+      context.handle(
+        _sourceCodeMeta,
+        sourceCode.isAcceptableOrUnknown(data['source_code']!, _sourceCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceCodeMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('linked_at_micros')) {
+      context.handle(
+        _linkedAtMicrosMeta,
+        linkedAtMicros.isAcceptableOrUnknown(
+          data['linked_at_micros']!,
+          _linkedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_linkedAtMicrosMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanInspirationLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanInspirationLinkRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      sourceCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_code'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      linkedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_at_micros'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanInspirationLinksTable createAlias(String alias) {
+    return $PlanInspirationLinksTable(attachedDatabase, alias);
+  }
+}
+
+class PlanInspirationLinkRow extends DataClass
+    implements Insertable<PlanInspirationLinkRow> {
+  final String id;
+  final String planId;
+  final String sourceCode;
+  final String sourceId;
+  final int linkedAtMicros;
+  const PlanInspirationLinkRow({
+    required this.id,
+    required this.planId,
+    required this.sourceCode,
+    required this.sourceId,
+    required this.linkedAtMicros,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['plan_id'] = Variable<String>(planId);
+    map['source_code'] = Variable<String>(sourceCode);
+    map['source_id'] = Variable<String>(sourceId);
+    map['linked_at_micros'] = Variable<int>(linkedAtMicros);
+    return map;
+  }
+
+  PlanInspirationLinksCompanion toCompanion(bool nullToAbsent) {
+    return PlanInspirationLinksCompanion(
+      id: Value(id),
+      planId: Value(planId),
+      sourceCode: Value(sourceCode),
+      sourceId: Value(sourceId),
+      linkedAtMicros: Value(linkedAtMicros),
+    );
+  }
+
+  factory PlanInspirationLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanInspirationLinkRow(
+      id: serializer.fromJson<String>(json['id']),
+      planId: serializer.fromJson<String>(json['planId']),
+      sourceCode: serializer.fromJson<String>(json['sourceCode']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      linkedAtMicros: serializer.fromJson<int>(json['linkedAtMicros']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'planId': serializer.toJson<String>(planId),
+      'sourceCode': serializer.toJson<String>(sourceCode),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'linkedAtMicros': serializer.toJson<int>(linkedAtMicros),
+    };
+  }
+
+  PlanInspirationLinkRow copyWith({
+    String? id,
+    String? planId,
+    String? sourceCode,
+    String? sourceId,
+    int? linkedAtMicros,
+  }) => PlanInspirationLinkRow(
+    id: id ?? this.id,
+    planId: planId ?? this.planId,
+    sourceCode: sourceCode ?? this.sourceCode,
+    sourceId: sourceId ?? this.sourceId,
+    linkedAtMicros: linkedAtMicros ?? this.linkedAtMicros,
+  );
+  PlanInspirationLinkRow copyWithCompanion(PlanInspirationLinksCompanion data) {
+    return PlanInspirationLinkRow(
+      id: data.id.present ? data.id.value : this.id,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      sourceCode: data.sourceCode.present
+          ? data.sourceCode.value
+          : this.sourceCode,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      linkedAtMicros: data.linkedAtMicros.present
+          ? data.linkedAtMicros.value
+          : this.linkedAtMicros,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanInspirationLinkRow(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('sourceCode: $sourceCode, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('linkedAtMicros: $linkedAtMicros')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, planId, sourceCode, sourceId, linkedAtMicros);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanInspirationLinkRow &&
+          other.id == this.id &&
+          other.planId == this.planId &&
+          other.sourceCode == this.sourceCode &&
+          other.sourceId == this.sourceId &&
+          other.linkedAtMicros == this.linkedAtMicros);
+}
+
+class PlanInspirationLinksCompanion
+    extends UpdateCompanion<PlanInspirationLinkRow> {
+  final Value<String> id;
+  final Value<String> planId;
+  final Value<String> sourceCode;
+  final Value<String> sourceId;
+  final Value<int> linkedAtMicros;
+  final Value<int> rowid;
+  const PlanInspirationLinksCompanion({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.sourceCode = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.linkedAtMicros = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanInspirationLinksCompanion.insert({
+    required String id,
+    required String planId,
+    required String sourceCode,
+    required String sourceId,
+    required int linkedAtMicros,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       planId = Value(planId),
+       sourceCode = Value(sourceCode),
+       sourceId = Value(sourceId),
+       linkedAtMicros = Value(linkedAtMicros);
+  static Insertable<PlanInspirationLinkRow> custom({
+    Expression<String>? id,
+    Expression<String>? planId,
+    Expression<String>? sourceCode,
+    Expression<String>? sourceId,
+    Expression<int>? linkedAtMicros,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (planId != null) 'plan_id': planId,
+      if (sourceCode != null) 'source_code': sourceCode,
+      if (sourceId != null) 'source_id': sourceId,
+      if (linkedAtMicros != null) 'linked_at_micros': linkedAtMicros,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanInspirationLinksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? planId,
+    Value<String>? sourceCode,
+    Value<String>? sourceId,
+    Value<int>? linkedAtMicros,
+    Value<int>? rowid,
+  }) {
+    return PlanInspirationLinksCompanion(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      sourceCode: sourceCode ?? this.sourceCode,
+      sourceId: sourceId ?? this.sourceId,
+      linkedAtMicros: linkedAtMicros ?? this.linkedAtMicros,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (sourceCode.present) {
+      map['source_code'] = Variable<String>(sourceCode.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (linkedAtMicros.present) {
+      map['linked_at_micros'] = Variable<int>(linkedAtMicros.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanInspirationLinksCompanion(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('sourceCode: $sourceCode, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('linkedAtMicros: $linkedAtMicros, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   _$TogetherFoundationDatabase(QueryExecutor e) : super(e);
   $TogetherFoundationDatabaseManager get managers =>
@@ -15693,6 +16066,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   late final $PersonalGoalsTable personalGoals = $PersonalGoalsTable(this);
   late final $PlanBudgetsTable planBudgets = $PlanBudgetsTable(this);
   late final $PlanExpensesTable planExpenses = $PlanExpensesTable(this);
+  late final $PlanInspirationLinksTable planInspirationLinks =
+      $PlanInspirationLinksTable(this);
   late final Index idxActivityDefinitionsCategory = Index(
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
@@ -15837,6 +16212,10 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_plan_expenses_plan_updated',
     'CREATE INDEX idx_plan_expenses_plan_updated ON plan_expenses (plan_id, updated_at_micros)',
   );
+  late final Index idxPlanInspirationPlan = Index(
+    'idx_plan_inspiration_plan',
+    'CREATE INDEX idx_plan_inspiration_plan ON plan_inspiration_links (plan_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15873,6 +16252,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     personalGoals,
     planBudgets,
     planExpenses,
+    planInspirationLinks,
     idxActivityDefinitionsCategory,
     idxActivityDefinitionsCareCategory,
     idxActivityContextsContext,
@@ -15909,6 +16289,7 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxPersonalGoalsFrequency,
     idxPlanExpensesPlanCategory,
     idxPlanExpensesPlanUpdated,
+    idxPlanInspirationPlan,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -16074,6 +16455,13 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('plan_expenses', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'moment_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('plan_inspiration_links', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -21496,6 +21884,31 @@ final class $$MomentPlansTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $PlanInspirationLinksTable,
+    List<PlanInspirationLinkRow>
+  >
+  _planInspirationLinksRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.planInspirationLinks,
+        aliasName: 'moment_plans__id__plan_inspiration_links__plan_id',
+      );
+
+  $$PlanInspirationLinksTableProcessedTableManager
+  get planInspirationLinksRefs {
+    final manager = $$PlanInspirationLinksTableTableManager(
+      $_db,
+      $_db.planInspirationLinks,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _planInspirationLinksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MomentPlansTableFilterComposer
@@ -21762,6 +22175,31 @@ class $$MomentPlansTableFilterComposer
           }) => $$PlanExpensesTableFilterComposer(
             $db: $db,
             $table: $db.planExpenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> planInspirationLinksRefs(
+    Expression<bool> Function($$PlanInspirationLinksTableFilterComposer f) f,
+  ) {
+    final $$PlanInspirationLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planInspirationLinks,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanInspirationLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.planInspirationLinks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22134,6 +22572,32 @@ class $$MomentPlansTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> planInspirationLinksRefs<T extends Object>(
+    Expression<T> Function($$PlanInspirationLinksTableAnnotationComposer a) f,
+  ) {
+    final $$PlanInspirationLinksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.planInspirationLinks,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PlanInspirationLinksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.planInspirationLinks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$MomentPlansTableTableManager
@@ -22158,6 +22622,7 @@ class $$MomentPlansTableTableManager
             bool planStepScheduleRevisionsRefs,
             bool planBudgetsRefs,
             bool planExpensesRefs,
+            bool planInspirationLinksRefs,
           })
         > {
   $$MomentPlansTableTableManager(
@@ -22255,6 +22720,7 @@ class $$MomentPlansTableTableManager
                 planStepScheduleRevisionsRefs = false,
                 planBudgetsRefs = false,
                 planExpensesRefs = false,
+                planInspirationLinksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -22268,6 +22734,7 @@ class $$MomentPlansTableTableManager
                       db.planStepScheduleRevisions,
                     if (planBudgetsRefs) db.planBudgets,
                     if (planExpensesRefs) db.planExpenses,
+                    if (planInspirationLinksRefs) db.planInspirationLinks,
                   ],
                   addJoins:
                       <
@@ -22441,6 +22908,26 @@ class $$MomentPlansTableTableManager
                           referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
+                      if (planInspirationLinksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MomentPlanRow,
+                          $MomentPlansTable,
+                          PlanInspirationLinkRow,
+                          $PlanInspirationLinksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MomentPlansTableReferences
+                              ._planInspirationLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MomentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planInspirationLinksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -22470,6 +22957,7 @@ typedef $$MomentPlansTableProcessedTableManager =
         bool planStepScheduleRevisionsRefs,
         bool planBudgetsRefs,
         bool planExpensesRefs,
+        bool planInspirationLinksRefs,
       })
     >;
 typedef $$PlanMilestonesTableCreateCompanionBuilder =
@@ -29334,6 +29822,346 @@ typedef $$PlanExpensesTableProcessedTableManager =
       PlanExpenseRow,
       PrefetchHooks Function({bool planId})
     >;
+typedef $$PlanInspirationLinksTableCreateCompanionBuilder =
+    PlanInspirationLinksCompanion Function({
+      required String id,
+      required String planId,
+      required String sourceCode,
+      required String sourceId,
+      required int linkedAtMicros,
+      Value<int> rowid,
+    });
+typedef $$PlanInspirationLinksTableUpdateCompanionBuilder =
+    PlanInspirationLinksCompanion Function({
+      Value<String> id,
+      Value<String> planId,
+      Value<String> sourceCode,
+      Value<String> sourceId,
+      Value<int> linkedAtMicros,
+      Value<int> rowid,
+    });
+
+final class $$PlanInspirationLinksTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PlanInspirationLinksTable,
+          PlanInspirationLinkRow
+        > {
+  $$PlanInspirationLinksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MomentPlansTable _planIdTable(_$TogetherFoundationDatabase db) => db
+      .momentPlans
+      .createAlias('plan_inspiration_links__plan_id__moment_plans__id');
+
+  $$MomentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$MomentPlansTableTableManager(
+      $_db,
+      $_db.momentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlanInspirationLinksTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanInspirationLinksTable> {
+  $$PlanInspirationLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceCode => $composableBuilder(
+    column: $table.sourceCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linkedAtMicros => $composableBuilder(
+    column: $table.linkedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MomentPlansTableFilterComposer get planId {
+    final $$MomentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanInspirationLinksTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanInspirationLinksTable> {
+  $$PlanInspirationLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceCode => $composableBuilder(
+    column: $table.sourceCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linkedAtMicros => $composableBuilder(
+    column: $table.linkedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MomentPlansTableOrderingComposer get planId {
+    final $$MomentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanInspirationLinksTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $PlanInspirationLinksTable> {
+  $$PlanInspirationLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceCode => $composableBuilder(
+    column: $table.sourceCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<int> get linkedAtMicros => $composableBuilder(
+    column: $table.linkedAtMicros,
+    builder: (column) => column,
+  );
+
+  $$MomentPlansTableAnnotationComposer get planId {
+    final $$MomentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.momentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MomentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.momentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanInspirationLinksTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PlanInspirationLinksTable,
+          PlanInspirationLinkRow,
+          $$PlanInspirationLinksTableFilterComposer,
+          $$PlanInspirationLinksTableOrderingComposer,
+          $$PlanInspirationLinksTableAnnotationComposer,
+          $$PlanInspirationLinksTableCreateCompanionBuilder,
+          $$PlanInspirationLinksTableUpdateCompanionBuilder,
+          (PlanInspirationLinkRow, $$PlanInspirationLinksTableReferences),
+          PlanInspirationLinkRow,
+          PrefetchHooks Function({bool planId})
+        > {
+  $$PlanInspirationLinksTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PlanInspirationLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlanInspirationLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlanInspirationLinksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PlanInspirationLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> planId = const Value.absent(),
+                Value<String> sourceCode = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<int> linkedAtMicros = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlanInspirationLinksCompanion(
+                id: id,
+                planId: planId,
+                sourceCode: sourceCode,
+                sourceId: sourceId,
+                linkedAtMicros: linkedAtMicros,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String planId,
+                required String sourceCode,
+                required String sourceId,
+                required int linkedAtMicros,
+                Value<int> rowid = const Value.absent(),
+              }) => PlanInspirationLinksCompanion.insert(
+                id: id,
+                planId: planId,
+                sourceCode: sourceCode,
+                sourceId: sourceId,
+                linkedAtMicros: linkedAtMicros,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $PlanInspirationLinksTable,
+                    PlanInspirationLinkRow
+                  >(table),
+                  $$PlanInspirationLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$PlanInspirationLinksTableReferences
+                            ._planIdTable(db),
+                        referencedColumn: $$PlanInspirationLinksTableReferences
+                            ._planIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlanInspirationLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PlanInspirationLinksTable,
+      PlanInspirationLinkRow,
+      $$PlanInspirationLinksTableFilterComposer,
+      $$PlanInspirationLinksTableOrderingComposer,
+      $$PlanInspirationLinksTableAnnotationComposer,
+      $$PlanInspirationLinksTableCreateCompanionBuilder,
+      $$PlanInspirationLinksTableUpdateCompanionBuilder,
+      (PlanInspirationLinkRow, $$PlanInspirationLinksTableReferences),
+      PlanInspirationLinkRow,
+      PrefetchHooks Function({bool planId})
+    >;
 
 class $TogetherFoundationDatabaseManager {
   final _$TogetherFoundationDatabase _db;
@@ -29416,4 +30244,6 @@ class $TogetherFoundationDatabaseManager {
       $$PlanBudgetsTableTableManager(_db, _db.planBudgets);
   $$PlanExpensesTableTableManager get planExpenses =>
       $$PlanExpensesTableTableManager(_db, _db.planExpenses);
+  $$PlanInspirationLinksTableTableManager get planInspirationLinks =>
+      $$PlanInspirationLinksTableTableManager(_db, _db.planInspirationLinks);
 }

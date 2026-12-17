@@ -8,6 +8,9 @@ import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/plan_inspiration_link.dart';
+import '../../domain/saved_idea.dart';
+import '../../domain/personal_message.dart';
 import '../../domain/planning_timeline.dart';
 import '../../domain/planning_budget.dart';
 import '../../domain/currency_catalog.dart';
@@ -21,6 +24,8 @@ import 'plan_task_management.dart';
 import 'plan_milestones_page.dart';
 import 'plan_timeline_page.dart';
 import 'plan_budget_page.dart';
+import '../ideas/saved_idea_providers.dart';
+import '../messages/message_treasury_providers.dart';
 
 final class PlanDetailsPage extends ConsumerStatefulWidget {
   const PlanDetailsPage({
@@ -367,23 +372,192 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         const SizedBox(height: TogetherSpacing.x24),
         Text('Inspiration', style: theme.textTheme.titleLarge),
         const SizedBox(height: TogetherSpacing.x8),
-        TogetherCard(
-          onTap: widget.onProfile,
-          child: Row(
-            children: [
-              const Icon(Icons.lightbulb_outline_rounded),
-              const SizedBox(width: TogetherSpacing.x12),
-              const Expanded(
-                child: Text(
-                  'Saved Ideas are available in Your Space. Plan linking is not available yet.',
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ),
-        ),
+        _inspirationSection(plan),
       ],
     );
+  }
+
+  Widget _inspirationSection(MomentPlan plan) {
+    final links = ref.watch(
+      planningInspirationLinksProvider((widget.application, plan.id)),
+    );
+    final ideas = ref.watch(savedIdeasProvider(widget.application));
+    final messages = ref.watch(messagesProvider(widget.application));
+    return links.when(
+      loading: () => const TogetherCard(
+        child: TogetherLoadingState(label: 'Loading inspiration'),
+      ),
+      error: (_, _) => const TogetherEmptyState(
+        icon: Icons.lightbulb_outline_rounded,
+        title: 'Inspiration is unavailable.',
+        description: 'You can still review the rest of this plan.',
+      ),
+      data: (items) {
+        final availableIdeas = ideas.value ?? const <SavedIdea>[];
+        final availableMessages = messages.value ?? const <PersonalMessage>[];
+        final linked = items
+            .map((item) => '${item.source.code}:${item.sourceId.value}')
+            .toSet();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (items.isEmpty)
+              TogetherCard(
+                child: const Text(
+                  'Link a Saved Idea or a message you wrote to keep inspiration close to this plan.',
+                ),
+              )
+            else
+              ...items.map((link) {
+                final idea = link.source == PlanInspirationSource.savedIdea
+                    ? availableIdeas
+                          .where((value) => value.id == link.sourceId)
+                          .firstOrNull
+                    : null;
+                final message = link.source == PlanInspirationSource.message
+                    ? availableMessages
+                          .where((value) => value.id == link.sourceId)
+                          .firstOrNull
+                    : null;
+                final title =
+                    idea?.title ?? message?.title ?? 'Source unavailable';
+                return TogetherCard(
+                  child: Row(
+                    children: [
+                      Icon(
+                        link.source == PlanInspirationSource.savedIdea
+                            ? Icons.lightbulb_outline_rounded
+                            : Icons.mode_comment_outlined,
+                      ),
+                      const SizedBox(width: TogetherSpacing.x12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title),
+                            Text(
+                              link.source == PlanInspirationSource.savedIdea
+                                  ? 'Saved Idea'
+                                  : 'Message Treasury',
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove link',
+                        onPressed: () =>
+                            unawaited(_removeInspiration(plan, link)),
+                        icon: const Icon(Icons.link_off_rounded),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            const SizedBox(height: TogetherSpacing.x8),
+            OutlinedButton.icon(
+              onPressed: () => _chooseInspiration(
+                plan,
+                availableIdeas,
+                availableMessages,
+                linked,
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Link inspiration'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _chooseInspiration(
+    MomentPlan plan,
+    List<SavedIdea> ideas,
+    List<PersonalMessage> messages,
+    Set<String> linked,
+  ) async {
+    final choices = <(PlanInspirationSource, UuidV4, String)>[
+      for (final idea in ideas)
+        if (!linked.contains('saved_idea:${idea.id.value}'))
+          (PlanInspirationSource.savedIdea, idea.id, idea.title),
+      for (final message in messages)
+        if (!linked.contains('message:${message.id.value}'))
+          (
+            PlanInspirationSource.message,
+            message.id,
+            message.title ?? message.body,
+          ),
+    ];
+    final choice =
+        await showTogetherModal<(PlanInspirationSource, UuidV4, String)>(
+          context,
+          (_) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  'Choose inspiration',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                if (choices.isEmpty)
+                  const Text(
+                    'There are no unlinked Saved Ideas or messages yet.',
+                  ),
+                ...choices.map(
+                  (item) => ListTile(
+                    title: Text(
+                      item.$3,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      item.$1 == PlanInspirationSource.savedIdea
+                          ? 'Saved Idea'
+                          : 'Message Treasury',
+                    ),
+                    onTap: () =>
+                        Navigator.of(context, rootNavigator: true).pop(item),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    if (choice == null || !mounted) return;
+    final generator = widget.idGenerator ?? SecureUuidV4Generator();
+    final link = PlanInspirationLink(
+      id: generator.next(),
+      planId: plan.id,
+      source: choice.$1,
+      sourceId: choice.$2,
+      linkedAt: UtcInstant.fromDateTime(widget.application.clock()),
+    );
+    try {
+      await ref
+          .read(schedulingCommandsProvider(widget.application))
+          .addPlanInspirationLink(link);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Inspiration could not be linked. Try again.');
+      }
+    }
+  }
+
+  Future<void> _removeInspiration(
+    MomentPlan plan,
+    PlanInspirationLink link,
+  ) async {
+    try {
+      await ref
+          .read(schedulingCommandsProvider(widget.application))
+          .deletePlanInspirationLink(planId: plan.id, linkId: link.id);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'This inspiration link could not be removed.');
+      }
+    }
   }
 
   Widget _budgetSummary(MomentPlan plan) {

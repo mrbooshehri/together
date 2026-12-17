@@ -7,6 +7,7 @@ import 'inventory_item.dart';
 import 'insights_models.dart';
 import 'planning_models.dart';
 import 'planning_budget.dart';
+import 'plan_inspiration_link.dart';
 import 'recorded_actions.dart';
 import 'reminder_models.dart';
 import 'saved_idea.dart';
@@ -205,6 +206,12 @@ abstract interface class ReminderRepository {
 abstract interface class PlanningRepository {
   Future<MomentPlan?> findPlan(UuidV4 id);
   Stream<List<MomentPlan>> watchPlans(MomentPlanQuery query);
+  Stream<List<PlanInspirationLink>> watchPlanInspirationLinks(UuidV4 planId);
+  Future<void> addPlanInspirationLink(PlanInspirationLink link);
+  Future<void> deletePlanInspirationLink({
+    required UuidV4 planId,
+    required UuidV4 linkId,
+  });
   Stream<List<PlanMilestone>> watchPlanMilestones(UuidV4 specialPlanId);
   Stream<List<PlanMilestoneEvent>> watchPlanMilestoneEvents(UuidV4 milestoneId);
   Future<PlanMilestone> createPlanMilestone(PlanMilestone milestone);

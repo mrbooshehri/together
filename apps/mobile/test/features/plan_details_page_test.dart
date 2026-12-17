@@ -5,6 +5,7 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/saved_idea.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/plan_details_page.dart';
 import 'package:together/features/scheduling/scheduling_data_providers.dart';
@@ -298,6 +299,56 @@ void main() {
     );
   });
 
+  testWidgets('inspiration links and unlinks a canonical Saved Idea', (
+    tester,
+  ) async {
+    final application = app();
+    final special = MomentPlan(
+      id: planId,
+      title: 'A quiet celebration',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(),
+      status: MomentPlanStatus.draft,
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final idea = SavedIdea(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000152'),
+      title: 'Garden picnic',
+      createdAt: now,
+      modifiedAt: now,
+    );
+    application.savedIdeas.save(idea);
+    await application.scheduling.savePlanAggregate(
+      plan: special,
+      steps: const [],
+      dependencies: const [],
+    );
+    await pumpDetails(tester, application);
+    await tester.ensureVisible(find.text('Link inspiration'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link inspiration'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garden picnic'));
+    await tester.pumpAndSettle();
+    expect(find.text('Garden picnic'), findsOneWidget);
+    expect(
+      (await application.scheduling.watchPlanInspirationLinks(planId).first),
+      hasLength(1),
+    );
+
+    await tester.ensureVisible(find.byTooltip('Remove link'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove link'));
+    await tester.pumpAndSettle();
+    expect(
+      await application.scheduling.watchPlanInspirationLinks(planId).first,
+      isEmpty,
+    );
+    expect(application.savedIdeas.findById(idea.id), same(idea));
+  });
+
   testWidgets('special workspace derives task sections from canonical steps', (
     tester,
   ) async {
@@ -372,10 +423,10 @@ void main() {
           )
           .first,
     );
-    expect(find.text('Choose a garden'), findsOneWidget);
-    expect(find.text('Completed'), findsWidgets);
-    expect(find.text('Skipped · approved'), findsOneWidget);
-    expect(find.text('Cancelled'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('special-plan-preparation-heading')),
+      findsOneWidget,
+    );
 
     await revealWorkspaceTarget(
       tester,

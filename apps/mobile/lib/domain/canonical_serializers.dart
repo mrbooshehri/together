@@ -4,6 +4,7 @@ import 'canonical_care_models.dart';
 import 'inventory_item.dart';
 import 'planning_models.dart';
 import 'planning_budget.dart';
+import 'plan_inspiration_link.dart';
 import 'reminder_models.dart';
 import 'recorded_actions.dart';
 import 'saved_idea.dart';
@@ -14,6 +15,17 @@ import 'value_types.dart';
 /// storage engine. Transient queries and external event contents intentionally
 /// have no persistent codec.
 abstract final class CanonicalDeserializer {
+  static PlanInspirationLink planInspirationLink(Map<String, Object?> json) {
+    _version(json, 'PlanInspirationLink');
+    return PlanInspirationLink(
+      id: UuidV4.fromJson(json['id']),
+      planId: UuidV4.fromJson(json['planId']),
+      source: PlanInspirationSource.parse(_string(json, 'sourceCode')),
+      sourceId: UuidV4.fromJson(json['sourceId']),
+      linkedAt: UtcInstant.fromJson(json['linkedAtMicros']),
+    );
+  }
+
   static PartnerPreference partnerPreference(Map<String, Object?> json) {
     _version(json, 'PartnerPreference');
     return PartnerPreference(
@@ -957,6 +969,20 @@ extension PlanExpenseJson on PlanExpense {
     'notes': notes,
     'createdAtMicros': createdAt.toJson(),
     'updatedAtMicros': updatedAt.toJson(),
+  };
+}
+
+extension PlanInspirationLinkJson on PlanInspirationLink {
+  Map<String, Object?> toCanonicalJson() => {
+    ..._envelope(
+      'PlanInspirationLink',
+      version: PlanInspirationLink.serializationVersion,
+    ),
+    'id': id.toJson(),
+    'planId': planId.toJson(),
+    'sourceCode': source.code,
+    'sourceId': sourceId.toJson(),
+    'linkedAtMicros': linkedAt.toJson(),
   };
 }
 

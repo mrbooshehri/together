@@ -4,6 +4,7 @@ import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/message_reminder.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/plan_inspiration_link.dart';
 import '../../domain/planning_budget.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/repository_contracts.dart';
@@ -21,6 +22,7 @@ final class SchedulingApplicationSession {
   _milestoneTaskAssociations = {};
   final Map<UuidV4, PlanBudget> _planBudgets = {};
   final Map<UuidV4, List<PlanExpense>> _planExpenses = {};
+  final Map<UuidV4, List<PlanInspirationLink>> _planInspirations = {};
   final List<Occasion> _occasions = [];
   final List<ReminderDefinition> _reminders = [];
   final List<MessageReminder> _messageReminders = [];
@@ -42,6 +44,43 @@ final class SchedulingApplicationSession {
 
   Stream<List<PlanStep>> watchSteps(UuidV4 planId) =>
       _watch(() => List.unmodifiable(_steps[planId] ?? const []));
+
+  Stream<List<PlanInspirationLink>> watchPlanInspirationLinks(UuidV4 planId) =>
+      _watch(() => List.unmodifiable(_planInspirations[planId] ?? const []));
+
+  Future<void> addPlanInspirationLink(PlanInspirationLink link) async {
+    final plan = _plans.where((item) => item.id == link.planId).firstOrNull;
+    if (plan == null) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    if (plan.planType != PlanType.special ||
+        (_planInspirations[link.planId] ?? const []).any(
+          (existing) =>
+              existing.source == link.source &&
+              existing.sourceId == link.sourceId,
+        ) ||
+        _planInspirations.values.any(
+          (items) => items.any((existing) => existing.id == link.id),
+        )) {
+      throw const RepositoryFailure(RepositoryFailureCode.conflict);
+    }
+    _planInspirations[link.planId] = [...?_planInspirations[link.planId], link];
+    _publish();
+  }
+
+  Future<void> deletePlanInspirationLink({
+    required UuidV4 planId,
+    required UuidV4 linkId,
+  }) async {
+    final links = _planInspirations[planId];
+    if (links == null || !links.any((link) => link.id == linkId)) {
+      throw const RepositoryFailure(RepositoryFailureCode.notFound);
+    }
+    _planInspirations[planId] = links
+        .where((link) => link.id != linkId)
+        .toList();
+    _publish();
+  }
 
   Stream<PlanBudget?> watchPlanBudget(UuidV4 planId) =>
       _watch(() => _planBudgets[planId]);
@@ -859,6 +898,7 @@ final class SchedulingApplicationSession {
     _milestoneTaskAssociations.remove(planId);
     _planBudgets.remove(planId);
     _planExpenses.remove(planId);
+    _planInspirations.remove(planId);
     for (final milestone
         in _milestones.remove(planId) ?? const <PlanMilestone>[]) {
       _milestoneEvents.remove(milestone.id);
