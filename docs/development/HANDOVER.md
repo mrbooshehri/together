@@ -1,10 +1,10 @@
 # Together Calendar Handover
 
-## Current checkpoint — D4 Planning complete; D5 Calendar and scheduling active
+## Current checkpoint — D4 complete; D5 Calendar and scheduling in progress
 
 The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D4 are complete at their approved scopes; D5 is active under `AUTONOMOUS_DEVELOPMENT.md`. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
 
-D0–D4 are complete at their approved scopes. D5 is the only active deliverable. D4 added canonical Inspiration links from Special Plans to Saved Ideas and Message Treasury, with unlink preserving source records. Production persistence remains closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
+D0–D4 are complete at their approved scopes. D5 is the only active deliverable. The first D5 increment connects Calendar Occasions and Quick Action Add an occasion to a new canonical Occasion collection with create/edit/delete. Runtime smoke check and focused tests passed; D5 remains incomplete. D4 added canonical Inspiration links from Special Plans to Saved Ideas and Message Treasury, with unlink preserving source records. Production persistence remains closed. R1.2 visual review and R1.3.3 owner acceptance remain separate pending reviews.
 
 ## D4 closeout — Planning (complete at approved scope)
 
@@ -13,6 +13,12 @@ Added the plan inspiration link model, serialization, repository contract, SQLCi
 Verification: `flutter analyze` clean; 32 focused Planning/provider/schema/serialization tests passed; Android SQLCipher repository integration test `plan inspiration links are independent and cascade only with plan` passed. Managed Flutter hot reload succeeded, app installed/launched on `emulator-5554`, runtime page size is 16384 bytes. Runtime checked the Planning collection, created a synthetic Special Plan through the editor, inspected details and Inspiration empty state, then deleted the synthetic plan through the confirmed UI flow. No linkable source existed in that manual runtime session, so the populated picker flow was verified in widget tests while encrypted repository linking was verified in the Android integration test. Logs show startup/keyboard frame-jank warnings, no Flutter exception or layout overflow in the reviewed window. Screenshot artifacts are in `/tmp/together-d4-*.png`; not committed. APK: `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
 
 Production persistence remains NO-GO; this does not enable real personal-data storage. Schema v13 is covered by a new-database SQLCipher integration test; physical ARM64, backup/restore and provenance prerequisites remain open as recorded in `SECURITY_BACKLOG.md`. Next: inspect D5 occasion/reminder workflows and implement against canonical scheduling state.
+
+## D5 implementation checkpoint — Occasion management (in progress)
+
+Added `OccasionsPage`, wired Calendar’s Occasions destination and Quick Action Add an occasion to it, and implemented session/repository-backed create, edit, listing and confirmed deletion. Existing canonical planning commands remain the sole state boundary. The form stores a Gregorian date with an explicit date picker; date/time-zone recurring occasion semantics and read-only external calendar occurrences remain to be integrated.
+
+Focused verification: occasion create/confirmed-delete widget test passed; `flutter analyze` was clean before final documentation changes. Runtime on `emulator-5554` (16384-byte page size) opened Calendar → Occasions, created synthetic “Synthetic birthday” dated Dec 17, 2026, confirmed it appeared, then deleted it. Screenshot evidence is under `/tmp/together-d5-*.png`; synthetic data was cleared. Frame-jank warnings occurred during keyboard transitions; no Flutter exception was observed. The managed Flutter session remains running. Next: general Reminder management and trigger scheduling; continue D5 availability, notifications, native Calendar and verified holidays without inventing unsupported holiday data.
 
 ## D3 closeout — Personal knowledge and collections (complete at approved scope)
 

@@ -25,6 +25,7 @@ import "../features/ideas/saved_idea_form_sheet.dart";
 import "../features/messages/message_treasury_page.dart";
 import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
+import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/special_plan_editor_page.dart";
 import "../features/space/your_space_page.dart";
 import "../features/space/about_her_collection.dart";
@@ -192,6 +193,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   void openUnavailable(String title) => _pushContextPage(
     name: '/unavailable/${title.toLowerCase().replaceAll(' ', '-')}',
     builder: (_) => UnavailableDestinationPage(title: title, onBack: back),
+  );
+
+  void openOccasions() => _pushContextPage(
+    name: '/calendar/occasions',
+    builder: (_) => OccasionsPage(application: sessions, onBack: back),
   );
 
   void openAboutHer() => _pushSpace(
@@ -394,7 +400,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
       return;
     }
     if (result == QuickAction.addOccasion) {
-      openUnavailable('Add an occasion');
+      openOccasions();
       return;
     }
     if (result == QuickAction.createReminder) {
@@ -599,8 +605,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                               : destination == AppDestination.calendar
                               ? CalendarPage(
                                   onAgenda: openAgenda,
-                                  onOpenOccasions: () =>
-                                      openUnavailable('Occasions'),
+                                  onOpenOccasions: () => openOccasions(),
                                   onOpenReminders: () =>
                                       openUnavailable('Reminders'),
                                   onProfile: showProfile,

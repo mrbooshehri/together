@@ -2,7 +2,7 @@
 
 **Plan status:** D5 — Calendar and scheduling — active
 **Repository checkpoint:** P3.5 closeout is based on `e67ef47879d4fa3e0d33c7d19dc4c278874a25bc` plus the acceptance test fixture correction recorded in the current handover entry.
-**Current implementation status:** D0–D4 are complete at their approved scopes. D4 includes the unified Planning collection, Special Plan workspace and canonical Saved Idea/Message Treasury Inspiration links. D5 is active. Production persistence remains closed.
+**Current implementation status:** D0–D4 are complete at their approved scopes. D4 includes the unified Planning collection, Special Plan workspace and canonical Saved Idea/Message Treasury Inspiration links. D5 is active. Occasion management is the first implemented increment; general Reminders, notification delivery, Availability, native Calendar integration and verified holidays remain open. Production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
 **Prior redesign status for traceability:** R0 complete; R1.1 accepted; R1.2 implementation awaits its separate visual review; R1.3.1 and R1.3.2/C1 accepted; R1.3.3 focused corrections and runtime verification are complete and owner acceptance remains pending. Later standalone R1 infrastructure packages are no longer prerequisites to product deliverables; their approved requirements will be applied where a deliverable needs them.
 
