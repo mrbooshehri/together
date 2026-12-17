@@ -1,5 +1,14 @@
 # Backlog
 
+## R1.3.2 non-blocking visual polish
+
+Deferred observations from date/time controls runtime review; functionality and accessibility checks passed, and no cosmetic changes were made:
+
+- An empty time interval displays dashes rather than a descriptive placeholder.
+- A disabled date field retains a chevron that looks interactive, although runtime verification confirmed it cannot open the picker.
+- Development showcase navigation consumes substantial vertical space.
+- Unselected wheel values become faint near the edges.
+
 ## R1.4 and feature-integration observations
 
 - **R1.4:** During R1.2 review, confirmation-dialog styling was observed to need a consistency pass against the approved centered editorial-dialog treatment. Record for R1.4; no dialog styling changed in the R1.2 corner correction.

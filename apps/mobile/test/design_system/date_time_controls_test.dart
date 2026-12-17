@@ -872,4 +872,286 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     },
   );
+
+  testWidgets('date edit and cancel preserve committed value before clearing', (
+    tester,
+  ) async {
+    DateTime? value = DateTime(2026, 12, 15);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: TogetherDateField(
+              label: 'Date',
+              value: null,
+              selectedDate: value,
+              placeholder: 'Choose date',
+              firstDate: DateTime(2026, 12, 1),
+              lastDate: DateTime(2026, 12, 31),
+              onDateSelected: (date) => setState(() => value = date),
+              onClear: () => setState(() => value = null),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final field = find.byKey(const ValueKey('together-date-time-control-Date'));
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('18').last);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(value, DateTime(2026, 12, 15));
+
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20').last);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(value, DateTime(2026, 12, 20));
+
+    await tester.tap(find.byTooltip('Clear date'));
+    await tester.pumpAndSettle();
+    expect(value, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('single-date picker enforces inclusive configured bounds', (
+    tester,
+  ) async {
+    DateTime? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                selected = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 12, 15),
+                  firstDate: DateTime(2026, 12, 10),
+                  lastDate: DateTime(2026, 12, 20),
+                );
+              },
+              child: const Text('Open bounded date'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open bounded date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('9').last);
+    await tester.tap(find.text('10').last);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(selected, DateTime(2026, 12, 10));
+
+    await tester.tap(find.text('Open bounded date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('21').last);
+    await tester.tap(find.text('20').last);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(selected, DateTime(2026, 12, 20));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('five-minute wheel steps and 12-hour noon/midnight are exact', (
+    tester,
+  ) async {
+    TimeOfDay? wheelResult;
+    TimeOfDay? exactResult;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                TextButton(
+                  onPressed: () async {
+                    wheelResult = await showTogetherTimePicker(
+                      context: context,
+                      initialTime: const TimeOfDay(hour: 9, minute: 0),
+                      formatPreference:
+                          TogetherTimeFormatPreference.twentyFourHour,
+                    );
+                  },
+                  child: const Text('Open five-minute wheel'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    exactResult = await showTogetherTimePicker(
+                      context: context,
+                      initialTime: exactResult ?? TimeOfDay(hour: 0, minute: 0),
+                      formatPreference: TogetherTimeFormatPreference.twelveHour,
+                      initialPrecision: TogetherTimePrecision.exact,
+                    );
+                  },
+                  child: const Text('Open midnight and noon'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open five-minute wheel'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.bySemanticsLabel('Minute'), const Offset(0, -55));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(wheelResult?.hour, 9);
+    expect(wheelResult!.minute, greaterThan(0));
+    expect(wheelResult!.minute % 5, 0);
+
+    await tester.tap(find.text('Open midnight and noon'));
+    await tester.pumpAndSettle();
+    expect(find.text('12:00 AM'), findsOneWidget);
+    await tester.tap(find.text('PM'));
+    await tester.pumpAndSettle();
+    expect(find.text('12:00 PM'), findsOneWidget);
+    await tester.tap(find.text('AM'));
+    await tester.pumpAndSettle();
+    expect(find.text('12:00 AM'), findsOneWidget);
+    await tester.tap(find.text('PM'));
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(exactResult, const TimeOfDay(hour: 12, minute: 0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('overnight interval requires the explicit enabled choice', (
+    tester,
+  ) async {
+    TogetherTimeInterval? result;
+    const reverse = TogetherTimeInterval(
+      start: TimeOfDay(hour: 22, minute: 0),
+      end: TimeOfDay(hour: 2, minute: 0),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherTimeIntervalPicker(
+                  context: context,
+                  initialValue: reverse,
+                  allowOvernight: true,
+                  formatPreference: TogetherTimeFormatPreference.twentyFourHour,
+                );
+              },
+              child: const Text('Open overnight interval'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open overnight interval'));
+    await tester.pumpAndSettle();
+    final apply = find.text('Apply');
+    expect(
+      tester
+          .widget<TogetherButton>(
+            find
+                .ancestor(of: apply, matching: find.byType(TogetherButton))
+                .first,
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('This interval crosses midnight'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TogetherButton>(
+            find
+                .ancestor(of: apply, matching: find.byType(TogetherButton))
+                .first,
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(result?.start, const TimeOfDay(hour: 22, minute: 0));
+    expect(result?.end, const TimeOfDay(hour: 2, minute: 0));
+    expect(result?.crossesMidnight, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('disabled date time and interval fields cannot open pickers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              TogetherDateField(
+                label: 'Disabled date',
+                value: null,
+                placeholder: 'Choose date',
+                enabled: false,
+                onDateSelected: _ignoreDate,
+              ),
+              TogetherTimeField(
+                label: 'Disabled time',
+                value: null,
+                placeholder: 'Choose time',
+                enabled: false,
+                onChanged: _ignoreTime,
+              ),
+              TogetherTimeIntervalField(
+                label: 'Disabled interval',
+                value: TogetherTimeInterval(),
+                enabled: false,
+                onChanged: _ignoreInterval,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('together-date-time-control-Disabled date')),
+      warnIfMissed: false,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('together-date-time-control-Disabled time')),
+      warnIfMissed: false,
+    );
+    await tester.tap(
+      find.byKey(
+        const ValueKey('together-date-time-control-Disabled interval'),
+      ),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('together-calendar-swipe-area')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('shared-time-wheel')), findsNothing);
+    expect(find.text('Select time interval'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
+
+void _ignoreDate(DateTime value) {}
+
+void _ignoreTime(TimeOfDay? value) {}
+
+void _ignoreInterval(TogetherTimeInterval? value) {}
