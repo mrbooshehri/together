@@ -1,10 +1,10 @@
 # Together Master Development Plan
 
-**Plan status:** M4 P3.5 Integration and Acceptance complete at approved scope
+**Plan status:** D0 — Strategy and roadmap alignment complete; D1 is next planned
 **Repository checkpoint:** P3.5 closeout is based on `e67ef47879d4fa3e0d33c7d19dc4c278874a25bc` plus the acceptance test fixture correction recorded in the current handover entry.
 **Current implementation status:** M4 Special Plan organization features use the shared PlanningRepository boundary through schema v12. The integrated synthetic workflow, encrypted migration/repository matrix, and full regression were reviewed. The full suite has two previously documented baseline failures; no M4 regression was found. Normal feature use remains session-backed and production persistence remains closed.
 **Production personal-data persistence:** NO-GO; gate remains closed.
-**Redesign status:** R0 complete; R1.1 accepted; R1.2 implementation is awaiting its separate visual review; R1.3.1 and R1.3.2/C1 accepted; **R1.3.3 Adaptive Selection Infrastructure has its focused correction pass and runtime acceptance; it is pending owner acceptance and remains the only active package**.
+**Prior redesign status for traceability:** R0 complete; R1.1 accepted; R1.2 implementation awaits its separate visual review; R1.3.1 and R1.3.2/C1 accepted; R1.3.3 focused corrections and runtime verification are complete and owner acceptance remains pending. Later standalone R1 infrastructure packages are no longer prerequisites to product deliverables; their approved requirements will be applied where a deliverable needs them.
 
 **M1 validation note:** Focused navigation, Agenda and accessibility tests pass (45 tests); `flutter analyze`, formatting and `git diff --check` pass. The full Flutter suite reached 619 passing tests and two confirmed baseline failures (the date-dependent Insights period assertion and responsive modal timeout); both reproduced from pre-M1 `HEAD` and are retained in `docs/product/BACKLOG.md`. The actual debug build and runtime checks passed on the existing visible API 36 16 KB emulator at runtime page size 16384.
 
@@ -16,23 +16,42 @@ Together is an offline-first, completely AI-free companion for an individual who
 
 The product is human-first: Together may organize and occasionally surface information the user explicitly saved, but it does not infer a partner's feelings, author messages, or turn a suggestion into a commitment. The user decides what to do. Message sending, purchases, calls, bookings, and other external actions are never automatic.
 
-## Approved redesign program — R0–R8
+## Authoritative deliverable roadmap — D0–D9
 
-The following is the approved redesign target, separate from the current source baseline below. R1.1 Visual Foundation Tokens, R1.3.1 Shared Text Field Foundation, and R1.3.2 Shared Date and Time Controls (including approved C1 corrections) are accepted. R1.2's implementation and separate visual review checkpoint are retained in the handover. **R1.3.3 Adaptive Selection Infrastructure has its focused correction pass and runtime acceptance; it is pending owner acceptance and remains the only active package.** No feature-page migration is authorized. R1–R8 remain program boundaries and do not authorize work beyond the specifically approved active package. Each milestone needs its reviewed scope and acceptance. The design may reorganize access and presentation, but must reuse canonical domain ownership and must not silently add capabilities.
+This sequence supersedes the former R0–R8 and M5–M7 sequencing as the forward development plan. Earlier M/R/P identifiers and evidence remain preserved in `ROADMAP.md` and `HANDOVER.md` for traceability. The deliverables below are intentionally not subdivided into component or implementation packages.
+
+| Milestone | Tangible deliverable and user value | Verified current work and remaining outcome | Status |
+|---|---|---|---|
+| D0 — Strategy and roadmap alignment | One binding development methodology and one deliverable-first roadmap, with consistent agent guidance and continuation records. | Strategy is recorded here and in `AGENTS.md`; older milestone history is retained. | **Complete** |
+| D1 — Complete application skeleton and approved navigation structure | A coherent, installable application skeleton with the approved four permanent destinations and retained secondary contexts, ready for a product prototype. | M1 established retained navigation foundations. The redesigned shell and complete application skeleton remain to be delivered. See `docs/architecture/NAVIGATION_AUDIT.md`. Prototype checkpoint follows D1. | **Next planned; owner approval required** |
+| D2 — Integrate existing functionality into the new application structure | An installable alpha that connects existing capabilities through the approved shell and user journeys. | Existing Today, Calendar, Care, Insights, Agenda, Profile, planning and personal-collection functionality is documented in `docs/design/UI_COMPLETENESS_AUDIT.md` and the historical roadmap; integration into the redesigned structure is incomplete. Alpha checkpoint follows D2. | Planned |
+| D3 — Personal knowledge and collections | A usable personal space for About her, Message Treasury, Saved Ideas and shared Activity Library. | Message Treasury, Saved Ideas and Activity Library functionality already exists at its recorded scope. About her presentation and complete collection integration remain unfinished. See `docs/design/SCREEN_INVENTORY.md` and `docs/architecture/FEATURE_DEPENDENCY_MATRIX.md`. | Planned |
+| D4 — Planning | A cohesive Planning experience for Simple Plans, Special Plans, Preparation, Timeline, Budget and Inspiration. | Simple/Special planning, tasks, milestones, Timeline and Budget are implemented through M4. The redesigned integration and Inspiration remain unfinished. See the M2–M4 records in `docs/product/ROADMAP.md`. | Planned |
+| D5 — Calendar and scheduling | A connected experience for occasions, reminders, Agenda, availability, holidays and native Calendar integration. | Calendar and Agenda exist; message reminders and scheduling domain foundations exist. Dedicated general occasions/reminder flows, availability/holidays and native Calendar integration remain incomplete or gated. See `docs/architecture/FEATURE_DEPENDENCY_MATRIX.md` and `docs/development/SECURITY_BACKLOG.md`. | Planned |
+| D6 — Care | A coherent Care experience for overview, inventory, activities, Cycle care and contextual preferences. | Care, activities, Cycle and preference domain/session foundations exist at their recorded scopes. The approved redesigned Care structure and contextual preference integration remain unfinished. See `docs/design/UI_COMPLETENESS_AUDIT.md` and `docs/architecture/FEATURE_DEPENDENCY_MATRIX.md`. | Planned |
+| D7 — Today and Insights | A beta-ready daily experience connecting explicit user information with contextual options, goals, history, analytics and reports. | Today and core Insights, goals and action history exist. The redesigned integrated daily experience, contextual suggestions and complete reports remain unfinished. See `docs/product/USER_JOURNEY_MAP.md` and `docs/architecture/ANALYTICS_ENGINE.md`. Beta checkpoint follows D7. | Planned |
+| D8 — Product readiness | Essential settings, onboarding, privacy, encrypted persistence, notifications and data management are ready for product use under approved security controls. | Appearance is the existing durable non-sensitive preference. Other settings/onboarding workflows and production-readiness gates remain open; production personal-data persistence is NO-GO. `docs/development/SECURITY_BACKLOG.md` is authoritative. | Planned; security-gated |
+| D9 — Final refinement, integrated verification and release | A refined, verified product and manually authorized Android 1.0 release. | This is future work after D1–D8, all applicable security gates and explicit release approval. See `docs/development/SECURITY_BACKLOG.md` and the manual release constraints in `AGENTS.md`. Version 1.0 checkpoint follows D9. | Planned |
+
+Security and data-integrity requirements apply throughout every milestone. No checkpoint authorizes real personal-data use before the production security gate passes. This roadmap is an ordering proposal approved by the owner; each milestone still needs its own scoped implementation authorization. D0 is complete; D1 is next planned. Do not start D1 until the owner explicitly approves it.
+
+## Historical approved redesign target — R0–R8
+
+The approved redesign target, screens, visual direction, navigation decisions and unresolved questions remain recorded in the existing design and architecture documents. The R0–R8 identifiers are retained here for traceability, but are no longer the forward implementation sequence or prerequisites for the D milestones. R1.1, R1.3.1 and R1.3.2/C1 are accepted; R1.2 awaits its separate visual review; R1.3.3 focused corrections and runtime verification are complete, with owner acceptance pending. Requirements from unstarted standalone design-system packages should be implemented with the deliverable that needs them, not as isolated prerequisites. No application feature work is active during D0.
 
 | Milestone | Scope | Status / dependency |
 |---|---|---|
 | R0 | Baseline verification and documentation | **Complete at documentation scope**; baseline and approved target recorded. |
-| R1 | Shared design system | **R1.1 accepted**; R1.2 implementation awaits separate visual review; **R1.3.1 and R1.3.2/C1 accepted**; **R1.3.3 focused corrections and runtime acceptance complete, pending owner acceptance**; R1.3.4+ not started. |
-| R2 | Navigation and application shell | Approved sequence; not started. Depends on R1; retain four permanent destinations and add Planning/Your Space contexts as specified in `NAVIGATION_AUDIT.md`. |
-| R3 | Your Space and personal collections | Approved sequence; not started. Depends on R1–R2; preserve domain owners and session/persistence boundaries. |
-| R4 | Planning redesign | Approved sequence; not started. Reuses the completed M2–M4 Planning implementation; no duplicate plan state. |
-| R5 | Calendar and Care redesign | Approved sequence; not started. Reuses Agenda, Calendar sources, Care, Cycle and shared preference/activity owners. |
-| R6 | Insights and Today redesign | Approved sequence; not started. Reuses effective Recorded Actions, Goals and existing calculations; Today context remains explicit-data based. |
-| R7 | Cross-feature consistency | Approved sequence; not started. Depends on R2–R6 and reconciles fields, filters, confirmation, empty/error states and actions. |
-| R8 | Redesign acceptance and handover | Approved sequence; not started. Full approved redesign acceptance precedes feature program M5. |
+| R1 | Shared design system | Historical status: R1.1 accepted; R1.2 awaits visual review; R1.3.1/1.3.2 accepted; R1.3.3 runtime verified, owner acceptance pending. R1.3.4+ are not required as standalone prerequisites. |
+| R2 | Navigation and application shell | Approved target architecture is carried into D1; M1 navigation foundations are implemented. |
+| R3 | Your Space and personal collections | Approved target architecture is carried into D2/D3; existing personal collections are mapped above. |
+| R4 | Planning redesign | Approved target architecture is carried into D2/D4; existing M2–M4 Planning remains reusable. |
+| R5 | Calendar and Care redesign | Approved target architecture is carried into D2/D5/D6; existing Calendar, Agenda and Care functionality remains reusable. |
+| R6 | Insights and Today redesign | Approved target architecture is carried into D2/D7; current action-derived insights and Today foundations remain reusable. |
+| R7 | Cross-feature consistency | Requirements are integrated into D2–D9 deliverables where needed, rather than a standalone prerequisite. |
+| R8 | Redesign acceptance and handover | Final acceptance is carried into D9. |
 
-After R8 acceptance, M5 remains **on hold** until redesign acceptance is reviewed. M6 Scheduling Integration and M7 Contextual Today remain subsequent feature-development milestones, separate from R0–R8. Existing Planning P4 resource connections, P5 scheduling and P6 Today records remain proposals from the earlier Planning roadmap; they are not implementation evidence or authorization and must be reconciled with M5–M7 before those scopes begin.
+The former M5–M7 and Planning P4–P6 sequence is retained as historical planning context, not as the active roadmap. Their relevant functionality is mapped into D3–D8 above; no old milestone is independently active or authorized by this documentation change.
 
 The redesign's navigation, presentation, screen ownership and known unresolved decisions are recorded in [Navigation Audit](../architecture/NAVIGATION_AUDIT.md), [Screen Inventory](../design/SCREEN_INVENTORY.md), [UI Completeness Audit](../design/UI_COMPLETENESS_AUDIT.md), [Design System](../design/DESIGN_SYSTEM.md), and [Architecture Decisions](../adr/DECISIONS.md). These R0 target records alone do not imply that R1–R8 screens or feature behaviors are implemented; the current R1.2 shared-component status is recorded below.
 
@@ -47,7 +66,9 @@ The redesign's navigation, presentation, screen ownership and known unresolved d
 - Planning has user-facing flows accepted through M4/P3.5; Inspiration/resource connections and broader Calendar/Agenda/Today scheduling integration remain incomplete. Dedicated occasion management, general reminder management, availability/working-hours, onboarding, and native Android calendar access do not have complete user-facing workflows.
 - See [UI completeness audit](../design/UI_COMPLETENESS_AUDIT.md), [journey map](../product/USER_JOURNEY_MAP.md), [navigation audit](../architecture/NAVIGATION_AUDIT.md), and [feature dependency matrix](../architecture/FEATURE_DEPENDENCY_MATRIX.md).
 
-## Programs and sequence
+## Historical program and milestone traceability
+
+The detailed table below preserves existing completed work and past package identifiers. It is not the forward implementation sequence; D0–D9 above are authoritative. Older proposals are not implementation evidence or current authorization.
 
 Status terms: **Accepted** means implementation and acceptance evidence exist at the recorded scope; **Proposed** means sequencing is recommended but implementation is not authorized; **Open** means required work remains; **Blocked** means a stated gate prevents the next action.
 
@@ -87,7 +108,7 @@ Status terms: **Accepted** means implementation and acceptance evidence exist at
 
 ## Current checkpoint and next action
 
-M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. P3.5 full-suite results retain only the two documented baseline failures. R0 baseline documentation is complete. R1.1 foundation tokens and showcase were accepted at `d76ac5d0fd69dcbecac0fe03873745045e565f70`. **R1.2 remains at its separate visual-review checkpoint; R1.3.2/C1 has completed focused functional and runtime acceptance; R1.3.3 shared selection infrastructure has focused corrections and runtime acceptance complete, pending owner acceptance.** R1.2's accepted card, button, typography and Lucide decisions are preserved; the record-overflow showcase presentation was superseded by the approved Swipe-to-Reveal revision. Its focused tests, analysis, formatting and emulator verification passed; representative screenshots are recorded in `HANDOVER.md`. The shareable swipe-direction interface is session-only and durable Settings integration is deferred. R1.3.2/C1 remains limited to shared date/time controls and does not include feature-page migrations. R1.3.4 and later work has not started. M5 remains on hold pending redesign acceptance; M6 Scheduling Integration and M7 Contextual Today remain subsequent. Production persistence and all security gates remain unchanged.
+M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. R1.3.3 focused corrections and runtime verification are complete and await owner acceptance; exact evidence is in `HANDOVER.md`. **D0 is complete; D1 — Complete application skeleton and approved navigation structure — is next planned and requires explicit owner approval before implementation. No implementation milestone is active.** Historical M/R/P records remain available in `ROADMAP.md` and `HANDOVER.md`. The redesign's approved architecture and unresolved decisions remain in the existing audit/design documents. Production persistence remains closed and all security gates are unchanged.
 
 ## Explicit non-goals and gates
 

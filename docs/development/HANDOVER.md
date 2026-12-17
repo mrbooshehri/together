@@ -1,6 +1,12 @@
 # Together Calendar Handover
 
-## Current checkpoint — R1.3.3 adaptive selection infrastructure implemented; pending owner acceptance
+## Current checkpoint — D0 strategy and roadmap alignment
+
+Baseline verified on branch `feat/stage-3.3-c1-domain-foundations` at `cc1428477b1cf68781eff497d4d37dd35b78a553`; the working tree was clean and `origin` tracked the same branch. D0 creates the repository-root `DEVELOPMENT_STRATEGY.md`, requires it from `AGENTS.md`, and makes D0–D9 the forward deliverable roadmap in `DEVELOPMENT_PLAN.md` and `docs/product/ROADMAP.md`. Earlier M/R/P records remain historical traceability. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.
+
+D0 is complete. D1 — Complete application skeleton and approved navigation structure — is next planned; it has not started and requires explicit owner approval. No implementation milestone is active. No application, UI, schema, dependency, persistence, provider or navigation changes were made. Production persistence remains closed. The prior R1.3.3 runtime review is complete and owner acceptance remains pending; details and screenshots are retained immediately below. Documentation consistency, links, milestone mapping and `git diff --check` are the applicable D0 checks; no Flutter tests, builds or emulator work were in scope.
+
+## Prior work-package status — R1.3.3 adaptive selection infrastructure implemented; owner acceptance pending
 
 ### R1.3.3 focused correction pass
 

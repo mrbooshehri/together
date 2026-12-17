@@ -1,5 +1,7 @@
 # Agent instructions
 
+Before planning or implementing any work, every agent must read and follow the repository-root `DEVELOPMENT_STRATEGY.md`. If the strategy conflicts with a proposed implementation plan, identify and resolve the conflict before expanding work. Existing product requirements, approved architecture, privacy guarantees and security constraints remain binding; only the owner may approve a change to the strategy.
+
 Together is an offline-first, privacy-first Flutter application. Work only within the explicitly requested scope. Do not implement production screens without an approved external concept and a dedicated implementation prompt; preserve approved screens and navigation. Stop after the requested task.
 
 Keep domain rules independent of Flutter, storage and platform APIs. Use synthetic data only. Never introduce a backend, AI, telemetry, advertising, tracking, automatic external communications or direct application network access without an explicit architectural decision. Do not add CI, automated release or deployment infrastructure. Never commit secrets or sensitive data.
