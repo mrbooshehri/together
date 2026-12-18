@@ -1,9 +1,9 @@
 # Together development progress
 
-**Last updated:** 2026-12-18 06:38:18 UTC
+**Last updated:** 2026-12-18 06:39:01 UTC
 **Current milestone/task:** D5 — Calendar and scheduling; native read-only event projection into Calendar/Agenda.
 **Completed:** D0–D4. D5 has occasions, reminder definitions, availability, Android calendar source discovery/lifecycle handling and offline Iranian Solar Hijri 1405 holiday coverage. D6–D9 remain pending.
 **Verification:** Latest committed holiday slice `dcbd4dc` passed Availability widget tests (2), `flutter analyze --no-pub`, pinned Android debug APK build and visible-emulator inspection (API 36, 1080×2400, 16,384-byte runtime pages). Uncommitted native event query/projection changes passed bridge/source/domain focused tests (18), analyzer and Android debug APK build. Managed restart and Calendar runtime inspection passed on the same emulator; `READ_CALENDAR` remains denied, so no native event content was read and granted-source runtime is unverified. Pub advisory refresh returned HTTP 403; local commands used `--no-pub` with the locked dependencies.
 **Active subagents:** None. D5 and D6 read-only gap reviews completed; no code was delegated.
 **Blockers/limitations:** D5 event projection granted-source runtime requires a synthetic Android calendar provider; none is configured, so device calendar permission remains denied. Local notification delivery stays disabled pending durable encrypted occurrence reconciliation and security-gate evidence. Production persistence remains NO-GO.
-**Latest Git checkpoint:** `dcbd4dc feat(calendar): bundle Iranian 1405 public holidays`, pushed to `origin/feat/stage-3.3-c1-domain-foundations`. The read-only event-query slice is documented and ready for its normal checkpoint; modified files include Android bridge/activity, Calendar UI/tests, roadmap/handover, and this progress record.
+**Latest Git checkpoint:** `c60ac99 feat(calendar): project enabled Android calendar events`, pushed to `origin/feat/stage-3.3-c1-domain-foundations`. Worktree is clean. Next D5 work: inspect deterministic occurrence reconciliation and safe notification lifecycle dependencies; do not activate delivery before the persistence/security gate passes.
