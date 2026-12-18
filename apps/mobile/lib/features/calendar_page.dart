@@ -55,6 +55,9 @@ class _CalendarPageState extends State<CalendarPage> {
   bool yearView = false;
   String filter = 'All';
   bool showAll = false;
+  List<CalendarEvent> _externalCalendarEvents = const [];
+  String? _externalCalendarQueryKey;
+  bool _externalCalendarQueryFailed = false;
   bool get demo => (widget.demoSettings ?? DemoConfiguration.current).calendar;
   late final List<String> availableSources = demo
       ? const [
@@ -69,12 +72,14 @@ class _CalendarPageState extends State<CalendarPage> {
     if (next.year < 2020 || next.year > 2035) return;
     displayed = next;
     selected = DateTime(displayed.year, displayed.month, 1);
+    _externalCalendarQueryKey = null;
   });
   void _goToToday() {
     final now = (widget.clock ?? DateTime.now)();
     setState(() {
       displayed = DateTime(now.year, now.month);
       selected = DateUtils.dateOnly(now);
+      _externalCalendarQueryKey = null;
     });
   }
 
@@ -112,6 +117,14 @@ class _CalendarPageState extends State<CalendarPage> {
     VoidCallback? onRetryScheduled,
   }) {
     final s = AppLocalizations.of(context)!;
+    _scheduleExternalCalendarQuery(configuredSources);
+    final enabledCalendarSources = {
+      for (final source in configuredSources)
+        if (source.enabled &&
+            source.state == CalendarSourceState.available &&
+            source.providerId == 'android-calendar-provider')
+          source.displayName,
+    };
     final visibleSources = {
       ...sources,
       for (final source in configuredSources)
@@ -121,6 +134,9 @@ class _CalendarPageState extends State<CalendarPage> {
     final sample = <CalendarEvent>[
       if (demo) ...CalendarDemoFixtures.events(today),
       ...?scheduledState?.asData?.value.events,
+      ..._externalCalendarEvents.where(
+        (event) => enabledCalendarSources.contains(event.source),
+      ),
     ];
     final visible =
         sample
@@ -167,6 +183,14 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
             const SizedBox(height: 8),
             Text(s.calendarDescription),
+            if (_externalCalendarQueryFailed) ...[
+              const SizedBox(height: 12),
+              const TogetherEmptyState(
+                icon: Icons.calendar_month_outlined,
+                title: 'Device calendar events are unavailable.',
+                description: 'Check calendar access and source settings, then try again.',
+              ),
+            ],
             const SizedBox(height: 28),
             CalendarModeControls(
               year: displayed.year,
@@ -335,6 +359,90 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
+  void _scheduleExternalCalendarQuery(
+    List<CalendarSourceConfiguration> configuredSources,
+  ) {
+    final enabled = configuredSources
+        .where(
+          (source) =>
+              source.enabled &&
+              source.state == CalendarSourceState.available &&
+              source.providerId == 'android-calendar-provider',
+        )
+        .toList(growable: false);
+    final from = DateTime(displayed.year, displayed.month);
+    final to = DateTime(displayed.year, displayed.month + 1);
+    final key =
+        '${displayed.year}-${displayed.month}|${enabled.map((s) => s.providerScopedIdentity).join(',')}';
+    if (key == _externalCalendarQueryKey) return;
+    _externalCalendarQueryKey = key;
+    Future<void>(() async {
+      try {
+        if (enabled.isEmpty ||
+            !await AndroidCalendarBridge.hasReadPermission()) {
+          if (!mounted || key != _externalCalendarQueryKey) return;
+          setState(() {
+            _externalCalendarEvents = const [];
+            _externalCalendarQueryFailed = false;
+          });
+          return;
+        }
+        final response = await AndroidCalendarBridge.queryEvents(
+          calendarIds: enabled
+              .map((source) => source.providerCalendarId)
+              .toList(),
+          start: from,
+          end: to,
+        );
+        if (!mounted || key != _externalCalendarQueryKey) return;
+        final sourcesByCalendarId = {
+          for (final source in enabled) source.providerCalendarId: source,
+        };
+        setState(() {
+          _externalCalendarEvents = response.permissionGranted
+              ? [
+                  for (final event in response.events)
+                    if (sourcesByCalendarId[event.calendarId]
+                        case final source?)
+                      _calendarEventFromDevice(event, source),
+                ]
+              : const [];
+          _externalCalendarQueryFailed = !response.permissionGranted;
+        });
+      } catch (_) {
+        if (!mounted || key != _externalCalendarQueryKey) return;
+        setState(() {
+          _externalCalendarEvents = const [];
+          _externalCalendarQueryFailed = true;
+        });
+      }
+    });
+  }
+
+  CalendarEvent _calendarEventFromDevice(
+    DeviceCalendarEvent event,
+    CalendarSourceConfiguration source,
+  ) {
+    final start = event.start;
+    final sameDay =
+        start.year == event.end.year &&
+        start.month == event.end.month &&
+        start.day == event.end.day;
+    return CalendarEvent(
+      id: 'android:${source.id.value}:${event.eventId}:${event.occurrenceKey}',
+      title: event.title,
+      date: DateTime(start.year, start.month, start.day),
+      time: event.isAllDay
+          ? null
+          : TimeOfDay(hour: start.hour, minute: start.minute),
+      endTime: event.isAllDay || !sameDay
+          ? null
+          : TimeOfDay(hour: event.end.hour, minute: event.end.minute),
+      category: CalendarCategory.calendar,
+      source: source.displayName,
+    );
+  }
+
   Widget _buildSourcesSheet(BuildContext context) {
     final sessions = widget.sessions;
     if (sessions == null) {
@@ -465,6 +573,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 } finally {
                   if (context.mounted) {
                     updateSheet(() => discovering = false);
+                    setState(() => _externalCalendarQueryKey = null);
                   }
                 }
               },

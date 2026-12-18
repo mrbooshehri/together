@@ -145,6 +145,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "hasReadPermission" -> result.success(hasCalendarReadPermission())
                     "discoverCalendars" -> discoverCalendars(result)
+                    "queryEvents" -> queryCalendarEvents(call.arguments, result)
                     else -> result.notImplemented()
                 }
             }
@@ -223,6 +224,91 @@ class MainActivity : FlutterActivity() {
             } catch (_: Exception) {
                 runOnUiThread {
                     result.error("CalendarDiscoveryFailed", "Device calendars could not be read", null)
+                }
+            }
+        }.start()
+    }
+
+    private fun queryCalendarEvents(arguments: Any?, result: MethodChannel.Result) {
+        if (!hasCalendarReadPermission()) {
+            result.success(mapOf("granted" to false, "events" to emptyList<Map<String, Any>>()))
+            return
+        }
+        val request = arguments as? Map<*, *>
+        val rawIds = request?.get("calendarIds") as? List<*>
+        val calendarIds = rawIds?.mapNotNull { it as? String }?.distinct().orEmpty()
+        val startMillis = (request?.get("startMillis") as? Number)?.toLong()
+        val endMillis = (request?.get("endMillis") as? Number)?.toLong()
+        if (calendarIds.isEmpty() || calendarIds.size > 20 ||
+            calendarIds.any { !it.matches(Regex("[0-9]+")) } ||
+            startMillis == null || endMillis == null || endMillis <= startMillis ||
+            endMillis - startMillis > 366L * 24L * 60L * 60L * 1000L
+        ) {
+            result.error("InvalidCalendarEventQuery", "Calendar event query range is invalid", null)
+            return
+        }
+        Thread {
+            try {
+                val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
+                    .appendPath(startMillis.toString())
+                    .appendPath(endMillis.toString())
+                    .build()
+                val placeholders = calendarIds.joinToString(",") { "?" }
+                val projection = arrayOf(
+                    CalendarContract.Instances.EVENT_ID,
+                    CalendarContract.Instances.CALENDAR_ID,
+                    CalendarContract.Instances.TITLE,
+                    CalendarContract.Instances.BEGIN,
+                    CalendarContract.Instances.END,
+                    CalendarContract.Instances.ALL_DAY,
+                    CalendarContract.Instances.EVENT_TIMEZONE,
+                    CalendarContract.Instances.ORIGINAL_INSTANCE_TIME,
+                )
+                val events = mutableListOf<Map<String, Any>>()
+                contentResolver.query(
+                    uri,
+                    projection,
+                    "${CalendarContract.Instances.CALENDAR_ID} IN ($placeholders)",
+                    calendarIds.toTypedArray(),
+                    "${CalendarContract.Instances.BEGIN} ASC",
+                )?.use { cursor ->
+                    val eventIdColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_ID)
+                    val calendarIdColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.CALENDAR_ID)
+                    val titleColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.TITLE)
+                    val beginColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
+                    val endColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.END)
+                    val allDayColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.ALL_DAY)
+                    val zoneColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_TIMEZONE)
+                    val originalColumn = cursor.getColumnIndexOrThrow(CalendarContract.Instances.ORIGINAL_INSTANCE_TIME)
+                    while (cursor.moveToNext()) {
+                        val title = cursor.getString(titleColumn)?.trim().orEmpty()
+                        val begin = cursor.getLong(beginColumn)
+                        val end = cursor.getLong(endColumn)
+                        if (title.isEmpty() || end <= begin) continue
+                        val eventId = cursor.getLong(eventIdColumn).toString()
+                        val calendarId = cursor.getLong(calendarIdColumn).toString()
+                        val originalInstance = cursor.getLong(originalColumn)
+                        events.add(
+                            mapOf(
+                                "eventId" to eventId,
+                                "calendarId" to calendarId,
+                                "occurrenceKey" to (if (originalInstance > 0) originalInstance else begin).toString(),
+                                "title" to title,
+                                "startMillis" to begin,
+                                "endMillis" to end,
+                                "allDay" to (cursor.getInt(allDayColumn) != 0),
+                                "timeZoneId" to cursor.getString(zoneColumn).orEmpty(),
+                            ),
+                        )
+                        if (events.size >= 500) break
+                    }
+                }
+                runOnUiThread { result.success(mapOf("granted" to true, "events" to events)) }
+            } catch (_: SecurityException) {
+                runOnUiThread { result.success(mapOf("granted" to false, "events" to emptyList<Map<String, Any>>())) }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    result.error("CalendarEventQueryFailed", "Device calendar events could not be read", null)
                 }
             }
         }.start()

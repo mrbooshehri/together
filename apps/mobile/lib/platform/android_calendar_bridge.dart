@@ -34,6 +34,62 @@ final class DeviceCalendarDiscovery {
   final List<DeviceCalendarSummary> calendars;
 }
 
+final class DeviceCalendarEvent {
+  const DeviceCalendarEvent({
+    required this.calendarId,
+    required this.eventId,
+    required this.occurrenceKey,
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.isAllDay,
+    required this.timeZoneId,
+  });
+
+  final String calendarId;
+  final String eventId;
+  final String occurrenceKey;
+  final String title;
+  final DateTime start;
+  final DateTime end;
+  final bool isAllDay;
+  final String timeZoneId;
+
+  factory DeviceCalendarEvent.fromMap(Map<Object?, Object?> map) {
+    final title = map['title'] as String?;
+    final startMillis = map['startMillis'] as int?;
+    final endMillis = map['endMillis'] as int?;
+    final isAllDay = map['allDay'] as bool? ?? false;
+    if (title == null ||
+        title.trim().isEmpty ||
+        startMillis == null ||
+        endMillis == null ||
+        endMillis <= startMillis) {
+      throw const FormatException('Device calendar event is invalid.');
+    }
+    return DeviceCalendarEvent(
+      calendarId: map['calendarId']! as String,
+      eventId: map['eventId']! as String,
+      occurrenceKey: map['occurrenceKey']! as String,
+      title: title.trim(),
+      start: DateTime.fromMillisecondsSinceEpoch(startMillis, isUtc: isAllDay),
+      end: DateTime.fromMillisecondsSinceEpoch(endMillis, isUtc: isAllDay),
+      isAllDay: isAllDay,
+      timeZoneId: map['timeZoneId'] as String? ?? '',
+    );
+  }
+}
+
+final class DeviceCalendarEventQuery {
+  const DeviceCalendarEventQuery({
+    required this.permissionGranted,
+    required this.events,
+  });
+
+  final bool permissionGranted;
+  final List<DeviceCalendarEvent> events;
+}
+
 abstract final class AndroidCalendarBridge {
   static Future<bool> hasReadPermission() async =>
       await _calendarChannel.invokeMethod<bool>('hasReadPermission') ?? false;
@@ -54,6 +110,43 @@ abstract final class AndroidCalendarBridge {
       calendars: [
         for (final raw in rawCalendars)
           if (raw is Map<Object?, Object?>) DeviceCalendarSummary.fromMap(raw),
+      ],
+    );
+  }
+
+  /// Reads only event title and time fields from explicitly enabled calendars.
+  /// This never requests permission; discovery owns the user-initiated prompt.
+  static Future<DeviceCalendarEventQuery> queryEvents({
+    required List<String> calendarIds,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    if (calendarIds.isEmpty) {
+      return const DeviceCalendarEventQuery(
+        permissionGranted: false,
+        events: [],
+      );
+    }
+    final response = await _calendarChannel.invokeMapMethod<Object?, Object?>(
+      'queryEvents',
+      {
+        'calendarIds': calendarIds,
+        'startMillis': start.millisecondsSinceEpoch,
+        'endMillis': end.millisecondsSinceEpoch,
+      },
+    );
+    if (response == null) {
+      throw PlatformException(
+        code: 'CalendarEventQueryFailed',
+        message: 'Device calendar events could not be read',
+      );
+    }
+    final rawEvents = response['events'] as List<Object?>? ?? const [];
+    return DeviceCalendarEventQuery(
+      permissionGranted: response['granted'] as bool? ?? false,
+      events: [
+        for (final raw in rawEvents)
+          if (raw is Map<Object?, Object?>) DeviceCalendarEvent.fromMap(raw),
       ],
     );
   }
