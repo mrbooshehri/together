@@ -42,6 +42,14 @@ Verification: synthetic method-channel event mapping/query-boundary/denial tests
 
 **Next action:** checkpoint this event projection slice after final integrated behavior review, then continue D5 with scheduling lifecycle design/verification that does not schedule real or session-only records. Do not grant the emulator calendar permission without a synthetic-only provider source.
 
+## D5 continuation checkpoint — deterministic occurrence reconciliation (partial)
+
+Added inclusive, bounded recurrence date expansion for once/daily/weekly/monthly reminders and a pure occurrence reconciliation planner. The planner uses stable logical identity to report only missing reminder/date/stage candidates and reports pending/scheduled occurrences for cancellation when their reminder is disabled/deleted or cycle consent is withdrawn. It rejects duplicate definitions/occurrence sets, preserves terminal history, sorts candidates deterministically, and performs no ID allocation, persistence, random selection, or platform scheduling. This is a safe dependency only; no notification delivery is enabled.
+
+Focused reminder-model and cross-domain tests passed (**19**); `flutter analyze --no-pub`, formatting and `git diff --check` passed. No APK rebuild or runtime exercise was needed for this pure domain-only change. The production persistence gate remains NO-GO; durable encrypted transactionality, reboot/time-zone/permission reconciliation, DST semantics and physical-device/security evidence are still required before notification scheduling can be activated.
+
+**Next action:** wire this desired-state planner to the repository transaction only after confirming the existing persistence gate and transaction boundary; in parallel, continue independent D6 contextual preference integration without using inferred health data.
+
 ## D6 preparation — Care readiness and reminder entry (partial)
 
 Care’s empty inventory summary now says “No supplies tracked yet” rather than implying the user is ready without any recorded stock. Care Overview provides an entry to the existing canonical Reminders page; its copy states that delivery is not scheduled. No second reminder owner or cycle-derived reminder was introduced. The Overview continues to surface the shared Activity Library, About her preferences, optional consent-based Cycle information and Care Kit inventory.

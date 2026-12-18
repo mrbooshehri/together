@@ -72,6 +72,91 @@ final class ReminderRecurrenceRule {
     return LocalDate(year, month, monthlyAnchorDay.clamp(1, lastDay));
   }
 
+  /// Returns recurrence dates within an inclusive, bounded local-date window.
+  /// This is a pure planning operation; it does not allocate IDs or schedule
+  /// platform notifications. A repository reconciler can use logical identity
+  /// to insert only missing occurrences transactionally.
+  List<LocalDate> datesWithin(
+    LocalDate startInclusive,
+    LocalDate endInclusive, {
+    int maximumDates = 1000,
+  }) {
+    if (startInclusive.compareTo(endInclusive) > 0) {
+      throw ArgumentError('Recurrence date window is reversed.');
+    }
+    if (maximumDates < 1) {
+      throw ArgumentError.value(maximumDates, 'maximumDates');
+    }
+    final start = DateTime.utc(
+      startInclusive.year,
+      startInclusive.month,
+      startInclusive.day,
+    );
+    final end = DateTime.utc(
+      endInclusive.year,
+      endInclusive.month,
+      endInclusive.day,
+    );
+    if (end.difference(start).inDays > 3660) {
+      throw ArgumentError('Recurrence window cannot exceed ten years.');
+    }
+    final first =
+        start.isAfter(
+          DateTime.utc(anchorDate.year, anchorDate.month, anchorDate.day),
+        )
+        ? start
+        : DateTime.utc(anchorDate.year, anchorDate.month, anchorDate.day);
+    final dates = <LocalDate>[];
+    for (
+      var day = first;
+      !day.isAfter(end);
+      day = day.add(const Duration(days: 1))
+    ) {
+      final date = LocalDate(day.year, day.month, day.day);
+      final matches = switch (frequency) {
+        ReminderRecurrenceFrequency.once => date == anchorDate,
+        ReminderRecurrenceFrequency.daily =>
+          day
+                      .difference(
+                        DateTime.utc(
+                          anchorDate.year,
+                          anchorDate.month,
+                          anchorDate.day,
+                        ),
+                      )
+                      .inDays %
+                  interval ==
+              0,
+        ReminderRecurrenceFrequency.weekly => _matchesWeek(date, day),
+        ReminderRecurrenceFrequency.monthly =>
+          ((date.year - anchorDate.year) * 12 + date.month - anchorDate.month) %
+                      interval ==
+                  0 &&
+              date == monthlyDate(date.year, date.month),
+      };
+      if (!matches) continue;
+      if (dates.length == maximumDates) {
+        throw StateError('Recurrence window exceeds maximum occurrence count.');
+      }
+      dates.add(date);
+    }
+    return List.unmodifiable(dates);
+  }
+
+  bool _matchesWeek(LocalDate date, DateTime day) {
+    final anchor = DateTime.utc(
+      anchorDate.year,
+      anchorDate.month,
+      anchorDate.day,
+    );
+    final anchorMonday = anchor.subtract(Duration(days: anchor.weekday - 1));
+    final dateMonday = day.subtract(Duration(days: day.weekday - 1));
+    final week = dateMonday.difference(anchorMonday).inDays ~/ 7;
+    return date.compareTo(anchorDate) >= 0 &&
+        week % interval == 0 &&
+        effectiveWeekdays.contains(day.weekday);
+  }
+
   static ReminderRecurrenceRule _recurrence(
     ReminderRecurrenceFrequency frequency,
     LocalDate anchorDate,

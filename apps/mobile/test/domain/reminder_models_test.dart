@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/reminder_reconciliation.dart';
 import 'package:together/domain/value_types.dart';
 
 void main() {
@@ -36,6 +37,129 @@ void main() {
       );
     },
   );
+
+  test('recurrence date expansion is deterministic and inclusive', () {
+    final daily = ReminderRecurrenceRule.daily(
+      anchorDate: LocalDate(2026, 12, 1),
+      interval: 2,
+    );
+    expect(daily.datesWithin(LocalDate(2026, 12, 2), LocalDate(2026, 12, 7)), [
+      LocalDate(2026, 12, 3),
+      LocalDate(2026, 12, 5),
+      LocalDate(2026, 12, 7),
+    ]);
+
+    final weekly = ReminderRecurrenceRule.weekly(
+      anchorDate: LocalDate(2026, 12, 2),
+      interval: 2,
+      weekdays: {DateTime.monday, DateTime.wednesday},
+    );
+    expect(
+      weekly.datesWithin(LocalDate(2026, 12, 1), LocalDate(2026, 12, 20)),
+      [
+        LocalDate(2026, 12, 2),
+        LocalDate(2026, 12, 14),
+        LocalDate(2026, 12, 16),
+      ],
+    );
+
+    expect(
+      ReminderRecurrenceRule.monthly(anchorDate: LocalDate(2024, 1, 31))
+          .datesWithin(LocalDate(2024, 2, 1), LocalDate(2024, 3, 31)),
+      [LocalDate(2024, 2, 29), LocalDate(2024, 3, 31)],
+    );
+  });
+
+  test('recurrence expansion rejects reversed and excessive windows', () {
+    final recurrence = ReminderRecurrenceRule.daily(
+      anchorDate: LocalDate(2026, 1, 1),
+    );
+    expect(
+      () =>
+          recurrence.datesWithin(LocalDate(2026, 2, 1), LocalDate(2026, 1, 1)),
+      throwsArgumentError,
+    );
+    expect(
+      () => recurrence.datesWithin(
+        LocalDate(2026, 1, 1),
+        LocalDate(2026, 1, 4),
+        maximumDates: 2,
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('occurrence reconciliation returns only missing identities', () {
+    final reminderId = ids.next();
+    final reminder = ReminderDefinition(
+      id: reminderId,
+      title: 'Weekly thought',
+      trigger: SpontaneousReminderTrigger(
+        minimumIntervalDays: 1,
+        maximumIntervalDays: 1,
+        eligibleContexts: const [],
+      ),
+      recurrence: ReminderRecurrenceRule.daily(
+        anchorDate: LocalDate(2026, 12, 1),
+      ),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final existing = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2026, 12, 2),
+      stageId: 'default',
+      deliveryState: ReminderDeliveryState.scheduled,
+    );
+    final plan = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [existing],
+      startInclusive: LocalDate(2026, 12, 1),
+      endInclusive: LocalDate(2026, 12, 3),
+      cycleConsentGranted: false,
+    );
+    expect(plan.additions.map((candidate) => candidate.logicalIdentity), [
+      '${reminderId.value}|2026-12-01|default',
+      '${reminderId.value}|2026-12-03|default',
+    ]);
+    expect(plan.cancellations, isEmpty);
+  });
+
+  test('reconciliation plans cancellation for disabled reminder only', () {
+    final reminderId = ids.next();
+    final reminder = ReminderDefinition(
+      id: reminderId,
+      title: 'Private context reminder',
+      trigger: ContextReminderTrigger(
+        conditions: const [
+          ContextCondition(
+            kind: ContextConditionKind.carePreparation,
+            requiresCycleConsent: true,
+          ),
+        ],
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: date),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final occurrence = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: date,
+      stageId: 'default',
+      deliveryState: ReminderDeliveryState.scheduled,
+    );
+    final plan = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [occurrence],
+      startInclusive: date,
+      endInclusive: date,
+      cycleConsentGranted: false,
+    );
+    expect(plan.additions, isEmpty);
+    expect(plan.cancellations, [same(occurrence)]);
+  });
 
   test('event triggers support multiple relative stages', () {
     final trigger = EventReminderTrigger(
