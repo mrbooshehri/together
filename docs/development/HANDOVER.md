@@ -1,5 +1,21 @@
 # Together Calendar Handover
 
+## D5 implementation — cancel stale future recurrence work
+
+Reminder desired-state reconciliation now checks each existing pending/scheduled spontaneous or context occurrence against the canonical recurrence definition even when the date lies beyond the current materialization window. It cancels dates and stages that no longer match after a recurrence edit while preserving valid future occurrences; the window continues to bound only new materialization. Delivered/history states are untouched. This keeps obsolete scheduled work from surviving until the rolling window reaches it. No platform notification scheduler was added or enabled.
+
+Verification from `apps/mobile`: `flutter test --no-pub test/domain/reminder_models_test.dart test/features/scheduling_data_provider_test.dart` passed (24 tests), including stale-future cancellation and idempotent session reconciliation; `flutter analyze --no-pub` clean; targeted formatting clean. A subsequent managed `scripts/flutter-dev reload` attempt revealed that the apparent live session actually relaunched Gradle and failed at `:app:mergeDebugAssets`: Google Maven and Maven Central returned no dynamic versions for AndroidX Test `runner:1.2+`, `rules:1.2+`, and `espresso-core:3.3+`. The managed pane exited. No updated APK or Android runtime acceptance was produced. Keep runtime marked blocked until new dependency-resolution evidence exists. Production persistence remains NO-GO; notifications remain disabled.
+
+**Next:** Continue D5 through testable local deliverables, then D6–D9. The stale-future fix and D8 first-run orientation are uncommitted alongside their focused tests/docs; commit and push this checkpoint before the next implementation slice. Do not re-run the unchanged Gradle resolution attempt.
+
+## D8 partial slice — first-run orientation (2026-12-19)
+
+Today now shows a skippable first-run orientation in normal (non-demo) mode. It keeps Today as the entry destination, explains the app’s purpose and user-directed actions, names the main sections, and clearly states that personal content is session-only and encrypted persistence is not ready. It collects no personal data. A separate local boolean completion preference is the only retained value. Storage errors leave the card dismissible. No security gate or personal-content storage behavior changed.
+
+Verification from `apps/mobile`: `flutter test --no-pub test/features/today/today_suggestions_test.dart` passed (3 tests: first-run orientation, deterministic occasion rule, integrated explanation/dismissal); `flutter analyze --no-pub` clean; targeted Dart format check clean. Android build/runtime acceptance remains blocked by unresolved AndroidX Test dynamic-version metadata from configured Maven repositories; do not claim installation or visual acceptance. Production persistence remains NO-GO and notification delivery remains disabled. Current D5 remains the only active milestone; this is a D8 partial slice.
+
+**Next:** Continue active D5 lifecycle/calendar work and proceed through remaining approved D6–D9 scope. Keep the build/runtime blocker explicit, and continue only changes with proportionate local test/analyze verification. Do not retry the unchanged Android dependency resolution path without new evidence.
+
 ## D8 partial slice — visible privacy and storage status
 
 Settings replaces its generic “Privacy & security” unavailable row with an explicit status card: personal content remains session-only and is not saved after the process ends; encrypted production storage is not enabled; synthetic data must be used until required security checks pass; Cycle consent/concealment/deletion remain under Care. No gate or storage behavior changed. Onboarding, authentication, global sensitive-content concealment, data management and functional notification/calendar preferences are still open.

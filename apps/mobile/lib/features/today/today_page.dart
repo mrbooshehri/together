@@ -52,6 +52,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       AgendaSession(items: demo ? demoAgenda(now) : const []);
   bool completed = false;
   bool snoozed = false;
+  bool? _onboardingCompleted;
   String? dismissedThoughtId;
   int count = 5;
   int alternative = 0;
@@ -61,6 +62,38 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     'Make her favorite tea.',
     'Buy flowers.',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreOnboarding();
+  }
+
+  Future<void> _restoreOnboarding() async {
+    if (demo) {
+      _onboardingCompleted = true;
+      return;
+    }
+    bool completed;
+    try {
+      completed = await ref
+          .read(onboardingSettingsStorageProvider)
+          .readCompleted();
+    } catch (_) {
+      completed = false;
+    }
+    if (mounted) setState(() => _onboardingCompleted = completed);
+  }
+
+  Future<void> _finishOnboarding() async {
+    setState(() => _onboardingCompleted = true);
+    try {
+      await ref.read(onboardingSettingsStorageProvider).writeCompleted(true);
+    } catch (_) {
+      // Onboarding remains dismissible if a non-sensitive preference cannot save.
+    }
+  }
+
   void complete() {
     if (completed) return;
     setState(() {
@@ -116,6 +149,37 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         : '${scheduledRecords!.plans.length} saved plans. Make time for what matters.';
     final children = <Widget>[
       TogetherShellHeader(onProfile: widget.onProfile),
+      if (!demo && _onboardingCompleted == false) ...[
+        const SizedBox(height: 16),
+        TogetherCard(
+          key: const ValueKey('today-first-run-orientation'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'A thoughtful start',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Together helps you make room for small, thoughtful moments. You choose what to add and when to act. Start with Today, then explore Planning, Ideas, Calendar and Care when they are useful.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'For now, personal content stays in this app session and is not saved after it ends. Encrypted storage is not ready yet, so use synthetic data only.',
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  key: const ValueKey('today-first-run-start'),
+                  onPressed: _finishOnboarding,
+                  child: const Text('Start with Today'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       _TodayHeading(date: now, onCalendar: widget.onCalendar),
       const SizedBox(height: 16),

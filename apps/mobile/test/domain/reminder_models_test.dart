@@ -162,6 +162,54 @@ void main() {
     expect(plan.cancellations, [same(occurrence)]);
   });
 
+  test('reconciliation cancels stale future dates outside its materialization window', () {
+    final reminderId = ids.next();
+    final reminder = ReminderDefinition(
+      id: reminderId,
+      title: 'Weekly preparation',
+      trigger: SpontaneousReminderTrigger(
+        minimumIntervalDays: 1,
+        maximumIntervalDays: 1,
+        eligibleContexts: const [],
+      ),
+      recurrence: ReminderRecurrenceRule.weekly(
+        anchorDate: LocalDate(2026, 12, 1),
+        weekdays: {DateTime.tuesday},
+      ),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final staleFuture = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2026, 12, 3),
+      stageId: 'default',
+    );
+    final materializedAnchor = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2026, 12, 1),
+      stageId: 'default',
+    );
+    final validFuture = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2026, 12, 8),
+      stageId: 'default',
+    );
+
+    final plan = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [staleFuture, materializedAnchor, validFuture],
+      startInclusive: LocalDate(2026, 12, 1),
+      endInclusive: LocalDate(2026, 12, 1),
+      cycleConsentGranted: false,
+    );
+
+    expect(plan.cancellations, [same(staleFuture)]);
+    expect(plan.additions, isEmpty);
+  });
+
   test('event triggers support multiple relative stages', () {
     final trigger = EventReminderTrigger(
       occasionId: ids.next(),

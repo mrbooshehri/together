@@ -38,6 +38,31 @@ final appearanceSettingsStorageProvider = Provider<AppearanceSettingsStorage>(
 final appearanceControllerProvider =
     NotifierProvider<AppearanceController, ThemeMode>(AppearanceController.new);
 
+abstract interface class OnboardingSettingsStorage {
+  Future<bool> readCompleted();
+  Future<void> writeCompleted(bool completed);
+}
+
+final onboardingSettingsStorageProvider = Provider<OnboardingSettingsStorage>(
+  (ref) => SharedPreferencesOnboardingSettingsStorage(),
+);
+
+final class SharedPreferencesOnboardingSettingsStorage
+    implements OnboardingSettingsStorage {
+  static const _key = 'together.onboarding.completed';
+  SharedPreferencesAsync? _preferences;
+
+  SharedPreferencesAsync get _instance =>
+      _preferences ??= SharedPreferencesAsync();
+
+  @override
+  Future<bool> readCompleted() async => await _instance.getBool(_key) ?? false;
+
+  @override
+  Future<void> writeCompleted(bool completed) =>
+      _instance.setBool(_key, completed);
+}
+
 final class SharedPreferencesAppearanceStorage
     implements AppearanceSettingsStorage {
   SharedPreferencesAppearanceStorage();

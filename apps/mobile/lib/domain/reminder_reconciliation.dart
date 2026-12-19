@@ -126,9 +126,17 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
               occurrence.recurrenceDate != occasion.date ||
               !trigger.stages.any((stage) => stage.id == occurrence.stageId);
         }
-        return occurrence.recurrenceDate.compareTo(startInclusive) >= 0 &&
-            occurrence.recurrenceDate.compareTo(endInclusive) <= 0 &&
-            !desiredKeys.contains(occurrence.logicalIdentity);
+        final recurrenceDate = occurrence.recurrenceDate;
+        final inWindow =
+            recurrenceDate.compareTo(startInclusive) >= 0 &&
+            recurrenceDate.compareTo(endInclusive) <= 0;
+        final stillMatchesDefinition =
+            occurrence.stageId == 'default' &&
+            reminder.recurrence
+                .datesWithin(recurrenceDate, recurrenceDate)
+                .contains(recurrenceDate);
+        return !stillMatchesDefinition ||
+            (inWindow && !desiredKeys.contains(occurrence.logicalIdentity));
       })
       .toList(growable: false);
 

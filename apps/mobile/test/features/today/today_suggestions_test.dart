@@ -12,6 +12,50 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets('first-run orientation is skippable and keeps Today usable', (
+    tester,
+  ) async {
+    final storage = _OnboardingStorage();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingSettingsStorageProvider.overrideWithValue(storage),
+          databasePersistenceGateProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: () => DateTime(2026, 6, 15, 9),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('today-first-run-orientation')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('not saved after it ends'), findsOneWidget);
+    expect(find.text('Make the little things count.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('today-first-run-start')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('today-first-run-orientation')),
+      findsNothing,
+    );
+    expect(storage.completed, isTrue);
+    expect(find.text('Make the little things count.'), findsOneWidget);
+  });
+
   test('occasion thought is bounded and ordered deterministically', () {
     final later = _occasion('00000000-0000-4000-8000-000000000002', 5);
     final firstTie = _occasion('00000000-0000-4000-8000-000000000001', 3);
@@ -54,7 +98,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -67,6 +116,7 @@ void main() {
             bottomPadding: 24,
             clock: app.clock,
             sessions: app,
+            demoSettings: const DemoSettings(),
           ),
         ),
       ),
@@ -112,3 +162,13 @@ Occasion _occasion(String id, int dayOffset) => Occasion(
   title: 'Synthetic occasion',
   date: LocalDate(2026, 6, 15 + dayOffset),
 );
+
+final class _OnboardingStorage implements OnboardingSettingsStorage {
+  bool completed = false;
+
+  @override
+  Future<bool> readCompleted() async => completed;
+
+  @override
+  Future<void> writeCompleted(bool value) async => completed = value;
+}
