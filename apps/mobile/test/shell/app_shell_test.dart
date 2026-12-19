@@ -583,6 +583,23 @@ void main() {
       Theme.of(tester.element(find.text('Appearance'))).brightness,
       Brightness.dark,
     );
+    await tester.ensureVisible(find.text('Notifications'));
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delivery is disabled.'), findsOneWidget);
+    expect(
+      find.textContaining('Reminder delivery is not scheduled.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Data management'));
+    await tester.tap(find.text('Data management'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Personal records are session-only'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

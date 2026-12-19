@@ -194,7 +194,24 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
 
   void openUnavailable(String title) => _pushContextPage(
     name: '/unavailable/${title.toLowerCase().replaceAll(' ', '-')}',
-    builder: (_) => UnavailableDestinationPage(title: title, onBack: back),
+    builder: (_) => UnavailableDestinationPage(
+      title: title,
+      onBack: back,
+      statusTitle: switch (title) {
+        'Notifications' => 'Delivery is disabled.',
+        'Calendar' => 'Calendar access remains optional and read-only.',
+        'Data management' => 'Personal data storage is not enabled.',
+        'About Together' => 'About Together.',
+        _ => null,
+      },
+      description: switch (title) {
+        'Notifications' => 'Reminder delivery is not scheduled. Together does not send notifications while encrypted persistence and delivery safeguards remain unverified.',
+        'Calendar' => 'Calendar access is optional and read-only. Manage discovered sources from Calendar when device permission and a readable calendar are available.',
+        'Data management' => 'Personal records are session-only and are cleared when the app process ends. Export, backup and restore are unavailable while secure persistence remains disabled. Cycle history has separate controls in Care settings.',
+        'About Together' => 'Together is an offline-first personal app that helps you be a more thoughtful partner. It is AI-free, does not monitor your partner, and leaves messages and other real-world actions to you.',
+        _ => null,
+      },
+    ),
   );
 
   void openOccasions() => _pushContextPage(

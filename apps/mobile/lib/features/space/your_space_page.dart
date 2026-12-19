@@ -1213,6 +1213,7 @@ final class UnavailableDestinationPage extends StatelessWidget {
     super.key,
     required this.title,
     required this.onBack,
+    this.statusTitle,
     this.description,
     this.actionLabel,
     this.onAction,
@@ -1220,6 +1221,7 @@ final class UnavailableDestinationPage extends StatelessWidget {
 
   final String title;
   final VoidCallback onBack;
+  final String? statusTitle;
   final String? description;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -1242,7 +1244,7 @@ final class UnavailableDestinationPage extends StatelessWidget {
           const SizedBox(height: TogetherSpacing.x24),
           TogetherEmptyState(
             icon: Icons.hourglass_empty_rounded,
-            title: 'This section is not available yet.',
+            title: statusTitle ?? 'This section is not available yet.',
             description: description ?? 'It will appear here when the workflow is ready. No action was taken.',
           ),
           if (actionLabel != null && onAction != null) ...[
