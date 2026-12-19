@@ -8,6 +8,14 @@ Verification from `apps/mobile`: combined Insights page, Reports page and shell 
 
 **Next:** Continue D5–D9. Maintain session-only data and closed production/export gates. Do not retry unchanged Android dependency resolution.
 
+## D5 focused reminder workflow correction (2026-12-19)
+
+Occasion reminder entry now keeps its form open when the name is blank and shows a required-name message. The route-owned editor manages its text controller through dismissal, avoiding controller access during the sheet's closing animation. Saved reminders remain canonical session-backed definitions and explicitly unscheduled; notification delivery/security behavior is unchanged.
+
+Verification from `apps/mobile`: combined reminder page, scheduling provider and calendar scheduled-record suite passed **16 tests**; `flutter analyze --no-pub` found no issues; targeted formatting and `git diff --check` passed. The previous managed reload/build failure still blocks Android runtime acceptance; no identical Gradle attempt was repeated. Synthetic data was confined to tests. D5 remains active; production persistence is NO-GO and notifications remain disabled.
+
+**Next:** Continue D5 with the remaining Calendar/Availability coverage and runtime requirements when the Android dependency resolver has new evidence. Latest remote checkpoint before this edit: `a54e1ec`; reminder editor and focused test are pending.
+
 ## D7 partial slice — canonical recent moments on Today
 
 Today’s Little moments card now renders up to three latest effective Recorded Actions from the canonical history provider, ordered by occurrence instant. It displays only each saved activity snapshot name and recorded local date; it does not show free-text notes, generate actions, or assign value judgments. A synthetic widget workflow verifies latest-first order and date output. The combined Today suggestion/demo-integrity/app-shell batch passed 25 tests, including first-run onboarding, recent-moments order, normal/demo Today and Reminders navigation. `flutter analyze --no-pub`, targeted formatting and diff checks are clean. Shell regression tests inject completed onboarding state so they exercise returning-user navigation; first-run behavior remains covered separately. Android build/runtime remains blocked by AndroidX Test dynamic-version metadata; this UI has not been installed or inspected on-device. D7 remains partial and D5 remains the active milestone.

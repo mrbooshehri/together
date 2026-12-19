@@ -258,81 +258,22 @@ final class RemindersPage extends ConsumerWidget {
     WidgetRef ref,
     List<Occasion> occasions,
   ) async {
-    final title = TextEditingController();
-    Occasion selected = occasions.first;
-    var offset = 1440;
-    final created = await showTogetherModal<bool>(
+    final draft = await showTogetherModal<(String, Occasion, int)>(
       context,
-      (_) => StatefulBuilder(
-        builder: (context, setState) => Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Occasion reminder',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: title,
-                decoration: const InputDecoration(labelText: 'Reminder name'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<Occasion>(
-                initialValue: selected,
-                decoration: const InputDecoration(labelText: 'Occasion'),
-                items: [
-                  for (final occasion in occasions)
-                    DropdownMenuItem(
-                      value: occasion,
-                      child: Text(occasion.title),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) setState(() => selected = value);
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: offset,
-                decoration: const InputDecoration(labelText: 'Remind me'),
-                items: const [
-                  DropdownMenuItem(value: 60, child: Text('1 hour before')),
-                  DropdownMenuItem(value: 1440, child: Text('1 day before')),
-                  DropdownMenuItem(value: 10080, child: Text('1 week before')),
-                  DropdownMenuItem(value: 0, child: Text('On the day')),
-                ],
-                onChanged: (value) {
-                  if (value != null) setState(() => offset = value);
-                },
-              ),
-              const SizedBox(height: 16),
-              TogetherButton(
-                label: 'Save reminder',
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(true),
-              ),
-            ],
-          ),
-        ),
-      ),
+      (_) => _OccasionReminderEditor(occasions: occasions),
     );
-    if (created != true || !context.mounted || title.text.trim().isEmpty) {
-      return;
-    }
+    if (draft == null || !context.mounted) return;
     final now = UtcInstant.fromDateTime(application.clock());
     final reminder = ReminderDefinition(
       id: SecureUuidV4Generator().next(),
-      title: title.text,
+      title: draft.$1,
       trigger: EventReminderTrigger(
-        occasionId: selected.id,
+        occasionId: draft.$2.id,
         stages: [
-          ReminderTriggerStage(id: 'occasion_lead', offsetMinutes: offset),
+          ReminderTriggerStage(id: 'occasion_lead', offsetMinutes: draft.$3),
         ],
       ),
-      recurrence: ReminderRecurrenceRule.once(date: selected.date),
+      recurrence: ReminderRecurrenceRule.once(date: draft.$2.date),
       createdAt: now,
       modifiedAt: now,
     );
@@ -368,6 +309,100 @@ final class RemindersPage extends ConsumerWidget {
         .read(schedulingCommandsProvider(application))
         .saveReminder(reminder);
   }
+}
+
+final class _OccasionReminderEditor extends StatefulWidget {
+  const _OccasionReminderEditor({required this.occasions});
+
+  final List<Occasion> occasions;
+
+  @override
+  State<_OccasionReminderEditor> createState() =>
+      _OccasionReminderEditorState();
+}
+
+final class _OccasionReminderEditorState
+    extends State<_OccasionReminderEditor> {
+  final _title = TextEditingController();
+  late Occasion _selected = widget.occasions.first;
+  var _offset = 1440;
+  var _titleRequired = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Occasion reminder',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _title,
+          onChanged: (_) => setState(() => _titleRequired = false),
+          decoration: const InputDecoration(labelText: 'Reminder name'),
+        ),
+        if (_titleRequired) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Enter a reminder name to continue.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+        const SizedBox(height: 12),
+        DropdownButtonFormField<Occasion>(
+          initialValue: _selected,
+          decoration: const InputDecoration(labelText: 'Occasion'),
+          items: [
+            for (final occasion in widget.occasions)
+              DropdownMenuItem(value: occasion, child: Text(occasion.title)),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _selected = value);
+          },
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<int>(
+          initialValue: _offset,
+          decoration: const InputDecoration(labelText: 'Remind me'),
+          items: const [
+            DropdownMenuItem(value: 60, child: Text('1 hour before')),
+            DropdownMenuItem(value: 1440, child: Text('1 day before')),
+            DropdownMenuItem(value: 10080, child: Text('1 week before')),
+            DropdownMenuItem(value: 0, child: Text('On the day')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _offset = value);
+          },
+        ),
+        const SizedBox(height: 16),
+        TogetherButton(
+          label: 'Save reminder',
+          onPressed: () {
+            final title = _title.text.trim();
+            if (title.isEmpty) {
+              setState(() => _titleRequired = true);
+              return;
+            }
+            Navigator.of(
+              context,
+              rootNavigator: true,
+            ).pop((title, _selected, _offset));
+          },
+        ),
+      ],
+    ),
+  );
 }
 
 final class _GeneralReminderEditor extends StatefulWidget {

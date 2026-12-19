@@ -86,9 +86,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add an occasion reminder'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Occasion reminder'), findsOneWidget);
+    expect(find.text('Enter a reminder name to continue.'), findsOneWidget);
+    expect(await app.scheduling.watchReminderDefinitions().first, isEmpty);
     await tester.enterText(find.byType(TextField), 'Synthetic reminder');
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
+    expect(find.text('Occasion reminder'), findsNothing);
+    expect(
+      (await app.scheduling.watchReminderDefinitions().first).single.title,
+      'Synthetic reminder',
+    );
     expect(find.text('Synthetic reminder'), findsWidgets);
     expect(find.textContaining('Delivery not scheduled'), findsWidgets);
     expect(find.textContaining('Dec 24, 2026'), findsOneWidget);
