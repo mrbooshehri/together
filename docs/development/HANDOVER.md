@@ -16,6 +16,14 @@ Verification from `apps/mobile`: combined reminder page, scheduling provider and
 
 **Checkpoint:** `f54f0bf fix(reminders): validate occasion reminder names` includes this correction and has been pushed to `origin/feat/stage-3.3-c1-domain-foundations`; the working tree was clean. **Next:** Continue D5 with the remaining Calendar/Availability coverage and runtime requirements when the Android dependency resolver has new evidence. Do not repeat the unchanged Maven metadata recovery attempt. Keep synthetic-only data and delivery/security gates closed.
 
+## D5 inclusive occurrence window correction (2026-12-19)
+
+Reminder materialization windows now compute an inclusive end from the requested civil-date count: one day is the start date; 30 days ends at start + 29; 366 days ends at start + 365. The Reminders page, Calendar scheduled-record query and reconciliation provider share the same pure domain calculation, so their horizons stay aligned.
+
+Verification from `apps/mobile`: reminder domain, scheduling provider, reminder page and Calendar scheduled-record tests passed **31 tests**; analysis clean; targeted formatting and `git diff --check` clean. A one-day window unit test also checks exact 30-day and 366-day endpoints and invalid bounds. Android runtime remains blocked by SDK integration_test dynamic selectors whose Maven metadata is unavailable; current source build configuration pins the app's direct runner but does not control the SDK module's dynamic selectors. No dependency override was introduced. Production persistence remains NO-GO and notifications disabled.
+
+**Next:** Continue D5–D9 with synthetic-only data, preserve all security gates, and retry managed runtime only after new dependency-resolution evidence.
+
 ## D7 partial slice — canonical recent moments on Today
 
 Today’s Little moments card now renders up to three latest effective Recorded Actions from the canonical history provider, ordered by occurrence instant. It displays only each saved activity snapshot name and recorded local date; it does not show free-text notes, generate actions, or assign value judgments. A synthetic widget workflow verifies latest-first order and date output. The combined Today suggestion/demo-integrity/app-shell batch passed 25 tests, including first-run onboarding, recent-moments order, normal/demo Today and Reminders navigation. `flutter analyze --no-pub`, targeted formatting and diff checks are clean. Shell regression tests inject completed onboarding state so they exercise returning-user navigation; first-run behavior remains covered separately. Android build/runtime remains blocked by AndroidX Test dynamic-version metadata; this UI has not been installed or inspected on-device. D7 remains partial and D5 remains the active milestone.

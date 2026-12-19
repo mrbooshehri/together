@@ -2,6 +2,23 @@ import 'reminder_models.dart';
 import 'planning_models.dart';
 import 'value_types.dart';
 
+/// Returns the inclusive final local date for a bounded count of civil dates.
+/// A one-day window contains only [startInclusive].
+LocalDate reminderOccurrenceWindowEndInclusive(
+  LocalDate startInclusive,
+  int windowDays,
+) {
+  if (windowDays < 1 || windowDays > 366) {
+    throw ArgumentError.value(windowDays, 'windowDays', 'Expected 1–366 days.');
+  }
+  final end = DateTime.utc(
+    startInclusive.year,
+    startInclusive.month,
+    startInclusive.day,
+  ).add(Duration(days: windowDays - 1));
+  return LocalDate(end.year, end.month, end.day);
+}
+
 /// A missing occurrence identified without allocating an ID or scheduling it.
 final class ReminderOccurrenceCandidate {
   const ReminderOccurrenceCandidate({

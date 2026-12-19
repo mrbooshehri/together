@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/application_state.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/reminder_models.dart';
+import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
@@ -83,18 +84,13 @@ final calendarScheduledRecordsProvider =
         );
       }
       if (reconciliationState.isLoading) return const AsyncLoading();
-      final endDate = DateTime.utc(
-        start.year,
-        start.month,
-        start.day,
-      ).add(const Duration(days: 366));
       final occurrenceState = ref.watch(
         reminderOccurrencesProvider((
           application,
           ReminderOccurrenceQuery(
             dateRange: RepositoryDateRange(
               start,
-              LocalDate(endDate.year, endDate.month, endDate.day),
+              reminderOccurrenceWindowEndInclusive(start, 366),
             ),
           ),
         )),

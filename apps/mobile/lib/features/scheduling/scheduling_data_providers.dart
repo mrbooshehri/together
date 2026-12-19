@@ -192,12 +192,7 @@ final reminderOccurrenceReconciliationProvider =
       }
 
       final start = key.$2;
-      final endDate = DateTime(
-        start.year,
-        start.month,
-        start.day,
-      ).add(Duration(days: key.$3));
-      final end = LocalDate(endDate.year, endDate.month, endDate.day);
+      final end = reminderOccurrenceWindowEndInclusive(start, key.$3);
       final cycle = cycleState.asData!.value.session;
       return ref
           .read(schedulingCommandsProvider(application))

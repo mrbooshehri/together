@@ -9,6 +9,7 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/reminder_models.dart';
+import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
@@ -32,12 +33,7 @@ final class RemindersPage extends ConsumerWidget {
       currentDate.month,
       currentDate.day,
     );
-    final endDate = DateTime(
-      start.year,
-      start.month,
-      start.day,
-    ).add(const Duration(days: 30));
-    final end = LocalDate(endDate.year, endDate.month, endDate.day);
+    final end = reminderOccurrenceWindowEndInclusive(start, 30);
     final occurrenceRange = RepositoryDateRange(start, end);
     final reconciliation = ref.watch(
       reminderOccurrenceReconciliationProvider((application, start, 30)),

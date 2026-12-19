@@ -9,6 +9,23 @@ void main() {
   final date = LocalDate(2024, 1, 31);
   final now = UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000);
 
+  test('reminder occurrence windows count inclusive civil dates', () {
+    final start = LocalDate(2026, 12, 6);
+    expect(reminderOccurrenceWindowEndInclusive(start, 1), start);
+    expect(
+      reminderOccurrenceWindowEndInclusive(start, 30),
+      LocalDate(2027, 1, 4),
+    );
+    expect(
+      reminderOccurrenceWindowEndInclusive(start, 366),
+      LocalDate(2027, 12, 6),
+    );
+    expect(
+      () => reminderOccurrenceWindowEndInclusive(start, 0),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'recurrence is independent from trigger strategy and clamps monthly dates',
     () {
