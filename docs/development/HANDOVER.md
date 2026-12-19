@@ -14,7 +14,7 @@ Occasion reminder entry now keeps its form open when the name is blank and shows
 
 Verification from `apps/mobile`: combined reminder page, scheduling provider and calendar scheduled-record suite passed **16 tests**; `flutter analyze --no-pub` found no issues; targeted formatting and `git diff --check` passed. The previous managed reload/build failure still blocks Android runtime acceptance; no identical Gradle attempt was repeated. Synthetic data was confined to tests. D5 remains active; production persistence is NO-GO and notifications remain disabled.
 
-**Next:** Continue D5 with the remaining Calendar/Availability coverage and runtime requirements when the Android dependency resolver has new evidence. Latest remote checkpoint before this edit: `a54e1ec`; reminder editor and focused test are pending.
+**Checkpoint:** `f54f0bf fix(reminders): validate occasion reminder names` includes this correction and has been pushed to `origin/feat/stage-3.3-c1-domain-foundations`; the working tree was clean. **Next:** Continue D5 with the remaining Calendar/Availability coverage and runtime requirements when the Android dependency resolver has new evidence. Do not repeat the unchanged Maven metadata recovery attempt. Keep synthetic-only data and delivery/security gates closed.
 
 ## D7 partial slice — canonical recent moments on Today
 
