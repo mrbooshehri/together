@@ -12,6 +12,7 @@ import '../../domain/reminder_models.dart';
 import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
+import '../calendar/calendar_scheduled_records.dart';
 import 'scheduling_data_providers.dart';
 
 final class RemindersPage extends ConsumerWidget {
@@ -189,6 +190,57 @@ final class RemindersPage extends ConsumerWidget {
                                 ReminderDeliveryState.scheduled,
                       )
                       .toList();
+                  final definitions = {
+                    for (final value
+                        in reminders.value ?? <ReminderDefinition>[])
+                      value.id: value,
+                  };
+                  final occasionIndex = {
+                    for (final value in occasions.value ?? <Occasion>[])
+                      value.id: value,
+                  };
+                  final locale = Localizations.localeOf(context).toString();
+                  Widget occurrenceTile(ReminderOccurrence occurrence) {
+                    final reminder = definitions[occurrence.reminderId];
+                    final target = reminder == null
+                        ? null
+                        : reminderOccurrenceTarget(
+                            occurrence,
+                            reminder,
+                            occasionIndex,
+                          );
+                    final timing = target == null
+                        ? 'Schedule unavailable'
+                        : '${DateFormat.yMMMd(locale).format(target.$1)}${target.$2 == null ? '' : ' · ${DateFormat.jm(locale).format(target.$1)}'}';
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: TogetherSpacing.x12,
+                      ),
+                      child: TogetherCard(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.notifications_none_rounded),
+                            const SizedBox(width: TogetherSpacing.x12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    reminder?.title ?? 'Reminder',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  Text('$timing · Delivery not scheduled'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
                   if (upcoming.isEmpty) {
                     return const TogetherEmptyState(
                       icon: Icons.event_available_outlined,
@@ -200,44 +252,7 @@ final class RemindersPage extends ConsumerWidget {
                   return Column(
                     children: [
                       for (final occurrence in upcoming)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: TogetherSpacing.x12,
-                          ),
-                          child: TogetherCard(
-                            child: Row(
-                              children: [
-                                const Icon(Icons.notifications_none_rounded),
-                                const SizedBox(width: TogetherSpacing.x12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        reminders.value
-                                                ?.where(
-                                                  (item) =>
-                                                      item.id ==
-                                                      occurrence.reminderId,
-                                                )
-                                                .firstOrNull
-                                                ?.title ??
-                                            'Reminder',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                      ),
-                                      Text(
-                                        '${DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(DateTime(occurrence.recurrenceDate.year, occurrence.recurrenceDate.month, occurrence.recurrenceDate.day))} · Delivery not scheduled',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                        occurrenceTile(occurrence),
                     ],
                   );
                 },
@@ -321,7 +336,7 @@ final class _OccasionReminderEditorState
     extends State<_OccasionReminderEditor> {
   final _title = TextEditingController();
   late Occasion _selected = widget.occasions.first;
-  var _offset = 1440;
+  var _offset = -1440;
   var _titleRequired = false;
 
   @override
@@ -364,17 +379,23 @@ final class _OccasionReminderEditorState
               DropdownMenuItem(value: occasion, child: Text(occasion.title)),
           ],
           onChanged: (value) {
-            if (value != null) setState(() => _selected = value);
+            if (value != null) {
+              setState(() {
+                _selected = value;
+                if (value.time == null && _offset == -60) _offset = -1440;
+              });
+            }
           },
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _offset,
           decoration: const InputDecoration(labelText: 'Remind me'),
-          items: const [
-            DropdownMenuItem(value: 60, child: Text('1 hour before')),
-            DropdownMenuItem(value: 1440, child: Text('1 day before')),
-            DropdownMenuItem(value: 10080, child: Text('1 week before')),
+          items: [
+            if (_selected.time != null)
+              DropdownMenuItem(value: -60, child: Text('1 hour before')),
+            DropdownMenuItem(value: -1440, child: Text('1 day before')),
+            DropdownMenuItem(value: -10080, child: Text('1 week before')),
             DropdownMenuItem(value: 0, child: Text('On the day')),
           ],
           onChanged: (value) {

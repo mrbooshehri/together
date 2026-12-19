@@ -177,6 +177,47 @@ void main() {
     expect(event.notes, contains('Delivery not scheduled'));
     expect(event.actionable, isFalse);
   });
+
+  test('all-day occasion preparation stays date-only', () {
+    final occasion = Occasion(
+      id: _id(41),
+      title: 'All-day anniversary',
+      date: LocalDate(2026, 12, 24),
+    );
+    final reminder = ReminderDefinition(
+      id: _id(42),
+      title: 'Prepare for anniversary',
+      trigger: EventReminderTrigger(
+        occasionId: occasion.id,
+        stages: [ReminderTriggerStage(id: 'one_day', offsetMinutes: -1440)],
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: occasion.date),
+      createdAt: _instant,
+      modifiedAt: _instant,
+    );
+    final occurrence = ReminderOccurrence(
+      id: _id(43),
+      reminderId: reminder.id,
+      recurrenceDate: occasion.date,
+      stageId: 'one_day',
+    );
+
+    final result = projectCalendarScheduledRecords(
+      plans: const [],
+      occasions: [occasion],
+      stepsByPlan: const {},
+      milestonesByPlan: const {},
+      reminders: [reminder],
+      reminderOccurrences: [occurrence],
+      today: now,
+    );
+
+    final event = result.events.singleWhere(
+      (item) => item.category == CalendarCategory.reminder,
+    );
+    expect(event.date, DateTime(2026, 12, 23));
+    expect(event.time, isNull);
+  });
 }
 
 MomentPlan _plan(

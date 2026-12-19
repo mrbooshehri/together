@@ -24,6 +24,12 @@ Verification from `apps/mobile`: reminder domain, scheduling provider, reminder 
 
 **Next:** Continue D5–D9 with synthetic-only data, preserve all security gates, and retry managed runtime only after new dependency-resolution evidence.
 
+### D5 occasion reminder timing correction
+
+The occasion reminder UI now stores “before” stages as negative minute offsets, matching the canonical projection semantics. Upcoming reminders use the projected trigger date/time rather than the linked occasion date. Date-only occasions omit the one-hour choice and remain all-day in Calendar; if an all-day occasion is later linked to a sub-day stage, its exact schedule is surfaced as unavailable rather than fabricated. Empty names remain in the form with validation feedback, and the route owns its text controller through dismissal.
+
+Focused verification from `apps/mobile`: reminder model, scheduling provider, Reminders page and Calendar scheduled-record suites passed **32 tests**. `flutter analyze --no-pub`, targeted format and `git diff --check` passed. The user-visible D5 change is not runtime-verified because the managed build remains blocked by unresolved SDK `integration_test` AndroidX dynamic-version metadata. Production persistence remains closed and notification delivery remains disabled.
+
 ## D7 partial slice — canonical recent moments on Today
 
 Today’s Little moments card now renders up to three latest effective Recorded Actions from the canonical history provider, ordered by occurrence instant. It displays only each saved activity snapshot name and recorded local date; it does not show free-text notes, generate actions, or assign value judgments. A synthetic widget workflow verifies latest-first order and date output. The combined Today suggestion/demo-integrity/app-shell batch passed 25 tests, including first-run onboarding, recent-moments order, normal/demo Today and Reminders navigation. `flutter analyze --no-pub`, targeted formatting and diff checks are clean. Shell regression tests inject completed onboarding state so they exercise returning-user navigation; first-run behavior remains covered separately. Android build/runtime remains blocked by AndroidX Test dynamic-version metadata; this UI has not been installed or inspected on-device. D7 remains partial and D5 remains the active milestone.

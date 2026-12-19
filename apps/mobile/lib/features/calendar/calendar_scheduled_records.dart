@@ -223,7 +223,7 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
       if (occurrence.deliveryState == ReminderDeliveryState.pending ||
           occurrence.deliveryState == ReminderDeliveryState.scheduled)
         if (remindersById[occurrence.reminderId] case final reminder?)
-          if (_reminderTarget(occurrence, reminder, occasionsById)
+          if (reminderOccurrenceTarget(occurrence, reminder, occasionsById)
               case final target?)
             _calendarEvent(
               id: 'reminder:${occurrence.id.value}',
@@ -243,7 +243,7 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
   );
 }
 
-(DateTime, TimeOfDay?)? _reminderTarget(
+(DateTime, TimeOfDay?)? reminderOccurrenceTarget(
   ReminderOccurrence occurrence,
   ReminderDefinition reminder,
   Map<UuidV4, Occasion> occasions,
@@ -261,6 +261,9 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
         .where((item) => item.id == occurrence.stageId)
         .firstOrNull;
     if (occasion == null || stage == null) return null;
+    if (occasion.time == null && stage.offsetMinutes % 1440 != 0) {
+      return null;
+    }
     final base = DateTime.utc(
       occasion.date.year,
       occasion.date.month,
@@ -277,7 +280,9 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
         target.hour,
         target.minute,
       ),
-      TimeOfDay(hour: target.hour, minute: target.minute),
+      occasion.time == null
+          ? null
+          : TimeOfDay(hour: target.hour, minute: target.minute),
     );
   }
   return (_dateTime(occurrence.recurrenceDate, null), null);

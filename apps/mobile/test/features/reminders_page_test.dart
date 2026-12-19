@@ -86,6 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add an occasion reminder'));
     await tester.pumpAndSettle();
+    expect(find.text('1 hour before'), findsNothing);
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
     expect(find.text('Occasion reminder'), findsOneWidget);
@@ -101,7 +102,7 @@ void main() {
     );
     expect(find.text('Synthetic reminder'), findsWidgets);
     expect(find.textContaining('Delivery not scheduled'), findsWidgets);
-    expect(find.textContaining('Dec 24, 2026'), findsOneWidget);
+    expect(find.textContaining('Dec 23, 2026'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Reminder options'));
     await tester.pumpAndSettle();
