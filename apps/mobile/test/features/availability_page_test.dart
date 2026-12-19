@@ -33,6 +33,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Public holidays'));
     await tester.pumpAndSettle();
+    expect(find.text('4 consecutive official holidays'), findsOneWidget);
+    expect(
+      find.textContaining('nearby weekends are not counted'),
+      findsWidgets,
+    );
     expect(
       find.text('Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)'),
       findsOneWidget,

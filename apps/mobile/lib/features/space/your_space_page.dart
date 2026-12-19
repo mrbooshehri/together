@@ -7,6 +7,7 @@ import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/availability_models.dart';
+import '../../domain/public_holiday_streaks.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
 import '../care/care_personal_data_providers.dart';
@@ -1014,8 +1015,38 @@ final class _IranHolidayList extends StatelessWidget {
       final records =
           (jsonDecode(snapshot.data!) as Map<String, dynamic>)['holidays']
               as List<dynamic>;
+      final streaks = findPublicHolidayStreaks(
+        records.map(
+          (record) => DateTime.parse(
+            (record as Map<String, dynamic>)['gregorianDate'] as String,
+          ),
+        ),
+      );
       return Column(
         children: [
+          for (final streak in streaks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+              child: TogetherCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${streak.dayCount} consecutive official holidays',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: TogetherSpacing.x8),
+                    Text(
+                      '${_formatHolidayDate(streak.start)}–${_formatHolidayDate(streak.end)}',
+                    ),
+                    const SizedBox(height: TogetherSpacing.x8),
+                    const Text(
+                      'Official dates only; nearby weekends are not counted. This does not indicate anyone’s availability.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
           for (final record in records)
             Padding(
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
@@ -1048,6 +1079,9 @@ final class _IranHolidayList extends StatelessWidget {
 
   static String _jalaliDate(Map<String, dynamic> date) =>
       '${date['year']}/${date['month'].toString().padLeft(2, '0')}/${date['day'].toString().padLeft(2, '0')}';
+
+  static String _formatHolidayDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }
 
 String _weekdayLabel(Set<int> days) {
