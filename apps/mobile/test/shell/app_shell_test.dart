@@ -489,9 +489,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip("Quick actions"));
     await tester.pumpAndSettle();
-    expect(find.text("Log a gesture"), findsOneWidget);
+    expect(find.text("Log an action"), findsOneWidget);
     expect(find.text("Save an idea"), findsOneWidget);
-    await tester.tap(find.text('Log a gesture'));
+    expect(
+      find.text(
+        'Save a reminder for later; notification delivery is not scheduled.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Save a detail to your About her collection.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Add an important date to your Together calendar.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('workflow is not available yet.'), findsNothing);
+    expect(
+      find.textContaining('management is not available yet.'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Log an action'));
     final viewportHeight =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     var footerVisible = false;
@@ -499,13 +518,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       final sheet = find.byType(BottomSheet);
       footerVisible =
-          find.text('Log an action').evaluate().isNotEmpty &&
+          find
+              .text('Record something that has already happened.')
+              .evaluate()
+              .isNotEmpty &&
           sheet.evaluate().isNotEmpty &&
           tester.getRect(sheet.last).bottom <= viewportHeight;
     }
     expect(tester.takeException(), isNull);
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('Log an action'), findsOneWidget);
+    expect(
+      find.text('Record something that has already happened.'),
+      findsOneWidget,
+    );
     expect(footerVisible, isTrue);
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
     await tester.tap(find.byKey(const ValueKey('cancel-action')));

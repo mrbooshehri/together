@@ -942,13 +942,13 @@ class QuickActionsSheet extends StatelessWidget {
         ),
         TogetherActionRow(
           title: 'Remember something',
-          description: 'This capture workflow is not available yet.',
+          description: 'Save a detail to your About her collection.',
           icon: Icons.bookmark_add_outlined,
           onTap: () => _select(context, QuickAction.rememberSomething),
         ),
         TogetherActionRow(
           title: 'Add an occasion',
-          description: 'Occasion management is not available yet.',
+          description: 'Add an important date to your Together calendar.',
           icon: Icons.celebration_outlined,
           onTap: () => _select(context, QuickAction.addOccasion),
         ),

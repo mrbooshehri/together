@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D7/D9 runtime follow-up — action history and Quick Actions (2026-12-19)
+
+Closed the previously recorded Recorded Actions runtime limitation with a synthetic-only workflow on the visible API 36 x86_64 emulator (1080×2400, 16,384-byte runtime pages). Created a temporary Care activity, logged an action through Quick Actions, verified its Today/Insights projection (one self-initiated action) and Activity History entry/details, then confirmed deletion of the action history and Care activity. Both collections returned to their empty state; no synthetic records remain. Insights and Reports empty states were also runtime-inspected.
+
+Quick Actions copy now matches the available routes: “Log an action,” session-only reminder wording that explicitly says notification delivery is not scheduled, and available About her/occasion destinations. The focused shell workflow passed; Insights/history/report/shell suites passed **49 tests**; `flutter analyze --no-pub`, formatting verification and `git diff --check` passed. The managed hot reload visually confirmed the corrected sheet. A fresh standalone debug APK built and installed from this source, then launched on the emulator; the managed `scripts/flutter-dev` run was re-established with `--no-pub` after installation disconnected the prior Flutter process. Notification delivery and production persistence remain disabled/gated.
+
+At entry to this follow-up, latest pushed checkpoint was `58967e6` and the worktree was clean. Current Quick Actions source/tests and this handover update are pending checkpoint; see `PROGRESS.md` for current status.
+
 ## D5 occurrence integration and official holiday stretches (2026-12-19)
 
 Schema-v13 migration fixture correction is pushed in `c584382`; four synthetic encrypted repository suites passed **52 tests** and analysis/format/diff checks passed. The visible API 36 16 KB emulator ran the debug APK. Today, Calendar, occasion create/delete and a general reminder create/delete flow were inspected. The reminder page displayed upcoming occurrences as “Delivery not scheduled”; the synthetic reminder and occasion were deleted and no synthetic records remain. Notification delivery remains disabled.

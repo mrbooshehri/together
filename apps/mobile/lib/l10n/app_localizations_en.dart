@@ -101,7 +101,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickDescription => 'What would you like to do?';
 
   @override
-  String get logGesture => 'Log a gesture';
+  String get logGesture => 'Log an action';
 
   @override
   String get logGestureDescription => 'Record something you already did.';
@@ -110,7 +110,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createReminder => 'Create a reminder';
 
   @override
-  String get createReminderDescription => 'Remember something for later.';
+  String get createReminderDescription =>
+      'Save a reminder for later; notification delivery is not scheduled.';
 
   @override
   String get planMoment => 'Plan a moment';

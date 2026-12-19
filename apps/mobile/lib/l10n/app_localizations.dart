@@ -277,7 +277,7 @@ abstract class AppLocalizations {
   /// No description provided for @logGesture.
   ///
   /// In en, this message translates to:
-  /// **'Log a gesture'**
+  /// **'Log an action'**
   String get logGesture;
 
   /// No description provided for @logGestureDescription.
@@ -295,7 +295,7 @@ abstract class AppLocalizations {
   /// No description provided for @createReminderDescription.
   ///
   /// In en, this message translates to:
-  /// **'Remember something for later.'**
+  /// **'Save a reminder for later; notification delivery is not scheduled.'**
   String get createReminderDescription;
 
   /// No description provided for @planMoment.
