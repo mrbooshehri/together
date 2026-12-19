@@ -2,11 +2,11 @@
 
 ## D5 Calendar permission recheck on resume (2026-12-19)
 
-`CalendarPage` now observes app lifecycle resume, clears transient Android calendar event projections immediately, and rechecks read permission before querying again. If permission was revoked while the app was paused, old event titles/times are no longer shown. The availability exception edit widget test now changes the exception date and confirms its identity is retained.
+`CalendarPage` now observes app lifecycle resume, clears transient Android calendar event projections immediately, and rechecks read permission before querying again. If permission was revoked while the app was paused, old event titles/times are no longer shown; enabled source records transition to `permissionRevoked` and disabled state, preserving the identity for explicit rediscovery/review. The availability exception edit widget test changes the exception date and confirms its identity is retained.
 
-Verification from `apps/mobile`: combined Calendar source/navigation/storage/regression/scheduled-record/provider, synthetic permission-resume and Availability tests passed **32 tests**; `flutter analyze --no-pub`, targeted format and `git diff --check` passed. Runtime acceptance remains blocked by the unchanged AndroidX Test dynamic metadata failure, so no APK was produced. Notification delivery and production persistence remain gated.
+Verification from `apps/mobile`: combined Calendar source/navigation/storage/regression/scheduled-record/provider, synthetic permission-resume and Availability tests passed **33 tests**; `flutter analyze --no-pub`, targeted format and `git diff --check` passed. Runtime acceptance remains blocked by the unchanged AndroidX Test dynamic metadata failure, so no APK was produced. Notification delivery and production persistence remain gated.
 
-**Checkpoint:** `f502c58 fix(calendar): refresh external access on resume` includes the implementation and focused coverage and is pushed to `origin/feat/stage-3.3-c1-domain-foundations`. The working tree was clean before this handover/progress update. Next continue D5/D6–D9 independently; do not retry unchanged Gradle dependency resolution without new metadata evidence.
+**Checkpoint:** `28ffb3a fix(calendar): mark revoked sources unavailable` includes the source lifecycle update and regression coverage and is pushed to `origin/feat/stage-3.3-c1-domain-foundations`. The working tree was clean before this handover/progress update. Next continue D5/D6–D9 independently; do not retry unchanged Gradle dependency resolution without new metadata evidence.
 
 ## D5 availability exception editing (2026-12-19)
 
