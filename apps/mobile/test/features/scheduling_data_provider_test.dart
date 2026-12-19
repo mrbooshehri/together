@@ -10,6 +10,7 @@ import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/planning_budget.dart';
 import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/reminder_reconciliation.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/design_system/design_system.dart';
@@ -717,6 +718,62 @@ void main() {
         ),
         isTrue,
       );
+    },
+  );
+
+  test(
+    'cycle concealment cancels consent-dependent reminder occurrences',
+    () async {
+      final application = app();
+      application.care.cycle.enableWithConsent(true);
+      final reminderId = id(490);
+      await application.scheduling.saveReminder(
+        ReminderDefinition(
+          id: reminderId,
+          title: 'Synthetic care preparation reminder',
+          trigger: ContextReminderTrigger(
+            conditions: const [
+              ContextCondition(
+                kind: ContextConditionKind.carePreparation,
+                requiresCycleConsent: true,
+              ),
+            ],
+          ),
+          recurrence: ReminderRecurrenceRule.once(date: LocalDate(2026, 12, 8)),
+          createdAt: instant(1),
+          modifiedAt: instant(1),
+        ),
+      );
+      const windowDays = 30;
+      final start = LocalDate(2026, 12, 6);
+      final end = reminderOccurrenceWindowEndInclusive(start, windowDays);
+      bool cycleAllowed() =>
+          application.care.cycle.enabled &&
+          application.care.cycle.consent &&
+          !application.care.cycle.hidden;
+      final first = application.scheduling.reconcileOccurrenceWindow(
+        startInclusive: start,
+        endInclusive: end,
+        cycleConsentGranted: cycleAllowed(),
+      );
+      expect(first.created, hasLength(1));
+      expect(first.created.single.deliveryState, ReminderDeliveryState.pending);
+
+      application.care.cycle.updateSettings(concealed: true);
+      final afterConcealment = application.scheduling.reconcileOccurrenceWindow(
+        startInclusive: start,
+        endInclusive: end,
+        cycleConsentGranted: cycleAllowed(),
+      );
+      expect(afterConcealment.cancelled, hasLength(1));
+      final occurrences = await application.scheduling
+          .watchReminderOccurrences(
+            ReminderOccurrenceQuery(dateRange: RepositoryDateRange(start, end)),
+          )
+          .first;
+      expect(occurrences, hasLength(1));
+      expect(occurrences.single.deliveryState, ReminderDeliveryState.cancelled);
+      expect(occurrences.single.id, first.created.single.id);
     },
   );
 
