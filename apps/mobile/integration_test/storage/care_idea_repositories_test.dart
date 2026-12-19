@@ -499,7 +499,7 @@ void main() {
     final definition = ActivityDefinition(
       id: _id(50),
       name: 'Synthetic retained activity',
-      categoryCode: ActivityCategoryCode.careQualityTime,
+      categoryCode: ActivityCategoryCode.activityCare,
       contextCodes: [ActivityContextCode.everydayCare],
       createdAt: _instant(50),
       modifiedAt: _instant(50),
@@ -519,35 +519,41 @@ void main() {
     await activityRepository.save(definition);
     await actionRepository.append(action);
 
-    for (final table in [
-      'reminder_outcome_revisions',
-      'reminder_occurrences',
-      'reminder_definitions',
-      'plan_step_dependencies',
-      'plan_step_schedule_revisions',
-      'plan_steps',
-      'moment_plans',
-      'occasions',
-      'calendar_sources',
-      'completion_idempotency',
-      'availability_rules',
-      'availability_exceptions',
-      'known_commitments',
-      'personal_goals',
-    ]) {
-      await database.customStatement('DROP TABLE $table');
+    await database.customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      final triggers = await database
+          .customSelect("SELECT name FROM sqlite_schema WHERE type = 'trigger'")
+          .get();
+      for (final row in triggers) {
+        final name = row.read<String>('name');
+        if (name.startsWith('activity_') ||
+            name == 'recorded_action_immutable_update_guard') {
+          continue;
+        }
+        await database.customStatement('DROP TRIGGER "$name"');
+      }
+      final tables = await database
+          .customSelect(
+            "SELECT name FROM sqlite_schema WHERE type = 'table' "
+            "AND name NOT LIKE 'sqlite_%' AND name NOT IN ("
+            "'storage_metadata', 'activity_definitions', 'activity_contexts', "
+            "'recorded_actions', 'activity_snapshots')",
+          )
+          .get();
+      for (final row in tables) {
+        await database.customStatement(
+          'DROP TABLE "${row.read<String>('name')}"',
+        );
+      }
+    } finally {
+      await database.customStatement('PRAGMA foreign_keys = ON');
     }
-    for (final table in [
-      'cycle_records',
-      'cycle_tracking_settings',
-      'cycle_consent_events',
-      'partner_preference_contexts',
-      'partner_preferences',
-      'care_inventory_items',
-      'saved_ideas',
-    ]) {
-      await database.customStatement('DROP TABLE $table');
-    }
+    await database.customStatement(
+      'DROP INDEX idx_activity_definitions_care_category',
+    );
+    await database.customStatement(
+      'ALTER TABLE activity_definitions DROP COLUMN care_category_code',
+    );
     await database.customStatement('PRAGMA user_version = 2');
     await coordinator.close();
     coordinator = DatabaseLifecycleCoordinator(

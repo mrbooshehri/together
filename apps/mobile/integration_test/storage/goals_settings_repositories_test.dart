@@ -227,11 +227,11 @@ void main() {
   });
 
   test(
-    'v4 to v5 migration preserves existing actions and adds goals',
+    'v4 to current schema migration preserves actions and adds goals',
     () async {
       final action = _action(40, day: 6, category: 'insights.communication');
       await actions.append(action);
-      await database.customStatement('DROP TABLE personal_goals');
+      await _dropPostV4FeatureSchema(database);
       await database.customStatement('PRAGMA user_version = 4');
       await coordinator.close();
       coordinator = DatabaseLifecycleCoordinator(
@@ -256,16 +256,16 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        5,
+        foundationSchemaVersion,
       );
       expect(await database.select(database.personalGoals).get(), isEmpty);
     },
   );
 
-  test('v4 to v5 migration rolls back after an injected DDL failure', () async {
+  test('v4 migration rolls back after an injected DDL failure', () async {
     final action = _action(41, day: 7, category: 'insights.communication');
     await actions.append(action);
-    await database.customStatement('DROP TABLE personal_goals');
+    await _dropPostV4FeatureSchema(database);
     await database.customStatement(
       'CREATE TABLE migration_collision (id INTEGER PRIMARY KEY, code TEXT)',
     );
@@ -276,7 +276,11 @@ void main() {
     await database.customStatement('PRAGMA user_version = 4');
 
     await expectLater(
-      database.migration.onUpgrade(database.createMigrator(), 4, 5),
+      database.migration.onUpgrade(
+        database.createMigrator(),
+        4,
+        foundationSchemaVersion,
+      ),
       throwsA(anything),
     );
 
@@ -302,7 +306,11 @@ void main() {
       'DROP INDEX idx_personal_goals_status_category',
     );
     await database.customStatement('DROP TABLE migration_collision');
-    await database.migration.onUpgrade(database.createMigrator(), 4, 5);
+    await database.migration.onUpgrade(
+      database.createMigrator(),
+      4,
+      foundationSchemaVersion,
+    );
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
@@ -378,6 +386,40 @@ RecordedAction _action(
     categoryCode: snapshot.categoryCode,
     origin: RecordedActionOrigin.selfInitiated,
   );
+}
+
+Future<void> _dropPostV4FeatureSchema(
+  TogetherFoundationDatabase database,
+) async {
+  for (final trigger in [
+    'moment_plan_preserve_milestone_owner',
+    'plan_milestone_special_owner_insert',
+    'plan_milestone_special_owner_update',
+    'plan_milestone_event_transition_insert',
+    'plan_milestone_event_immutable_update',
+    'plan_milestone_status_event_guard',
+    'plan_milestone_task_link_insert_guard',
+    'plan_milestone_task_link_update_guard',
+    'plan_milestone_task_link_plan_type_guard',
+    'plan_budget_insert_guard',
+    'plan_budget_update_guard',
+    'plan_expense_insert_guard',
+    'plan_expense_update_guard',
+    'moment_plan_budget_type_guard',
+  ]) {
+    await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
+  }
+  for (final table in [
+    'plan_expenses',
+    'plan_budgets',
+    'plan_milestone_task_links',
+    'plan_milestone_events',
+    'plan_milestones',
+    'plan_inspiration_links',
+    'personal_goals',
+  ]) {
+    await database.customStatement('DROP TABLE IF EXISTS $table');
+  }
 }
 
 UuidV4 _id(int value) => UuidV4.parse(

@@ -155,7 +155,11 @@ void main() {
     await database.customStatement('PRAGMA user_version = 9');
 
     await expectLater(
-      database.migration.onUpgrade(Migrator(database), 9, 12),
+      database.migration.onUpgrade(
+        Migrator(database),
+        9,
+        foundationSchemaVersion,
+      ),
       throwsA(anything),
     );
 
@@ -288,7 +292,7 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 12);
+      expect(foundationSchemaVersion, 13);
       expect((await planning.watchPlanMilestones(planId).first), isEmpty);
       expect(
         (await (database.select(
@@ -569,7 +573,7 @@ void main() {
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        12,
+        13,
       );
     },
   );
@@ -659,11 +663,11 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 12);
+      expect(foundationSchemaVersion, 13);
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        12,
+        13,
       );
       expect(
         (await database
@@ -2248,7 +2252,11 @@ void main() {
     ''');
     await database.customStatement('PRAGMA user_version = 10');
     await expectLater(
-      database.migration.onUpgrade(Migrator(database), 10, 12),
+      database.migration.onUpgrade(
+        Migrator(database),
+        10,
+        foundationSchemaVersion,
+      ),
       throwsA(anything),
     );
     expect(
@@ -2365,7 +2373,11 @@ void main() {
       BEFORE INSERT ON moment_plans BEGIN SELECT 1; END
     ''');
       await expectLater(
-        database.migration.onUpgrade(Migrator(database), 11, 12),
+        database.migration.onUpgrade(
+          Migrator(database),
+          11,
+          foundationSchemaVersion,
+        ),
         throwsA(anything),
       );
       expect(
@@ -2389,11 +2401,15 @@ void main() {
         originalPlanPayload,
       );
       await database.customStatement('DROP TRIGGER plan_budget_insert_guard');
-      await database.migration.onUpgrade(Migrator(database), 11, 12);
+      await database.migration.onUpgrade(
+        Migrator(database),
+        11,
+        foundationSchemaVersion,
+      );
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        12,
+        13,
       );
       expect(await planning.watchPlanBudget(plan.id).first, isNull);
       expect(await planning.watchPlanExpenses(plan.id).first, isEmpty);

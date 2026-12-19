@@ -353,6 +353,7 @@ void main() {
     await database.customStatement(
       'ALTER TABLE activity_definitions DROP COLUMN care_category_code',
     );
+    await _dropPostV5FeatureSchema(database);
     await database.customStatement('PRAGMA user_version = 5');
     await coordinator.close();
 
@@ -362,7 +363,11 @@ void main() {
       opener: SqlCipherDatabaseOpener(),
     );
     final opened = await coordinator.openExisting();
-    expect(opened.phase, DatabaseLifecyclePhase.ready);
+    expect(
+      opened.phase,
+      DatabaseLifecyclePhase.ready,
+      reason: opened.failure?.toString(),
+    );
     database = opened.database! as TogetherFoundationDatabase;
     accessGuard = RepositoryAccessGuard(
       persistenceEnabled: () => true,
@@ -371,11 +376,11 @@ void main() {
     activities = DriftActivityRepository(database, accessGuard);
     actions = DriftRecordedActionRepository(database, accessGuard);
 
-    expect(foundationSchemaVersion, 12);
+    expect(foundationSchemaVersion, 13);
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      9,
+      foundationSchemaVersion,
     );
     expect(await activities.findById(definition.id), definition);
     expect(
@@ -505,35 +510,32 @@ void main() {
   test(
     'version 1 foundation schema migrates to the current domain schema',
     () async {
-      for (final table in [
-        'reminder_outcome_revisions',
-        'reminder_occurrences',
-        'reminder_definitions',
-        'plan_step_dependencies',
-        'plan_step_schedule_revisions',
-        'plan_steps',
-        'moment_plans',
-        'occasions',
-        'calendar_sources',
-        'completion_idempotency',
-        'availability_rules',
-        'availability_exceptions',
-        'known_commitments',
-        'personal_goals',
-      ]) {
-        await database.customStatement('DROP TABLE $table');
+      await database.customStatement('PRAGMA foreign_keys = OFF');
+      try {
+        final triggers = await database
+            .customSelect(
+              "SELECT name FROM sqlite_schema WHERE type = 'trigger'",
+            )
+            .get();
+        for (final row in triggers) {
+          await database.customStatement(
+            'DROP TRIGGER "${row.read<String>('name')}"',
+          );
+        }
+        final tables = await database
+            .customSelect(
+              "SELECT name FROM sqlite_schema WHERE type = 'table' "
+              "AND name NOT LIKE 'sqlite_%' AND name <> 'storage_metadata'",
+            )
+            .get();
+        for (final row in tables) {
+          await database.customStatement(
+            'DROP TABLE "${row.read<String>('name')}"',
+          );
+        }
+      } finally {
+        await database.customStatement('PRAGMA foreign_keys = ON');
       }
-      await database.customStatement('DROP TABLE activity_snapshots');
-      await database.customStatement('DROP TABLE recorded_actions');
-      await database.customStatement('DROP TABLE activity_contexts');
-      await database.customStatement('DROP TABLE activity_definitions');
-      await database.customStatement('DROP TABLE cycle_records');
-      await database.customStatement('DROP TABLE cycle_tracking_settings');
-      await database.customStatement('DROP TABLE cycle_consent_events');
-      await database.customStatement('DROP TABLE partner_preference_contexts');
-      await database.customStatement('DROP TABLE partner_preferences');
-      await database.customStatement('DROP TABLE care_inventory_items');
-      await database.customStatement('DROP TABLE saved_ideas');
       await database.customStatement('PRAGMA user_version = 1');
       await coordinator.close();
 
@@ -543,7 +545,11 @@ void main() {
         opener: SqlCipherDatabaseOpener(),
       );
       final opened = await coordinator.openExisting();
-      expect(opened.phase, DatabaseLifecyclePhase.ready);
+      expect(
+        opened.phase,
+        DatabaseLifecyclePhase.ready,
+        reason: opened.failure?.toString(),
+      );
       database = opened.database! as TogetherFoundationDatabase;
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
@@ -591,6 +597,39 @@ final _zone = TimeZoneId.parse('America/New_York');
 UuidV4 _id(int value) => UuidV4.parse(
   '00000000-0000-4000-8000-${value.toString().padLeft(12, '0')}',
 );
+
+Future<void> _dropPostV5FeatureSchema(
+  TogetherFoundationDatabase database,
+) async {
+  for (final trigger in [
+    'moment_plan_preserve_milestone_owner',
+    'plan_milestone_special_owner_insert',
+    'plan_milestone_special_owner_update',
+    'plan_milestone_event_transition_insert',
+    'plan_milestone_event_immutable_update',
+    'plan_milestone_status_event_guard',
+    'plan_milestone_task_link_insert_guard',
+    'plan_milestone_task_link_update_guard',
+    'plan_milestone_task_link_plan_type_guard',
+    'plan_budget_insert_guard',
+    'plan_budget_update_guard',
+    'plan_expense_insert_guard',
+    'plan_expense_update_guard',
+    'moment_plan_budget_type_guard',
+  ]) {
+    await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
+  }
+  for (final table in [
+    'plan_expenses',
+    'plan_budgets',
+    'plan_milestone_task_links',
+    'plan_milestone_events',
+    'plan_milestones',
+    'plan_inspiration_links',
+  ]) {
+    await database.customStatement('DROP TABLE IF EXISTS $table');
+  }
+}
 
 UtcInstant _instant(int seconds) => UtcInstant.fromMicrosecondsSinceEpoch(
   seconds * Duration.microsecondsPerSecond,
