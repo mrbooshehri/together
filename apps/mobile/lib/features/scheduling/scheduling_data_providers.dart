@@ -164,15 +164,18 @@ final reminderOccurrencesProvider =
       return ref.watch(reminderRepositoryProvider).watchOccurrences(key.$2);
     });
 
-/// Builds the next 30 civil days of reminder occurrences for the shared
+/// Builds a bounded civil-day window of reminder occurrences for the shared
 /// Reminders/Calendar schedule. It materializes pending occurrence records
 /// only; it never schedules platform notifications.
 final reminderOccurrenceReconciliationProvider =
     FutureProvider.family<
       ReminderOccurrenceReconciliationResult,
-      (ApplicationSessions, LocalDate)
+      (ApplicationSessions, LocalDate, int)
     >((ref, key) async {
       final application = key.$1;
+      if (key.$3 < 1 || key.$3 > 366) {
+        throw ArgumentError.value(key.$3, 'windowDays', 'Expected 1–366 days.');
+      }
       final reminderState = ref.watch(reminderDefinitionsProvider(application));
       final occasionState = ref.watch(planningOccasionsProvider(application));
       final cycleState = ref.watch(cycleFeatureStateProvider(application.care));
@@ -193,7 +196,7 @@ final reminderOccurrenceReconciliationProvider =
         start.year,
         start.month,
         start.day,
-      ).add(const Duration(days: 30));
+      ).add(Duration(days: key.$3));
       final end = LocalDate(endDate.year, endDate.month, endDate.day);
       final cycle = cycleState.asData!.value.session;
       return ref

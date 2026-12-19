@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/application_state.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/reminder_models.dart';
+import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
 import 'calendar_category.dart';
@@ -50,17 +52,58 @@ final calendarScheduledRecordsProvider =
     ) {
       final plansState = ref.watch(planningPlansProvider(application));
       final occasionsState = ref.watch(planningOccasionsProvider(application));
+      final remindersState = ref.watch(
+        reminderDefinitionsProvider(application),
+      );
       if (plansState.hasError) {
         return AsyncError(plansState.error!, plansState.stackTrace!);
       }
       if (occasionsState.hasError) {
         return AsyncError(occasionsState.error!, occasionsState.stackTrace!);
       }
+      if (remindersState.hasError) {
+        return AsyncError(remindersState.error!, remindersState.stackTrace!);
+      }
       final plans = plansState.asData?.value;
       final occasions = occasionsState.asData?.value;
-      if (plans == null || occasions == null) {
+      final reminders = remindersState.asData?.value;
+      if (plans == null || occasions == null || reminders == null) {
         return const AsyncLoading();
       }
+
+      final now = application.clock();
+      final start = LocalDate(now.year, now.month, now.day);
+      final reconciliationState = ref.watch(
+        reminderOccurrenceReconciliationProvider((application, start, 366)),
+      );
+      if (reconciliationState.hasError) {
+        return AsyncError(
+          reconciliationState.error!,
+          reconciliationState.stackTrace!,
+        );
+      }
+      if (reconciliationState.isLoading) return const AsyncLoading();
+      final endDate = DateTime.utc(
+        start.year,
+        start.month,
+        start.day,
+      ).add(const Duration(days: 366));
+      final occurrenceState = ref.watch(
+        reminderOccurrencesProvider((
+          application,
+          ReminderOccurrenceQuery(
+            dateRange: RepositoryDateRange(
+              start,
+              LocalDate(endDate.year, endDate.month, endDate.day),
+            ),
+          ),
+        )),
+      );
+      if (occurrenceState.hasError) {
+        return AsyncError(occurrenceState.error!, occurrenceState.stackTrace!);
+      }
+      final occurrences = occurrenceState.asData?.value;
+      if (occurrences == null) return const AsyncLoading();
 
       final stepsByPlan = <UuidV4, List<PlanStep>>{};
       final milestonesByPlan = <UuidV4, List<PlanMilestone>>{};
@@ -97,7 +140,9 @@ final calendarScheduledRecordsProvider =
           occasions: occasions,
           stepsByPlan: stepsByPlan,
           milestonesByPlan: milestonesByPlan,
-          today: application.clock(),
+          reminders: reminders,
+          reminderOccurrences: occurrences,
+          today: now,
         ),
       );
     });
@@ -110,11 +155,14 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
   required Iterable<Occasion> occasions,
   required Map<UuidV4, List<PlanStep>> stepsByPlan,
   required Map<UuidV4, List<PlanMilestone>> milestonesByPlan,
+  Iterable<ReminderDefinition> reminders = const [],
+  Iterable<ReminderOccurrence> reminderOccurrences = const [],
   required DateTime today,
 }) {
   final planValues = plans.toList(growable: false);
   final occasionValues = occasions.toList(growable: false);
   final occasionsById = {for (final item in occasionValues) item.id: item};
+  final remindersById = {for (final item in reminders) item.id: item};
   final events = <CalendarEvent>[
     for (final occasion in occasionValues)
       _calendarEvent(
@@ -175,12 +223,83 @@ CalendarScheduledRecords projectCalendarScheduledRecords({
                 plan.status != MomentPlanStatus.completed &&
                 plan.status != MomentPlanStatus.cancelled,
           ),
+    for (final occurrence in reminderOccurrences)
+      if (occurrence.deliveryState == ReminderDeliveryState.pending ||
+          occurrence.deliveryState == ReminderDeliveryState.scheduled)
+        if (remindersById[occurrence.reminderId] case final reminder?)
+          if (_reminderTarget(occurrence, reminder, occasionsById)
+              case final target?)
+            _calendarEvent(
+              id: 'reminder:${occurrence.id.value}',
+              title: reminder.title,
+              date: target.$1,
+              time: target.$2,
+              category: CalendarCategory.reminder,
+              notes: _reminderNote(occurrence, reminder, occasionsById),
+              eligibleForLookingAhead: !DateUtils.dateOnly(target.$1)
+                  .isBefore(DateUtils.dateOnly(today)),
+            ),
   ];
   return CalendarScheduledRecords(
     plans: planValues,
     events: events,
     today: today,
   );
+}
+
+(DateTime, TimeOfDay?)? _reminderTarget(
+  ReminderOccurrence occurrence,
+  ReminderDefinition reminder,
+  Map<UuidV4, Occasion> occasions,
+) {
+  final decision = occurrence.decision;
+  if (decision != null) {
+    return (
+      _dateTime(decision.selectedDate, decision.selectedTime),
+      _timeOfDay(decision.selectedTime),
+    );
+  }
+  if (reminder.trigger case final EventReminderTrigger trigger) {
+    final occasion = occasions[trigger.occasionId];
+    final stage = trigger.stages
+        .where((item) => item.id == occurrence.stageId)
+        .firstOrNull;
+    if (occasion == null || stage == null) return null;
+    final base = DateTime.utc(
+      occasion.date.year,
+      occasion.date.month,
+      occasion.date.day,
+      occasion.time?.hour ?? 0,
+      occasion.time?.minute ?? 0,
+    );
+    final target = base.add(Duration(minutes: stage.offsetMinutes));
+    return (
+      DateTime(
+        target.year,
+        target.month,
+        target.day,
+        target.hour,
+        target.minute,
+      ),
+      TimeOfDay(hour: target.hour, minute: target.minute),
+    );
+  }
+  return (_dateTime(occurrence.recurrenceDate, null), null);
+}
+
+String _reminderNote(
+  ReminderOccurrence occurrence,
+  ReminderDefinition reminder,
+  Map<UuidV4, Occasion> occasions,
+) {
+  final stage = occurrence.stageId.replaceAll('_', ' ');
+  if (reminder.trigger case final EventReminderTrigger trigger) {
+    final occasion = occasions[trigger.occasionId];
+    if (occasion != null) {
+      return 'Preparation for ${occasion.title} · $stage · Delivery not scheduled';
+    }
+  }
+  return 'Reminder · $stage · Delivery not scheduled';
 }
 
 (DateTime, TimeOfDay?)? _planTarget(

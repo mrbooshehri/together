@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/reminder_models.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/calendar/calendar_category.dart';
 import 'package:together/features/calendar/calendar_scheduled_records.dart';
@@ -127,6 +128,54 @@ void main() {
 
     expect(result.todayEvents.single.date, DateTime(2026, 12, 17));
     expect(result.upcomingEvents.single.date, DateTime(2026, 12, 17));
+  });
+
+  test('projects event preparation at its local relative stage date', () {
+    final occasion = Occasion(
+      id: _id(31),
+      title: 'Anniversary',
+      date: LocalDate(2026, 12, 24),
+      time: LocalTime(10, 0),
+      timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+    );
+    final reminder = ReminderDefinition(
+      id: _id(32),
+      title: 'Prepare for anniversary',
+      trigger: EventReminderTrigger(
+        occasionId: occasion.id,
+        stages: [ReminderTriggerStage(id: 'one_day', offsetMinutes: -1440)],
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: occasion.date),
+      createdAt: _instant,
+      modifiedAt: _instant,
+    );
+    final occurrence = ReminderOccurrence(
+      id: _id(33),
+      reminderId: reminder.id,
+      recurrenceDate: occasion.date,
+      stageId: 'one_day',
+    );
+
+    final result = projectCalendarScheduledRecords(
+      plans: const [],
+      occasions: [occasion],
+      stepsByPlan: const {},
+      milestonesByPlan: const {},
+      reminders: [reminder],
+      reminderOccurrences: [occurrence],
+      today: now,
+    );
+
+    final event = result.events.singleWhere(
+      (item) => item.category == CalendarCategory.reminder,
+    );
+    expect(event.id, 'reminder:${occurrence.id.value}');
+    expect(event.category, CalendarCategory.reminder);
+    expect(event.date, DateTime(2026, 12, 23, 10));
+    expect(event.time?.hour, 10);
+    expect(event.notes, contains('Preparation for Anniversary'));
+    expect(event.notes, contains('Delivery not scheduled'));
+    expect(event.actionable, isFalse);
   });
 }
 

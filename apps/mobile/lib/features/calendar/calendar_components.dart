@@ -64,6 +64,7 @@ class CalendarFilterChips extends StatelessWidget {
             'Occasions',
             'Plans',
             'Care',
+            'Reminders',
             'My calendars',
           ]) ...[
             if (filter != 'All') const SizedBox(width: 8),
@@ -76,6 +77,7 @@ class CalendarFilterChips extends StatelessWidget {
                 'Occasions' => CalendarCategory.occasion.color,
                 'Plans' => CalendarCategory.plan.color,
                 'Care' => CalendarCategory.care.color,
+                'Reminders' => CalendarCategory.reminder.color,
                 _ => null,
               },
               onPressed: () => onSelected(filter),

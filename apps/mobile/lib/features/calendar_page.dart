@@ -147,6 +147,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     'Occasions' => event.category == CalendarCategory.occasion,
                     'Plans' => event.category == CalendarCategory.plan,
                     'Care' => event.category == CalendarCategory.care,
+                    'Reminders' => event.category == CalendarCategory.reminder,
                     'My calendars' => event.source != 'Together activities',
                     _ => true,
                   },
