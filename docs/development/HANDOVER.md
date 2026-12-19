@@ -1,5 +1,11 @@
 # Together Calendar Handover
 
+## D5 continuation checkpoint — integrated reminder projection widget coverage
+
+Added a Calendar widget workflow that saves a synthetic canonical Occasion and event-linked ReminderDefinition into ApplicationSessions, reconciles its bounded occurrence window, scrolls the lazy Calendar page to the Reminders filter, and confirms the preparation occurrence title is shown. The initial failure was in test navigation: the filter below the calendar was not yet built by the lazy ListView. Scrolling the list to CalendarFilterChips before locating/tapping the filter corrected the test; no product code change was needed. The focused Calendar projection, reminder/domain/provider/Reminders widget batch passed **33 tests** and `flutter analyze --no-pub` reported no issues; `git diff --check` passed. Android runtime acceptance for the updated Calendar remains blocked by the known fresh build 403 for AndroidX test Maven metadata from `storage.googleapis.com/download.flutter.io`; do not claim this widget path was installed or runtime verified. Encrypted SQLCipher occurrence integration source remains unexecuted under the same blocker. Production persistence remains NO-GO and Android notification delivery remains disabled.
+
+**Next action:** Continue D5 by inspecting and strengthening deterministic occurrence lifecycle behavior for reminder/occasion edits, disablement, deletion and stale rows. Keep all changes session-only/synthetic until the security gate passes. Retry runtime only after a meaningful dependency/build path changes; don't repeat the unchanged 403 recovery. Then proceed to remaining approved D5 requirements and onward to D6–D9.
+
 ## Current checkpoint — D4 complete; D5 Calendar and scheduling in progress
 
 The D2 starting baseline was branch `feat/stage-3.3-c1-domain-foundations` at `d2fb055bda502254258e08caac52a36fef5d4897`, with a clean working tree and matching origin branch. D0–D4 are complete at their approved scopes; D5 is active under `AUTONOMOUS_DEVELOPMENT.md`. The repository has no separate file named Redesign Master Plan; the approved target architecture and design are maintained in the central development plan, screen inventory, design approvals and architecture/design specifications.

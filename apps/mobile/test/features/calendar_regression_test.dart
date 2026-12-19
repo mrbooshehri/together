@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:together/app/application_state.dart';
+import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/calendar_page.dart';
+import 'package:together/features/calendar/calendar_components.dart';
 import 'package:together/features/agenda/agenda_data.dart';
 import 'package:together/l10n/app_localizations.dart';
+import 'package:together/storage/database_providers.dart';
 
 Widget _calendar({
   required double textScale,
@@ -56,6 +64,79 @@ void main() {
     expect(DateUtils.isSameDay(openedDate, DateTime(2026, 6, 20)), isTrue);
     expect(openedSession, isNotNull);
     expect(openedSession!.items, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Calendar shows reconciled event preparation reminders', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(),
+    );
+    final occasion = Occasion(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000101'),
+      title: 'Synthetic anniversary',
+      date: LocalDate(2026, 6, 24),
+      time: LocalTime(10, 0),
+      timeZoneId: TimeZoneId.parse('Asia/Tehran'),
+    );
+    final reminder = ReminderDefinition(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000102'),
+      title: 'Prepare for anniversary',
+      trigger: EventReminderTrigger(
+        occasionId: occasion.id,
+        stages: [ReminderTriggerStage(id: 'one_day', offsetMinutes: -1440)],
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: occasion.date),
+      createdAt: UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000),
+      modifiedAt: UtcInstant.fromMicrosecondsSinceEpoch(1_800_000_000_000),
+    );
+    await app.scheduling.saveOccasion(occasion);
+    await app.scheduling.saveReminder(reminder);
+    app.scheduling.reconcileOccurrenceWindow(
+      startInclusive: LocalDate(2026, 6, 15),
+      endInclusive: LocalDate(2027, 6, 16),
+      cycleConsentGranted: false,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: TogetherTheme.light(),
+            home: CalendarPage(
+              clock: app.clock,
+              onProfile: () {},
+              bottomPadding: 24,
+              sessions: app,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(CalendarFilterChips),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final remindersFilter = find.byKey(
+      const ValueKey('calendar-filter-Reminders'),
+    );
+    await tester.ensureVisible(remindersFilter);
+    await tester.tap(remindersFilter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Prepare for anniversary'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
