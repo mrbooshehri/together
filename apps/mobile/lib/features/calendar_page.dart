@@ -48,7 +48,8 @@ class CalendarPage extends StatefulWidget {
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
-class _CalendarPageState extends State<CalendarPage> {
+class _CalendarPageState extends State<CalendarPage>
+    with WidgetsBindingObserver {
   late final DateTime today = (widget.clock ?? DateTime.now)();
   late DateTime displayed = DateTime(today.year, today.month);
   late DateTime selected = DateTime(today.year, today.month, today.day);
@@ -67,6 +68,30 @@ class _CalendarPageState extends State<CalendarPage> {
         ]
       : const ['Together activities'];
   late final Set<String> sources = availableSources.toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    setState(() {
+      // Device calendar access may have changed in Android Settings while
+      // Together was paused. Drop the transient projection before rechecking.
+      _externalCalendarEvents = const [];
+      _externalCalendarQueryKey = null;
+    });
+  }
+
   void month(int delta) => setState(() {
     final next = DateTime(displayed.year, displayed.month + delta);
     if (next.year < 2020 || next.year > 2035) return;
@@ -379,12 +404,15 @@ class _CalendarPageState extends State<CalendarPage> {
     _externalCalendarQueryKey = key;
     Future<void>(() async {
       try {
-        if (enabled.isEmpty ||
-            !await AndroidCalendarBridge.hasReadPermission()) {
+        final hasPermission =
+            enabled.isNotEmpty &&
+            await AndroidCalendarBridge.hasReadPermission();
+        if (!mounted || key != _externalCalendarQueryKey) return;
+        if (!hasPermission) {
           if (!mounted || key != _externalCalendarQueryKey) return;
           setState(() {
             _externalCalendarEvents = const [];
-            _externalCalendarQueryFailed = false;
+            _externalCalendarQueryFailed = enabled.isNotEmpty;
           });
           return;
         }

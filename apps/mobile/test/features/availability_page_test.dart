@@ -115,11 +115,15 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Edit exception'));
     await tester.tap(find.byTooltip('Edit exception'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('18'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.exceptions, hasLength(1));
     expect(values.exceptions.single.id, originalException.id);
+    expect(values.exceptions.single.date.year, 2026);
+    expect(values.exceptions.single.date.month, 12);
+    expect(values.exceptions.single.date.day, 18);
     expect(find.byTooltip('Delete exception'), findsOneWidget);
 
     values = await app.scheduling.watchAvailability().first;
