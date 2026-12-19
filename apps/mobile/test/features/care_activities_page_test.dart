@@ -491,6 +491,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('featured activity card title keeps contrast in dark theme', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final item = activity('dark-title', 'A thoughtful activity');
+    await tester.pumpWidget(
+      libraryApp(session: CareActivitySession(activities: [item]), dark: true),
+    );
+
+    await revealLibrary(tester, find.text(item.name));
+    final title = tester.widget<Text>(find.text(item.name));
+    expect(title.style?.color, TogetherColors.ink);
+    final category = find.byKey(const ValueKey('activity-category-meta'));
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(of: category, matching: find.byType(Text)),
+          )
+          .style
+          ?.color,
+      TogetherColors.ink,
+    );
+    final categoryPill = tester.widget<Container>(
+      find.descendant(of: category, matching: find.byType(Container)).first,
+    );
+    expect(
+      (categoryPill.decoration! as BoxDecoration).color,
+      TogetherColors.canvas,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('duration is in the lower metadata row and omitted when absent', (
     tester,
   ) async {

@@ -631,7 +631,12 @@ class _ActivityCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(activity.name, style: theme.textTheme.titleLarge),
+                      Text(
+                        activity.name,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: TogetherColors.ink,
+                        ),
+                      ),
                       for (final value in supportingValues) ...[
                         const SizedBox(height: TogetherSpacing.x4),
                         Text(
@@ -711,10 +716,14 @@ class _ContextPill extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 32),
     padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      color: TogetherColors.canvas,
       borderRadius: BorderRadius.circular(TogetherRadius.pill),
     ),
-    child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: TogetherColors.ink),
+    ),
   );
 }
 
