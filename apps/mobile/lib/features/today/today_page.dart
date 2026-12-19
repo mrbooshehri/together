@@ -345,6 +345,43 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       children.addAll([
         const SizedBox(height: 32),
         _Header(
+          title: s.yourDay,
+          trailing: 'View agenda',
+          onTrailing: () => widget.onAgenda?.call(now, agenda),
+        ),
+        const SizedBox(height: 12),
+        if (scheduleState?.hasError ?? false)
+          TogetherErrorState(
+            title: 'Today’s schedule is unavailable.',
+            message: 'Your saved records have not been changed.',
+            retryLabel: 'Open Calendar',
+            onRetry: widget.onCalendar,
+          )
+        else if ((scheduleState?.isLoading ?? false) &&
+            scheduledRecords == null)
+          const TogetherCard(
+            child: TogetherLoadingState(label: 'Loading today’s schedule'),
+          )
+        else if (todayItems.isEmpty)
+          const TogetherEmptyState(
+            icon: Icons.calendar_today_outlined,
+            title: 'Nothing scheduled for today.',
+            description: 'Your selected day has no scheduled Together records.',
+          )
+        else
+          TogetherCard(
+            key: const ValueKey('today-your-day'),
+            child: Column(
+              children: [
+                for (var index = 0; index < todayItems.length; index++) ...[
+                  if (index > 0) const Divider(),
+                  _todayAgendaTile(todayItems[index], agenda),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 32),
+        _Header(
           title: 'Looking ahead',
           trailing: 'View calendar',
           onTrailing: widget.onCalendar,
@@ -408,42 +445,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             ],
           ),
         ),
-        const SizedBox(height: 32),
-        _Header(
-          title: s.yourDay,
-          trailing: 'View agenda',
-          onTrailing: () => widget.onAgenda?.call(now, agenda),
-        ),
-        const SizedBox(height: 12),
-        if (scheduleState?.hasError ?? false)
-          TogetherErrorState(
-            title: 'Today’s schedule is unavailable.',
-            message: 'Your saved records have not been changed.',
-            retryLabel: 'Open Calendar',
-            onRetry: widget.onCalendar,
-          )
-        else if ((scheduleState?.isLoading ?? false) &&
-            scheduledRecords == null)
-          const TogetherCard(
-            child: TogetherLoadingState(label: 'Loading today’s schedule'),
-          )
-        else if (todayItems.isEmpty)
-          const TogetherEmptyState(
-            icon: Icons.calendar_today_outlined,
-            title: 'Nothing scheduled for today.',
-            description: 'Your selected day has no scheduled Together records.',
-          )
-        else
-          TogetherCard(
-            child: Column(
-              children: [
-                for (var index = 0; index < todayItems.length; index++) ...[
-                  if (index > 0) const Divider(),
-                  _todayAgendaTile(todayItems[index], agenda),
-                ],
-              ],
-            ),
-          ),
         const SizedBox(height: 32),
         TogetherEmptyState(
           icon: Icons.auto_awesome_outlined,

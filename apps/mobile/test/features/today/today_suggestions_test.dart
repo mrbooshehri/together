@@ -444,6 +444,72 @@ void main() {
     expect(find.text('Nothing urgent.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Today shows canonical records in the agenda section', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(),
+    );
+    await app.scheduling.saveOccasion(
+      Occasion(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000112'),
+        title: 'Synthetic today occasion',
+        date: LocalDate(2026, 6, 15),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: app.clock,
+            sessions: app,
+            demoSettings: const DemoSettings(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('today-your-day')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    final todayCard = find.byKey(const ValueKey('today-your-day'));
+    expect(todayCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: todayCard,
+        matching: find.text('Synthetic today occasion'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Nothing scheduled for today.'), findsNothing);
+    expect(find.text('Your day'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Occasion _occasion(String id, int dayOffset) => Occasion(
