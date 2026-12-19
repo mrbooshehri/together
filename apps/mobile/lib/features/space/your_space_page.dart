@@ -1028,6 +1028,31 @@ final class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text(
+              'Privacy & security',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            const TogetherCard(
+              key: ValueKey('settings-privacy-status'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Personal content is held in this session and is not saved after the app process ends.',
+                  ),
+                  SizedBox(height: TogetherSpacing.x12),
+                  Text(
+                    'Encrypted production storage is not enabled yet. Use synthetic data until the required security checks pass.',
+                  ),
+                  SizedBox(height: TogetherSpacing.x12),
+                  Text(
+                    'Cycle consent, concealment and deletion are managed separately in Care settings.',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text(
               'More settings',
               style: Theme.of(context).textTheme.titleLarge,
             ),
@@ -1035,7 +1060,6 @@ final class SettingsPage extends ConsumerWidget {
             for (final entry in const [
               ('Notifications', Icons.notifications_none_rounded),
               ('Calendar', Icons.calendar_month_outlined),
-              ('Privacy & security', Icons.shield_outlined),
               ('Data management', Icons.storage_outlined),
               ('About Together', Icons.info_outline_rounded),
             ]) ...[

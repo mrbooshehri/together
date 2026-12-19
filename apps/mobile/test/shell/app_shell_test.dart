@@ -465,6 +465,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('your-space-settings')));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings-privacy-status')),
+    );
+    expect(
+      find.textContaining('Encrypted production storage is not enabled yet.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'Use synthetic data until the required security checks pass.',
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Dark'));
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();

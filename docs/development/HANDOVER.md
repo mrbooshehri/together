@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D8 partial slice — visible privacy and storage status
+
+Settings replaces its generic “Privacy & security” unavailable row with an explicit status card: personal content remains session-only and is not saved after the process ends; encrypted production storage is not enabled; synthetic data must be used until required security checks pass; Cycle consent/concealment/deletion remain under Care. No gate or storage behavior changed. Onboarding, authentication, global sensitive-content concealment, data management and functional notification/calendar preferences are still open.
+
+Verification: `flutter test --no-pub test/shell/app_shell_test.dart --plain-name 'Your Space connects About her and Settings'` passed (1 test), asserting the security/persistence disclosure; `flutter analyze --no-pub` clean. This Settings change has not been installed or visually inspected on Android because dynamic AndroidX Test metadata remains unavailable from the configured repositories. D5 remains the active milestone. This is a D8 partial slice, not readiness acceptance.
+
+**Next:** Continue D5 and independent D6–D9 implementation. Keep the production persistence gate closed, and continue to show only the existing honest session-only boundary until all mandatory security evidence passes.
+
 ## D6 partial slice — Care Kit readiness summary
 
 `InventorySummary` now exposes counts for expired, expiring-soon, low/out, unknown-quantity, and sufficient-stock entries, plus a per-item review count that does not double-count an entry with multiple issues. Care Overview and the Care Kit use a factual summary of recorded inventory conditions; the headline prioritizes restocking, then expiry, then unknown quantity. Unknown quantity remains distinct from zero; “within 30 days” remains the existing expiry threshold. No medication recommendation, health interpretation, or treatment schedule was introduced.
