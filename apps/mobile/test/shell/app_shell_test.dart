@@ -453,13 +453,19 @@ void main() {
           )
           .first,
     );
+    await tester.drag(
+      find.byKey(const ValueKey('insights-page-scroll')),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TogetherActionRow, 'Reports'));
     await tester.pumpAndSettle();
 
     expect(find.text('Reports.'), findsOneWidget);
+    expect(find.text('0 recorded moments this month'), findsOneWidget);
     expect(
       find.text('No complete activity history is available.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

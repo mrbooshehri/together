@@ -18,7 +18,12 @@ final recordedActionHistoryProvider =
     ) {
       if (_usesSession(ref, application)) {
         return application.recordedActions.watch().map(
-          RecordedActionHistorySnapshot.new,
+          (history) => RecordedActionHistorySnapshot(
+            // A live session is a complete (session-only) history source even
+            // before its first action is recorded. Keep measured zero distinct
+            // from a source that is still loading or unavailable.
+            history ?? RecordedActionHistory(const []),
+          ),
         );
       }
       return ref

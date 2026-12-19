@@ -779,7 +779,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
-      expect(find.text('Every little thing counts.'), findsOneWidget);
+      expect(find.text('Thoughtful actions logged'), findsOneWidget);
+      expect(find.text('Activity history not yet available.'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('insights-period-week')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calendar').last);
