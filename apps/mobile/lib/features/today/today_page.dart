@@ -140,6 +140,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         ? null
         : ref.watch(recordedActionHistoryProvider(sessions));
     final actionHistory = actionState?.asData?.value.history;
+    final recentActions = actionHistory?.effectiveActions.toList() ?? [];
+    recentActions.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     final plansDescription = scheduleState?.hasError == true
         ? 'Plans are unavailable right now.'
         : scheduleState?.isLoading == true && scheduledRecords == null
@@ -309,16 +311,48 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const SizedBox(height: 12),
         TogetherCard(
           onTap: widget.onHistory ?? widget.onInsights,
-          child: Text(
-            actionState?.hasError == true
-                ? 'Recorded moments are unavailable right now.'
-                : actionState?.isLoading == true && actionHistory == null
-                ? 'Loading recorded moments…'
-                : actionHistory == null
-                ? 'Activity history is not available in this session.'
-                : actionHistory.effectiveActions.isEmpty
-                ? 'No moments recorded yet.'
-                : '${actionHistory.effectiveActions.length} recorded moments. See what you have done together.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                actionState?.hasError == true
+                    ? 'Recorded moments are unavailable right now.'
+                    : actionState?.isLoading == true && actionHistory == null
+                    ? 'Loading recorded moments…'
+                    : actionHistory == null
+                    ? 'Activity history is not available in this session.'
+                    : actionHistory.effectiveActions.isEmpty
+                    ? 'No moments recorded yet.'
+                    : '${actionHistory.effectiveActions.length} recorded moments. See what you have done together.',
+              ),
+              if (recentActions.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final action in recentActions.take(3))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.favorite_border, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(action.snapshot.activityName)),
+                        const SizedBox(width: 8),
+                        Text(
+                          DateFormat.yMMMd(
+                            Localizations.localeOf(context).toString(),
+                          ).format(
+                            DateTime(
+                              action.originalLocalDate.year,
+                              action.originalLocalDate.month,
+                              action.originalLocalDate.day,
+                            ),
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: 32),

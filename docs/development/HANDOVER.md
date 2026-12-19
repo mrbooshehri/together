@@ -1,5 +1,11 @@
 # Together Calendar Handover
 
+## D7 partial slice — canonical recent moments on Today
+
+Today’s Little moments card now renders up to three latest effective Recorded Actions from the canonical history provider, ordered by occurrence instant. It displays only each saved activity snapshot name and recorded local date; it does not show free-text notes, generate actions, or assign value judgments. A synthetic widget workflow verifies latest-first order and date output. `flutter test --no-pub test/features/today/today_suggestions_test.dart` passed (4 tests); `flutter analyze --no-pub` clean; targeted formatting clean. Android build/runtime remains blocked by AndroidX Test dynamic-version metadata; this UI has not been installed or inspected on-device. D7 remains partial and D5 remains the active milestone.
+
+**Next:** Continue approved D5–D9 work. Current changes since the latest progress checkpoint are only this Today integration/test and its documentation. Preserve the NO-GO production persistence gate and disabled notification delivery.
+
 ## D5 implementation — cancel stale future recurrence work
 
 Reminder desired-state reconciliation now checks each existing pending/scheduled spontaneous or context occurrence against the canonical recurrence definition even when the date lies beyond the current materialization window. It cancels dates and stages that no longer match after a recurrence edit while preserving valid future occurrences; the window continues to bound only new materialization. Delivered/history states are untouched. This keeps obsolete scheduled work from surviving until the rolling window reaches it. No platform notification scheduler was added or enabled.
