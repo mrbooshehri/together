@@ -1,5 +1,14 @@
 allprojects {
     repositories {
+        configureEach {
+            if (this is org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                url.toString().contains("/download.flutter.io")
+            ) {
+                content {
+                    includeGroup("io.flutter")
+                }
+            }
+        }
         google()
         mavenCentral()
     }

@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## Android resolver investigation — repository filter improved, build still blocked
+
+Inspected the local Flutter SDK's `integration_test` Gradle module: its Android dependencies use dynamic selectors `androidx.test:runner:1.2+`, `androidx.test:rules:1.2+`, and `androidx.test.espresso:espresso-core:3.3+`. Flutter injects `https://storage.googleapis.com/download.flutter.io` into every project, where requests for unrelated AndroidX metadata returned HTTP 403. Added a narrow filter in `apps/mobile/android/build.gradle.kts` so that this injected Maven repository can serve only `io.flutter`, the group used for Flutter engine artifacts. Context7 Gradle documentation and the local Flutter SDK's `PluginHandler.kt` confirmed the group and `RepositoryContentDescriptor.includeGroup` API. This change is a repository-scope correction, not a dependency replacement.
+
+One managed build retry confirmed the Flutter-storage 403 is gone. Resolution now searches Google Maven and Maven Central but finds no versions for the dynamic AndroidX selectors in this environment. `./gradlew --offline :app:assembleDebug` also fails because the version metadata needed for selection is absent, even though previously cached AARs exist. Do not force/pin older cached artifacts merely to bypass repository availability. Gradle configured and evaluated the project filter before failing at dependency resolution. No APK was produced from the current D5/D7 UI changes. The Flutter session pane is dead; the visible emulator remains running at 16 KB page size.
+
+**Next action:** Continue independent D6–D9 implementation and tests. Retry the managed Android build only after Maven metadata becomes available or a provenance-preserving version resolution path is approved and verified. Do not weaken dependencies or security gates.
+
 ## D7 partial slice — deterministic occasion thought on Today
 
 Implemented `today_suggestions.dart` as a pure deterministic selector: it picks the nearest canonical occasion from today through seven days ahead; equal dates sort by stable UUID. Today shows one reflection prompt using the saved occasion title and days remaining. The prompt is intentionally framed as optional, does not infer availability or partner preferences/health, and does not create any plan, reminder, message or Recorded Action. “Why this suggestion?” states the exact source and limits; “Not now” dismisses the prompt for the current Today page session. It will return after page/session recreation; durable content controls remain a D8 dependency. No new dependency or storage was added.
