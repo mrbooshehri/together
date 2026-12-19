@@ -1140,7 +1140,15 @@ final class SchedulingApplicationSession {
       startInclusive: startInclusive,
       endInclusive: endInclusive,
       cycleConsentGranted: cycleConsentGranted,
+      outcomeOccurrenceIds: _outcomes.keys,
     );
+    final reactivated = <ReminderOccurrence>[];
+    for (final occurrence in plan.reactivations) {
+      final value = occurrence.reactivatePending();
+      _occurrences[_occurrences.indexWhere((item) => item.id == value.id)] =
+          value;
+      reactivated.add(value);
+    }
     final cancelled = <ReminderOccurrence>[];
     for (final occurrence in plan.cancellations) {
       final value = occurrence.transitionDeliveryTo(
@@ -1161,9 +1169,12 @@ final class SchedulingApplicationSession {
       _occurrences.add(value);
       created.add(value);
     }
-    if (created.isNotEmpty || cancelled.isNotEmpty) _publish();
+    if (created.isNotEmpty || reactivated.isNotEmpty || cancelled.isNotEmpty) {
+      _publish();
+    }
     return ReminderOccurrenceReconciliationResult(
       created: created,
+      reactivated: reactivated,
       cancelled: cancelled,
     );
   }

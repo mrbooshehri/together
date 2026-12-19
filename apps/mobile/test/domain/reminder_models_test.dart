@@ -26,6 +26,66 @@ void main() {
     );
   });
 
+  test('reconciliation reactivates only unallocated cancelled occurrences', () {
+    final reminderId = ids.next();
+    final reminder = ReminderDefinition(
+      id: reminderId,
+      title: 'Synthetic reminder',
+      trigger: HabitReminderTrigger(
+        minimumIntervalDays: 1,
+        maximumIntervalDays: 1,
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: LocalDate(2024, 2, 1)),
+      createdAt: now,
+      modifiedAt: now,
+    );
+    final cancelled = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2024, 2, 1),
+      stageId: 'default',
+      deliveryState: ReminderDeliveryState.cancelled,
+    );
+    final plan = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [cancelled],
+      startInclusive: LocalDate(2024, 2, 1),
+      endInclusive: LocalDate(2024, 2, 1),
+      cycleConsentGranted: false,
+    );
+    expect(plan.reactivations, [cancelled]);
+    expect(plan.additions, isEmpty);
+    final withOutcome = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [cancelled],
+      startInclusive: LocalDate(2024, 2, 1),
+      endInclusive: LocalDate(2024, 2, 1),
+      cycleConsentGranted: false,
+      outcomeOccurrenceIds: [cancelled.id],
+    );
+    expect(withOutcome.reactivations, isEmpty);
+    expect(withOutcome.additions, isEmpty);
+
+    final allocated = ReminderOccurrence(
+      id: ids.next(),
+      reminderId: reminderId,
+      recurrenceDate: LocalDate(2024, 2, 1),
+      stageId: 'default',
+      notificationId: 42,
+      deliveryState: ReminderDeliveryState.cancelled,
+    );
+    final protected = planReminderOccurrenceReconciliation(
+      definitions: [reminder],
+      existing: [allocated],
+      startInclusive: LocalDate(2024, 2, 1),
+      endInclusive: LocalDate(2024, 2, 1),
+      cycleConsentGranted: false,
+    );
+    expect(protected.reactivations, isEmpty);
+    expect(protected.additions, isEmpty);
+    expect(() => allocated.reactivatePending(), throwsStateError);
+  });
+
   test(
     'recurrence is independent from trigger strategy and clamps monthly dates',
     () {

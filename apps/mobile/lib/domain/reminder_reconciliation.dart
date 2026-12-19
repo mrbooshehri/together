@@ -39,11 +39,14 @@ final class ReminderOccurrenceCandidate {
 final class ReminderOccurrenceReconciliation {
   ReminderOccurrenceReconciliation({
     required Iterable<ReminderOccurrenceCandidate> additions,
+    required Iterable<ReminderOccurrence> reactivations,
     required Iterable<ReminderOccurrence> cancellations,
   }) : additions = List.unmodifiable(additions),
+       reactivations = List.unmodifiable(reactivations),
        cancellations = List.unmodifiable(cancellations);
 
   final List<ReminderOccurrenceCandidate> additions;
+  final List<ReminderOccurrence> reactivations;
   final List<ReminderOccurrence> cancellations;
 }
 
@@ -55,11 +58,14 @@ final class ReminderOccurrenceReconciliation {
 final class ReminderOccurrenceReconciliationResult {
   ReminderOccurrenceReconciliationResult({
     required Iterable<ReminderOccurrence> created,
+    required Iterable<ReminderOccurrence> reactivated,
     required Iterable<ReminderOccurrence> cancelled,
   }) : created = List.unmodifiable(created),
+       reactivated = List.unmodifiable(reactivated),
        cancelled = List.unmodifiable(cancelled);
 
   final List<ReminderOccurrence> created;
+  final List<ReminderOccurrence> reactivated;
   final List<ReminderOccurrence> cancelled;
 }
 
@@ -70,6 +76,7 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
   required LocalDate startInclusive,
   required LocalDate endInclusive,
   required bool cycleConsentGranted,
+  Iterable<UuidV4> outcomeOccurrenceIds = const [],
 }) {
   final byId = <UuidV4, ReminderDefinition>{};
   for (final definition in definitions) {
@@ -80,9 +87,13 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
   }
   final current = ReminderOccurrenceSet(existing).occurrences;
   final occasionsById = {for (final item in occasions) item.id: item};
-  final existingKeys = current.map((item) => item.logicalIdentity).toSet();
+  final existingByKey = {
+    for (final item in current) item.logicalIdentity: item,
+  };
+  final occurrencesWithOutcomes = outcomeOccurrenceIds.toSet();
   final desiredKeys = <String>{};
   final additions = <ReminderOccurrenceCandidate>[];
+  final reactivations = <ReminderOccurrence>[];
 
   for (final reminder in byId.values) {
     if (!reminder.enabled || _blockedByConsent(reminder, cycleConsentGranted)) {
@@ -111,8 +122,14 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
           stageId: stageId,
         );
         desiredKeys.add(candidate.logicalIdentity);
-        if (!existingKeys.contains(candidate.logicalIdentity)) {
+        final existingOccurrence = existingByKey[candidate.logicalIdentity];
+        if (existingOccurrence == null) {
           additions.add(candidate);
+        } else if (existingOccurrence.deliveryState ==
+                ReminderDeliveryState.cancelled &&
+            existingOccurrence.notificationId == null &&
+            !occurrencesWithOutcomes.contains(existingOccurrence.id)) {
+          reactivations.add(existingOccurrence);
         }
       }
     }
@@ -159,6 +176,7 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
 
   return ReminderOccurrenceReconciliation(
     additions: additions,
+    reactivations: reactivations,
     cancellations: cancellations,
   );
 }

@@ -187,6 +187,7 @@ final reminderOccurrenceReconciliationProvider =
           cycleState.asData == null) {
         return ReminderOccurrenceReconciliationResult(
           created: const [],
+          reactivated: const [],
           cancelled: const [],
         );
       }

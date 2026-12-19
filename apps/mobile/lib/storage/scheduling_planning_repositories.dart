@@ -214,6 +214,9 @@ final class DriftReminderRepository implements ReminderRepository {
             (row) => _decode(row.payloadJson, CanonicalDeserializer.occasion),
           )
           .toList(growable: false);
+      final outcomeRows = await database
+          .select(database.reminderOutcomeRevisions)
+          .get();
       final plan = planReminderOccurrenceReconciliation(
         definitions: definitions,
         occasions: occasions,
@@ -221,7 +224,18 @@ final class DriftReminderRepository implements ReminderRepository {
         startInclusive: startInclusive,
         endInclusive: endInclusive,
         cycleConsentGranted: cycleConsentGranted,
+        outcomeOccurrenceIds: outcomeRows.map(
+          (row) => UuidV4.parse(row.occurrenceId),
+        ),
       );
+      final reactivated = <ReminderOccurrence>[];
+      for (final occurrence in plan.reactivations) {
+        final value = occurrence.reactivatePending();
+        await (database.update(database.reminderOccurrences)
+              ..where((row) => row.id.equals(occurrence.id.value)))
+            .write(_occurrenceCompanion(value));
+        reactivated.add(value);
+      }
       final cancelled = <ReminderOccurrence>[];
       for (final occurrence in plan.cancellations) {
         final value = occurrence.transitionDeliveryTo(
@@ -247,6 +261,7 @@ final class DriftReminderRepository implements ReminderRepository {
       }
       return ReminderOccurrenceReconciliationResult(
         created: created,
+        reactivated: reactivated,
         cancelled: cancelled,
       );
     }),

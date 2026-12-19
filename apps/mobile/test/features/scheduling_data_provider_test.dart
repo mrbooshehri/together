@@ -688,6 +688,35 @@ void main() {
         ),
         isTrue,
       );
+
+      await commands.saveReminder(
+        ReminderDefinition(
+          id: reminder.id,
+          title: reminder.title,
+          trigger: reminder.trigger,
+          recurrence: reminder.recurrence,
+          createdAt: reminder.createdAt,
+          modifiedAt: reminder.modifiedAt,
+          enabled: true,
+        ),
+      );
+      final reenabled = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 2),
+        endInclusive: LocalDate(2026, 12, 3),
+        cycleConsentGranted: false,
+      );
+      expect(reenabled.created, isEmpty);
+      expect(reenabled.reactivated, hasLength(2));
+      expect(
+        reenabled.reactivated.map((item) => item.id).toSet(),
+        disabled.cancelled.map((item) => item.id).toSet(),
+      );
+      expect(
+        reenabled.reactivated.every(
+          (item) => item.deliveryState == ReminderDeliveryState.pending,
+        ),
+        isTrue,
+      );
     },
   );
 

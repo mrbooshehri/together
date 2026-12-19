@@ -423,6 +423,25 @@ final class ReminderOccurrence {
     );
   }
 
+  /// Restores a cancelled occurrence only when no platform ID was allocated.
+  /// Reconciliation separately excludes occurrences with recorded outcomes.
+  ReminderOccurrence reactivatePending() {
+    if (deliveryState != ReminderDeliveryState.cancelled ||
+        notificationId != null) {
+      throw StateError(
+        'Only unallocated cancelled occurrences can reactivate.',
+      );
+    }
+    return ReminderOccurrence(
+      id: id,
+      reminderId: reminderId,
+      recurrenceDate: recurrenceDate,
+      stageId: stageId,
+      decision: decision,
+      deliveryState: ReminderDeliveryState.pending,
+    );
+  }
+
   ReminderOccurrence copyWith({int? notificationId}) => ReminderOccurrence(
     id: id,
     reminderId: reminderId,
