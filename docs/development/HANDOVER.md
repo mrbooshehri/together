@@ -10,6 +10,10 @@ The licensed Solar Hijri 1405 asset now also derives consecutive official-holida
 
 **Next:** Continue independent D6 Care integration while preserving D5 limitations. To close D5, obtain properly licensed holiday coverage beyond Iran 1405 and a safe synthetic provider calendar fixture, then verify granted-source event projection. Do not bypass Calendar Provider write protections. Release APK remains blocked by the generated registrant reference to the development-only Flutter integration test plugin; diagnose within the build boundary.
 
+### D5 holiday coverage source review (2026-12-19)
+
+Reviewed the CC0 `persian-calendar/events` dataset. Its source metadata still points to Iran's official `Calendar-1405.pdf`, and the 1406 calendar's content is not present there; the CC0 license therefore does not supply verified 1406 dates. The 1406 calendar document is published, but no usage license was established from the official source. Also reviewed the offline `iranian_holidays` Dart package: its current documentation says lunar dates after 1405 are calculated from predicted crescent visibility, so those dates cannot be presented as verified official holidays. The package was not added and no new data were copied. Keep bundled coverage at Solar Hijri 1405 until official 1406 dates have clear reuse terms and validation. References: [CC0 event dataset](https://github.com/persian-calendar/events), [offline Dart package](https://pub.dev/packages/iranian_holidays), [official calendar portal](https://calendar.ut.ac.ir).
+
 ## D7 — Today agenda ordering correction (2026-12-19)
 
 Full-page review found the existing interactive “Your day” agenda already projected canonical Calendar/Agenda records later in Today. A temporary read-only duplicate was removed; the existing agenda section was moved before Looking ahead, preserving its existing agenda actions and schedule/error/loading states. A focused widget test verifies one agenda heading and the canonical same-day occasion appears in its card. It does not introduce a second schedule projection.
