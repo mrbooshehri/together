@@ -970,6 +970,63 @@ void main() {
     );
   });
 
+  test('encrypted occurrence reconciliation is atomic, idempotent and consent gated', () async {
+    final definition = ReminderDefinition(
+      id: _id(40),
+      title: 'Synthetic cycle preparation',
+      trigger: ContextReminderTrigger(
+        conditions: const [
+          ContextCondition(
+            kind: ContextConditionKind.carePreparation,
+            requiresCycleConsent: true,
+          ),
+        ],
+      ),
+      recurrence: ReminderRecurrenceRule.once(date: _date),
+      createdAt: _instant(40),
+      modifiedAt: _instant(40),
+    );
+    await reminders.saveDefinition(definition);
+
+    final withheld = await reminders.reconcileOccurrenceWindow(
+      startInclusive: _date,
+      endInclusive: _date,
+      cycleConsentGranted: false,
+    );
+    expect(withheld.created, isEmpty);
+    expect(withheld.cancelled, isEmpty);
+
+    final granted = await reminders.reconcileOccurrenceWindow(
+      startInclusive: _date,
+      endInclusive: _date,
+      cycleConsentGranted: true,
+    );
+    expect(granted.created, hasLength(1));
+    expect(granted.created.single.deliveryState, ReminderDeliveryState.pending);
+    final repeated = await reminders.reconcileOccurrenceWindow(
+      startInclusive: _date,
+      endInclusive: _date,
+      cycleConsentGranted: true,
+    );
+    expect(repeated.created, isEmpty);
+
+    final withdrawn = await reminders.reconcileOccurrenceWindow(
+      startInclusive: _date,
+      endInclusive: _date,
+      cycleConsentGranted: false,
+    );
+    expect(withdrawn.cancelled, hasLength(1));
+    expect(
+      withdrawn.cancelled.single.deliveryState,
+      ReminderDeliveryState.cancelled,
+    );
+    expect(
+      (await reminders.findOccurrence(granted.created.single.id))
+          ?.deliveryState,
+      ReminderDeliveryState.cancelled,
+    );
+  });
+
   test('plans persist dependency graph and preserve completed steps', () async {
     final occasion = _occasion(40);
     await planning.saveOccasion(occasion);

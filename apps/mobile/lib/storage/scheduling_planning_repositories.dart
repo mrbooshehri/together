@@ -13,6 +13,7 @@ import '../domain/plan_inspiration_link.dart';
 import '../domain/planning_budget.dart';
 import '../domain/recorded_actions.dart';
 import '../domain/reminder_models.dart';
+import '../domain/reminder_reconciliation.dart';
 import '../domain/repository_contracts.dart';
 import '../domain/value_types.dart';
 import 'activity_action_repositories.dart';
@@ -20,11 +21,17 @@ import 'repository_access.dart';
 import 'together_foundation_database.dart';
 
 final class DriftReminderRepository implements ReminderRepository {
-  DriftReminderRepository(this.database, this.accessGuard, this.actions);
+  DriftReminderRepository(
+    this.database,
+    this.accessGuard,
+    this.actions, {
+    UuidV4Generator? uuidGenerator,
+  }) : _uuidGenerator = uuidGenerator ?? SecureUuidV4Generator();
 
   final TogetherFoundationDatabase database;
   final RepositoryAccessGuard accessGuard;
   final DriftRecordedActionRepository actions;
+  final UuidV4Generator _uuidGenerator;
 
   @override
   Future<ReminderDefinition?> findDefinition(UuidV4 id) => _guarded(
@@ -170,6 +177,73 @@ final class DriftReminderRepository implements ReminderRepository {
             .into(database.reminderOccurrences)
             .insert(_occurrenceCompanion(occurrence));
       });
+
+  @override
+  Future<ReminderOccurrenceReconciliationResult> reconcileOccurrenceWindow({
+    required LocalDate startInclusive,
+    required LocalDate endInclusive,
+    required bool cycleConsentGranted,
+  }) => _guarded(
+    accessGuard,
+    () => database.transaction(() async {
+      final definitionRows = await database
+          .select(database.reminderDefinitions)
+          .get();
+      final definitions = definitionRows
+          .map(
+            (row) => _decode(
+              row.payloadJson,
+              CanonicalDeserializer.reminderDefinition,
+            ),
+          )
+          .toList(growable: false);
+      final occurrenceRows = await database
+          .select(database.reminderOccurrences)
+          .get();
+      final existing = occurrenceRows
+          .map(
+            (row) => _decode(
+              row.payloadJson,
+              CanonicalDeserializer.reminderOccurrence,
+            ),
+          )
+          .toList(growable: false);
+      final plan = planReminderOccurrenceReconciliation(
+        definitions: definitions,
+        existing: existing,
+        startInclusive: startInclusive,
+        endInclusive: endInclusive,
+        cycleConsentGranted: cycleConsentGranted,
+      );
+      final cancelled = <ReminderOccurrence>[];
+      for (final occurrence in plan.cancellations) {
+        final value = occurrence.transitionDeliveryTo(
+          ReminderDeliveryState.cancelled,
+        );
+        await (database.update(database.reminderOccurrences)
+              ..where((row) => row.id.equals(occurrence.id.value)))
+            .write(_occurrenceCompanion(value));
+        cancelled.add(value);
+      }
+      final created = <ReminderOccurrence>[];
+      for (final candidate in plan.additions) {
+        final value = ReminderOccurrence(
+          id: _uuidGenerator.next(),
+          reminderId: candidate.reminderId,
+          recurrenceDate: candidate.recurrenceDate,
+          stageId: candidate.stageId,
+        );
+        await database
+            .into(database.reminderOccurrences)
+            .insert(_occurrenceCompanion(value));
+        created.add(value);
+      }
+      return ReminderOccurrenceReconciliationResult(
+        created: created,
+        cancelled: cancelled,
+      );
+    }),
+  );
 
   @override
   Future<void> updateOccurrence(ReminderOccurrence occurrence) =>

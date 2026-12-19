@@ -8,6 +8,7 @@ import '../../domain/plan_inspiration_link.dart';
 import '../../domain/planning_budget.dart';
 import '../../domain/message_reminder.dart';
 import '../../domain/reminder_models.dart';
+import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import '../../storage/database_providers.dart';
@@ -654,6 +655,26 @@ final class SchedulingCommands {
     final repository = reminderRepository?.call();
     if (repository == null) return session.appendOccurrence(occurrence);
     await repository.appendOccurrence(occurrence);
+  }
+
+  Future<ReminderOccurrenceReconciliationResult> reconcileOccurrenceWindow({
+    required LocalDate startInclusive,
+    required LocalDate endInclusive,
+    required bool cycleConsentGranted,
+  }) async {
+    final repository = reminderRepository?.call();
+    if (repository == null) {
+      return session.reconcileOccurrenceWindow(
+        startInclusive: startInclusive,
+        endInclusive: endInclusive,
+        cycleConsentGranted: cycleConsentGranted,
+      );
+    }
+    return repository.reconcileOccurrenceWindow(
+      startInclusive: startInclusive,
+      endInclusive: endInclusive,
+      cycleConsentGranted: cycleConsentGranted,
+    );
   }
 
   Future<void> updateOccurrence(ReminderOccurrence occurrence) async {

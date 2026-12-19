@@ -10,6 +10,7 @@ import 'planning_budget.dart';
 import 'plan_inspiration_link.dart';
 import 'recorded_actions.dart';
 import 'reminder_models.dart';
+import 'reminder_reconciliation.dart';
 import 'saved_idea.dart';
 import 'value_types.dart';
 
@@ -182,6 +183,15 @@ abstract interface class ReminderRepository {
 
   /// Enforces uniqueness by the canonical logical occurrence identity.
   Future<void> appendOccurrence(ReminderOccurrence occurrence);
+
+  /// Atomically materializes missing pending occurrences and cancels pending
+  /// or scheduled occurrences that are no longer desired in this window.
+  /// This operation never invokes a platform scheduler or notification API.
+  Future<ReminderOccurrenceReconciliationResult> reconcileOccurrenceWindow({
+    required LocalDate startInclusive,
+    required LocalDate endInclusive,
+    required bool cycleConsentGranted,
+  });
 
   /// Persists allowed delivery transitions and scheduling decisions without
   /// changing the occurrence's stable identity.

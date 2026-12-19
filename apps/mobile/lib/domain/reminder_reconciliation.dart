@@ -29,6 +29,22 @@ final class ReminderOccurrenceReconciliation {
   final List<ReminderOccurrence> cancellations;
 }
 
+/// Committed occurrence changes from a desired-state reconciliation.
+///
+/// [created] contains newly persisted pending occurrences. [cancelled]
+/// contains prior pending or scheduled occurrences that were cancelled. This
+/// result does not imply that anything was delivered to the platform.
+final class ReminderOccurrenceReconciliationResult {
+  ReminderOccurrenceReconciliationResult({
+    required Iterable<ReminderOccurrence> created,
+    required Iterable<ReminderOccurrence> cancelled,
+  }) : created = List.unmodifiable(created),
+       cancelled = List.unmodifiable(cancelled);
+
+  final List<ReminderOccurrence> created;
+  final List<ReminderOccurrence> cancelled;
+}
+
 ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
   required Iterable<ReminderDefinition> definitions,
   required Iterable<ReminderOccurrence> existing,

@@ -7,12 +7,17 @@ import '../../domain/planning_models.dart';
 import '../../domain/plan_inspiration_link.dart';
 import '../../domain/planning_budget.dart';
 import '../../domain/reminder_models.dart';
+import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 
 /// Ephemeral canonical scheduling state used while persistence is closed.
 /// Demo fixtures are never copied into this session.
 final class SchedulingApplicationSession {
+  SchedulingApplicationSession({UuidV4Generator? uuidGenerator})
+    : _uuidGenerator = uuidGenerator ?? SecureUuidV4Generator();
+
+  final UuidV4Generator _uuidGenerator;
   final List<MomentPlan> _plans = [];
   final Map<UuidV4, List<PlanStep>> _steps = {};
   final Map<UuidV4, List<PlanStepDependency>> _dependencies = {};
@@ -1121,6 +1126,45 @@ final class SchedulingApplicationSession {
     }
     _occurrences.add(occurrence);
     _publish();
+  }
+
+  ReminderOccurrenceReconciliationResult reconcileOccurrenceWindow({
+    required LocalDate startInclusive,
+    required LocalDate endInclusive,
+    required bool cycleConsentGranted,
+  }) {
+    final plan = planReminderOccurrenceReconciliation(
+      definitions: _reminders,
+      existing: _occurrences,
+      startInclusive: startInclusive,
+      endInclusive: endInclusive,
+      cycleConsentGranted: cycleConsentGranted,
+    );
+    final cancelled = <ReminderOccurrence>[];
+    for (final occurrence in plan.cancellations) {
+      final value = occurrence.transitionDeliveryTo(
+        ReminderDeliveryState.cancelled,
+      );
+      _occurrences[_occurrences.indexWhere((item) => item.id == value.id)] =
+          value;
+      cancelled.add(value);
+    }
+    final created = <ReminderOccurrence>[];
+    for (final candidate in plan.additions) {
+      final value = ReminderOccurrence(
+        id: _uuidGenerator.next(),
+        reminderId: candidate.reminderId,
+        recurrenceDate: candidate.recurrenceDate,
+        stageId: candidate.stageId,
+      );
+      _occurrences.add(value);
+      created.add(value);
+    }
+    if (created.isNotEmpty || cancelled.isNotEmpty) _publish();
+    return ReminderOccurrenceReconciliationResult(
+      created: created,
+      cancelled: cancelled,
+    );
   }
 
   Future<void> updateOccurrence(ReminderOccurrence occurrence) async {

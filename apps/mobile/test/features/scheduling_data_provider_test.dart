@@ -627,6 +627,69 @@ void main() {
       );
     },
   );
+
+  test(
+    'session reconciliation is idempotent and cancels future work safely',
+    () async {
+      final application = app();
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final commands = container.read(schedulingCommandsProvider(application));
+      final reminder = ReminderDefinition(
+        id: id(401),
+        title: 'Synthetic daily reminder',
+        trigger: HabitReminderTrigger(
+          minimumIntervalDays: 1,
+          maximumIntervalDays: 1,
+        ),
+        recurrence: ReminderRecurrenceRule.daily(
+          anchorDate: LocalDate(2026, 12, 1),
+        ),
+        createdAt: instant(1),
+        modifiedAt: instant(1),
+      );
+      await commands.saveReminder(reminder);
+
+      final first = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 2),
+        endInclusive: LocalDate(2026, 12, 3),
+        cycleConsentGranted: false,
+      );
+      expect(first.created, hasLength(2));
+      expect(first.cancelled, isEmpty);
+      expect(
+        first.created.every(
+          (item) => item.deliveryState == ReminderDeliveryState.pending,
+        ),
+        isTrue,
+      );
+
+      final repeated = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 2),
+        endInclusive: LocalDate(2026, 12, 3),
+        cycleConsentGranted: false,
+      );
+      expect(repeated.created, isEmpty);
+      expect(repeated.cancelled, isEmpty);
+
+      await commands.disableReminder(reminder.id);
+      final disabled = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 2),
+        endInclusive: LocalDate(2026, 12, 3),
+        cycleConsentGranted: false,
+      );
+      expect(disabled.created, isEmpty);
+      expect(disabled.cancelled, hasLength(2));
+      expect(
+        disabled.cancelled.every(
+          (item) => item.deliveryState == ReminderDeliveryState.cancelled,
+        ),
+        isTrue,
+      );
+    },
+  );
 }
 
 final class _MemoryCalendarSourceRepository
