@@ -11,6 +11,8 @@ import '../agenda/agenda_data.dart';
 import '../calendar/calendar_category.dart';
 import '../calendar/calendar_scheduled_records.dart';
 import '../insights/recorded_action_providers.dart';
+import '../scheduling/scheduling_data_providers.dart';
+import 'today_suggestions.dart';
 import 'today_strings.dart';
 
 class TodayPage extends ConsumerStatefulWidget {
@@ -50,6 +52,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       AgendaSession(items: demo ? demoAgenda(now) : const []);
   bool completed = false;
   bool snoozed = false;
+  String? dismissedThoughtId;
   int count = 5;
   int alternative = 0;
   final suggestions = const [
@@ -85,6 +88,18 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final scheduleState = sessions == null
         ? null
         : ref.watch(calendarScheduledRecordsProvider(sessions));
+    final occasionState = sessions == null
+        ? null
+        : ref.watch(planningOccasionsProvider(sessions));
+    final thought = demo
+        ? null
+        : upcomingOccasionThought(
+            occasions: occasionState?.asData?.value ?? const [],
+            now: now,
+          );
+    final visibleThought = thought?.occasionId.value == dismissedThoughtId
+        ? null
+        : thought;
     final scheduledRecords = scheduleState?.asData?.value;
     final agenda = _agendaFor(scheduledRecords);
     final todayItems = agendaForDay(agenda.items, now);
@@ -113,15 +128,27 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         snoozed: snoozed,
         demo: demo,
         suggestion: suggestions[alternative],
+        contextualThought: visibleThought == null
+            ? null
+            : '${visibleThought.title} is coming up ${visibleThought.daysUntil == 0 ? 'today' : 'in ${visibleThought.daysUntil} days'}. If helpful, take a moment to consider whether you want to prepare.',
         onDone: complete,
         onUndo: undo,
         onLater: _snooze,
+        onDismissThought: visibleThought == null
+            ? null
+            : () => setState(
+                () => dismissedThoughtId = visibleThought.occasionId.value,
+              ),
         onAnother: demo
             ? () => setState(
                 () => alternative = (alternative + 1) % suggestions.length,
               )
             : null,
-        onWhy: demo && alternative == 0 ? _why : null,
+        onWhy: demo && alternative == 0
+            ? _why
+            : visibleThought == null
+            ? null
+            : _whyContextualThought,
       ),
     ];
     if (demo) {
@@ -348,6 +375,16 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       ),
     ),
   );
+
+  void _whyContextualThought() => showTogetherModal<void>(
+    context,
+    (_) => const Padding(
+      padding: EdgeInsets.all(24),
+      child: Text(
+        'This prompt is based only on an occasion you saved in Calendar. It does not assume you are available or create a plan, reminder, message, or recorded action.',
+      ),
+    ),
+  );
 }
 
 final class _LookingAhead extends StatelessWidget {
@@ -556,15 +593,19 @@ class _Featured extends StatelessWidget {
     required this.snoozed,
     required this.demo,
     required this.suggestion,
+    required this.contextualThought,
     required this.onDone,
     required this.onUndo,
     required this.onLater,
+    required this.onDismissThought,
     required this.onAnother,
     this.onWhy,
   });
   final bool completed, snoozed, demo;
   final String suggestion;
+  final String? contextualThought;
   final VoidCallback onDone, onUndo, onLater;
+  final VoidCallback? onDismissThought;
   final VoidCallback? onWhy;
   final VoidCallback? onAnother;
   @override
@@ -574,13 +615,17 @@ class _Featured extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (demo || completed)
+          if (demo || completed || contextualThought != null)
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TogetherPill(
-                  label: completed ? s.completed : s.featuredGesture,
+                  label: completed
+                      ? s.completed
+                      : contextualThought != null
+                      ? 'A little thought'
+                      : s.featuredGesture,
                 ),
                 if (onWhy != null)
                   IconButton(
@@ -595,6 +640,8 @@ class _Featured extends StatelessWidget {
                 ? s.completedGesture
                 : demo
                 ? s.featuredHeading
+                : contextualThought != null
+                ? 'An occasion is coming up.'
                 : 'Nothing urgent.',
             style: Theme.of(c).textTheme.headlineSmall,
           ),
@@ -604,7 +651,7 @@ class _Featured extends StatelessWidget {
                 ? s.snoozedDescription
                 : demo
                 ? suggestion
-                : s.emptyTodayDescription,
+                : contextualThought ?? s.emptyTodayDescription,
           ),
           const SizedBox(height: 16),
           if (completed)
@@ -631,6 +678,11 @@ class _Featured extends StatelessWidget {
                   variant: TogetherButtonVariant.text,
                 ),
               ],
+            )
+          else if (contextualThought != null && onDismissThought != null)
+            TextButton(
+              onPressed: onDismissThought,
+              child: const Text('Not now'),
             ),
         ],
       ),
