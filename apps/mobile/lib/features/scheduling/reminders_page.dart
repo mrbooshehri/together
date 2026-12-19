@@ -40,7 +40,7 @@ final class RemindersPage extends ConsumerWidget {
     final end = LocalDate(endDate.year, endDate.month, endDate.day);
     final occurrenceRange = RepositoryDateRange(start, end);
     final reconciliation = ref.watch(
-      reminderOccurrenceReconciliationProvider((application, start)),
+      reminderOccurrenceReconciliationProvider((application, start, 30)),
     );
     final occurrences = ref.watch(
       reminderOccurrencesProvider((
