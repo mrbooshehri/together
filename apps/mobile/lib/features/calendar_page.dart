@@ -409,11 +409,20 @@ class _CalendarPageState extends State<CalendarPage>
             await AndroidCalendarBridge.hasReadPermission();
         if (!mounted || key != _externalCalendarQueryKey) return;
         if (!hasPermission) {
-          if (!mounted || key != _externalCalendarQueryKey) return;
           setState(() {
             _externalCalendarEvents = const [];
             _externalCalendarQueryFailed = enabled.isNotEmpty;
           });
+          final sessions = widget.sessions;
+          if (enabled.isNotEmpty && sessions != null) {
+            final commands = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(schedulingCommandsProvider(sessions));
+            for (final source in enabled) {
+              await commands.saveCalendarSource(source.revokePermission());
+            }
+          }
           return;
         }
         final response = await AndroidCalendarBridge.queryEvents(

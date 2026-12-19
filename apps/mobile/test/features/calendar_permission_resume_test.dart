@@ -55,16 +55,15 @@ void main() {
       clock: () => DateTime(2026, 12, 17),
       demoSettings: const DemoSettings(),
     );
-    await app.scheduling.saveCalendarSource(
-      CalendarSourceConfiguration(
-        id: SecureUuidV4Generator().next(),
-        providerId: 'android-calendar-provider',
-        accountScope: 'local',
-        providerCalendarId: '12',
-        displayName: 'Personal calendar',
-        enabled: true,
-      ),
+    final source = CalendarSourceConfiguration(
+      id: SecureUuidV4Generator().next(),
+      providerId: 'android-calendar-provider',
+      accountScope: 'local',
+      providerCalendarId: '12',
+      displayName: 'Personal calendar',
+      enabled: true,
     );
+    await app.scheduling.saveCalendarSource(source);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -95,6 +94,9 @@ void main() {
 
     expect(permissionChecks, 2);
     expect(find.text('Synthetic calendar event'), findsNothing);
+    final revoked = await app.scheduling.findCalendarSource(source.id);
+    expect(revoked?.state, CalendarSourceState.permissionRevoked);
+    expect(revoked?.enabled, isFalse);
     expect(tester.takeException(), isNull);
   });
 }
