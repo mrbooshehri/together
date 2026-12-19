@@ -1,5 +1,11 @@
 # Together Calendar Handover
 
+## D6 consent-bound reminder reconciliation coverage (2026-12-19)
+
+Added a regression covering the shared Care/Scheduling privacy boundary: a context reminder requiring Cycle consent materializes only while consent is granted and Cycle content is not concealed. Concealing the data cancels its pending occurrence in place, retaining its logical occurrence ID. Delivery remains pending only; no Android scheduler or notification delivery is enabled.
+
+Verification from `apps/mobile`: combined Scheduling data provider, Cycle data provider/settings and Reminders suites passed **45 tests**; `flutter analyze --no-pub` reported no issues; targeted formatting and `git diff --check` passed. Runtime acceptance remains blocked by unresolved AndroidX Test SDK dynamic metadata. **Checkpoint:** `4d4ce0d test(care): cover consent-gated reminder reconciliation` is pushed; working tree was clean before this documentation update.
+
 ## D5 Calendar permission recheck on resume (2026-12-19)
 
 `CalendarPage` now observes app lifecycle resume, clears transient Android calendar event projections immediately, and rechecks read permission before querying again. If permission was revoked while the app was paused, old event titles/times are no longer shown; enabled source records transition to `permissionRevoked` and disabled state, preserving the identity for explicit rediscovery/review. The availability exception edit widget test changes the exception date and confirms its identity is retained.
