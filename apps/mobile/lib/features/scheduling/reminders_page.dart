@@ -123,11 +123,23 @@ final class RemindersPage extends ConsumerWidget {
                                     tooltip: 'Reminder options',
                                     onSelected: (value) async {
                                       if (value == 'edit') {
-                                        await _editGeneral(
-                                          context,
-                                          ref,
-                                          reminder,
-                                        );
+                                        if (_canEditGeneralReminder(reminder)) {
+                                          await _editGeneral(
+                                            context,
+                                            ref,
+                                            reminder,
+                                          );
+                                        } else if (_canEditOccasionReminder(
+                                              reminder,
+                                            ) &&
+                                            occasions.value != null) {
+                                          await _editOccasion(
+                                            context,
+                                            ref,
+                                            reminder,
+                                            occasions.value!,
+                                          );
+                                        }
                                         return;
                                       }
                                       final commands = ref.read(
@@ -150,7 +162,8 @@ final class RemindersPage extends ConsumerWidget {
                                           value: 'disable',
                                           child: Text('Disable reminder'),
                                         ),
-                                      if (_canEditGeneralReminder(reminder))
+                                      if (_canEditGeneralReminder(reminder) ||
+                                          _canEditOccasionReminder(reminder))
                                         const PopupMenuItem(
                                           value: 'edit',
                                           child: Text('Edit reminder'),
@@ -329,6 +342,53 @@ final class RemindersPage extends ConsumerWidget {
         .saveReminder(reminder);
   }
 
+  Future<void> _editOccasion(
+    BuildContext context,
+    WidgetRef ref,
+    ReminderDefinition reminder,
+    List<Occasion> occasions,
+  ) async {
+    if (!_canEditOccasionReminder(reminder)) return;
+    final trigger = reminder.trigger as EventReminderTrigger;
+    final stage = trigger.stages.single;
+    final occasion = occasions
+        .where((item) => item.id == trigger.occasionId)
+        .firstOrNull;
+    if (occasion == null) return;
+    final draft = await showTogetherModal<(String, Occasion, int)>(
+      context,
+      (_) => _OccasionReminderEditor(
+        occasions: occasions,
+        initialTitle: reminder.title,
+        initialOccasion: occasion,
+        initialOffset: stage.offsetMinutes,
+        isEditing: true,
+      ),
+    );
+    if (draft == null || !context.mounted) return;
+    final now = UtcInstant.fromDateTime(application.clock());
+    await ref
+        .read(schedulingCommandsProvider(application))
+        .saveReminder(
+          ReminderDefinition(
+            id: reminder.id,
+            title: draft.$1,
+            trigger: EventReminderTrigger(
+              occasionId: draft.$2.id,
+              stages: [
+                ReminderTriggerStage(id: stage.id, offsetMinutes: draft.$3),
+              ],
+            ),
+            recurrence: ReminderRecurrenceRule.once(date: draft.$2.date),
+            enabled: reminder.enabled,
+            createdAt: reminder.createdAt,
+            modifiedAt: now.compareTo(reminder.createdAt) < 0
+                ? reminder.createdAt
+                : now,
+          ),
+        );
+  }
+
   Future<void> _createGeneral(BuildContext context, WidgetRef ref) async {
     final draft = await showTogetherModal<(String, int)>(
       context,
@@ -408,10 +468,25 @@ bool _canEditGeneralReminder(ReminderDefinition reminder) {
       reminder.recurrence.interval == trigger.minimumIntervalDays;
 }
 
+bool _canEditOccasionReminder(ReminderDefinition reminder) =>
+    reminder.trigger is EventReminderTrigger &&
+    (reminder.trigger as EventReminderTrigger).stages.length == 1 &&
+    reminder.recurrence.frequency == ReminderRecurrenceFrequency.once;
+
 final class _OccasionReminderEditor extends StatefulWidget {
-  const _OccasionReminderEditor({required this.occasions});
+  const _OccasionReminderEditor({
+    required this.occasions,
+    this.initialTitle = '',
+    this.initialOccasion,
+    this.initialOffset = -1440,
+    this.isEditing = false,
+  });
 
   final List<Occasion> occasions;
+  final String initialTitle;
+  final Occasion? initialOccasion;
+  final int initialOffset;
+  final bool isEditing;
 
   @override
   State<_OccasionReminderEditor> createState() =>
@@ -420,9 +495,9 @@ final class _OccasionReminderEditor extends StatefulWidget {
 
 final class _OccasionReminderEditorState
     extends State<_OccasionReminderEditor> {
-  final _title = TextEditingController();
-  late Occasion _selected = widget.occasions.first;
-  var _offset = -1440;
+  late final _title = TextEditingController(text: widget.initialTitle);
+  late Occasion _selected = widget.initialOccasion ?? widget.occasions.first;
+  late var _offset = widget.initialOffset;
   var _titleRequired = false;
 
   @override
@@ -439,7 +514,7 @@ final class _OccasionReminderEditorState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Occasion reminder',
+          widget.isEditing ? 'Edit occasion reminder' : 'Occasion reminder',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 16),
@@ -490,7 +565,7 @@ final class _OccasionReminderEditorState
         ),
         const SizedBox(height: 16),
         TogetherButton(
-          label: 'Save reminder',
+          label: widget.isEditing ? 'Update reminder' : 'Save reminder',
           onPressed: () {
             final title = _title.text.trim();
             if (title.isEmpty) {

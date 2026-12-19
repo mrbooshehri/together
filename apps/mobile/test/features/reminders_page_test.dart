@@ -134,6 +134,32 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Reminder options'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit occasion reminder'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField),
+      'Updated synthetic reminder',
+    );
+    await tester.tap(find.text('1 day before'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('On the day'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update reminder'));
+    await tester.pumpAndSettle();
+    final updated =
+        (await app.scheduling.watchReminderDefinitions().first).single;
+    expect(updated.title, 'Updated synthetic reminder');
+    expect(
+      (updated.trigger as EventReminderTrigger).stages.single.offsetMinutes,
+      0,
+    );
+    expect(find.textContaining('Dec 24, 2026'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Reminder options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Disable reminder'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Disabled'), findsOneWidget);
