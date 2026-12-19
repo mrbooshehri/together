@@ -7,6 +7,7 @@ import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/availability_models.dart';
+import 'package:together/domain/canonical_care_models.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
@@ -169,8 +170,9 @@ void main() {
     CarePreference preference(
       String id,
       PreferenceType type,
-      PreferenceContext context,
-    ) => CarePreference(
+      PreferenceContext context, {
+      PreferenceProvenance provenance = PreferenceProvenance.explicit,
+    }) => CarePreference(
       id: id,
       title: 'Synthetic preference',
       category: PreferenceCategory.comfort,
@@ -179,6 +181,7 @@ void main() {
       duration: PreferenceDuration.untilChanged,
       createdAt: DateTime(2026, 6, 1),
       updatedAt: DateTime(2026, 6, 1),
+      provenance: provenance,
     );
 
     final everyday = activity(1, ActivityContextCode.everydayCare);
@@ -231,6 +234,21 @@ void main() {
         allowCycleContexts: true,
       ),
       same(preparation),
+    );
+    expect(
+      savedActivityThought(
+        activities: [everyday],
+        preferences: [
+          preference(
+            'unknown-legacy-like',
+            PreferenceType.like,
+            PreferenceContext.everyday,
+            provenance: PreferenceProvenance.unknownLegacy,
+          ),
+        ],
+        now: DateTime(2026, 6, 15),
+      ),
+      isNull,
     );
   });
 
@@ -294,6 +312,7 @@ void main() {
         duration: PreferenceDuration.untilChanged,
         createdAt: app.clock(),
         updatedAt: app.clock(),
+        provenance: PreferenceProvenance.explicit,
       ),
     );
 

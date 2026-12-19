@@ -1,5 +1,6 @@
 import '../../domain/activity_definition.dart';
 import '../../domain/availability_models.dart';
+import '../../domain/canonical_care_models.dart' show PreferenceProvenance;
 import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
 import '../care/care_activity_adapter.dart';
@@ -69,12 +70,16 @@ ActivityDefinition? savedActivityThought({
   final candidates = <({ActivityDefinition activity, int likes})>[];
   for (final activity in activities) {
     if (!activity.planningAvailable) continue;
-    final applicable = preferencesForCareActivity(
-      activity: activity,
-      preferences: preferences,
-      now: now,
-      allowCycleContexts: allowCycleContexts,
-    );
+    final applicable =
+        preferencesForCareActivity(
+          activity: activity,
+          preferences: preferences,
+          now: now,
+          allowCycleContexts: allowCycleContexts,
+        ).where(
+          (preference) =>
+              preference.provenance != PreferenceProvenance.unknownLegacy,
+        );
     if (applicable.any((preference) {
       if (preference.type == PreferenceType.boundary) return true;
       return _preferenceMatchesActivity(preference, activity) &&
