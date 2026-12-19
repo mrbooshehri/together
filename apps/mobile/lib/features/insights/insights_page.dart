@@ -330,7 +330,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               if (widget.onOpenReports != null)
                 TogetherActionRow(
                   title: 'Reports',
-                  description: 'Reports are not available yet.',
+                  description: 'Review a factual summary of recorded moments.',
                   icon: Icons.assessment_outlined,
                   onTap: widget.onOpenReports!,
                 ),

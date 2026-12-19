@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D7 partial slice — read-only monthly Reports
+
+Insights → Reports now opens a full page built from `recordedActionHistoryProvider`, `insightRecordForAction` and `InsightsAnalyticsCalculator`. It shows elapsed current-month totals, the matching elapsed period from last month, category totals (including measured zeros) and an explicit unavailable state when a complete action history is not available. The available-history empty case is distinct and says no moments were recorded. It does not expose action notes, produce judgments, or export data. Export remains gated by unresolved persistence/data-export security requirements.
+
+Verification from `apps/mobile`: report page tests passed 2 cases (period/category aggregation and zero-versus-unavailable); the shell route/back test passed; `flutter analyze --no-pub` clean. Android runtime acceptance is still blocked by the confirmed AndroidX Test dynamic metadata failure; no build or on-device inspection was repeated. D7 remains partial; D5 remains the active milestone. Current report implementation/test/docs are uncommitted from checkpoint `c4e5c47`.
+
+**Next:** Continue D5–D9. Maintain session-only data and closed production/export gates. Do not retry unchanged Android dependency resolution.
+
 ## D7 partial slice — canonical recent moments on Today
 
 Today’s Little moments card now renders up to three latest effective Recorded Actions from the canonical history provider, ordered by occurrence instant. It displays only each saved activity snapshot name and recorded local date; it does not show free-text notes, generate actions, or assign value judgments. A synthetic widget workflow verifies latest-first order and date output. The combined Today suggestion/demo-integrity/app-shell batch passed 25 tests, including first-run onboarding, recent-moments order, normal/demo Today and Reminders navigation. `flutter analyze --no-pub`, targeted formatting and diff checks are clean. Shell regression tests inject completed onboarding state so they exercise returning-user navigation; first-run behavior remains covered separately. Android build/runtime remains blocked by AndroidX Test dynamic-version metadata; this UI has not been installed or inspected on-device. D7 remains partial and D5 remains the active milestone.

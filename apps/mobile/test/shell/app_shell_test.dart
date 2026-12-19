@@ -435,6 +435,49 @@ void main() {
     expect(find.text('Make the little things count.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Insights opens the read-only session report and returns', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insights').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TogetherActionRow, 'Reports'),
+      220,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('insights-page-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.widgetWithText(TogetherActionRow, 'Reports'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reports.'), findsOneWidget);
+    expect(
+      find.text('No complete activity history is available.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('insights-page-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(find.text('The little things add up.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets("quick actions and appearance work", (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();

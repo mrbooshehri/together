@@ -16,6 +16,7 @@ import "../features/care/care_activities_page.dart";
 import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
+import "../features/insights/insights_reports_page.dart";
 import "../features/insights/recorded_actions_page.dart";
 import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
@@ -531,6 +532,21 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
     setState(() => nested = true);
   }
 
+  void openInsightsReports() {
+    final safe = MediaQuery.paddingOf(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
+    _pushContextPage(
+      name: '/insights/reports',
+      builder: (_) => InsightsReportsPage(
+        sessions: sessions,
+        clock: sessions.clock,
+        onBack: back,
+        bottomPadding:
+            safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+      ),
+    );
+  }
+
   void openSavedIdeas({bool returnToProfile = false}) {
     final safe = MediaQuery.paddingOf(context);
     final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
@@ -639,8 +655,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
                                   sessions: sessions,
                                   onManageGoals: openPersonalGoals,
                                   onOpenHistory: openActionHistory,
-                                  onOpenReports: () =>
-                                      openUnavailable('Reports'),
+                                  onOpenReports: openInsightsReports,
                                 )
                               : DestinationPage(
                                   destination: destination,
