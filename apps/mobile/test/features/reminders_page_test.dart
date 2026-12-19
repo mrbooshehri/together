@@ -58,6 +58,32 @@ void main() {
     );
     expect(reminders.single.recurrence.interval, 3);
     expect(reminders.single.enabled, isTrue);
+    final reminderId = reminders.single.id;
+
+    await tester.ensureVisible(find.byTooltip('Reminder options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit general reminder'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Plan a gentle surprise');
+    await tester.tap(find.text('About every 3 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About every 2 weeks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update reminder'));
+    await tester.pumpAndSettle();
+
+    final updated =
+        (await app.scheduling.watchReminderDefinitions().first).single;
+    expect(updated.id, reminderId);
+    expect(updated.title, 'Plan a gentle surprise');
+    expect(updated.recurrence.anchorDate, LocalDate(2026, 12, 17));
+    expect(updated.recurrence.interval, 14);
+    final updatedTrigger = updated.trigger as SpontaneousReminderTrigger;
+    expect(updatedTrigger.minimumIntervalDays, 14);
+    expect(updatedTrigger.maximumIntervalDays, 14);
   });
 
   testWidgets('occasion reminder saves and can be disabled', (tester) async {

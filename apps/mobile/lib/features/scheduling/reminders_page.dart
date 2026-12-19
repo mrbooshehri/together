@@ -122,6 +122,14 @@ final class RemindersPage extends ConsumerWidget {
                                   PopupMenuButton<String>(
                                     tooltip: 'Reminder options',
                                     onSelected: (value) async {
+                                      if (value == 'edit') {
+                                        await _editGeneral(
+                                          context,
+                                          ref,
+                                          reminder,
+                                        );
+                                        return;
+                                      }
                                       final commands = ref.read(
                                         schedulingCommandsProvider(application),
                                       );
@@ -141,6 +149,11 @@ final class RemindersPage extends ConsumerWidget {
                                         const PopupMenuItem(
                                           value: 'disable',
                                           child: Text('Disable reminder'),
+                                        ),
+                                      if (_canEditGeneralReminder(reminder))
+                                        const PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text('Edit reminder'),
                                         ),
                                       const PopupMenuItem(
                                         value: 'delete',
@@ -343,6 +356,56 @@ final class RemindersPage extends ConsumerWidget {
         .read(schedulingCommandsProvider(application))
         .saveReminder(reminder);
   }
+
+  Future<void> _editGeneral(
+    BuildContext context,
+    WidgetRef ref,
+    ReminderDefinition reminder,
+  ) async {
+    if (!_canEditGeneralReminder(reminder)) return;
+    final trigger = reminder.trigger as SpontaneousReminderTrigger;
+    final draft = await showTogetherModal<(String, int)>(
+      context,
+      (_) => _GeneralReminderEditor(
+        initialTitle: reminder.title,
+        initialIntervalDays: trigger.minimumIntervalDays,
+        isEditing: true,
+      ),
+    );
+    if (draft == null || !context.mounted) return;
+    final now = UtcInstant.fromDateTime(application.clock());
+    await ref
+        .read(schedulingCommandsProvider(application))
+        .saveReminder(
+          ReminderDefinition(
+            id: reminder.id,
+            title: draft.$1,
+            trigger: SpontaneousReminderTrigger(
+              minimumIntervalDays: draft.$2,
+              maximumIntervalDays: draft.$2,
+              eligibleContexts: trigger.eligibleContexts,
+              cooldownDays: trigger.cooldownDays,
+            ),
+            recurrence: ReminderRecurrenceRule.daily(
+              anchorDate: reminder.recurrence.anchorDate,
+              interval: draft.$2,
+            ),
+            enabled: reminder.enabled,
+            createdAt: reminder.createdAt,
+            modifiedAt: now.compareTo(reminder.createdAt) < 0
+                ? reminder.createdAt
+                : now,
+          ),
+        );
+  }
+}
+
+bool _canEditGeneralReminder(ReminderDefinition reminder) {
+  final trigger = reminder.trigger;
+  return trigger is SpontaneousReminderTrigger &&
+      trigger.minimumIntervalDays == trigger.maximumIntervalDays &&
+      reminder.recurrence.frequency == ReminderRecurrenceFrequency.daily &&
+      reminder.recurrence.interval == trigger.minimumIntervalDays;
 }
 
 final class _OccasionReminderEditor extends StatefulWidget {
@@ -446,15 +509,23 @@ final class _OccasionReminderEditorState
 }
 
 final class _GeneralReminderEditor extends StatefulWidget {
-  const _GeneralReminderEditor();
+  const _GeneralReminderEditor({
+    this.initialTitle = '',
+    this.initialIntervalDays = 7,
+    this.isEditing = false,
+  });
+
+  final String initialTitle;
+  final int initialIntervalDays;
+  final bool isEditing;
 
   @override
   State<_GeneralReminderEditor> createState() => _GeneralReminderEditorState();
 }
 
 final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
-  final _title = TextEditingController();
-  var _intervalDays = 7;
+  late final _title = TextEditingController(text: widget.initialTitle);
+  late var _intervalDays = widget.initialIntervalDays;
 
   @override
   void dispose() {
@@ -485,7 +556,9 @@ final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'General reminder',
+                    widget.isEditing
+                        ? 'Edit general reminder'
+                        : 'General reminder',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
@@ -530,7 +603,9 @@ final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
                   ),
                   const SizedBox(height: 16),
                   TogetherButton(
-                    label: 'Save reminder',
+                    label: widget.isEditing
+                        ? 'Update reminder'
+                        : 'Save reminder',
                     onPressed: _title.text.trim().isEmpty
                         ? null
                         : () => Navigator.of(
