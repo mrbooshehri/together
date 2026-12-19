@@ -6,7 +6,7 @@ Personal availability exceptions now have an edit action backed by the existing 
 
 Verification from `apps/mobile`: `flutter test --no-pub test/features/availability_page_test.dart` passed (2 tests); `flutter analyze --no-pub` reported no issues; targeted formatting and `git diff --check` passed. Runtime acceptance remains blocked by the unchanged AndroidX Test SDK dynamic-version metadata failure; no APK was produced. Notification delivery and production persistence remain gated.
 
-**Checkpoint pending:** UI and test changes plus progress/handover edits are uncommitted. Next, commit and push this focused D5 checkpoint, then continue independent D6–D9 work without retrying unchanged Gradle resolution.
+**Checkpoint:** `8292b8c feat(availability): edit personal exceptions` includes the UI, test and handover entry and has been pushed to `origin/feat/stage-3.3-c1-domain-foundations`. The working tree was clean after push. Continue D5 and independent D6–D9 work without retrying unchanged Gradle resolution.
 
 ## D7 partial slice — read-only monthly Reports
 
