@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/application_state.dart';
+import '../care/cycle_data_providers.dart';
 import '../../domain/availability_models.dart';
 import '../../domain/calendar_source.dart';
 import '../../domain/planning_models.dart';
@@ -161,6 +162,48 @@ final reminderOccurrencesProvider =
         return key.$1.scheduling.watchReminderOccurrences(key.$2);
       }
       return ref.watch(reminderRepositoryProvider).watchOccurrences(key.$2);
+    });
+
+/// Builds the next 30 civil days of reminder occurrences for the shared
+/// Reminders/Calendar schedule. It materializes pending occurrence records
+/// only; it never schedules platform notifications.
+final reminderOccurrenceReconciliationProvider =
+    FutureProvider.family<
+      ReminderOccurrenceReconciliationResult,
+      (ApplicationSessions, LocalDate)
+    >((ref, key) async {
+      final application = key.$1;
+      final reminderState = ref.watch(reminderDefinitionsProvider(application));
+      final occasionState = ref.watch(planningOccasionsProvider(application));
+      final cycleState = ref.watch(cycleFeatureStateProvider(application.care));
+      if (reminderState.hasError) throw reminderState.error!;
+      if (occasionState.hasError) throw occasionState.error!;
+      if (cycleState.hasError) throw cycleState.error!;
+      if (reminderState.asData == null ||
+          occasionState.asData == null ||
+          cycleState.asData == null) {
+        return ReminderOccurrenceReconciliationResult(
+          created: const [],
+          cancelled: const [],
+        );
+      }
+
+      final start = key.$2;
+      final endDate = DateTime(
+        start.year,
+        start.month,
+        start.day,
+      ).add(const Duration(days: 30));
+      final end = LocalDate(endDate.year, endDate.month, endDate.day);
+      final cycle = cycleState.asData!.value.session;
+      return ref
+          .read(schedulingCommandsProvider(application))
+          .reconcileOccurrenceWindow(
+            startInclusive: start,
+            endInclusive: end,
+            cycleConsentGranted:
+                cycle.enabled && cycle.consent && !cycle.hidden,
+          );
     });
 
 final reminderOutcomeHistoryProvider =

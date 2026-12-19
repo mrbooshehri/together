@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/domain/reminder_models.dart';
 import 'package:together/domain/reminder_reconciliation.dart';
+import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/value_types.dart';
 
 void main() {
@@ -172,6 +173,62 @@ void main() {
     expect(trigger.stages, hasLength(2));
     expect(trigger.strategyCode, 'event');
   });
+
+  test(
+    'event occurrence reconciliation follows the canonical occasion date',
+    () {
+      final occasionId = ids.next();
+      final reminderId = ids.next();
+      final reminder = ReminderDefinition(
+        id: reminderId,
+        title: 'Occasion preparation',
+        trigger: EventReminderTrigger(
+          occasionId: occasionId,
+          stages: [
+            ReminderTriggerStage(id: 'week', offsetMinutes: -10080),
+            ReminderTriggerStage(id: 'day', offsetMinutes: -1440),
+          ],
+        ),
+        recurrence: ReminderRecurrenceRule.once(date: LocalDate(2026, 12, 10)),
+        createdAt: now,
+        modifiedAt: now,
+      );
+      final oldPending = ReminderOccurrence(
+        id: ids.next(),
+        reminderId: reminderId,
+        recurrenceDate: LocalDate(2026, 12, 10),
+        stageId: 'week',
+      );
+      final oldDelivered = ReminderOccurrence(
+        id: ids.next(),
+        reminderId: reminderId,
+        recurrenceDate: LocalDate(2026, 12, 10),
+        stageId: 'day',
+        deliveryState: ReminderDeliveryState.delivered,
+      );
+
+      final plan = planReminderOccurrenceReconciliation(
+        definitions: [reminder],
+        occasions: [
+          Occasion(
+            id: occasionId,
+            title: 'Synthetic occasion',
+            date: LocalDate(2026, 12, 20),
+          ),
+        ],
+        existing: [oldPending, oldDelivered],
+        startInclusive: LocalDate(2026, 12, 20),
+        endInclusive: LocalDate(2026, 12, 31),
+        cycleConsentGranted: false,
+      );
+
+      expect(plan.additions, hasLength(2));
+      expect(plan.additions.map((item) => item.recurrenceDate).toSet(), {
+        LocalDate(2026, 12, 20),
+      });
+      expect(plan.cancellations, [same(oldPending)]);
+    },
+  );
 
   test(
     'habit occurrence decisions retain selected local schedule across restarts',

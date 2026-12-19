@@ -208,8 +208,15 @@ final class DriftReminderRepository implements ReminderRepository {
             ),
           )
           .toList(growable: false);
+      final occasionRows = await database.select(database.occasions).get();
+      final occasions = occasionRows
+          .map(
+            (row) => _decode(row.payloadJson, CanonicalDeserializer.occasion),
+          )
+          .toList(growable: false);
       final plan = planReminderOccurrenceReconciliation(
         definitions: definitions,
+        occasions: occasions,
         existing: existing,
         startInclusive: startInclusive,
         endInclusive: endInclusive,

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/reminder_models.dart';
+import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
 
@@ -24,6 +26,28 @@ final class RemindersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reminders = ref.watch(reminderDefinitionsProvider(application));
     final occasions = ref.watch(planningOccasionsProvider(application));
+    final currentDate = application.clock();
+    final start = LocalDate(
+      currentDate.year,
+      currentDate.month,
+      currentDate.day,
+    );
+    final endDate = DateTime(
+      start.year,
+      start.month,
+      start.day,
+    ).add(const Duration(days: 30));
+    final end = LocalDate(endDate.year, endDate.month, endDate.day);
+    final occurrenceRange = RepositoryDateRange(start, end);
+    final reconciliation = ref.watch(
+      reminderOccurrenceReconciliationProvider((application, start)),
+    );
+    final occurrences = ref.watch(
+      reminderOccurrencesProvider((
+        application,
+        ReminderOccurrenceQuery(dateRange: occurrenceRange),
+      )),
+    );
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -133,6 +157,95 @@ final class RemindersPage extends ConsumerWidget {
                           ),
                       ],
                     ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text('Coming up', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: TogetherSpacing.x12),
+            reconciliation.when(
+              loading: () => const TogetherCard(
+                child: TogetherLoadingState(
+                  label: 'Preparing upcoming reminders',
+                ),
+              ),
+              error: (_, _) => const TogetherEmptyState(
+                icon: Icons.notifications_off_outlined,
+                title: 'Upcoming reminders are unavailable.',
+                description: 'Your reminder definitions are still here.',
+              ),
+              data: (_) => occurrences.when(
+                loading: () => const TogetherCard(
+                  child: TogetherLoadingState(
+                    label: 'Loading upcoming reminders',
+                  ),
+                ),
+                error: (_, _) => const TogetherEmptyState(
+                  icon: Icons.notifications_off_outlined,
+                  title: 'Upcoming reminders are unavailable.',
+                  description: 'Your reminder definitions are still here.',
+                ),
+                data: (items) {
+                  final upcoming = items
+                      .where(
+                        (item) =>
+                            item.deliveryState ==
+                                ReminderDeliveryState.pending ||
+                            item.deliveryState ==
+                                ReminderDeliveryState.scheduled,
+                      )
+                      .toList();
+                  if (upcoming.isEmpty) {
+                    return const TogetherEmptyState(
+                      icon: Icons.event_available_outlined,
+                      title: 'Nothing coming up in the next 30 days.',
+                      description:
+                          'Your reminder definitions remain available above.',
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final occurrence in upcoming)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: TogetherSpacing.x12,
+                          ),
+                          child: TogetherCard(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.notifications_none_rounded),
+                                const SizedBox(width: TogetherSpacing.x12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        reminders.value
+                                                ?.where(
+                                                  (item) =>
+                                                      item.id ==
+                                                      occurrence.reminderId,
+                                                )
+                                                .firstOrNull
+                                                ?.title ??
+                                            'Reminder',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                      Text(
+                                        '${DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(DateTime(occurrence.recurrenceDate.year, occurrence.recurrenceDate.month, occurrence.recurrenceDate.day))} · Delivery not scheduled',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'reminder_models.dart';
+import 'planning_models.dart';
 import 'value_types.dart';
 
 /// A missing occurrence identified without allocating an ID or scheduling it.
@@ -47,6 +48,7 @@ final class ReminderOccurrenceReconciliationResult {
 
 ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
   required Iterable<ReminderDefinition> definitions,
+  Iterable<Occasion> occasions = const [],
   required Iterable<ReminderOccurrence> existing,
   required LocalDate startInclusive,
   required LocalDate endInclusive,
@@ -60,27 +62,38 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
     byId[definition.id] = definition;
   }
   final current = ReminderOccurrenceSet(existing).occurrences;
+  final occasionsById = {for (final item in occasions) item.id: item};
   final existingKeys = current.map((item) => item.logicalIdentity).toSet();
+  final desiredKeys = <String>{};
   final additions = <ReminderOccurrenceCandidate>[];
 
   for (final reminder in byId.values) {
     if (!reminder.enabled || _blockedByConsent(reminder, cycleConsentGranted)) {
       continue;
     }
-    final stages = switch (reminder.trigger) {
-      EventReminderTrigger(:final stages) => stages.map((stage) => stage.id),
-      _ => const ['default'],
-    };
-    for (final date in reminder.recurrence.datesWithin(
-      startInclusive,
-      endInclusive,
-    )) {
+    late final Iterable<LocalDate> dates;
+    late final Iterable<String> stages;
+    if (reminder.trigger case final EventReminderTrigger trigger) {
+      final occasion = occasionsById[trigger.occasionId];
+      dates =
+          occasion != null &&
+              occasion.date.compareTo(startInclusive) >= 0 &&
+              occasion.date.compareTo(endInclusive) <= 0
+          ? [occasion.date]
+          : const [];
+      stages = trigger.stages.map((stage) => stage.id);
+    } else {
+      dates = reminder.recurrence.datesWithin(startInclusive, endInclusive);
+      stages = const ['default'];
+    }
+    for (final date in dates) {
       for (final stageId in stages) {
         final candidate = ReminderOccurrenceCandidate(
           reminderId: reminder.id,
           recurrenceDate: date,
           stageId: stageId,
         );
+        desiredKeys.add(candidate.logicalIdentity);
         if (!existingKeys.contains(candidate.logicalIdentity)) {
           additions.add(candidate);
         }
@@ -102,9 +115,20 @@ ReminderOccurrenceReconciliation planReminderOccurrenceReconciliation({
           return false;
         }
         final reminder = byId[occurrence.reminderId];
-        return reminder == null ||
+        if (reminder == null ||
             !reminder.enabled ||
-            _blockedByConsent(reminder, cycleConsentGranted);
+            _blockedByConsent(reminder, cycleConsentGranted)) {
+          return true;
+        }
+        if (reminder.trigger case final EventReminderTrigger trigger) {
+          final occasion = occasionsById[trigger.occasionId];
+          return occasion == null ||
+              occurrence.recurrenceDate != occasion.date ||
+              !trigger.stages.any((stage) => stage.id == occurrence.stageId);
+        }
+        return occurrence.recurrenceDate.compareTo(startInclusive) >= 0 &&
+            occurrence.recurrenceDate.compareTo(endInclusive) <= 0 &&
+            !desiredKeys.contains(occurrence.logicalIdentity);
       })
       .toList(growable: false);
 

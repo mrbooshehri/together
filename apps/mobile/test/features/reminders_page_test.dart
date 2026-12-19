@@ -44,8 +44,9 @@ void main() {
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Plan a small surprise'), findsOneWidget);
-    expect(find.textContaining('Delivery not scheduled'), findsOneWidget);
+    expect(find.text('Plan a small surprise'), findsWidgets);
+    expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    expect(find.textContaining('Dec 17, 2026'), findsOneWidget);
     final reminders = await app.scheduling.watchReminderDefinitions().first;
     expect(reminders, hasLength(1));
     final trigger = reminders.single.trigger as SpontaneousReminderTrigger;
@@ -88,8 +89,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Synthetic reminder');
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
-    expect(find.text('Synthetic reminder'), findsOneWidget);
-    expect(find.textContaining('Delivery not scheduled'), findsOneWidget);
+    expect(find.text('Synthetic reminder'), findsWidgets);
+    expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    expect(find.textContaining('Dec 24, 2026'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Reminder options'));
     await tester.pumpAndSettle();

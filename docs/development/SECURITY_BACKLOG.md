@@ -70,6 +70,10 @@ Consolidated acceptance exercised fresh encrypted initialization, the v1-to-v5 u
 - No claim that process-kill tests prove power-loss durability, that x86_64 proves ARM64 compatibility, or that same-host builds prove reproducibility.
 - If a device-bound key is missing or unusable, preserve encrypted data and stop. Do not generate a replacement, reset the database or fall back to plaintext.
 
+### D5 reminder reconciliation follow-up (2026-12-19)
+
+The application now exposes a bounded, visible 30-day occurrence reconciliation when the Reminders page is opened. Its input includes the current Cycle enabled, explicit-consent and concealment state; pending/scheduled Cycle-dependent occurrences are planned for cancellation when the input no longer authorizes them. Session tests cover idempotence, consent withdrawal and occasion-date changes. A SQLCipher repository integration test covers the same transactional rule but has not been run because current AndroidX test Maven metadata resolution returns HTTP 403. Therefore automatic consent-driven pending-schedule invalidation remains **unverified** for encrypted persistence and real Cycle settings UX. This adds no security clearance and does not enable Android notification delivery or production persistence.
+
 ## Change control
 
 Update this backlog as requirements are implemented and independently verified. Mark items **PASS** only with recorded evidence and reviewer acceptance; do not close a requirement by changing the selected engine or by completing a disposable POC. Update `docs/product/ROADMAP.md`, `docs/product/ACCEPTANCE_CRITERIA.md` and `docs/development/HANDOVER.md` when status changes.

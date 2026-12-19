@@ -690,6 +690,61 @@ void main() {
       );
     },
   );
+
+  test(
+    'occasion date changes reconcile linked preparation occurrences',
+    () async {
+      final application = app();
+      final container = ProviderContainer(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final commands = container.read(schedulingCommandsProvider(application));
+      final occasion = Occasion(
+        id: id(411),
+        title: 'Synthetic anniversary',
+        date: LocalDate(2026, 12, 10),
+      );
+      await commands.saveOccasion(occasion);
+      final reminder = ReminderDefinition(
+        id: id(412),
+        title: 'Prepare for anniversary',
+        trigger: EventReminderTrigger(
+          occasionId: occasion.id,
+          stages: [ReminderTriggerStage(id: 'lead', offsetMinutes: -1440)],
+        ),
+        recurrence: ReminderRecurrenceRule.once(date: occasion.date),
+        createdAt: instant(1),
+        modifiedAt: instant(1),
+      );
+      await commands.saveReminder(reminder);
+
+      final first = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 1),
+        endInclusive: LocalDate(2026, 12, 31),
+        cycleConsentGranted: false,
+      );
+      final prior = first.created.single;
+      expect(prior.recurrenceDate, occasion.date);
+
+      await commands.saveOccasion(
+        Occasion(
+          id: occasion.id,
+          title: occasion.title,
+          date: LocalDate(2026, 12, 20),
+        ),
+      );
+      final moved = await commands.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 1),
+        endInclusive: LocalDate(2026, 12, 31),
+        cycleConsentGranted: false,
+      );
+      expect(moved.created, hasLength(1));
+      expect(moved.created.single.recurrenceDate, LocalDate(2026, 12, 20));
+      expect(moved.cancelled, hasLength(1));
+      expect(moved.cancelled.single.id, prior.id);
+    },
+  );
 }
 
 final class _MemoryCalendarSourceRepository

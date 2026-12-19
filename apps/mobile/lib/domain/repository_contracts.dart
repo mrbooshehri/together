@@ -66,6 +66,15 @@ final class RepositoryDateRange {
 
   bool contains(LocalDate date) =>
       date.compareTo(startInclusive) >= 0 && date.compareTo(endInclusive) <= 0;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RepositoryDateRange &&
+      startInclusive == other.startInclusive &&
+      endInclusive == other.endInclusive;
+
+  @override
+  int get hashCode => Object.hash(startInclusive, endInclusive);
 }
 
 /// Filter values are canonical codes, never localized display labels.
@@ -105,6 +114,15 @@ final class ReminderOccurrenceQuery {
 
   final RepositoryDateRange dateRange;
   final UuidV4? reminderId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReminderOccurrenceQuery &&
+      dateRange == other.dateRange &&
+      reminderId == other.reminderId;
+
+  @override
+  int get hashCode => Object.hash(dateRange, reminderId);
 }
 
 final class PartnerPreferenceQuery {

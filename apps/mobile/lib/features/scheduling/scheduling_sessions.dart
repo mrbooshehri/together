@@ -1135,6 +1135,7 @@ final class SchedulingApplicationSession {
   }) {
     final plan = planReminderOccurrenceReconciliation(
       definitions: _reminders,
+      occasions: _occasions,
       existing: _occurrences,
       startInclusive: startInclusive,
       endInclusive: endInclusive,
