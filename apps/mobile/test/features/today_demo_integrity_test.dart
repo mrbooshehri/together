@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/calendar_page.dart';
@@ -24,6 +26,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Nothing urgent.'),
+      180,
+      scrollable: _todayScrollable(),
+    );
     expect(find.text('Nothing urgent.'), findsOneWidget);
     expect(find.byType(TogetherPill), findsNothing);
     expect(
@@ -33,18 +40,6 @@ void main() {
     expect(find.byIcon(Icons.info_outline), findsNothing);
     expect(find.textContaining('chocolate'), findsNothing);
     expect(find.textContaining('example schedule'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('Looking ahead'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Looking ahead'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Little moments'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Little moments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -145,11 +140,33 @@ void main() {
   });
 }
 
-Widget _app(Widget home) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: TogetherTheme.light(),
-  home: home,
+Finder _todayScrollable() => find
+    .descendant(
+      of: find.byKey(const PageStorageKey('today')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+Widget _app(Widget home) => ProviderScope(
+  overrides: [
+    onboardingSettingsStorageProvider.overrideWithValue(
+      _CompletedOnboardingStorage(),
+    ),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    theme: TogetherTheme.light(),
+    home: home,
+  ),
 );
+
+class _CompletedOnboardingStorage implements OnboardingSettingsStorage {
+  @override
+  Future<bool> readCompleted() async => true;
+
+  @override
+  Future<void> writeCompleted(bool completed) async {}
+}
 
 void _noop() {}

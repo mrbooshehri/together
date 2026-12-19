@@ -25,11 +25,13 @@ class TogetherApp extends StatefulWidget {
     super.key,
     this.showShowcase = DemoConfiguration.designSystem,
     this.appearanceStorage,
+    this.onboardingStorage,
     this.clock,
     this.demoSettings,
   });
   final bool showShowcase;
   final AppearanceSettingsStorage? appearanceStorage;
+  final OnboardingSettingsStorage? onboardingStorage;
   final AppClock? clock;
   final DemoSettings? demoSettings;
   @override
@@ -43,6 +45,10 @@ class _TogetherAppState extends State<TogetherApp> {
       if (widget.appearanceStorage != null)
         appearanceSettingsStorageProvider.overrideWithValue(
           widget.appearanceStorage!,
+        ),
+      if (widget.onboardingStorage != null)
+        onboardingSettingsStorageProvider.overrideWithValue(
+          widget.onboardingStorage!,
         ),
       if (widget.clock != null)
         appClockProvider.overrideWithValue(widget.clock!),

@@ -21,7 +21,7 @@ void main() {
   testWidgets('switching sections does not create Android Back history', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Calendar').last);
@@ -41,7 +41,7 @@ void main() {
   testWidgets('Planning navigator retains its synthetic nested route', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
 
     final planningHost = find.byWidgetPredicate(
@@ -81,9 +81,19 @@ void main() {
   testWidgets('Today opens retained Planning and Back returns to Today', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('today-your-plans')),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('today')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
     expect(find.text('Planning'), findsOneWidget);
@@ -121,7 +131,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+    tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(const PageStorageKey('today')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
     expect(find.text('Make the little things count.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('today-your-plans')),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('today')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
     expect(
@@ -158,7 +190,7 @@ void main() {
   testWidgets('Plan a moment opens the shared plan type selection sheet', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Quick actions'));
@@ -182,7 +214,7 @@ void main() {
   testWidgets('Quick Action creates a Simple Plan and opens it in Planning', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Quick actions'));
@@ -220,8 +252,18 @@ void main() {
   });
 
   testWidgets('Your plans creation is reflected on Today', (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('today-your-plans')),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('today')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Create your first plan'));
@@ -250,7 +292,7 @@ void main() {
   testWidgets('Your Space retains its child route and returns to origin', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
@@ -305,7 +347,7 @@ void main() {
   });
 
   testWidgets("starts on Today and switches destinations", (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     expect(find.text("Make the little things count."), findsOneWidget);
     await tester.tap(find.text("Calendar").last);
@@ -325,17 +367,30 @@ void main() {
   testWidgets(
     'Calendar Reminders entry is honest and Back returns to Calendar',
     (tester) async {
-      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpWidget(_returningUserApp());
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calendar').last);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
       await tester.pumpAndSettle();
       expect(find.text('Reminders'), findsOneWidget);
-      expect(find.text('This section is not available yet.'), findsOneWidget);
+      expect(
+        find.textContaining('Delivery is not scheduled yet.'),
+        findsOneWidget,
+      );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Calendar'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Make time for what matters.'),
+        160,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('calendar')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.text('Make time for what matters.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -343,7 +398,7 @@ void main() {
   testWidgets('Insights opens the Goals workflow without changing Today', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
@@ -381,7 +436,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets("quick actions and appearance work", (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip("Quick actions"));
     await tester.pumpAndSettle();
@@ -430,7 +485,7 @@ void main() {
   });
 
   testWidgets('Your Space connects About her and Settings', (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -491,7 +546,7 @@ void main() {
   testWidgets('Remember something saves to the shared About her collection', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Quick actions'));
     await tester.pumpAndSettle();
@@ -534,7 +589,7 @@ void main() {
   testWidgets('Quick Action saves an idea without leaving its origin', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
@@ -565,7 +620,7 @@ void main() {
   testWidgets('Your Space opens the shared general activity library', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -590,7 +645,7 @@ void main() {
   });
 
   testWidgets('Your Space opens the Saved Ideas collection', (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -713,4 +768,15 @@ class _TestAppearanceStorage implements AppearanceSettingsStorage {
 
   @override
   Future<void> writeAppearance(String value) async {}
+}
+
+Widget _returningUserApp() =>
+    TogetherApp(onboardingStorage: _CompletedOnboardingStorage());
+
+class _CompletedOnboardingStorage implements OnboardingSettingsStorage {
+  @override
+  Future<bool> readCompleted() async => true;
+
+  @override
+  Future<void> writeCompleted(bool completed) async {}
 }

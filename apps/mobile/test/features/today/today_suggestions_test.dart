@@ -45,7 +45,7 @@ void main() {
       find.byKey(const ValueKey('today-first-run-orientation')),
       findsOneWidget,
     );
-    expect(find.textContaining('not saved after it ends'), findsOneWidget);
+    expect(find.textContaining('Content is session-only;'), findsOneWidget);
     expect(find.text('Make the little things count.'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('today-first-run-start')));

@@ -164,11 +164,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Together helps you make room for small, thoughtful moments. You choose what to add and when to act. Start with Today, then explore Planning, Ideas, Calendar and Care when they are useful.',
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'For now, personal content stays in this app session and is not saved after it ends. Encrypted storage is not ready yet, so use synthetic data only.',
+                'Thoughtful moments, on your terms. Content is session-only; use synthetic data until encrypted storage is ready.',
               ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
