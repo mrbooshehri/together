@@ -145,6 +145,29 @@ final class RemindersPage extends ConsumerWidget {
                                       final commands = ref.read(
                                         schedulingCommandsProvider(application),
                                       );
+                                      if (value == 'enable') {
+                                        final now = UtcInstant.fromDateTime(
+                                          application.clock(),
+                                        );
+                                        await commands.saveReminder(
+                                          ReminderDefinition(
+                                            id: reminder.id,
+                                            title: reminder.title,
+                                            trigger: reminder.trigger,
+                                            recurrence: reminder.recurrence,
+                                            enabled: true,
+                                            createdAt: reminder.createdAt,
+                                            modifiedAt:
+                                                now.compareTo(
+                                                      reminder.createdAt,
+                                                    ) <
+                                                    0
+                                                ? reminder.createdAt
+                                                : now,
+                                          ),
+                                        );
+                                        return;
+                                      }
                                       if (value == 'disable') {
                                         await commands.disableReminder(
                                           reminder.id,
@@ -161,6 +184,11 @@ final class RemindersPage extends ConsumerWidget {
                                         const PopupMenuItem(
                                           value: 'disable',
                                           child: Text('Disable reminder'),
+                                        ),
+                                      if (!reminder.enabled)
+                                        const PopupMenuItem(
+                                          value: 'enable',
+                                          child: Text('Enable reminder'),
                                         ),
                                       if (_canEditGeneralReminder(reminder) ||
                                           _canEditOccasionReminder(reminder))

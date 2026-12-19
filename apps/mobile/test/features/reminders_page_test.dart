@@ -163,6 +163,11 @@ void main() {
     await tester.tap(find.text('Disable reminder'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Disabled'), findsOneWidget);
+    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enable reminder'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Enabled'), findsOneWidget);
   });
 
   testWidgets('upcoming reminders are ordered by projected date', (
