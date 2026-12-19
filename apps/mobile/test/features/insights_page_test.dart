@@ -773,7 +773,9 @@ void main() {
   testWidgets(
     'shell preserves selected reporting period after destination switch',
     (tester) async {
-      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpWidget(
+        TogetherApp(clock: () => DateTime(2026, 12, 1, 15)),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();

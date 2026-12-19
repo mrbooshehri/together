@@ -69,7 +69,7 @@ R1.1 showcase startup reported 46 skipped frames. This is an observation only; c
 
 Two existing Flutter tests fail on the current branch and were reproduced against pre-M1 `HEAD`; they are not regressions from M1:
 
-- `apps/mobile/test/features/insights_page_test.dart` — `shell preserves selected reporting period after destination switch` expects a fixed December 2026 label while the shell test uses the live application clock.
+- Resolved 2026-12-19: `apps/mobile/test/features/insights_page_test.dart` — `shell preserves selected reporting period after destination switch` now injects a fixed application clock for its fixed December 2026 expectation. The test passes in the combined Insights and shell suite (45 tests); no production behavior changed.
 - `apps/mobile/test/shell/responsive_test.dart` — `modal and nested route close before returning through tabs` times out at `pumpAndSettle` while opening the Quick Log sheet.
 
 The M1 checkpoint full suite reported 619 passing and these two failing tests. Track remediation independently; do not weaken either assertion as part of navigation work.
