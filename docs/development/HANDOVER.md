@@ -22,6 +22,12 @@ Settings now gives specific current-state explanations for Notifications, Calend
 
 Focused verification from `apps/mobile`: the Your Space/Settings shell test passed, including Notifications and Data management navigation; `flutter analyze --no-pub` reported no issues. The managed debug APK was hot-reloaded on the visible API 36 16 KB emulator. Settings → Notifications was reopened after reload and visually confirmed to say “Delivery is disabled”; no Flutter exception or layout overflow appeared in the log review. Runtime screenshot `/tmp/together-notification-details-corrected.png` is outside Git. No synthetic or personal records were entered.
 
+## D9 — close responsive root-modal regression (2026-12-19)
+
+The historical `responsive_test.dart` timeout reproduced when Quick Log opened without a test Android time-zone response; its loading indicator prevented `pumpAndSettle`. Injecting the deterministic `Asia/Tehran` zone allows the form to load. The old “Log a gesture” expectation was also stale; the current action is “Log an action.” The test now asserts that the root modal blocks dock selection changes until dismissed, following the global modal rule.
+
+Verification from `apps/mobile`: the responsive suite passed **14 tests**, covering widths 320/375/390/430 dp at 1×/1.5×/2× text, root modal dock coverage, and landscape. `flutter analyze --no-pub` reported no issues. This is a test-fixture/expectation correction; production code was not changed, so no additional Android reload was required.
+
 **Current continuation:** D5 remains the active milestone. A local debug APK is buildable with the cached dependency graph and `--no-pub`; no change to production security or notification gates. The release failure is limited to release generation run with `--no-pub`: Flutter skips mode-specific plugin registrant regeneration in that mode, leaving the stale debug registrant's dev-only IntegrationTestPlugin reference. A normal release attempt stalled in Pub resolution for 90 seconds; `flutter build apk --offline` is not a supported command option. No release APK exists. Next continue approved D5 coverage and safe source validation; continue independent D6–D9 work where D5 evidence is unavailable. Do not add unsupported/unlicensed holiday dates, synthesize Android provider rows through restricted shell writes, enable notifications, or open production persistence.
 
 ## D9 release-build diagnosis — continuation required (2026-12-19)

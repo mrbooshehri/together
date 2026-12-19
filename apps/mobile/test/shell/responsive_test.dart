@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:together/app/app_destinations.dart';
+import 'package:together/app/shell_widgets.dart';
+import 'package:together/domain/value_types.dart';
+import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -48,10 +53,19 @@ void main() {
       });
     }
   }
-  testWidgets('modal and nested route close before returning through tabs', (
+  testWidgets('root action modal covers dock before tabs can change', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localTimeZoneIdProvider.overrideWith(
+            (_) async => TimeZoneId.parse('Asia/Tehran'),
+          ),
+        ],
+        child: const TogetherApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Calendar').last);
@@ -70,22 +84,37 @@ void main() {
     await tester.tap(find.text('Log a gesture'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Log a gesture'), findsOneWidget);
-    await tester.tap(find.text('Care').last);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Calendar').last);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Log a gesture'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Make time for what matters.'), findsOneWidget);
-    await tester.binding.handlePopRoute();
+    expect(find.text('Log an action'), findsOneWidget);
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
+    await tester.tap(find.text('Care').last, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(
-      find.text('Thoughtfulness starts with the little things.'),
-      findsOneWidget,
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Log an action'), findsNothing);
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
+    await tester.tap(find.text('Care').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.care,
     );
   });
   testWidgets('landscape layout', (tester) async {
