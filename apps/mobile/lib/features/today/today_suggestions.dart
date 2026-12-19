@@ -1,4 +1,5 @@
 import '../../domain/activity_definition.dart';
+import '../../domain/availability_models.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
 import '../care/care_activity_adapter.dart';
@@ -95,6 +96,20 @@ ActivityDefinition? savedActivityThought({
   });
   return candidates.firstOrNull?.activity;
 }
+
+/// True only for an explicit user-entered full-day unavailability exception.
+/// Missing rules and timed commitments do not imply a full-day conflict.
+bool userMarkedUnavailableAllDay({
+  required Iterable<AvailabilityException> exceptions,
+  required LocalDate date,
+}) => exceptions.any(
+  (exception) =>
+      exception.subject == AvailabilitySubject.user &&
+      !exception.isAvailable &&
+      exception.startTime == null &&
+      exception.date == date &&
+      exception.appliesAt(date, LocalTime(0, 0)),
+);
 
 bool _preferenceMatchesActivity(
   CarePreference preference,

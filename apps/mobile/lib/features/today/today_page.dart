@@ -6,6 +6,7 @@ import '../../app/application_state.dart';
 import '../../app/demo_configuration.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import '../agenda/agenda_data.dart';
 import '../calendar/calendar_category.dart';
@@ -136,6 +137,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final cycleState = sessions == null
         ? null
         : ref.watch(cycleFeatureStateProvider(sessions.care));
+    final availabilityState = sessions == null
+        ? null
+        : ref.watch(availabilityConfigurationProvider(sessions));
     final thought = demo
         ? null
         : upcomingOccasionThought(
@@ -143,7 +147,16 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             now: now,
           );
     final cycle = cycleState?.asData?.value.session;
-    final activityThought = demo || thought != null
+    final availability = availabilityState?.asData?.value;
+    final todayDate = LocalDate(now.year, now.month, now.day);
+    final activityThought =
+        demo ||
+            thought != null ||
+            availability == null ||
+            userMarkedUnavailableAllDay(
+              exceptions: availability.exceptions,
+              date: todayDate,
+            )
         ? null
         : savedActivityThought(
             activities: activityState?.asData?.value ?? const [],

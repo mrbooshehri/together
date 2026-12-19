@@ -6,6 +6,7 @@ import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/activity_definition.dart';
+import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
@@ -230,6 +231,39 @@ void main() {
         allowCycleContexts: true,
       ),
       same(preparation),
+    );
+  });
+
+  test('only an explicit full-day user exception blocks a day thought', () {
+    final date = LocalDate(2026, 6, 15);
+    final unavailable = AvailabilityException(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000401'),
+      subject: AvailabilitySubject.user,
+      provenance: AvailabilityProvenance.userEntered,
+      date: date,
+      isAvailable: false,
+    );
+    final timedBusy = AvailabilityException(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000402'),
+      subject: AvailabilitySubject.user,
+      provenance: AvailabilityProvenance.userEntered,
+      date: date,
+      startTime: LocalTime(14, 0),
+      endTime: LocalTime(15, 0),
+      isAvailable: false,
+    );
+
+    expect(
+      userMarkedUnavailableAllDay(exceptions: [unavailable], date: date),
+      isTrue,
+    );
+    expect(
+      userMarkedUnavailableAllDay(exceptions: [timedBusy], date: date),
+      isFalse,
+    );
+    expect(
+      userMarkedUnavailableAllDay(exceptions: const [], date: date),
+      isFalse,
     );
   });
 
