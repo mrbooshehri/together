@@ -10,6 +10,9 @@ import '../../l10n/app_localizations.dart';
 import '../agenda/agenda_data.dart';
 import '../calendar/calendar_category.dart';
 import '../calendar/calendar_scheduled_records.dart';
+import '../care/care_activity_providers.dart';
+import '../care/care_personal_data_providers.dart';
+import '../care/cycle_data_providers.dart';
 import '../insights/recorded_action_providers.dart';
 import '../scheduling/scheduling_data_providers.dart';
 import 'today_suggestions.dart';
@@ -124,15 +127,46 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final occasionState = sessions == null
         ? null
         : ref.watch(planningOccasionsProvider(sessions));
+    final activityState = sessions == null
+        ? null
+        : ref.watch(careActivityDefinitionsProvider(sessions.care.activities));
+    final preferenceState = sessions == null
+        ? null
+        : ref.watch(carePreferenceItemsProvider(sessions.care));
+    final cycleState = sessions == null
+        ? null
+        : ref.watch(cycleFeatureStateProvider(sessions.care));
     final thought = demo
         ? null
         : upcomingOccasionThought(
             occasions: occasionState?.asData?.value ?? const [],
             now: now,
           );
-    final visibleThought = thought?.occasionId.value == dismissedThoughtId
+    final cycle = cycleState?.asData?.value.session;
+    final activityThought = demo || thought != null
+        ? null
+        : savedActivityThought(
+            activities: activityState?.asData?.value ?? const [],
+            preferences: preferenceState?.asData?.value ?? const [],
+            now: now,
+            allowCycleContexts:
+                cycle?.enabled == true &&
+                cycle?.consent == true &&
+                cycle?.hidden == false,
+          );
+    final occasionThoughtId = thought == null
+        ? null
+        : 'occasion:${thought.occasionId.value}';
+    final activityThoughtId = activityThought == null
+        ? null
+        : 'activity:${activityThought.id.value}';
+    final visibleThought = occasionThoughtId == dismissedThoughtId
         ? null
         : thought;
+    final visibleActivityThought =
+        visibleThought == null && activityThoughtId != dismissedThoughtId
+        ? activityThought
+        : null;
     final scheduledRecords = scheduleState?.asData?.value;
     final agenda = _agendaFor(scheduledRecords);
     final todayItems = agendaForDay(agenda.items, now);
@@ -190,16 +224,24 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         snoozed: snoozed,
         demo: demo,
         suggestion: suggestions[alternative],
-        contextualThought: visibleThought == null
+        contextualThought: visibleThought != null
+            ? '${visibleThought.title} is coming up ${visibleThought.daysUntil == 0 ? 'today' : 'in ${visibleThought.daysUntil} days'}. If helpful, take a moment to consider whether you want to prepare.'
+            : visibleActivityThought == null
             ? null
-            : '${visibleThought.title} is coming up ${visibleThought.daysUntil == 0 ? 'today' : 'in ${visibleThought.daysUntil} days'}. If helpful, take a moment to consider whether you want to prepare.',
+            : 'You saved “${visibleActivityThought.name}” for future planning. See whether it fits what you both want today.',
+        contextualHeading: visibleThought != null
+            ? 'An occasion is coming up.'
+            : 'A saved activity may be relevant.',
         onDone: complete,
         onUndo: undo,
         onLater: _snooze,
-        onDismissThought: visibleThought == null
+        onDismissThought:
+            visibleThought == null && visibleActivityThought == null
             ? null
             : () => setState(
-                () => dismissedThoughtId = visibleThought.occasionId.value,
+                () => dismissedThoughtId = visibleThought != null
+                    ? occasionThoughtId
+                    : activityThoughtId,
               ),
         onAnother: demo
             ? () => setState(
@@ -208,9 +250,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             : null,
         onWhy: demo && alternative == 0
             ? _why
-            : visibleThought == null
+            : visibleThought != null
+            ? _whyContextualThought
+            : visibleActivityThought == null
             ? null
-            : _whyContextualThought,
+            : _whySavedActivityThought,
       ),
     ];
     if (demo) {
@@ -479,6 +523,16 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       ),
     ),
   );
+
+  void _whySavedActivityThought() => showTogetherModal<void>(
+    context,
+    (_) => const Padding(
+      padding: EdgeInsets.all(24),
+      child: Text(
+        'This activity is from your library, is marked for future planning, and matches an active Like you saved for the same Care category and context. A matching Dislike excludes that category in the context; a Boundary excludes activities in its context. This does not assume availability or create a plan, reminder, message, or recorded action.',
+      ),
+    ),
+  );
 }
 
 final class _LookingAhead extends StatelessWidget {
@@ -688,6 +742,7 @@ class _Featured extends StatelessWidget {
     required this.demo,
     required this.suggestion,
     required this.contextualThought,
+    required this.contextualHeading,
     required this.onDone,
     required this.onUndo,
     required this.onLater,
@@ -698,6 +753,7 @@ class _Featured extends StatelessWidget {
   final bool completed, snoozed, demo;
   final String suggestion;
   final String? contextualThought;
+  final String contextualHeading;
   final VoidCallback onDone, onUndo, onLater;
   final VoidCallback? onDismissThought;
   final VoidCallback? onWhy;
@@ -735,7 +791,7 @@ class _Featured extends StatelessWidget {
                 : demo
                 ? s.featuredHeading
                 : contextualThought != null
-                ? 'An occasion is coming up.'
+                ? contextualHeading
                 : 'Nothing urgent.',
             style: Theme.of(c).textTheme.headlineSmall,
           ),

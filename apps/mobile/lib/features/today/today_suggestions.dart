@@ -1,5 +1,8 @@
+import '../../domain/activity_definition.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/value_types.dart';
+import '../care/care_activity_adapter.dart';
+import '../care/care_preferences_model.dart';
 
 /// A transparent reflection prompt grounded in an occasion the user saved.
 /// This is not a task, recommendation, or commitment.
@@ -50,4 +53,59 @@ TodayOccasionThought? upcomingOccasionThought({
         : a.occasionId.value.compareTo(b.occasionId.value);
   });
   return candidates.firstOrNull;
+}
+
+/// Selects one saved activity that the user marked for future planning.
+/// Active contextual Likes increase relevance; Dislikes and Boundaries in
+/// that same context exclude the activity. The title/notes are never mined for
+/// meaning, and availability is not inferred.
+ActivityDefinition? savedActivityThought({
+  required Iterable<ActivityDefinition> activities,
+  required Iterable<CarePreference> preferences,
+  required DateTime now,
+  bool allowCycleContexts = false,
+}) {
+  final candidates = <({ActivityDefinition activity, int likes})>[];
+  for (final activity in activities) {
+    if (!activity.planningAvailable) continue;
+    final applicable = preferencesForCareActivity(
+      activity: activity,
+      preferences: preferences,
+      now: now,
+      allowCycleContexts: allowCycleContexts,
+    );
+    if (applicable.any((preference) {
+      if (preference.type == PreferenceType.boundary) return true;
+      return _preferenceMatchesActivity(preference, activity) &&
+          preference.type == PreferenceType.dislike;
+    })) {
+      continue;
+    }
+    final likes = applicable.where((preference) {
+      return preference.type == PreferenceType.like &&
+          _preferenceMatchesActivity(preference, activity);
+    }).length;
+    if (likes > 0) candidates.add((activity: activity, likes: likes));
+  }
+  candidates.sort((a, b) {
+    final byLikes = b.likes.compareTo(a.likes);
+    return byLikes != 0
+        ? byLikes
+        : a.activity.id.value.compareTo(b.activity.id.value);
+  });
+  return candidates.firstOrNull?.activity;
+}
+
+bool _preferenceMatchesActivity(
+  CarePreference preference,
+  ActivityDefinition activity,
+) {
+  final category = activity.category;
+  if (category == null) return false;
+  final expected = switch (preference.category) {
+    PreferenceCategory.comfort => ActivityCategoryCode.careComfort,
+    PreferenceCategory.practical => ActivityCategoryCode.carePracticalHelp,
+    PreferenceCategory.food || PreferenceCategory.boundaries => null,
+  };
+  return expected != null && category.categoryCode == expected;
 }

@@ -5,11 +5,13 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_snapshot.dart';
+import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/today/today_page.dart';
 import 'package:together/features/today/today_suggestions.dart';
+import 'package:together/features/care/care_preferences_model.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -148,6 +150,167 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('saved activity thought respects explicit contexts and constraints', () {
+    ActivityDefinition activity(int suffix, ActivityContextCode context) =>
+        ActivityDefinition(
+          id: UuidV4.parse(
+            '00000000-0000-4000-8000-${suffix.toString().padLeft(12, '0')}',
+          ),
+          name: 'Synthetic activity $suffix',
+          categoryCode: ActivityCategoryCode.activityCare,
+          careCategoryCode: ActivityCategoryCode.careComfort,
+          contextCodes: [context],
+          createdAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+          modifiedAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+        );
+    CarePreference preference(
+      String id,
+      PreferenceType type,
+      PreferenceContext context,
+    ) => CarePreference(
+      id: id,
+      title: 'Synthetic preference',
+      category: PreferenceCategory.comfort,
+      type: type,
+      context: context,
+      duration: PreferenceDuration.untilChanged,
+      createdAt: DateTime(2026, 6, 1),
+      updatedAt: DateTime(2026, 6, 1),
+    );
+
+    final everyday = activity(1, ActivityContextCode.everydayCare);
+    final preparation = activity(2, ActivityContextCode.periodPreparation);
+    expect(
+      savedActivityThought(
+        activities: [everyday, preparation],
+        preferences: [
+          preference(
+            'like-everyday',
+            PreferenceType.like,
+            PreferenceContext.everyday,
+          ),
+          preference(
+            'boundary-preparation',
+            PreferenceType.boundary,
+            PreferenceContext.preparation,
+          ),
+        ],
+        now: DateTime(2026, 6, 15),
+      ),
+      same(everyday),
+    );
+    expect(
+      savedActivityThought(
+        activities: [preparation],
+        preferences: [
+          preference(
+            'like-cycle',
+            PreferenceType.like,
+            PreferenceContext.preparation,
+          ),
+        ],
+        now: DateTime(2026, 6, 15),
+        allowCycleContexts: false,
+      ),
+      isNull,
+    );
+    expect(
+      savedActivityThought(
+        activities: [preparation],
+        preferences: [
+          preference(
+            'like-cycle',
+            PreferenceType.like,
+            PreferenceContext.preparation,
+          ),
+        ],
+        now: DateTime(2026, 6, 15),
+        allowCycleContexts: true,
+      ),
+      same(preparation),
+    );
+  });
+
+  testWidgets('Today explains and dismisses a relevant saved activity', (
+    tester,
+  ) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(),
+    );
+    final activity = ActivityDefinition(
+      id: UuidV4.parse('00000000-0000-4000-8000-000000000301'),
+      name: 'Synthetic evening walk',
+      categoryCode: ActivityCategoryCode.activityCare,
+      careCategoryCode: ActivityCategoryCode.careComfort,
+      contextCodes: [ActivityContextCode.everydayCare],
+      createdAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+      modifiedAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+    );
+    app.care.activities.create(activity, now: app.clock());
+    app.care.preferences.add(
+      CarePreference(
+        id: 'synthetic-like',
+        title: 'Enjoys quiet walks',
+        category: PreferenceCategory.comfort,
+        type: PreferenceType.like,
+        context: PreferenceContext.everyday,
+        duration: PreferenceDuration.untilChanged,
+        createdAt: app.clock(),
+        updatedAt: app.clock(),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: app.clock,
+            sessions: app,
+            demoSettings: const DemoSettings(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A saved activity may be relevant.'), findsOneWidget);
+    expect(
+      find.textContaining('You saved “Synthetic evening walk”'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Why this suggestion?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('matches an active Like'), findsOneWidget);
+    expect(find.textContaining('does not assume availability'), findsOneWidget);
+    Navigator.of(tester.element(find.textContaining('matches an active Like')))
+        .pop();
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -240));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Not now'));
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.text('A saved activity may be relevant.'), findsNothing);
+    expect(find.text('Nothing urgent.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Today explains and dismisses a saved upcoming occasion', (
