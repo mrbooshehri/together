@@ -1,5 +1,6 @@
 import '../../domain/activity_definition.dart';
 import '../../domain/value_types.dart';
+import 'care_preferences_model.dart';
 
 /// Backward-compatible name for the canonical Care subtype enum.
 typedef ActivityCategory = CareActivityCategory;
@@ -45,6 +46,36 @@ ActivityContextCode contextCodeForCare(CareContext context) =>
       CareContext.duringRecordedPeriod =>
         ActivityContextCode.duringRecordedPeriod,
     };
+
+/// Returns only user-authored preferences whose explicit context matches the
+/// activity. Menstrual contexts are hidden unless the caller has verified
+/// active consent and the user has not concealed Cycle information.
+List<CarePreference> preferencesForCareActivity({
+  required ActivityDefinition activity,
+  required Iterable<CarePreference> preferences,
+  required DateTime now,
+  bool allowCycleContexts = false,
+}) {
+  final contexts = <PreferenceContext>{};
+  for (final context in activity.contextCodes) {
+    final mapped = switch (context.value) {
+      'care.any_time' => PreferenceContext.anyTime,
+      'care.everyday' => PreferenceContext.everyday,
+      'care.period_preparation' when allowCycleContexts =>
+        PreferenceContext.preparation,
+      'care.recorded_period' when allowCycleContexts =>
+        PreferenceContext.recordedPeriod,
+      _ => null,
+    };
+    if (mapped != null) contexts.add(mapped);
+  }
+  return List.unmodifiable(
+    preferences.where(
+      (preference) =>
+          !preference.isExpired(now) && contexts.any(preference.appliesTo),
+    ),
+  );
+}
 
 ActivityDefinition createCareActivityDefinition({
   required String id,

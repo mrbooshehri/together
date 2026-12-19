@@ -12,6 +12,7 @@ import 'care_activity_providers.dart';
 import 'care_activity_details.dart';
 import 'care_activity_form.dart';
 import 'care_activity_library.dart';
+import 'care_preferences_model.dart';
 
 enum ActivityLibraryPresentation { care, general }
 
@@ -23,12 +24,18 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     this.presentation = ActivityLibraryPresentation.care,
     this.onProfile,
     this.onBack,
+    this.preferences = const [],
+    this.allowCycleContexts = false,
+    this.clock,
   });
 
   final CareActivitySession session;
   final ActivityLibraryPresentation presentation;
   final VoidCallback? onProfile;
   final VoidCallback? onBack;
+  final List<CarePreference> preferences;
+  final bool allowCycleContexts;
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<CareActivitiesPage> createState() => _CareActivitiesPageState();
@@ -109,6 +116,12 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       context,
       (_) => CareActivityDetailsSheet(
         activity: activity,
+        applicablePreferences: preferencesForCareActivity(
+          activity: activity,
+          preferences: widget.preferences,
+          now: (widget.clock ?? DateTime.now)(),
+          allowCycleContexts: widget.allowCycleContexts,
+        ),
         onAvailabilityChanged: (available) =>
             unawaited(_setPlanningAvailable(activity, available)),
       ),

@@ -54,6 +54,79 @@ void main() {
     );
   });
 
+  test('matches only active explicitly shared activity contexts', () {
+    final everyday = testActivityDefinition(
+      id: 'everyday-context',
+      name: 'Everyday gesture',
+      context: CareContext.everydayCare,
+    );
+    final everydayPreference = CarePreference(
+      id: 'everyday-pref',
+      title: 'Quiet time is welcome',
+      category: PreferenceCategory.comfort,
+      type: PreferenceType.like,
+      context: PreferenceContext.everyday,
+      duration: PreferenceDuration.untilChanged,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final cyclePreference = CarePreference(
+      id: 'cycle-pref',
+      title: 'Prepare a warm pack',
+      category: PreferenceCategory.comfort,
+      type: PreferenceType.like,
+      context: PreferenceContext.preparation,
+      duration: PreferenceDuration.untilChanged,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final expired = CarePreference(
+      id: 'expired-pref',
+      title: 'Temporary note',
+      category: PreferenceCategory.practical,
+      type: PreferenceType.dislike,
+      context: PreferenceContext.everyday,
+      duration: PreferenceDuration.temporary,
+      expiresOn: DateTime(2026, 11, 30),
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    expect(
+      preferencesForCareActivity(
+        activity: everyday,
+        preferences: [everydayPreference, cyclePreference, expired],
+        now: now,
+      ),
+      [everydayPreference],
+    );
+    expect(
+      preferencesForCareActivity(
+        activity: testActivityDefinition(
+          id: 'prep-context',
+          name: 'Preparation activity',
+          context: CareContext.periodPreparation,
+        ),
+        preferences: [cyclePreference],
+        now: now,
+        allowCycleContexts: true,
+      ),
+      [cyclePreference],
+    );
+    expect(
+      preferencesForCareActivity(
+        activity: testActivityDefinition(
+          id: 'prep-context-hidden',
+          name: 'Preparation activity',
+          context: CareContext.periodPreparation,
+        ),
+        preferences: [cyclePreference],
+        now: now,
+      ),
+      isEmpty,
+    );
+  });
+
   test(
     'creation, editing and deletion preserve identity and creation time',
     () {

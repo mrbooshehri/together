@@ -112,6 +112,10 @@ M3 P2.1–P2.6 and M4 P3.1–P3.5 are complete at their approved scopes. R1.3.3 
 
 ## Explicit non-goals and gates
 
+### D6 implementation note — contextual Care preferences (partial)
+
+The Care activity details presentation now filters active, user-authored preferences by the activity's explicitly recorded context. Expired preferences are omitted. Menstrual contexts are omitted unless the caller confirms Cycle is enabled, consent is active, and Cycle information is not concealed. The detail card tells the user to decide whether a recorded preference applies; it does not infer a need or generate a recommendation. Focused adapter/widget verification passed (46 tests), analysis passed, and the managed Android create/list/detail workflow was inspected with synthetic data then cleared. This D6 slice is not milestone completion; D5 remains the active milestone. Production persistence and notification delivery remain gated.
+
 - No AI, LLM, generated or rewritten messages, external AI integration, telemetry, backend, cloud synchronization, or automated external communication.
 - No couple account/collaboration in initial Planning.
 - No relationship score, guilt-driven streaks, or conversion of unlogged actions into failures.

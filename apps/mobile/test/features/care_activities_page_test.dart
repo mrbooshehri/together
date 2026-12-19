@@ -10,6 +10,7 @@ import 'package:together/features/care/care_activity_library.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_page.dart';
 import 'package:together/features/care/care_activities_page.dart';
+import 'package:together/features/care/care_preferences_model.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
@@ -21,6 +22,9 @@ Widget libraryApp({
   bool dark = false,
   bool rtl = false,
   ActivityLibraryPresentation presentation = ActivityLibraryPresentation.care,
+  List<CarePreference> preferences = const [],
+  bool allowCycleContexts = false,
+  DateTime Function()? clock,
 }) => ProviderScope(
   child: MaterialApp(
     theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
@@ -34,7 +38,13 @@ Widget libraryApp({
         child: child!,
       ),
     ),
-    home: CareActivitiesPage(session: session, presentation: presentation),
+    home: CareActivitiesPage(
+      session: session,
+      presentation: presentation,
+      preferences: preferences,
+      allowCycleContexts: allowCycleContexts,
+      clock: clock,
+    ),
   ),
 );
 
@@ -1281,6 +1291,46 @@ void main() {
       find.byKey(const ValueKey('activity-detail-delete')),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('activity details show explicit matching preference notes', (
+    tester,
+  ) async {
+    useMobileViewport(tester);
+    final item = activity(
+      'preference-context',
+      'Offer a calm evening',
+      context: CareContext.everydayCare,
+    );
+    final preference = CarePreference(
+      id: 'preference-context-note',
+      title: 'Quiet evenings feel good',
+      category: PreferenceCategory.comfort,
+      type: PreferenceType.like,
+      context: PreferenceContext.everyday,
+      duration: PreferenceDuration.untilChanged,
+      createdAt: DateTime(2026, 11, 1),
+      updatedAt: DateTime(2026, 11, 1),
+      notes: 'Let her choose the music.',
+    );
+    final session = CareActivitySession(activities: [item]);
+    await tester.pumpWidget(
+      libraryApp(
+        session: session,
+        preferences: [preference],
+        clock: () => DateTime(2026, 12, 1),
+      ),
+    );
+    await revealLibrary(tester, find.text(item.name));
+    await tester.tap(find.text(item.name));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your recorded preferences for this context'),
+      findsOneWidget,
+    );
+    expect(find.text('like: Quiet evenings feel good'), findsOneWidget);
+    expect(find.text('Let her choose the music.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

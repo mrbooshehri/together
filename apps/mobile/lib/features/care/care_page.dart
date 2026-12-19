@@ -18,6 +18,7 @@ import 'care_inventory.dart';
 import 'care_kit.dart';
 import 'cycle_data_providers.dart';
 import 'care_personal_data_providers.dart';
+import 'care_preferences_model.dart';
 
 enum CareDestination { overview, kit, activities }
 
@@ -54,6 +55,8 @@ class _CarePageState extends ConsumerState<CarePage> {
   CycleSession get cycleSession => _sessions.cycle;
   CareActivitySession get activityLibrary => _sessions.activities;
   Set<int> get completed => _sessions.completedSuggestionIds;
+  List<CarePreference> _preferences = const [];
+  bool _allowCycleContexts = false;
 
   @override
   void initState() {
@@ -188,6 +191,9 @@ class _CarePageState extends ConsumerState<CarePage> {
         builder: (_) => CareActivitiesPage(
           session: activityLibrary,
           onProfile: widget.onProfile,
+          preferences: _preferences,
+          allowCycleContexts: _allowCycleContexts,
+          clock: widget.clock,
         ),
       ),
     );
@@ -200,7 +206,14 @@ class _CarePageState extends ConsumerState<CarePage> {
     final theme = Theme.of(context);
     final now = (widget.clock ?? DateTime.now)();
     final inventoryState = ref.watch(careInventoryItemsProvider(_sessions));
-    ref.watch(cycleFeatureStateProvider(_sessions));
+    final preferencesState = ref.watch(carePreferenceItemsProvider(_sessions));
+    final cycleState = ref.watch(cycleFeatureStateProvider(_sessions));
+    _preferences = preferencesState.asData?.value ?? const [];
+    final cycle = cycleState.asData?.value.session;
+    _allowCycleContexts =
+        cycle?.enabled == true &&
+        cycle?.consent == true &&
+        cycle?.hidden == false;
     final inventory = inventoryState.asData?.value ?? const <InventoryItem>[];
     final demo = _sessions.demoSettings.care;
     final displayScenario = _cycleDisplay(now).scenario;

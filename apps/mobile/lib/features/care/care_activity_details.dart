@@ -5,6 +5,7 @@ import '../../domain/activity_definition.dart';
 import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_activity_adapter.dart';
+import 'care_preferences_model.dart';
 
 /// Editorial read-only activity details with session-driven availability.
 class CareActivityDetailsSheet extends StatefulWidget {
@@ -12,10 +13,12 @@ class CareActivityDetailsSheet extends StatefulWidget {
     super.key,
     required this.activity,
     required this.onAvailabilityChanged,
+    this.applicablePreferences = const [],
   });
 
   final ActivityDefinition activity;
   final ValueChanged<bool> onAvailabilityChanged;
+  final List<CarePreference> applicablePreferences;
 
   @override
   State<CareActivityDetailsSheet> createState() =>
@@ -322,6 +325,38 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                     _NotesSection(
                       title: strings.careActivityPreparationNotes,
                       text: activity.preparationNotes!,
+                    ),
+                  ],
+                  if (widget.applicablePreferences.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    TogetherCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your recorded preferences for this context',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'These notes match the context you recorded. Decide whether they apply to this activity.',
+                          ),
+                          const SizedBox(height: 8),
+                          for (final preference
+                              in widget.applicablePreferences) ...[
+                            const Divider(height: 16),
+                            Text(
+                              '${preference.type.name}: ${preference.title}',
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                            if (preference.notes?.trim().isNotEmpty ?? false)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(preference.notes!),
+                              ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                   const SizedBox(height: 24),
