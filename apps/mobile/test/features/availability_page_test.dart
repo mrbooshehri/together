@@ -71,6 +71,20 @@ void main() {
     expect(find.textContaining('09:00–17:00'), findsOneWidget);
     expect(find.textContaining('Timezone: UTC'), findsOneWidget);
 
+    var values = await app.scheduling.watchAvailability().first;
+    final originalRule = values.rules.single;
+    await tester.ensureVisible(find.byTooltip('Edit working hours'));
+    await tester.tap(find.byTooltip('Edit working hours'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update working hours'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Asia/Tehran');
+    await tester.tap(find.text('Update working hours'));
+    await tester.pumpAndSettle();
+    values = await app.scheduling.watchAvailability().first;
+    expect(values.rules, hasLength(1));
+    expect(values.rules.single.id, originalRule.id);
+    expect(values.rules.single.timeZoneId.value, 'Asia/Tehran');
+
     await tester.scrollUntilVisible(
       find.text('Add hours she shared'),
       250,
@@ -82,7 +96,7 @@ void main() {
     expect(find.text('Shared working hours'), findsOneWidget);
     await tester.tap(find.text('Save working hours'));
     await tester.pumpAndSettle();
-    var values = await app.scheduling.watchAvailability().first;
+    values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(2));
     expect(values.rules.last.subject, AvailabilitySubject.partner);
     expect(

@@ -456,6 +456,15 @@ final class AvailabilityPage extends ConsumerWidget {
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip: 'Edit working hours',
+                                    onPressed: () => _addWorkingHours(
+                                      context,
+                                      ref,
+                                      editing: rule,
+                                    ),
+                                    icon: const Icon(Icons.edit_outlined),
+                                  ),
+                                  IconButton(
                                     tooltip: 'Delete working hours',
                                     onPressed: () => ref
                                         .read(
@@ -524,6 +533,15 @@ final class AvailabilityPage extends ConsumerWidget {
                                 child: Text(
                                   '${_weekdayLabel(rule.weekdays)} · ${rule.startTime}–${rule.endTime} · ${rule.timeZoneId.value}',
                                 ),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit shared hours',
+                                onPressed: () => _addWorkingHours(
+                                  context,
+                                  ref,
+                                  editing: rule,
+                                ),
+                                icon: const Icon(Icons.edit_outlined),
                               ),
                               IconButton(
                                 tooltip: 'Delete shared hours',
@@ -676,107 +694,34 @@ final class AvailabilityPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref, {
     AvailabilitySubject subject = AvailabilitySubject.user,
+    AvailabilityRule? editing,
   }) async {
-    final timezone = TextEditingController(text: 'UTC');
-    final days = <int>{
-      DateTime.monday,
-      DateTime.tuesday,
-      DateTime.wednesday,
-      DateTime.thursday,
-      DateTime.friday,
-    };
-    var start = const TimeOfDay(hour: 9, minute: 0);
-    var end = const TimeOfDay(hour: 17, minute: 0);
-    final saved = await showTogetherModal<bool>(
-      context,
-      (_) => StatefulBuilder(
-        builder: (context, setState) => Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                subject == AvailabilitySubject.user
-                    ? 'My working hours'
-                    : 'Shared working hours',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                subject == AvailabilitySubject.user
-                    ? 'Enter a timezone identifier such as Asia/Tehran or Europe/London.'
-                    : 'Only enter information she explicitly chose to share. Enter a timezone such as Asia/Tehran or Europe/London.',
-              ),
-              TextField(
-                controller: timezone,
-                decoration: const InputDecoration(labelText: 'Timezone'),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 4,
-                children: [
-                  for (var day = 1; day <= 7; day++)
-                    FilterChip(
-                      label: Text(_weekdayShort(day)),
-                      selected: days.contains(day),
-                      onSelected: (selected) => setState(() {
-                        selected ? days.add(day) : days.remove(day);
-                      }),
-                    ),
-                ],
-              ),
-              TextButton(
-                onPressed: () async {
-                  final value = await showTimePicker(
-                    context: context,
-                    initialTime: start,
-                  );
-                  if (value != null) setState(() => start = value);
-                },
-                child: Text('Starts ${start.format(context)}'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final value = await showTimePicker(
-                    context: context,
-                    initialTime: end,
-                  );
-                  if (value != null) setState(() => end = value);
-                },
-                child: Text('Ends ${end.format(context)}'),
-              ),
-              const SizedBox(height: 12),
-              TogetherButton(
-                label: 'Save working hours',
-                onPressed: days.isEmpty || start == end
-                    ? null
-                    : () =>
-                          Navigator.of(context, rootNavigator: true).pop(true),
-              ),
-            ],
+    final selectedSubject = editing?.subject ?? subject;
+    final draft =
+        await showTogetherModal<(Set<int>, TimeOfDay, TimeOfDay, String)>(
+          context,
+          (_) => _WorkingHoursEditor(
+            subject: selectedSubject,
+            initialRule: editing,
           ),
-        ),
-      ),
-    );
-    if (saved != true || !context.mounted || days.isEmpty || start == end) {
-      return;
-    }
+        );
+    if (draft == null || !context.mounted) return;
     try {
-      final zone = TimeZoneId.parse(timezone.text.trim());
       await ref
           .read(schedulingCommandsProvider(application))
           .saveAvailabilityRule(
             AvailabilityRule(
-              id: SecureUuidV4Generator().next(),
-              subject: subject,
-              provenance: subject == AvailabilitySubject.user
-                  ? AvailabilityProvenance.userEntered
-                  : AvailabilityProvenance.partnerSharedManually,
-              weekdays: days,
-              startTime: LocalTime(start.hour, start.minute),
-              endTime: LocalTime(end.hour, end.minute),
-              timeZoneId: zone,
+              id: editing?.id ?? SecureUuidV4Generator().next(),
+              subject: selectedSubject,
+              provenance:
+                  editing?.provenance ??
+                  (selectedSubject == AvailabilitySubject.user
+                      ? AvailabilityProvenance.userEntered
+                      : AvailabilityProvenance.partnerSharedManually),
+              weekdays: draft.$1,
+              startTime: LocalTime(draft.$2.hour, draft.$2.minute),
+              endTime: LocalTime(draft.$3.hour, draft.$3.minute),
+              timeZoneId: TimeZoneId.parse(draft.$4),
             ),
           );
     } on ArgumentError {
@@ -891,6 +836,128 @@ final class AvailabilityPage extends ConsumerWidget {
       }
     }
   }
+}
+
+final class _WorkingHoursEditor extends StatefulWidget {
+  const _WorkingHoursEditor({required this.subject, this.initialRule});
+
+  final AvailabilitySubject subject;
+  final AvailabilityRule? initialRule;
+
+  @override
+  State<_WorkingHoursEditor> createState() => _WorkingHoursEditorState();
+}
+
+final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
+  late final TextEditingController _timezone = TextEditingController(
+    text: widget.initialRule?.timeZoneId.value ?? 'UTC',
+  );
+  late final Set<int> _days = widget.initialRule == null
+      ? {
+          DateTime.monday,
+          DateTime.tuesday,
+          DateTime.wednesday,
+          DateTime.thursday,
+          DateTime.friday,
+        }
+      : Set<int>.of(widget.initialRule!.weekdays);
+  late TimeOfDay _start = widget.initialRule == null
+      ? const TimeOfDay(hour: 9, minute: 0)
+      : TimeOfDay(
+          hour: widget.initialRule!.startTime.hour,
+          minute: widget.initialRule!.startTime.minute,
+        );
+  late TimeOfDay _end = widget.initialRule == null
+      ? const TimeOfDay(hour: 17, minute: 0)
+      : TimeOfDay(
+          hour: widget.initialRule!.endTime.hour,
+          minute: widget.initialRule!.endTime.minute,
+        );
+
+  @override
+  void dispose() {
+    _timezone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          widget.subject == AvailabilitySubject.user
+              ? widget.initialRule == null
+                    ? 'My working hours'
+                    : 'Edit my working hours'
+              : widget.initialRule == null
+              ? 'Shared working hours'
+              : 'Edit shared working hours',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          widget.subject == AvailabilitySubject.user
+              ? 'Enter a timezone identifier such as Asia/Tehran or Europe/London.'
+              : 'Only enter information she explicitly chose to share. Enter a timezone such as Asia/Tehran or Europe/London.',
+        ),
+        TextField(
+          controller: _timezone,
+          decoration: const InputDecoration(labelText: 'Timezone'),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 4,
+          children: [
+            for (var day = 1; day <= 7; day++)
+              FilterChip(
+                label: Text(_weekdayShort(day)),
+                selected: _days.contains(day),
+                onSelected: (selected) => setState(() {
+                  selected ? _days.add(day) : _days.remove(day);
+                }),
+              ),
+          ],
+        ),
+        TextButton(
+          onPressed: () async {
+            final value = await showTimePicker(
+              context: context,
+              initialTime: _start,
+            );
+            if (value != null && mounted) setState(() => _start = value);
+          },
+          child: Text('Starts ${_start.format(context)}'),
+        ),
+        TextButton(
+          onPressed: () async {
+            final value = await showTimePicker(
+              context: context,
+              initialTime: _end,
+            );
+            if (value != null && mounted) setState(() => _end = value);
+          },
+          child: Text('Ends ${_end.format(context)}'),
+        ),
+        const SizedBox(height: 12),
+        TogetherButton(
+          label: widget.initialRule == null
+              ? 'Save working hours'
+              : 'Update working hours',
+          onPressed: _days.isEmpty || _start == _end
+              ? null
+              : () => Navigator.of(context, rootNavigator: true).pop((
+                  Set<int>.unmodifiable(_days),
+                  _start,
+                  _end,
+                  _timezone.text.trim(),
+                )),
+        ),
+      ],
+    ),
+  );
 }
 
 final class _IranHolidayList extends StatelessWidget {
