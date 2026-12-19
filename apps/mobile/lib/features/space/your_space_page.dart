@@ -612,6 +612,12 @@ final class AvailabilityPage extends ConsumerWidget {
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Edit exception',
+                                onPressed: () =>
+                                    _editException(context, ref, item),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
                                 tooltip: 'Delete exception',
                                 onPressed: () => ref
                                     .read(
@@ -754,6 +760,31 @@ final class AvailabilityPage extends ConsumerWidget {
             provenance: AvailabilityProvenance.userEntered,
             date: LocalDate(date.year, date.month, date.day),
             isAvailable: false,
+          ),
+        );
+  }
+
+  Future<void> _editException(
+    BuildContext context,
+    WidgetRef ref,
+    AvailabilityException item,
+  ) async {
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      initialDate: DateTime(item.date.year, item.date.month, item.date.day),
+    );
+    if (date == null || !context.mounted) return;
+    await ref
+        .read(schedulingCommandsProvider(application))
+        .saveAvailabilityException(
+          AvailabilityException(
+            id: item.id,
+            subject: item.subject,
+            provenance: item.provenance,
+            date: LocalDate(date.year, date.month, date.day),
+            isAvailable: item.isAvailable,
           ),
         );
   }

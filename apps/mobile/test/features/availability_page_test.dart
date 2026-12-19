@@ -111,6 +111,15 @@ void main() {
     expect(find.textContaining('Unavailable'), findsOneWidget);
     values = await app.scheduling.watchAvailability().first;
     expect(values.exceptions, hasLength(1));
+    final originalException = values.exceptions.single;
+    await tester.ensureVisible(find.byTooltip('Edit exception'));
+    await tester.tap(find.byTooltip('Edit exception'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    values = await app.scheduling.watchAvailability().first;
+    expect(values.exceptions, hasLength(1));
+    expect(values.exceptions.single.id, originalException.id);
     expect(find.byTooltip('Delete exception'), findsOneWidget);
 
     values = await app.scheduling.watchAvailability().first;

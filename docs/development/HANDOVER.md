@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D5 availability exception editing (2026-12-19)
+
+Personal availability exceptions now have an edit action backed by the existing canonical save command. Editing preserves exception ID, subject, provenance and availability state while changing the selected local date. The Availability widget workflow exercises edit and confirms stable identity.
+
+Verification from `apps/mobile`: `flutter test --no-pub test/features/availability_page_test.dart` passed (2 tests); `flutter analyze --no-pub` reported no issues; targeted formatting and `git diff --check` passed. Runtime acceptance remains blocked by the unchanged AndroidX Test SDK dynamic-version metadata failure; no APK was produced. Notification delivery and production persistence remain gated.
+
+**Checkpoint pending:** UI and test changes plus progress/handover edits are uncommitted. Next, commit and push this focused D5 checkpoint, then continue independent D6–D9 work without retrying unchanged Gradle resolution.
+
 ## D7 partial slice — read-only monthly Reports
 
 Insights → Reports now opens a full page built from `recordedActionHistoryProvider`, `insightRecordForAction` and `InsightsAnalyticsCalculator`. It shows elapsed current-month totals, the matching elapsed period from last month, category totals (including measured zeros) and an explicit unavailable state when a complete action history is not available. The available-history empty case is distinct and says no moments were recorded. It does not expose action notes, produce judgments, or export data. Export remains gated by unresolved persistence/data-export security requirements.
