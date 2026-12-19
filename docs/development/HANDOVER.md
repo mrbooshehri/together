@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D6 runtime follow-up — Care Kit readiness (2026-12-19)
+
+On the visible API 36 x86_64 emulator (runtime page size 16,384 bytes), the existing debug app completed a synthetic Care Kit workflow. Added one synthetic period-supply item with unknown quantity and observed the overview count it as a quantity check, separately from zero stock. Increased quantity to the minimum threshold and confirmed it counted as sufficient stock; reduced it to zero and confirmed the restock/out-of-stock count. Set an expiry date in the past and confirmed the item was marked expired. The item detail exposed inventory fields only and did not infer health or treatment needs. Deleted the synthetic item and confirmed the empty state and zero tracked-item count returned. No synthetic data remains.
+
+The managed `scripts/flutter-dev` session was already running and logs showed a successful debug assemble/install, launch and hot reload. The emulator remained visible and reported 16 KB runtime pages. This verifies the inventory overview/edit/delete path at runtime; it does not verify production persistence, reminder delivery, physical-device behavior or security gates. Those remain closed/unverified as recorded in `PROGRESS.md`.
+
+**Checkpoint before this documentation update:** `82feedf docs: refresh verified Git checkpoint`, pushed to `origin/feat/stage-3.3-c1-domain-foundations`; source worktree clean. No product source changed in this follow-up. Next continue D5/D7–D9 approved gaps, preserving the existing production persistence and notification gates.
+
 ## D7/D9 runtime follow-up — action history and Quick Actions (2026-12-19)
 
 Closed the previously recorded Recorded Actions runtime limitation with a synthetic-only workflow on the visible API 36 x86_64 emulator (1080×2400, 16,384-byte runtime pages). Created a temporary Care activity, logged an action through Quick Actions, verified its Today/Insights projection (one self-initiated action) and Activity History entry/details, then confirmed deletion of the action history and Care activity. Both collections returned to their empty state; no synthetic records remain. Insights and Reports empty states were also runtime-inspected.
