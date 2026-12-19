@@ -6,6 +6,8 @@ On the visible API 36 x86_64 emulator (runtime page size 16,384 bytes), the exis
 
 The managed `scripts/flutter-dev` session was already running and logs showed a successful debug assemble/install, launch and hot reload. The emulator remained visible and reported 16 KB runtime pages. This verifies the inventory overview/edit/delete path at runtime; it does not verify production persistence, reminder delivery, physical-device behavior or security gates. Those remain closed/unverified as recorded in `PROGRESS.md`.
 
+In the same session, Cycle settings remained disabled until the explicit agreement control was selected. Turning tracking off presented its confirmation, reset consent, and returned tracking to the disabled state. Visual concealment was then restored to its default visible state. No cycle dates or history records were entered. This is UI/session-state evidence only; it does not verify persistent consent, history deletion, or encrypted storage.
+
 **Checkpoint before this documentation update:** `82feedf docs: refresh verified Git checkpoint`, pushed to `origin/feat/stage-3.3-c1-domain-foundations`; source worktree clean. No product source changed in this follow-up. Next continue D5/D7–D9 approved gaps, preserving the existing production persistence and notification gates.
 
 ## D7/D9 runtime follow-up — action history and Quick Actions (2026-12-19)
