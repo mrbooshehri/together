@@ -1,5 +1,11 @@
 # Together Calendar Handover
 
+## D7 deterministic saved activity thought (2026-12-19)
+
+Today now falls back from the existing upcoming-occasion thought to one user-saved Care activity explicitly marked for future planning. The activity must match an active Like on both Care category and context. A matching Dislike excludes that category/context; a contextual Boundary excludes all activities in its context. Temporary preferences honor their local expiry date. Menstrual contexts are considered only while Cycle consent is enabled and content is not concealed. The stable-ID tie-break makes selection deterministic. The card explains why it appeared and can be dismissed. It does not infer availability, inspect titles/notes for meaning, create a plan/reminder, or log an action.
+
+Verification from `apps/mobile`: Today suggestion domain/widget tests passed **6 tests**; `today_demo_integrity_test.dart` and `app_shell_test.dart` passed **22 tests**; analyzer and targeted format/diff checks passed. Runtime acceptance remains blocked by the unchanged AndroidX Test SDK dynamic metadata failure, so no APK was produced. **Checkpoint:** `9d071e2 feat(today): surface relevant saved activities` is pushed; working tree was clean before this handover update. D7 remains partial; D5 remains the active milestone.
+
 ## D6 consent-bound reminder reconciliation coverage (2026-12-19)
 
 Added a regression covering the shared Care/Scheduling privacy boundary: a context reminder requiring Cycle consent materializes only while consent is granted and Cycle content is not concealed. Concealing the data cancels its pending occurrence in place, retaining its logical occurrence ID. Delivery remains pending only; no Android scheduler or notification delivery is enabled.
