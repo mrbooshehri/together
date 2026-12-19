@@ -200,15 +200,38 @@ final class RemindersPage extends ConsumerWidget {
                       value.id: value,
                   };
                   final locale = Localizations.localeOf(context).toString();
-                  Widget occurrenceTile(ReminderOccurrence occurrence) {
+                  (DateTime, TimeOfDay?)? targetFor(
+                    ReminderOccurrence occurrence,
+                  ) {
                     final reminder = definitions[occurrence.reminderId];
-                    final target = reminder == null
+                    return reminder == null
                         ? null
                         : reminderOccurrenceTarget(
                             occurrence,
                             reminder,
                             occasionIndex,
                           );
+                  }
+
+                  DateTime displayDate(ReminderOccurrence occurrence) =>
+                      targetFor(occurrence)?.$1 ??
+                      DateTime(
+                        occurrence.recurrenceDate.year,
+                        occurrence.recurrenceDate.month,
+                        occurrence.recurrenceDate.day,
+                      );
+
+                  upcoming.sort((left, right) {
+                    final byTarget = displayDate(left)
+                        .compareTo(displayDate(right));
+                    return byTarget != 0
+                        ? byTarget
+                        : left.logicalIdentity.compareTo(right.logicalIdentity);
+                  });
+
+                  Widget occurrenceTile(ReminderOccurrence occurrence) {
+                    final reminder = definitions[occurrence.reminderId];
+                    final target = targetFor(occurrence);
                     final timing = target == null
                         ? 'Schedule unavailable'
                         : '${DateFormat.yMMMd(locale).format(target.$1)}${target.$2 == null ? '' : ' · ${DateFormat.jm(locale).format(target.$1)}'}';

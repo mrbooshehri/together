@@ -112,4 +112,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Disabled'), findsOneWidget);
   });
+
+  testWidgets('upcoming reminders are ordered by projected date', (
+    tester,
+  ) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime.utc(2026, 12, 17),
+      demoSettings: const DemoSettings(),
+    );
+    for (final (suffix, title, day) in [
+      (51, 'Later reminder', 20),
+      (52, 'Earlier reminder', 18),
+    ]) {
+      final date = LocalDate(2026, 12, day);
+      await app.scheduling.saveReminder(
+        ReminderDefinition(
+          id: UuidV4.parse(
+            '12345678-1234-4234-8234-${suffix.toString().padLeft(12, '0')}',
+          ),
+          title: title,
+          trigger: HabitReminderTrigger(
+            minimumIntervalDays: 1,
+            maximumIntervalDays: 1,
+          ),
+          recurrence: ReminderRecurrenceRule.once(date: date),
+          createdAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+          modifiedAt: UtcInstant.fromMicrosecondsSinceEpoch(1),
+        ),
+      );
+    }
+    final reconciled = app.scheduling.reconcileOccurrenceWindow(
+      startInclusive: LocalDate(2026, 12, 17),
+      endInclusive: LocalDate(2027, 1, 15),
+      cycleConsentGranted: false,
+    );
+    expect(reconciled.created, hasLength(2));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        child: MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RemindersPage(application: app, onBack: () {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Earlier reminder'), findsOneWidget);
+    await tester.ensureVisible(find.text('Coming up'));
+    await tester.pumpAndSettle();
+    final earlier = tester.getTopLeft(find.textContaining('Dec 18, 2026'));
+    final later = tester.getTopLeft(find.textContaining('Dec 20, 2026'));
+    expect(earlier.dy, lessThan(later.dy));
+  });
 }
