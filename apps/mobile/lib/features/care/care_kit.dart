@@ -182,7 +182,7 @@ class _CareKitState extends State<CareKit> {
                 Text(
                   widget.items.isEmpty
                       ? 'Build a little collection of the things she needs and loves.'
-                      : 'Keep the essentials ready.',
+                      : summary.reviewSummary,
                 ),
                 const Divider(height: 28),
                 Row(

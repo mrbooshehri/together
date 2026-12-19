@@ -92,8 +92,68 @@ void main() {
     expect(InventorySummary([], now).headline, 'No supplies tracked yet.');
     expect(
       InventorySummary([item.copyWith(clearQuantity: true)], now).headline,
-      'Some items need checking.',
+      '1 item expires soon',
     );
+    final summary = InventorySummary([
+      item.copyWith(quantity: 0, expiry: DateTime(2026, 11, 29)),
+      item.copyWith(clearQuantity: true),
+    ], now);
+    expect(summary.expired, 1);
+    expect(summary.expiringSoon, 1);
+    expect(summary.restock, 1);
+    expect(summary.unknownQuantity, 1);
+    expect(summary.reviewCount, 2);
+    expect(
+      summary.reviewSummary,
+      '1 expired · 1 expiring within 30 days · 1 low or out of stock · 1 with unknown quantity',
+    );
+  });
+
+  testWidgets('care readiness names recorded inventory review conditions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CareKit(
+              items: [
+                InventoryItem(
+                  id: 'expired-low',
+                  name: 'Synthetic supplies',
+                  category: InventoryCategory.period,
+                  quantity: 0,
+                  minimum: 1,
+                  unit: 'items',
+                  expiry: DateTime(2026, 11, 29),
+                ),
+                InventoryItem(
+                  id: 'unknown-soon',
+                  name: 'Synthetic comfort item',
+                  category: InventoryCategory.comfort,
+                  quantity: null,
+                  minimum: 1,
+                  unit: 'items',
+                  expiry: DateTime(2026, 12, 10),
+                ),
+              ],
+              now: DateTime(2026, 11, 30),
+              onSave: (_, {required isNew}) async {},
+              onDelete: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        '1 expired · 1 expiring within 30 days · 1 low or out of stock · 1 with unknown quantity',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('demo filtering and quantity changes update overview', (

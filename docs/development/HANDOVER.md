@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## D6 partial slice — Care Kit readiness summary
+
+`InventorySummary` now exposes counts for expired, expiring-soon, low/out, unknown-quantity, and sufficient-stock entries, plus a per-item review count that does not double-count an entry with multiple issues. Care Overview and the Care Kit use a factual summary of recorded inventory conditions; the headline prioritizes restocking, then expiry, then unknown quantity. Unknown quantity remains distinct from zero; “within 30 days” remains the existing expiry threshold. No medication recommendation, health interpretation, or treatment schedule was introduced.
+
+Verification from `apps/mobile`: `flutter test --no-pub test/features/care_kit_test.dart test/features/care_overview_test.dart` passed **85 tests**, including a synthetic-widget check for simultaneous expiry, low-stock and unknown-quantity reporting; `flutter analyze --no-pub` clean; targeted `dart format --output=none --set-exit-if-changed` clean; `git diff --check` clean before documentation. Android runtime/visual acceptance of these modified Care screens remains blocked because Google Maven and Maven Central do not provide AndroidX Test dynamic-version metadata in this environment after the Flutter Maven repository was correctly restricted to `io.flutter`. Do not claim runtime verification. D5 remains the single active milestone; this is a D6 partial slice.
+
+**Next:** Continue independent D6/D7/D8 product work, and revisit runtime for D5/D6/D7 after the repository metadata issue is resolved. Keep production persistence and notification delivery disabled.
+
 ## Android resolver investigation — repository filter improved, build still blocked
 
 Inspected the local Flutter SDK's `integration_test` Gradle module: its Android dependencies use dynamic selectors `androidx.test:runner:1.2+`, `androidx.test:rules:1.2+`, and `androidx.test.espresso:espresso-core:3.3+`. Flutter injects `https://storage.googleapis.com/download.flutter.io` into every project, where requests for unrelated AndroidX metadata returned HTTP 403. Added a narrow filter in `apps/mobile/android/build.gradle.kts` so that this injected Maven repository can serve only `io.flutter`, the group used for Flutter engine artifacts. Context7 Gradle documentation and the local Flutter SDK's `PluginHandler.kt` confirmed the group and `RepositoryContentDescriptor.includeGroup` API. This change is a repository-scope correction, not a dependency replacement.

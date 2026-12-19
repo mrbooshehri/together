@@ -109,14 +109,63 @@ class InventorySummary {
             (i) => i.stock == StockStatus.low || i.stock == StockStatus.out,
           )
           .length,
+      expired = items
+          .where((item) => item.expiryStatus(now) == ExpiryStatus.expired)
+          .length,
+      expiringSoon = items
+          .where((item) => item.expiryStatus(now) == ExpiryStatus.soon)
+          .length,
+      unknownQuantity = items
+          .where((item) => item.stock == StockStatus.unknown)
+          .length,
+      reviewCount = items
+          .where(
+            (item) =>
+                item.stock != StockStatus.sufficient ||
+                item.expiryStatus(now) == ExpiryStatus.soon ||
+                item.expiryStatus(now) == ExpiryStatus.expired,
+          )
+          .length,
       sufficient = items.where((i) => i.usable(now)).length;
-  final int total, restock, sufficient;
+
+  final int total;
+  final int restock;
+  final int expired;
+  final int expiringSoon;
+  final int unknownQuantity;
+  final int reviewCount;
+  final int sufficient;
+
+  String get reviewSummary {
+    if (total == 0) return 'No supplies tracked yet.';
+    if (reviewCount == 0) return 'Recorded supplies meet their thresholds.';
+    final issues = <String>[
+      if (expired > 0) '$expired expired',
+      if (expiringSoon > 0) '$expiringSoon expiring within 30 days',
+      if (restock > 0) '$restock low or out of stock',
+      if (unknownQuantity > 0) '$unknownQuantity with unknown quantity',
+    ];
+    return issues.join(' · ');
+  }
+
   String get headline => total == 0
       ? 'No supplies tracked yet.'
       : restock == 1
       ? '1 item to restock'
       : restock > 1
       ? '$restock items to restock'
+      : expired == 1
+      ? '1 item has expired'
+      : expired > 1
+      ? '$expired items have expired'
+      : expiringSoon == 1
+      ? '1 item expires soon'
+      : expiringSoon > 1
+      ? '$expiringSoon items expire soon'
+      : unknownQuantity == 1
+      ? '1 item needs a quantity check'
+      : unknownQuantity > 1
+      ? '$unknownQuantity items need quantity checks'
       : sufficient == total
       ? 'All stocked up.'
       : 'Some items need checking.';

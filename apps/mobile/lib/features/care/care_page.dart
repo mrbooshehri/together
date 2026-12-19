@@ -375,7 +375,7 @@ class _CarePageState extends ConsumerState<CarePage> {
                       Text(
                         inventory.isEmpty
                             ? 'Add her essentials and keep track of supplies.'
-                            : 'Keep the essentials ready.',
+                            : inventorySummary.reviewSummary,
                       ),
                     ],
                     const SizedBox(height: 8),
