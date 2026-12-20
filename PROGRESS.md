@@ -10,4 +10,4 @@
 
 **Limitations / blockers:** This is synthetic emulator evidence only. The production persistence gate remains closed, so normal user backup/restore actions remain disabled. Physical-device verification is deferred. Android system Backup Manager/data-transfer requirements remain independent and open (SEC-004 PARTIAL, SEC-011 BLOCKED); this application-managed SAF workflow does not satisfy them. Files over 128 MiB are rejected. No power-loss claim is made. Notifications remain disabled.
 
-**Latest Git checkpoint:** `36f3f77` (`Verify Android encrypted backup runtime recovery`) was pushed to origin by normal fast-forward. Working tree is clean at this checkpoint.
+**Git checkpoints:** Runtime implementation/evidence `36f3f77` and documentation closeout `620f673` were pushed to origin by normal fast-forward. The working tree is clean after the closeout push.
