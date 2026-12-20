@@ -92,7 +92,14 @@ class _AppearanceBootstrapState extends ConsumerState<_AppearanceBootstrap> {
     // Construct the app-scoped lifecycle owner without opening storage. The
     // default persistence gate is closed; feature flows must explicitly invoke it.
     ref.read(databaseLifecycleProvider);
-    _restore = ref.read(appearanceControllerProvider.notifier).restore();
+    _restore = _restoreStartupSettings();
+  }
+
+  Future<void> _restoreStartupSettings() async {
+    await Future.wait([
+      ref.read(appearanceControllerProvider.notifier).restore(),
+      ref.read(applicationLockProvider.notifier).restoreSettings(),
+    ]);
   }
 
   @override

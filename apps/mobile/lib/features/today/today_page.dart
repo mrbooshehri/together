@@ -8,6 +8,7 @@ import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
+import '../../security/application_lock.dart';
 import '../agenda/agenda_data.dart';
 import '../calendar/calendar_category.dart';
 import '../calendar/calendar_scheduled_records.dart';
@@ -121,6 +122,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
+    final lock = ref.watch(applicationLockProvider);
     final sessions = widget.sessions;
     final scheduleState = sessions == null
         ? null
@@ -212,6 +214,21 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               const SizedBox(height: 8),
               const Text(
                 'Thoughtful moments, on your terms. Content is session-only; use synthetic data until encrypted storage is ready.',
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
+              const Text(
+                'Together can ask Android to authenticate when you open the app. Android verifies changes to this lock. It does not replace encrypted storage; background concealment and recent-app protection stay on either way.',
+              ),
+              SwitchListTile.adaptive(
+                key: const ValueKey('onboarding-application-lock-toggle'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Application lock'),
+                value: lock.lockEnabled,
+                onChanged: lock.busy
+                    ? null
+                    : (value) => ref
+                          .read(applicationLockProvider.notifier)
+                          .setLockEnabled(value),
               ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,

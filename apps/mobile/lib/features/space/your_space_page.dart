@@ -1108,6 +1108,8 @@ final class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(appearanceControllerProvider);
+    final lock = ref.watch(applicationLockProvider);
+    final lockController = ref.read(applicationLockProvider.notifier);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -1198,15 +1200,69 @@ final class SettingsPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: TogetherSpacing.x8),
                   const Text(
-                    'Android system authentication is required on launch. Together locks after 60 seconds of inactivity and hides personal content when backgrounded.',
+                    'This optional screen lock uses Android system authentication. Disabling it or changing its timeout requires Android authentication. Background content concealment and recent-app screenshot protection always stay on. It does not replace encrypted storage.',
                   ),
-                  const SizedBox(height: TogetherSpacing.x12),
-                  TogetherButton(
-                    label: 'Lock now',
-                    variant: TogetherButtonVariant.secondary,
-                    onPressed: () =>
-                        ref.read(applicationLockProvider.notifier).lockNow(),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  SwitchListTile.adaptive(
+                    key: const ValueKey('application-lock-toggle'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Application lock'),
+                    subtitle: const Text(
+                      'Ask Android to authenticate when Together is opened.',
+                    ),
+                    value: lock.lockEnabled,
+                    onChanged: lock.busy
+                        ? null
+                        : (value) => lockController.setLockEnabled(value),
                   ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  Text(
+                    'Lock after',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  InputDecorator(
+                    key: const ValueKey('application-lock-timeout'),
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<ApplicationLockTimeout>(
+                        value: lock.timeout,
+                        isExpanded: true,
+                        items: ApplicationLockTimeout.values
+                            .map(
+                              (timeout) => DropdownMenuItem(
+                                value: timeout,
+                                child: Text(timeout.label),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: lock.busy
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  lockController.setTimeout(value);
+                                }
+                              },
+                      ),
+                    ),
+                  ),
+                  if (lock.settingsMessage.isNotEmpty) ...[
+                    const SizedBox(height: TogetherSpacing.x8),
+                    Text(
+                      lock.settingsMessage,
+                      key: const ValueKey('application-lock-settings-message'),
+                    ),
+                  ],
+                  if (lock.lockEnabled) ...[
+                    const SizedBox(height: TogetherSpacing.x12),
+                    TogetherButton(
+                      label: 'Lock now',
+                      variant: TogetherButtonVariant.secondary,
+                      onPressed: lockController.lockNow,
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -648,6 +648,25 @@ void main() {
       ),
       findsOneWidget,
     );
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, settingsScroll);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings-application-lock')),
+    );
+    expect(
+      find.byKey(const ValueKey('application-lock-toggle')),
+      findsOneWidget,
+    );
+    expect(find.text('1 minute of inactivity'), findsOneWidget);
+    expect(find.text('Lock now'), findsOneWidget);
+    tester.state<ScrollableState>(settingsScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Dark'));
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
@@ -655,12 +674,6 @@ void main() {
       Theme.of(tester.element(find.text('Appearance'))).brightness,
       Brightness.dark,
     );
-    final settingsScroll = find
-        .descendant(
-          of: find.byType(SettingsPage),
-          matching: find.byType(Scrollable),
-        )
-        .first;
     scrollToEnd(tester, settingsScroll);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Notifications'));
@@ -676,8 +689,12 @@ void main() {
     await tester.ensureVisible(find.text('Data management'));
     await tester.tap(find.text('Data management'));
     await tester.pumpAndSettle();
+    scrollToEnd(tester, find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
     expect(
-      find.textContaining('Personal records are session-only'),
+      find.textContaining(
+        'Encrypted production storage is currently disabled.',
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

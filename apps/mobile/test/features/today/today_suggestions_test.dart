@@ -50,6 +50,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Content is session-only;'), findsOneWidget);
+    expect(find.textContaining('Together can ask Android'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('onboarding-application-lock-toggle')),
+          )
+          .value,
+      isTrue,
+    );
     expect(find.text('Make the little things count.'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('today-first-run-start')));
