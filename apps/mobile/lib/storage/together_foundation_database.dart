@@ -5,12 +5,13 @@ import 'care_idea_tables.dart';
 import 'database_lifecycle.dart';
 import 'scheduling_planning_tables.dart';
 import 'personal_goal_tables.dart';
+import 'message_treasury_tables.dart';
 
 part 'together_foundation_database.g.dart';
 
 /// Existing version-1 foundation databases migrate transactionally to the
 /// first feature schema. New personal-data storage remains gate-controlled.
-const foundationSchemaVersion = 13;
+const foundationSchemaVersion = 14;
 
 /// The metadata table itself keeps its original format while user_version
 /// tracks later application schema revisions.
@@ -50,6 +51,8 @@ const foundationMetadataFormatVersion = 1;
     PlanBudgets,
     PlanExpenses,
     PlanInspirationLinks,
+    MessageCategories,
+    PersonalMessages,
   ],
 )
 final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
@@ -130,6 +133,12 @@ final class TogetherFoundationDatabase extends _$TogetherFoundationDatabase
           }
           if (from <= 12) {
             await migrator.createTable(planInspirationLinks);
+          }
+          if (from <= 13) {
+            await migrator.createTable(messageCategories);
+            await migrator.createTable(personalMessages);
+            await migrator.createIndex(idxPersonalMessagesStatusModified);
+            await migrator.createIndex(idxPersonalMessagesOccasion);
           }
           // The v10->v11 upgrade creates these guards after adding the
           // association table. Existing v11 databases already contain them;

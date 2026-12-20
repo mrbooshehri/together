@@ -376,7 +376,7 @@ void main() {
     activities = DriftActivityRepository(database, accessGuard);
     actions = DriftRecordedActionRepository(database, accessGuard);
 
-    expect(foundationSchemaVersion, 13);
+    expect(foundationSchemaVersion, 14);
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
@@ -620,6 +620,8 @@ Future<void> _dropPostV5FeatureSchema(
     await database.customStatement('DROP TRIGGER IF EXISTS $trigger');
   }
   for (final table in [
+    'message_categories',
+    'personal_messages',
     'plan_expenses',
     'plan_budgets',
     'plan_milestone_task_links',

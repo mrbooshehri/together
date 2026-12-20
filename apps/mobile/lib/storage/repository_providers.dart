@@ -5,6 +5,7 @@ import 'activity_action_repositories.dart';
 import 'care_idea_repositories.dart';
 import 'database_providers.dart';
 import 'personal_goal_repository.dart';
+import 'message_treasury_repository.dart';
 import 'repository_access.dart';
 import 'scheduling_planning_repositories.dart';
 import 'together_foundation_database.dart';
@@ -87,6 +88,12 @@ final personalGoalRepositoryProvider = Provider<PersonalGoalRepository>((ref) {
     guard,
     DriftRecordedActionRepository(database, guard),
   );
+});
+final messageTreasuryRepositoryProvider = Provider<MessageTreasuryRepository>((
+  ref,
+) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftMessageTreasuryRepository(database, guard);
 });
 
 (TogetherFoundationDatabase, RepositoryAccessGuard) _readyDatabase(Ref ref) {

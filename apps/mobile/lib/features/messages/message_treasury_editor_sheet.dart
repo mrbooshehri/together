@@ -186,7 +186,7 @@ class _MessageTreasuryEditorSheetState
                                 IconButton.filledTonal(
                                   key: const ValueKey('message-add-category'),
                                   tooltip: 'Add category',
-                                  onPressed: _addCategory,
+                                  onPressed: () => unawaited(_addCategory()),
                                   icon: const Icon(Icons.check_rounded),
                                   constraints: const BoxConstraints(
                                     minWidth: 48,
@@ -318,7 +318,9 @@ class _MessageTreasuryEditorSheetState
   );
 
   Widget _categoryGrid(ThemeData theme) {
-    final categories = widget.application.messages.categories;
+    final categories =
+        ref.watch(messageCategoriesProvider(widget.application)).value ??
+        widget.application.messages.categories;
     return LayoutBuilder(
       builder: (context, constraints) {
         final tileWidth = (constraints.maxWidth - TogetherSpacing.x12) / 2;
@@ -503,7 +505,7 @@ class _MessageTreasuryEditorSheetState
     _dirty = true;
   });
 
-  void _addCategory() {
+  Future<void> _addCategory() async {
     try {
       final category = ref
           .read(messageTreasuryCommandsProvider(widget.application))
@@ -511,19 +513,23 @@ class _MessageTreasuryEditorSheetState
             name: _newCategory.text,
             id: SecureUuidV4Generator().next(),
           );
+      final savedCategory = await category;
+      if (!mounted) return;
       setState(() {
-        _category = category;
+        _category = savedCategory;
         _newCategory.clear();
         _showNewCategory = false;
         _dirty = true;
       });
     } on RepositoryFailure catch (failure) {
+      if (!mounted) return;
       setState(
         () => _error = failure.code == RepositoryFailureCode.conflict
             ? 'A category with this name already exists.'
             : 'Enter a category name.',
       );
     } on ArgumentError {
+      if (!mounted) return;
       setState(() => _error = 'Enter a category name.');
     }
   }

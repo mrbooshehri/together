@@ -16004,6 +16004,966 @@ class PlanInspirationLinksCompanion
   }
 }
 
+class $MessageCategoriesTable extends MessageCategories
+    with TableInfo<$MessageCategoriesTable, MessageCategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageCategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageCategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $MessageCategoriesTable createAlias(String alias) {
+    return $MessageCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class MessageCategoryRow extends DataClass
+    implements Insertable<MessageCategoryRow> {
+  final String id;
+  final String name;
+  const MessageCategoryRow({required this.id, required this.name});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  MessageCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return MessageCategoriesCompanion(id: Value(id), name: Value(name));
+  }
+
+  factory MessageCategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageCategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  MessageCategoryRow copyWith({String? id, String? name}) =>
+      MessageCategoryRow(id: id ?? this.id, name: name ?? this.name);
+  MessageCategoryRow copyWithCompanion(MessageCategoriesCompanion data) {
+    return MessageCategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageCategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageCategoryRow &&
+          other.id == this.id &&
+          other.name == this.name);
+}
+
+class MessageCategoriesCompanion extends UpdateCompanion<MessageCategoryRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> rowid;
+  const MessageCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name);
+  static Insertable<MessageCategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return MessageCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PersonalMessagesTable extends PersonalMessages
+    with TableInfo<$PersonalMessagesTable, PersonalMessageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PersonalMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryNameMeta = const VerificationMeta(
+    'categoryName',
+  );
+  @override
+  late final GeneratedColumn<String> categoryName = GeneratedColumn<String>(
+    'category_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _privateNoteMeta = const VerificationMeta(
+    'privateNote',
+  );
+  @override
+  late final GeneratedColumn<String> privateNote = GeneratedColumn<String>(
+    'private_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occasionIdMeta = const VerificationMeta(
+    'occasionId',
+  );
+  @override
+  late final GeneratedColumn<String> occasionId = GeneratedColumn<String>(
+    'occasion_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusCodeMeta = const VerificationMeta(
+    'statusCode',
+  );
+  @override
+  late final GeneratedColumn<String> statusCode = GeneratedColumn<String>(
+    'status_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
+    'createdAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMicros = GeneratedColumn<int>(
+    'created_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedAtMicrosMeta = const VerificationMeta(
+    'modifiedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> modifiedAtMicros = GeneratedColumn<int>(
+    'modified_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sentAtMicrosMeta = const VerificationMeta(
+    'sentAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> sentAtMicros = GeneratedColumn<int>(
+    'sent_at_micros',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archivedFromStatusCodeMeta =
+      const VerificationMeta('archivedFromStatusCode');
+  @override
+  late final GeneratedColumn<String> archivedFromStatusCode =
+      GeneratedColumn<String>(
+        'archived_from_status_code',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    body,
+    categoryId,
+    categoryName,
+    privateNote,
+    occasionId,
+    statusCode,
+    createdAtMicros,
+    modifiedAtMicros,
+    sentAtMicros,
+    archivedFromStatusCode,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'personal_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonalMessageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('category_name')) {
+      context.handle(
+        _categoryNameMeta,
+        categoryName.isAcceptableOrUnknown(
+          data['category_name']!,
+          _categoryNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryNameMeta);
+    }
+    if (data.containsKey('private_note')) {
+      context.handle(
+        _privateNoteMeta,
+        privateNote.isAcceptableOrUnknown(
+          data['private_note']!,
+          _privateNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('occasion_id')) {
+      context.handle(
+        _occasionIdMeta,
+        occasionId.isAcceptableOrUnknown(data['occasion_id']!, _occasionIdMeta),
+      );
+    }
+    if (data.containsKey('status_code')) {
+      context.handle(
+        _statusCodeMeta,
+        statusCode.isAcceptableOrUnknown(data['status_code']!, _statusCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusCodeMeta);
+    }
+    if (data.containsKey('created_at_micros')) {
+      context.handle(
+        _createdAtMicrosMeta,
+        createdAtMicros.isAcceptableOrUnknown(
+          data['created_at_micros']!,
+          _createdAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMicrosMeta);
+    }
+    if (data.containsKey('modified_at_micros')) {
+      context.handle(
+        _modifiedAtMicrosMeta,
+        modifiedAtMicros.isAcceptableOrUnknown(
+          data['modified_at_micros']!,
+          _modifiedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedAtMicrosMeta);
+    }
+    if (data.containsKey('sent_at_micros')) {
+      context.handle(
+        _sentAtMicrosMeta,
+        sentAtMicros.isAcceptableOrUnknown(
+          data['sent_at_micros']!,
+          _sentAtMicrosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('archived_from_status_code')) {
+      context.handle(
+        _archivedFromStatusCodeMeta,
+        archivedFromStatusCode.isAcceptableOrUnknown(
+          data['archived_from_status_code']!,
+          _archivedFromStatusCodeMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonalMessageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonalMessageRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      categoryName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_name'],
+      )!,
+      privateNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}private_note'],
+      ),
+      occasionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occasion_id'],
+      ),
+      statusCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_code'],
+      )!,
+      createdAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_micros'],
+      )!,
+      modifiedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}modified_at_micros'],
+      )!,
+      sentAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sent_at_micros'],
+      ),
+      archivedFromStatusCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archived_from_status_code'],
+      ),
+    );
+  }
+
+  @override
+  $PersonalMessagesTable createAlias(String alias) {
+    return $PersonalMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class PersonalMessageRow extends DataClass
+    implements Insertable<PersonalMessageRow> {
+  final String id;
+  final String? title;
+  final String body;
+  final String categoryId;
+  final String categoryName;
+  final String? privateNote;
+  final String? occasionId;
+  final String statusCode;
+  final int createdAtMicros;
+  final int modifiedAtMicros;
+  final int? sentAtMicros;
+  final String? archivedFromStatusCode;
+  const PersonalMessageRow({
+    required this.id,
+    this.title,
+    required this.body,
+    required this.categoryId,
+    required this.categoryName,
+    this.privateNote,
+    this.occasionId,
+    required this.statusCode,
+    required this.createdAtMicros,
+    required this.modifiedAtMicros,
+    this.sentAtMicros,
+    this.archivedFromStatusCode,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    map['body'] = Variable<String>(body);
+    map['category_id'] = Variable<String>(categoryId);
+    map['category_name'] = Variable<String>(categoryName);
+    if (!nullToAbsent || privateNote != null) {
+      map['private_note'] = Variable<String>(privateNote);
+    }
+    if (!nullToAbsent || occasionId != null) {
+      map['occasion_id'] = Variable<String>(occasionId);
+    }
+    map['status_code'] = Variable<String>(statusCode);
+    map['created_at_micros'] = Variable<int>(createdAtMicros);
+    map['modified_at_micros'] = Variable<int>(modifiedAtMicros);
+    if (!nullToAbsent || sentAtMicros != null) {
+      map['sent_at_micros'] = Variable<int>(sentAtMicros);
+    }
+    if (!nullToAbsent || archivedFromStatusCode != null) {
+      map['archived_from_status_code'] = Variable<String>(
+        archivedFromStatusCode,
+      );
+    }
+    return map;
+  }
+
+  PersonalMessagesCompanion toCompanion(bool nullToAbsent) {
+    return PersonalMessagesCompanion(
+      id: Value(id),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      body: Value(body),
+      categoryId: Value(categoryId),
+      categoryName: Value(categoryName),
+      privateNote: privateNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(privateNote),
+      occasionId: occasionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occasionId),
+      statusCode: Value(statusCode),
+      createdAtMicros: Value(createdAtMicros),
+      modifiedAtMicros: Value(modifiedAtMicros),
+      sentAtMicros: sentAtMicros == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sentAtMicros),
+      archivedFromStatusCode: archivedFromStatusCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedFromStatusCode),
+    );
+  }
+
+  factory PersonalMessageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonalMessageRow(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String?>(json['title']),
+      body: serializer.fromJson<String>(json['body']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      categoryName: serializer.fromJson<String>(json['categoryName']),
+      privateNote: serializer.fromJson<String?>(json['privateNote']),
+      occasionId: serializer.fromJson<String?>(json['occasionId']),
+      statusCode: serializer.fromJson<String>(json['statusCode']),
+      createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
+      modifiedAtMicros: serializer.fromJson<int>(json['modifiedAtMicros']),
+      sentAtMicros: serializer.fromJson<int?>(json['sentAtMicros']),
+      archivedFromStatusCode: serializer.fromJson<String?>(
+        json['archivedFromStatusCode'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String?>(title),
+      'body': serializer.toJson<String>(body),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'categoryName': serializer.toJson<String>(categoryName),
+      'privateNote': serializer.toJson<String?>(privateNote),
+      'occasionId': serializer.toJson<String?>(occasionId),
+      'statusCode': serializer.toJson<String>(statusCode),
+      'createdAtMicros': serializer.toJson<int>(createdAtMicros),
+      'modifiedAtMicros': serializer.toJson<int>(modifiedAtMicros),
+      'sentAtMicros': serializer.toJson<int?>(sentAtMicros),
+      'archivedFromStatusCode': serializer.toJson<String?>(
+        archivedFromStatusCode,
+      ),
+    };
+  }
+
+  PersonalMessageRow copyWith({
+    String? id,
+    Value<String?> title = const Value.absent(),
+    String? body,
+    String? categoryId,
+    String? categoryName,
+    Value<String?> privateNote = const Value.absent(),
+    Value<String?> occasionId = const Value.absent(),
+    String? statusCode,
+    int? createdAtMicros,
+    int? modifiedAtMicros,
+    Value<int?> sentAtMicros = const Value.absent(),
+    Value<String?> archivedFromStatusCode = const Value.absent(),
+  }) => PersonalMessageRow(
+    id: id ?? this.id,
+    title: title.present ? title.value : this.title,
+    body: body ?? this.body,
+    categoryId: categoryId ?? this.categoryId,
+    categoryName: categoryName ?? this.categoryName,
+    privateNote: privateNote.present ? privateNote.value : this.privateNote,
+    occasionId: occasionId.present ? occasionId.value : this.occasionId,
+    statusCode: statusCode ?? this.statusCode,
+    createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+    modifiedAtMicros: modifiedAtMicros ?? this.modifiedAtMicros,
+    sentAtMicros: sentAtMicros.present ? sentAtMicros.value : this.sentAtMicros,
+    archivedFromStatusCode: archivedFromStatusCode.present
+        ? archivedFromStatusCode.value
+        : this.archivedFromStatusCode,
+  );
+  PersonalMessageRow copyWithCompanion(PersonalMessagesCompanion data) {
+    return PersonalMessageRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      body: data.body.present ? data.body.value : this.body,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
+      privateNote: data.privateNote.present
+          ? data.privateNote.value
+          : this.privateNote,
+      occasionId: data.occasionId.present
+          ? data.occasionId.value
+          : this.occasionId,
+      statusCode: data.statusCode.present
+          ? data.statusCode.value
+          : this.statusCode,
+      createdAtMicros: data.createdAtMicros.present
+          ? data.createdAtMicros.value
+          : this.createdAtMicros,
+      modifiedAtMicros: data.modifiedAtMicros.present
+          ? data.modifiedAtMicros.value
+          : this.modifiedAtMicros,
+      sentAtMicros: data.sentAtMicros.present
+          ? data.sentAtMicros.value
+          : this.sentAtMicros,
+      archivedFromStatusCode: data.archivedFromStatusCode.present
+          ? data.archivedFromStatusCode.value
+          : this.archivedFromStatusCode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalMessageRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('privateNote: $privateNote, ')
+          ..write('occasionId: $occasionId, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('modifiedAtMicros: $modifiedAtMicros, ')
+          ..write('sentAtMicros: $sentAtMicros, ')
+          ..write('archivedFromStatusCode: $archivedFromStatusCode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    body,
+    categoryId,
+    categoryName,
+    privateNote,
+    occasionId,
+    statusCode,
+    createdAtMicros,
+    modifiedAtMicros,
+    sentAtMicros,
+    archivedFromStatusCode,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonalMessageRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.body == this.body &&
+          other.categoryId == this.categoryId &&
+          other.categoryName == this.categoryName &&
+          other.privateNote == this.privateNote &&
+          other.occasionId == this.occasionId &&
+          other.statusCode == this.statusCode &&
+          other.createdAtMicros == this.createdAtMicros &&
+          other.modifiedAtMicros == this.modifiedAtMicros &&
+          other.sentAtMicros == this.sentAtMicros &&
+          other.archivedFromStatusCode == this.archivedFromStatusCode);
+}
+
+class PersonalMessagesCompanion extends UpdateCompanion<PersonalMessageRow> {
+  final Value<String> id;
+  final Value<String?> title;
+  final Value<String> body;
+  final Value<String> categoryId;
+  final Value<String> categoryName;
+  final Value<String?> privateNote;
+  final Value<String?> occasionId;
+  final Value<String> statusCode;
+  final Value<int> createdAtMicros;
+  final Value<int> modifiedAtMicros;
+  final Value<int?> sentAtMicros;
+  final Value<String?> archivedFromStatusCode;
+  final Value<int> rowid;
+  const PersonalMessagesCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.body = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.privateNote = const Value.absent(),
+    this.occasionId = const Value.absent(),
+    this.statusCode = const Value.absent(),
+    this.createdAtMicros = const Value.absent(),
+    this.modifiedAtMicros = const Value.absent(),
+    this.sentAtMicros = const Value.absent(),
+    this.archivedFromStatusCode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PersonalMessagesCompanion.insert({
+    required String id,
+    this.title = const Value.absent(),
+    required String body,
+    required String categoryId,
+    required String categoryName,
+    this.privateNote = const Value.absent(),
+    this.occasionId = const Value.absent(),
+    required String statusCode,
+    required int createdAtMicros,
+    required int modifiedAtMicros,
+    this.sentAtMicros = const Value.absent(),
+    this.archivedFromStatusCode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       body = Value(body),
+       categoryId = Value(categoryId),
+       categoryName = Value(categoryName),
+       statusCode = Value(statusCode),
+       createdAtMicros = Value(createdAtMicros),
+       modifiedAtMicros = Value(modifiedAtMicros);
+  static Insertable<PersonalMessageRow> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? body,
+    Expression<String>? categoryId,
+    Expression<String>? categoryName,
+    Expression<String>? privateNote,
+    Expression<String>? occasionId,
+    Expression<String>? statusCode,
+    Expression<int>? createdAtMicros,
+    Expression<int>? modifiedAtMicros,
+    Expression<int>? sentAtMicros,
+    Expression<String>? archivedFromStatusCode,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (body != null) 'body': body,
+      if (categoryId != null) 'category_id': categoryId,
+      if (categoryName != null) 'category_name': categoryName,
+      if (privateNote != null) 'private_note': privateNote,
+      if (occasionId != null) 'occasion_id': occasionId,
+      if (statusCode != null) 'status_code': statusCode,
+      if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
+      if (modifiedAtMicros != null) 'modified_at_micros': modifiedAtMicros,
+      if (sentAtMicros != null) 'sent_at_micros': sentAtMicros,
+      if (archivedFromStatusCode != null)
+        'archived_from_status_code': archivedFromStatusCode,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PersonalMessagesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? title,
+    Value<String>? body,
+    Value<String>? categoryId,
+    Value<String>? categoryName,
+    Value<String?>? privateNote,
+    Value<String?>? occasionId,
+    Value<String>? statusCode,
+    Value<int>? createdAtMicros,
+    Value<int>? modifiedAtMicros,
+    Value<int?>? sentAtMicros,
+    Value<String?>? archivedFromStatusCode,
+    Value<int>? rowid,
+  }) {
+    return PersonalMessagesCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      privateNote: privateNote ?? this.privateNote,
+      occasionId: occasionId ?? this.occasionId,
+      statusCode: statusCode ?? this.statusCode,
+      createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+      modifiedAtMicros: modifiedAtMicros ?? this.modifiedAtMicros,
+      sentAtMicros: sentAtMicros ?? this.sentAtMicros,
+      archivedFromStatusCode:
+          archivedFromStatusCode ?? this.archivedFromStatusCode,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
+    }
+    if (privateNote.present) {
+      map['private_note'] = Variable<String>(privateNote.value);
+    }
+    if (occasionId.present) {
+      map['occasion_id'] = Variable<String>(occasionId.value);
+    }
+    if (statusCode.present) {
+      map['status_code'] = Variable<String>(statusCode.value);
+    }
+    if (createdAtMicros.present) {
+      map['created_at_micros'] = Variable<int>(createdAtMicros.value);
+    }
+    if (modifiedAtMicros.present) {
+      map['modified_at_micros'] = Variable<int>(modifiedAtMicros.value);
+    }
+    if (sentAtMicros.present) {
+      map['sent_at_micros'] = Variable<int>(sentAtMicros.value);
+    }
+    if (archivedFromStatusCode.present) {
+      map['archived_from_status_code'] = Variable<String>(
+        archivedFromStatusCode.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalMessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('privateNote: $privateNote, ')
+          ..write('occasionId: $occasionId, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('modifiedAtMicros: $modifiedAtMicros, ')
+          ..write('sentAtMicros: $sentAtMicros, ')
+          ..write('archivedFromStatusCode: $archivedFromStatusCode, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   _$TogetherFoundationDatabase(QueryExecutor e) : super(e);
   $TogetherFoundationDatabaseManager get managers =>
@@ -16068,6 +17028,11 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   late final $PlanExpensesTable planExpenses = $PlanExpensesTable(this);
   late final $PlanInspirationLinksTable planInspirationLinks =
       $PlanInspirationLinksTable(this);
+  late final $MessageCategoriesTable messageCategories =
+      $MessageCategoriesTable(this);
+  late final $PersonalMessagesTable personalMessages = $PersonalMessagesTable(
+    this,
+  );
   late final Index idxActivityDefinitionsCategory = Index(
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
@@ -16216,6 +17181,14 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_plan_inspiration_plan',
     'CREATE INDEX idx_plan_inspiration_plan ON plan_inspiration_links (plan_id)',
   );
+  late final Index idxPersonalMessagesStatusModified = Index(
+    'idx_personal_messages_status_modified',
+    'CREATE INDEX idx_personal_messages_status_modified ON personal_messages (status_code, modified_at_micros)',
+  );
+  late final Index idxPersonalMessagesOccasion = Index(
+    'idx_personal_messages_occasion',
+    'CREATE INDEX idx_personal_messages_occasion ON personal_messages (occasion_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -16253,6 +17226,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     planBudgets,
     planExpenses,
     planInspirationLinks,
+    messageCategories,
+    personalMessages,
     idxActivityDefinitionsCategory,
     idxActivityDefinitionsCareCategory,
     idxActivityContextsContext,
@@ -16290,6 +17265,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxPlanExpensesPlanCategory,
     idxPlanExpensesPlanUpdated,
     idxPlanInspirationPlan,
+    idxPersonalMessagesStatusModified,
+    idxPersonalMessagesOccasion,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -30162,6 +31139,540 @@ typedef $$PlanInspirationLinksTableProcessedTableManager =
       PlanInspirationLinkRow,
       PrefetchHooks Function({bool planId})
     >;
+typedef $$MessageCategoriesTableCreateCompanionBuilder =
+    MessageCategoriesCompanion Function({
+      required String id,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$MessageCategoriesTableUpdateCompanionBuilder =
+    MessageCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+class $$MessageCategoriesTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageCategoriesTable> {
+  $$MessageCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MessageCategoriesTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageCategoriesTable> {
+  $$MessageCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MessageCategoriesTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageCategoriesTable> {
+  $$MessageCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$MessageCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $MessageCategoriesTable,
+          MessageCategoryRow,
+          $$MessageCategoriesTableFilterComposer,
+          $$MessageCategoriesTableOrderingComposer,
+          $$MessageCategoriesTableAnnotationComposer,
+          $$MessageCategoriesTableCreateCompanionBuilder,
+          $$MessageCategoriesTableUpdateCompanionBuilder,
+          (
+            MessageCategoryRow,
+            BaseReferences<
+              _$TogetherFoundationDatabase,
+              $MessageCategoriesTable,
+              MessageCategoryRow
+            >,
+          ),
+          MessageCategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$MessageCategoriesTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $MessageCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MessageCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MessageCategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MessageCategoriesCompanion(id: id, name: name, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => MessageCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MessageCategoriesTable, MessageCategoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$TogetherFoundationDatabase,
+                    $MessageCategoriesTable,
+                    MessageCategoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MessageCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $MessageCategoriesTable,
+      MessageCategoryRow,
+      $$MessageCategoriesTableFilterComposer,
+      $$MessageCategoriesTableOrderingComposer,
+      $$MessageCategoriesTableAnnotationComposer,
+      $$MessageCategoriesTableCreateCompanionBuilder,
+      $$MessageCategoriesTableUpdateCompanionBuilder,
+      (
+        MessageCategoryRow,
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $MessageCategoriesTable,
+          MessageCategoryRow
+        >,
+      ),
+      MessageCategoryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PersonalMessagesTableCreateCompanionBuilder =
+    PersonalMessagesCompanion Function({
+      required String id,
+      Value<String?> title,
+      required String body,
+      required String categoryId,
+      required String categoryName,
+      Value<String?> privateNote,
+      Value<String?> occasionId,
+      required String statusCode,
+      required int createdAtMicros,
+      required int modifiedAtMicros,
+      Value<int?> sentAtMicros,
+      Value<String?> archivedFromStatusCode,
+      Value<int> rowid,
+    });
+typedef $$PersonalMessagesTableUpdateCompanionBuilder =
+    PersonalMessagesCompanion Function({
+      Value<String> id,
+      Value<String?> title,
+      Value<String> body,
+      Value<String> categoryId,
+      Value<String> categoryName,
+      Value<String?> privateNote,
+      Value<String?> occasionId,
+      Value<String> statusCode,
+      Value<int> createdAtMicros,
+      Value<int> modifiedAtMicros,
+      Value<int?> sentAtMicros,
+      Value<String?> archivedFromStatusCode,
+      Value<int> rowid,
+    });
+
+class $$PersonalMessagesTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalMessagesTable> {
+  $$PersonalMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get privateNote => $composableBuilder(
+    column: $table.privateNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sentAtMicros => $composableBuilder(
+    column: $table.sentAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get archivedFromStatusCode => $composableBuilder(
+    column: $table.archivedFromStatusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PersonalMessagesTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalMessagesTable> {
+  $$PersonalMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get privateNote => $composableBuilder(
+    column: $table.privateNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sentAtMicros => $composableBuilder(
+    column: $table.sentAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archivedFromStatusCode => $composableBuilder(
+    column: $table.archivedFromStatusCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PersonalMessagesTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $PersonalMessagesTable> {
+  $$PersonalMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get privateNote => $composableBuilder(
+    column: $table.privateNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sentAtMicros => $composableBuilder(
+    column: $table.sentAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get archivedFromStatusCode => $composableBuilder(
+    column: $table.archivedFromStatusCode,
+    builder: (column) => column,
+  );
+}
+
+class $$PersonalMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $PersonalMessagesTable,
+          PersonalMessageRow,
+          $$PersonalMessagesTableFilterComposer,
+          $$PersonalMessagesTableOrderingComposer,
+          $$PersonalMessagesTableAnnotationComposer,
+          $$PersonalMessagesTableCreateCompanionBuilder,
+          $$PersonalMessagesTableUpdateCompanionBuilder,
+          (
+            PersonalMessageRow,
+            BaseReferences<
+              _$TogetherFoundationDatabase,
+              $PersonalMessagesTable,
+              PersonalMessageRow
+            >,
+          ),
+          PersonalMessageRow,
+          PrefetchHooks Function()
+        > {
+  $$PersonalMessagesTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $PersonalMessagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PersonalMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PersonalMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PersonalMessagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String> categoryName = const Value.absent(),
+                Value<String?> privateNote = const Value.absent(),
+                Value<String?> occasionId = const Value.absent(),
+                Value<String> statusCode = const Value.absent(),
+                Value<int> createdAtMicros = const Value.absent(),
+                Value<int> modifiedAtMicros = const Value.absent(),
+                Value<int?> sentAtMicros = const Value.absent(),
+                Value<String?> archivedFromStatusCode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalMessagesCompanion(
+                id: id,
+                title: title,
+                body: body,
+                categoryId: categoryId,
+                categoryName: categoryName,
+                privateNote: privateNote,
+                occasionId: occasionId,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                modifiedAtMicros: modifiedAtMicros,
+                sentAtMicros: sentAtMicros,
+                archivedFromStatusCode: archivedFromStatusCode,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> title = const Value.absent(),
+                required String body,
+                required String categoryId,
+                required String categoryName,
+                Value<String?> privateNote = const Value.absent(),
+                Value<String?> occasionId = const Value.absent(),
+                required String statusCode,
+                required int createdAtMicros,
+                required int modifiedAtMicros,
+                Value<int?> sentAtMicros = const Value.absent(),
+                Value<String?> archivedFromStatusCode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalMessagesCompanion.insert(
+                id: id,
+                title: title,
+                body: body,
+                categoryId: categoryId,
+                categoryName: categoryName,
+                privateNote: privateNote,
+                occasionId: occasionId,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                modifiedAtMicros: modifiedAtMicros,
+                sentAtMicros: sentAtMicros,
+                archivedFromStatusCode: archivedFromStatusCode,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PersonalMessagesTable, PersonalMessageRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$TogetherFoundationDatabase,
+                    $PersonalMessagesTable,
+                    PersonalMessageRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PersonalMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $PersonalMessagesTable,
+      PersonalMessageRow,
+      $$PersonalMessagesTableFilterComposer,
+      $$PersonalMessagesTableOrderingComposer,
+      $$PersonalMessagesTableAnnotationComposer,
+      $$PersonalMessagesTableCreateCompanionBuilder,
+      $$PersonalMessagesTableUpdateCompanionBuilder,
+      (
+        PersonalMessageRow,
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PersonalMessagesTable,
+          PersonalMessageRow
+        >,
+      ),
+      PersonalMessageRow,
+      PrefetchHooks Function()
+    >;
 
 class $TogetherFoundationDatabaseManager {
   final _$TogetherFoundationDatabase _db;
@@ -30246,4 +31757,8 @@ class $TogetherFoundationDatabaseManager {
       $$PlanExpensesTableTableManager(_db, _db.planExpenses);
   $$PlanInspirationLinksTableTableManager get planInspirationLinks =>
       $$PlanInspirationLinksTableTableManager(_db, _db.planInspirationLinks);
+  $$MessageCategoriesTableTableManager get messageCategories =>
+      $$MessageCategoriesTableTableManager(_db, _db.messageCategories);
+  $$PersonalMessagesTableTableManager get personalMessages =>
+      $$PersonalMessagesTableTableManager(_db, _db.personalMessages);
 }

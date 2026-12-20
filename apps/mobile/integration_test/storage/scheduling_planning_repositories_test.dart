@@ -292,7 +292,7 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 13);
+      expect(foundationSchemaVersion, 14);
       expect((await planning.watchPlanMilestones(planId).first), isEmpty);
       expect(
         (await (database.select(
@@ -663,7 +663,7 @@ void main() {
       actions = DriftRecordedActionRepository(database, guard);
       planning = DriftPlanningRepository(database, guard, actions);
 
-      expect(foundationSchemaVersion, 13);
+      expect(foundationSchemaVersion, 14);
       expect(
         (await database.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),

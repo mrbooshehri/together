@@ -7,6 +7,7 @@ import 'inventory_item.dart';
 import 'insights_models.dart';
 import 'planning_models.dart';
 import 'planning_budget.dart';
+import 'personal_message.dart';
 import 'plan_inspiration_link.dart';
 import 'recorded_actions.dart';
 import 'reminder_models.dart';
@@ -415,6 +416,17 @@ abstract interface class SavedIdeaRepository {
   Future<SavedIdea?> findById(UuidV4 id);
   Stream<List<SavedIdea>> watchAll();
   Future<void> save(SavedIdea idea);
+  Future<void> delete(UuidV4 id);
+}
+
+/// Canonical repository for personally authored Message Treasury records.
+/// Content remains local and encrypted by the configured SQLCipher database.
+abstract interface class MessageTreasuryRepository {
+  Future<PersonalMessage?> findById(UuidV4 id);
+  Stream<List<PersonalMessage>> watchAll();
+  Stream<List<MessageCategory>> watchCustomCategories();
+  Future<void> saveCustomCategory(MessageCategory category);
+  Future<void> save(PersonalMessage message, {required bool isNew});
   Future<void> delete(UuidV4 id);
 }
 

@@ -9,6 +9,7 @@ final class MessageTreasurySession {
   final List<PersonalMessage> _messages = [];
   final List<MessageCategory> _customCategories = [];
   final Set<void Function(List<PersonalMessage>)> _listeners = {};
+  final Set<void Function(List<MessageCategory>)> _categoryListeners = {};
 
   List<PersonalMessage> get messages => List.unmodifiable(_messages);
   List<MessageCategory> get customCategories =>
@@ -24,6 +25,13 @@ final class MessageTreasurySession {
     _listeners.add(listener);
     output.onCancel = () => _listeners.remove(listener);
     output.add(messages);
+  });
+
+  Stream<List<MessageCategory>> watchCategories() => Stream.multi((output) {
+    void listener(List<MessageCategory> value) => output.add(value);
+    _categoryListeners.add(listener);
+    output.onCancel = () => _categoryListeners.remove(listener);
+    output.add(List.unmodifiable(categories));
   });
 
   PersonalMessage? findById(UuidV4 id) =>
@@ -130,13 +138,20 @@ final class MessageTreasurySession {
     }
     final category = MessageCategory.custom(id: id, name: normalized);
     _customCategories.add(category);
-    _publish();
+    _publishCategories();
     return category;
   }
 
   void _publish() {
     final snapshot = messages;
     for (final listener in List.of(_listeners)) {
+      listener(snapshot);
+    }
+  }
+
+  void _publishCategories() {
+    final snapshot = List<MessageCategory>.unmodifiable(categories);
+    for (final listener in List.of(_categoryListeners)) {
       listener(snapshot);
     }
   }

@@ -5,15 +5,21 @@ import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/activity_snapshot.dart';
 import 'package:together/domain/inventory_item.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/personal_message.dart';
+import 'package:together/domain/plan_inspiration_link.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/reminder_models.dart';
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/domain/saved_idea.dart';
 import 'package:together/domain/value_types.dart';
+import 'package:together/features/messages/message_treasury_providers.dart';
+import 'package:together/features/messages/message_treasury_session.dart';
+import 'package:together/features/scheduling/scheduling_sessions.dart';
 import 'package:together/storage/activity_action_repositories.dart';
 import 'package:together/storage/care_idea_repositories.dart';
 import 'package:together/storage/database_key_vault.dart';
 import 'package:together/storage/database_lifecycle.dart';
+import 'package:together/storage/message_treasury_repository.dart';
 import 'package:together/storage/repository_access.dart';
 import 'package:together/storage/scheduling_planning_repositories.dart';
 import 'package:together/storage/sqlcipher_database_opener.dart';
@@ -29,6 +35,8 @@ const _atomicSentinel = 'synthetic-atomic-restart-sentinel';
 final _when = LocalDate(2026, 12, 12);
 final _time = UtcInstant.fromMicrosecondsSinceEpoch(1_797_062_400_000_000);
 final _zone = TimeZoneId.parse('Asia/Tehran');
+UtcInstant _after(Duration duration) =>
+    UtcInstant.fromDateTime(_time.toDateTime().add(duration));
 
 UuidV4 _id(int n) =>
     UuidV4.parse('00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}');
@@ -70,6 +78,7 @@ Future<void> main() async {
       final reminders = DriftReminderRepository(db, access, actions);
       final inventory = DriftCareInventoryRepository(db, access);
       final ideas = DriftSavedIdeaRepository(db, access);
+      final messages = DriftMessageTreasuryRepository(db, access);
       final activityId = _id(100);
       final actionId = _id(101);
       final planId = _id(110);
@@ -78,6 +87,9 @@ Future<void> main() async {
       final inventoryId = _id(130);
       final ideaId = _id(140);
       final deletedIdeaId = _id(141);
+      final messageId = _id(150);
+      final draftId = _id(151);
+      final deletedMessageId = _id(152);
       final activity = ActivityDefinition(
         id: activityId,
         name: 'Synthetic shared activity',
@@ -89,6 +101,11 @@ Future<void> main() async {
       );
 
       if (_phase == 'seed') {
+        await MessageTreasuryCommands(
+          MessageTreasurySession(),
+          SchedulingApplicationSession(),
+          repository: () => messages,
+        ).addCustomCategory(name: 'Tender', id: _id(153));
         operation = 'seed_activity';
         await activities.save(activity);
         operation = 'seed_action';
@@ -112,14 +129,79 @@ Future<void> main() async {
         await planning.savePlanAggregate(
           plan: MomentPlan(
             id: planId,
-            title: 'Synthetic plan before edit',
-            planType: PlanType.simple,
+            title: 'Synthetic special plan before edit',
+            planType: PlanType.special,
+            specialPlanCategory: SpecialPlanCategory.celebration,
             scheduleAnchor: PlanScheduleAnchor.standalone(date: _when),
             createdAt: _time,
             modifiedAt: _time,
           ),
           steps: const [],
           dependencies: const [],
+        );
+        await messages.save(
+          PersonalMessage(
+            id: messageId,
+            title: 'Synthetic message before edit',
+            body: 'Synthetic message content before edit.',
+            category: MessageCategory.custom(id: _id(153), name: 'Tender'),
+            privateNote: 'Synthetic private note.',
+            occasionId: occasionId,
+            status: MessageStatus.saved,
+            createdAt: _time,
+            modifiedAt: _time,
+          ),
+          isNew: true,
+        );
+        await messages.save(
+          PersonalMessage(
+            id: draftId,
+            title: 'Synthetic private draft',
+            body: '',
+            category: MessageCategory.builtIn(
+              MessageBuiltInCategory.justBecause,
+            ),
+            privateNote: null,
+            occasionId: null,
+            status: MessageStatus.draft,
+            createdAt: _time,
+            modifiedAt: _time,
+          ),
+          isNew: true,
+        );
+        await messages.save(
+          PersonalMessage(
+            id: deletedMessageId,
+            title: null,
+            body: 'Synthetic message to delete.',
+            category: MessageCategory.builtIn(
+              MessageBuiltInCategory.appreciation,
+            ),
+            privateNote: null,
+            occasionId: null,
+            status: MessageStatus.saved,
+            createdAt: _time,
+            modifiedAt: _time,
+          ),
+          isNew: true,
+        );
+        await planning.addPlanInspirationLink(
+          PlanInspirationLink(
+            id: _id(154),
+            planId: planId,
+            source: PlanInspirationSource.message,
+            sourceId: messageId,
+            linkedAt: _time,
+          ),
+        );
+        await planning.addPlanInspirationLink(
+          PlanInspirationLink(
+            id: _id(155),
+            planId: planId,
+            source: PlanInspirationSource.message,
+            sourceId: deletedMessageId,
+            linkedAt: _time,
+          ),
         );
         operation = 'seed_reminder';
         await reminders.saveDefinition(
@@ -187,6 +269,7 @@ Future<void> main() async {
             id: planId,
             title: 'Synthetic plan after edit',
             planType: foundPlan.planType,
+            specialPlanCategory: foundPlan.specialPlanCategory,
             scheduleAnchor: foundPlan.scheduleAnchor,
             createdAt: foundPlan.createdAt,
             modifiedAt: _time,
@@ -222,6 +305,57 @@ Future<void> main() async {
         );
         operation = 'delete_idea';
         await ideas.delete(deletedIdeaId);
+        operation = 'edit_message';
+        final foundMessage = await messages.findById(messageId);
+        if (foundMessage == null) {
+          throw StateError('Message absent before edit');
+        }
+        final messageCommands = MessageTreasuryCommands(
+          MessageTreasurySession(),
+          SchedulingApplicationSession(),
+          repository: () => messages,
+        );
+        await messageCommands.save(
+          foundMessage.copyWith(
+            title: 'Synthetic message after edit',
+            body: 'Synthetic message content after edit.',
+            privateNote: 'Edited synthetic private note.',
+            modifiedAt: _after(const Duration(minutes: 5)),
+          ),
+          isNew: false,
+        );
+        await messageCommands.markSent(
+          messageId,
+          _after(const Duration(minutes: 6)),
+          completePendingReminders: false,
+        );
+        await messageCommands.undoSent(
+          messageId,
+          _after(const Duration(minutes: 6, seconds: 30)),
+        );
+        await messageCommands.markSent(
+          messageId,
+          _after(const Duration(minutes: 6, seconds: 45)),
+          completePendingReminders: false,
+        );
+        await messageCommands.archive(
+          messageId,
+          _after(const Duration(minutes: 7)),
+          cancelPendingReminders: false,
+        );
+        await messageCommands.restore(
+          messageId,
+          _after(const Duration(minutes: 7, seconds: 30)),
+        );
+        await messageCommands.archive(
+          messageId,
+          _after(const Duration(minutes: 8)),
+          cancelPendingReminders: false,
+        );
+        await messageCommands.delete(
+          deletedMessageId,
+          _after(const Duration(minutes: 9)),
+        );
         status = 'SYNTHETIC_PERSISTENCE_EDIT_DELETE_PASS';
       } else if (_phase == 'verify') {
         operation = 'verify_records';
@@ -233,6 +367,11 @@ Future<void> main() async {
         final foundReminder = await reminders.findDefinition(reminderId);
         final foundItem = await inventory.findById(inventoryId);
         final foundIdea = await ideas.findById(ideaId);
+        final foundMessage = await messages.findById(messageId);
+        final foundDraft = await messages.findById(draftId);
+        final inspirationLinks = await planning
+            .watchPlanInspirationLinks(planId)
+            .first;
         if (await activities.findById(activityId) == null ||
             foundAction == null ||
             foundOccasion == null ||
@@ -240,7 +379,26 @@ Future<void> main() async {
             foundReminder?.title != 'Synthetic reminder after edit' ||
             foundItem?.quantity != 5 ||
             foundIdea?.title != 'Synthetic saved idea after edit' ||
-            await ideas.findById(deletedIdeaId) != null) {
+            await ideas.findById(deletedIdeaId) != null ||
+            foundMessage?.id != messageId ||
+            foundMessage?.title != 'Synthetic message after edit' ||
+            foundMessage?.body != 'Synthetic message content after edit.' ||
+            foundMessage?.privateNote != 'Edited synthetic private note.' ||
+            foundMessage?.category.id != _id(153).value ||
+            foundMessage?.category.name != 'Tender' ||
+            foundMessage?.createdAt != _time ||
+            foundMessage?.status != MessageStatus.archived ||
+            foundMessage?.sentAt !=
+                _after(const Duration(minutes: 6, seconds: 45)) ||
+            foundMessage?.archivedFromStatus != MessageStatus.saved ||
+            foundDraft?.status != MessageStatus.draft ||
+            foundDraft?.title != 'Synthetic private draft' ||
+            await messages.findById(deletedMessageId) != null ||
+            inspirationLinks.length != 2 ||
+            !inspirationLinks.any((link) => link.sourceId == messageId) ||
+            !inspirationLinks.any(
+              (link) => link.sourceId == deletedMessageId,
+            )) {
           throw StateError('Persisted synthetic domain records mismatch');
         }
         status = 'SYNTHETIC_PERSISTENCE_RELAUNCH_PASS';

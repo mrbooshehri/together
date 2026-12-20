@@ -286,7 +286,7 @@ Cycle records now carry an optional `consentEventId`. Null means unverified hist
 
 ### Physical-schema readiness matrix — conceptual only
 
-The conceptual entities below are introduced physically in dependency order as features are approved. Current physical schema v12 contains the foundation plus bundles through Personal Goals, Planning classification/lifecycle fields, Special Plan milestones/events and milestone-task associations, and additive Special Plan budgets/expenses. Normal application access remains behind the closed production gate; schema existence is not authorization for live personal data. Cycle settings stay in the Care/Cycle aggregate; appearance remains separate and non-sensitive. No general Settings table is defined.
+The conceptual entities below are introduced physically in dependency order as features are approved. Current physical schema v14 contains the foundation plus bundles through Personal Goals, Planning classification/lifecycle fields, Special Plan milestones/events and milestone-task associations, additive Special Plan budgets/expenses, and synthetic-repository support for Message Treasury. Normal application access remains behind the closed production gate; schema existence is not authorization for live personal data. Cycle settings stay in the Care/Cycle aggregate; appearance remains separate and non-sensitive. No general Settings table is defined.
 
 | Bundle / order | Entities | Keys, constraints and indexes | Transaction and deletion behavior |
 | --- | --- | --- | --- |
@@ -311,11 +311,13 @@ Before persisting sensitive information, verify trusted dependency provenance/in
 
 At the Stage 3.3.C.3 checkpoint, no canonical feature entities were persisted. Stages 3.5.B–E have since added the gated schema and repository implementations described above. These remain development foundations; sensitive production writes still require the closed lifecycle gate and all applicable security acceptance. Conceptual entities are introduced physically as feature needs require, with related records migrated transactionally; there is no requirement to create every approved table in one initial schema. Database migrations must be non-destructive and recoverable.
 
-## Message Treasury session model (Stage 3.8.E2.A–B)
+## Message Treasury (Stage 3.8.E2 and durable repository extension)
 
-`PersonalMessage`, `MessageCategory` and `MessageStatus` are implemented as session-only canonical contracts. No physical tables exist yet. A future additive schema/repository revision must define message, custom-category and occasion-association storage only after security acceptance.
+`PersonalMessage`, `MessageCategory` and `MessageStatus` are canonical contracts. Schema v14 adds `message_categories` and `personal_messages`. The category table preserves custom category IDs and names independently of message rows. The messages table stores the message UUID, authored title/body/private note, category code and display name, optional occasion UUID, lifecycle status, creation/modification instants, manual sent-confirmation instant, and archived-from status. The v13→v14 migration is additive and transactional; earlier supported migration paths continue to preserve existing records. No separate message copy is embedded in a plan link: `PlanInspirationLink` retains the canonical message UUID and deleting a message does not cascade or rewrite that reference.
 
-Stage 3.8.E2.C extends the session message contract with optional manual `sentAt` confirmation time and `archivedFromStatus`. Sent state is not delivery verification, and archive/restore preserves the prior Saved or Draft state. Copy/share operate on body text only. No physical schema or durable repository has been added.
+The Drift repository implements find, watch, create/edit with identity and creation-time preservation, and explicit deletion. The application provider selects it only when the existing persistence gate is enabled and demo sessions are inactive; otherwise current session behavior remains. All application persistence remains behind the closed production gate. Synthetic SQLCipher and Android process-restart checks do not authorize live personal-data writes. Message reminders remain session-only and notification delivery is not implemented.
+
+Stage 3.8.E2.C extends the message contract with optional manual `sentAt` confirmation time and `archivedFromStatus`. Sent state is not delivery verification, and archive/restore preserves the prior Saved or Draft state. Copy/share operate on body text only.
 
 ### Stage 3.8.E2.D — message reminder session contract
 

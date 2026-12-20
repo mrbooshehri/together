@@ -127,7 +127,9 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
 
   Widget _collection(BuildContext context, List<PersonalMessage> items) {
     final theme = Theme.of(context);
-    final categories = widget.application.messages.categories;
+    final categories =
+        ref.watch(messageCategoriesProvider(widget.application)).value ??
+        _messageCategories(widget.application.messages.categories, items);
     final filtered = items.where((message) {
       final query = _search.text.trim().toLowerCase();
       final matchesQuery =
@@ -392,4 +394,17 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
           message: message,
         ),
       );
+}
+
+List<MessageCategory> _messageCategories(
+  Iterable<MessageCategory> existing,
+  Iterable<PersonalMessage> messages,
+) {
+  final byId = <String, MessageCategory>{
+    for (final category in existing) category.id: category,
+  };
+  for (final message in messages) {
+    byId.putIfAbsent(message.category.id, () => message.category);
+  }
+  return List.unmodifiable(byId.values);
 }
