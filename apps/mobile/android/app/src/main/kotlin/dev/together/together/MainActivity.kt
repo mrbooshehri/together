@@ -77,6 +77,14 @@ class MainActivity : FlutterActivity() {
                                 .malformSyntheticEnvelope()
                             result.success(null)
                         }
+                        "leaveSyntheticEnvelopeWriteAt" -> {
+                            requireDebugSyntheticNamespace(namespace)
+                            val stage = (call.arguments as? Map<*, *>)?.get("stage") as? String
+                                ?: throw IllegalArgumentException("Invalid synthetic interruption stage")
+                            AndroidDatabaseKeyVault(applicationContext, namespace!!)
+                                .leaveSyntheticEnvelopeWriteAt(stage)
+                            result.success(null)
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (failure: DatabaseKeyFailure) {

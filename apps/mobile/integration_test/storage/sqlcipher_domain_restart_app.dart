@@ -21,6 +21,11 @@ import 'package:together/storage/together_foundation_database.dart';
 
 const _phase = String.fromEnvironment('TOGETHER_SYNTHETIC_PERSISTENCE_PHASE');
 const _namespace = 'c3-test-domain-restart';
+const _atomicPhase = String.fromEnvironment(
+  'TOGETHER_ATOMIC_INTERRUPTION_PHASE',
+);
+const _atomicNamespace = 'c3-test-atomic-process-interruption';
+const _atomicSentinel = 'synthetic-atomic-restart-sentinel';
 final _when = LocalDate(2026, 12, 12);
 final _time = UtcInstant.fromMicrosecondsSinceEpoch(1_797_062_400_000_000);
 final _zone = TimeZoneId.parse('Asia/Tehran');
@@ -32,7 +37,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final vault = MethodChannelDatabaseKeyVault.synthetic(namespace: _namespace);
   var status = 'SYNTHETIC_PERSISTENCE_INVALID_PHASE';
-  if (_phase == 'cleanup') {
+  if (_atomicPhase.isNotEmpty) {
+    status = await _runAtomicInterruptionPhase(_atomicPhase);
+  } else if (_phase == 'cleanup') {
     await vault.cleanupSynthetic();
     status = 'SYNTHETIC_PERSISTENCE_CLEAN';
   } else {
@@ -258,4 +265,62 @@ Future<void> main() async {
       home: Scaffold(body: Center(child: Text(status))),
     ),
   );
+}
+
+Future<String> _runAtomicInterruptionPhase(String phase) async {
+  final vault = MethodChannelDatabaseKeyVault.synthetic(
+    namespace: _atomicNamespace,
+  );
+  if (phase.startsWith('interrupt-')) {
+    try {
+      await vault.leaveSyntheticEnvelopeWriteAt(
+        stage: phase.substring('interrupt-'.length),
+      );
+      return 'SYNTHETIC_ATOMIC_INTERRUPTION_READY';
+    } on Object catch (error) {
+      return 'SYNTHETIC_ATOMIC_INTERRUPTION_FAILURE_${error.runtimeType}';
+    }
+  }
+
+  final coordinator = DatabaseLifecycleCoordinator(
+    persistenceEnabled: true,
+    keyVault: vault,
+    opener: SqlCipherDatabaseOpener(),
+  );
+  var status = 'SYNTHETIC_ATOMIC_INTERRUPTION_INVALID_PHASE';
+  try {
+    final state = phase == 'seed'
+        ? await coordinator.initializeFresh(
+            authorization: FreshDatabaseAuthorization.explicitUserApproval,
+          )
+        : await coordinator.openExisting();
+    if (state.phase != DatabaseLifecyclePhase.ready) {
+      return 'SYNTHETIC_ATOMIC_INTERRUPTION_FAILURE_${state.failure?.code.name ?? 'unknown'}';
+    }
+    final database = state.database! as TogetherFoundationDatabase;
+    if (phase == 'seed') {
+      await database.customStatement(
+        'CREATE TABLE atomic_restart_probe (value TEXT NOT NULL)',
+      );
+      await database.customStatement(
+        'INSERT INTO atomic_restart_probe(value) VALUES (?)',
+        <Object?>[_atomicSentinel],
+      );
+      status = 'SYNTHETIC_ATOMIC_INTERRUPTION_SEEDED';
+    } else if (phase == 'verify') {
+      final row = await database
+          .customSelect('SELECT value FROM atomic_restart_probe')
+          .getSingle();
+      if (row.read<String>('value') != _atomicSentinel) {
+        throw StateError('Synthetic interrupted database record mismatch');
+      }
+      status = 'SYNTHETIC_ATOMIC_INTERRUPTION_RECOVERED';
+    }
+  } on Object catch (error) {
+    status = 'SYNTHETIC_ATOMIC_INTERRUPTION_FAILURE_${error.runtimeType}';
+  } finally {
+    await coordinator.close();
+    if (phase == 'verify') await vault.cleanupSynthetic();
+  }
+  return status;
 }

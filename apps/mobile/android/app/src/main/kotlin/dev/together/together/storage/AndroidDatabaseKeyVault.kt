@@ -10,6 +10,7 @@ import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -105,6 +106,31 @@ class AndroidDatabaseKeyVault private constructor(
         }
     }
 
+    /** Leaves an unfinished, synced AtomicFile update for a debug process-restart test. */
+    internal fun leaveSyntheticEnvelopeWriteAt(stage: String) {
+        val namespace = syntheticNamespace
+            ?: error("Only a synthetic test vault supports this operation")
+        require(stage in setOf("before-write", "during-write", "after-sync"))
+        val atomicFile = AtomicFile(envelopeFile)
+        val stream = atomicFile.startWrite()
+        try {
+            if (stage != "before-write") {
+                stream.write(
+                    "synthetic-interrupted-envelope".toByteArray(StandardCharsets.US_ASCII),
+                )
+            }
+            if (stage == "after-sync") stream.fd.sync()
+            check(interruptedSyntheticWrites.putIfAbsent(namespace, stream) == null) {
+                "A synthetic interrupted write is already pending"
+            }
+        } catch (failure: Exception) {
+            atomicFile.failWrite(stream)
+            throw failure
+        }
+        // Keep the descriptor open. The test harness force-stops this process;
+        // a fresh process must recover the previous committed envelope.
+    }
+
     internal fun cleanupSyntheticNamespace() {
         check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
         deleteSyntheticDatabaseOnly()
@@ -121,6 +147,7 @@ class AndroidDatabaseKeyVault private constructor(
         private const val DATABASE_FILE = "together.db"
         private const val ENVELOPE_FILE = "database-key-envelope.v1"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private val interruptedSyntheticWrites = ConcurrentHashMap<String, FileOutputStream>()
 
         private fun syntheticDirectory(namespace: String): String {
             require(namespace.matches(Regex("^c3-test-[a-zA-Z0-9-]{1,48}$")))

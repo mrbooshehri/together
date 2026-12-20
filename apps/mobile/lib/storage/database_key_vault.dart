@@ -104,6 +104,22 @@ final class MethodChannelDatabaseKeyVault implements DatabaseKeyVaultPort {
     }
   }
 
+  @visibleForTesting
+  Future<void> leaveSyntheticEnvelopeWriteAt({required String stage}) async {
+    final namespace = _syntheticNamespace;
+    if (namespace == null) {
+      throw StateError('Only a synthetic test vault supports this operation');
+    }
+    try {
+      await _channel.invokeMethod<void>(
+        'leaveSyntheticEnvelopeWriteAt',
+        <String, Object?>{'namespace': namespace, 'stage': stage},
+      );
+    } on PlatformException catch (error) {
+      throw _mapPlatformFailure(error);
+    }
+  }
+
   Future<DatabaseKeyLease> _load(String method) async {
     final namespace = _syntheticNamespace;
     try {
