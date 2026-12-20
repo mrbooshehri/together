@@ -13,6 +13,7 @@ import '../scheduling/scheduling_data_providers.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
 import 'about_her_collection.dart';
+import '../../security/application_lock.dart';
 
 /// Retained secondary-context landing page for personal collections and settings.
 final class YourSpacePage extends StatelessWidget {
@@ -1179,6 +1180,30 @@ final class SettingsPage extends ConsumerWidget {
                   SizedBox(height: TogetherSpacing.x12),
                   Text(
                     'Cycle consent, concealment and deletion are managed separately in Care settings.',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherCard(
+              key: const ValueKey('settings-application-lock'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Application lock',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  const Text(
+                    'Android system authentication is required on launch. Together locks after 60 seconds of inactivity and hides personal content when backgrounded.',
+                  ),
+                  const SizedBox(height: TogetherSpacing.x12),
+                  TogetherButton(
+                    label: 'Lock now',
+                    variant: TogetherButtonVariant.secondary,
+                    onPressed: () =>
+                        ref.read(applicationLockProvider.notifier).lockNow(),
                   ),
                 ],
               ),

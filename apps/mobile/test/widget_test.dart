@@ -1,10 +1,20 @@
+import 'support/test_authentication_platform.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/main.dart';
 
 void main() {
   testWidgets('shows the Today placeholder', (tester) async {
-    await tester.pumpWidget(const TogetherApp(showShowcase: false));
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+        showShowcase: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Today.'), findsOneWidget);
     if (const bool.fromEnvironment('SHOW_TODAY_DEMO')) {
@@ -30,8 +40,15 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const TogetherApp(showShowcase: false, demoSettings: DemoSettings()),
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+        showShowcase: false,
+        demoSettings: DemoSettings(),
+      ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
     expect(find.text('Bring her favorite chocolate.'), findsNothing);
@@ -45,10 +62,14 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
         showShowcase: false,
         demoSettings: DemoSettings(today: true),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 
     expect(

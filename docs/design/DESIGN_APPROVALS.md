@@ -1,5 +1,9 @@
 # Design approvals
 
+## SEC-020 — application access privacy (Option A approved 2026-12-20)
+
+The owner approved application-wide protection using Android system authentication: strong biometric authentication with Android device PIN, pattern or password fallback. Together requires authentication on cold launch, conceals personal content on backgrounding, relocks after 60 seconds of inactivity or a device-lock event, and provides a manual Lock now action. A dedicated Together lock screen and Privacy controls are required; there is no bypass setting. Android recent-app previews must not expose application content. This approval authorizes implementation within the existing native Android integration and dependencies; it does not change SQLCipher, Android Keystore or production persistence gates. Runtime evidence remains separately required, and physical-device security evidence cannot be inferred from emulator results.
+
 Later scoped approvals and implementation notes supersede earlier “pending” or placeholder status text for the same feature. The Phase 3.4.4 entry below records the current Cycle completion boundary.
 
 ## R0 — approved redesign architecture and presentation direction (not implemented)

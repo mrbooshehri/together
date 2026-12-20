@@ -1,15 +1,25 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/main.dart';
 
 void main() {
   testWidgets('showcase switches sections and theme', (tester) async {
-    await tester.pumpWidget(const TogetherApp(showShowcase: true));
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+        showShowcase: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Development only'), findsOneWidget);
     await tester.tap(find.text('Components'));
     await tester.pump();
-    expect(find.text('Interactive examples'), findsOneWidget);
+    expect(find.text('Shared cards, buttons and iconography'), findsOneWidget);
     await tester.tap(find.byTooltip('Switch to dark theme'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -29,9 +39,15 @@ void main() {
       await tester.pumpWidget(
         MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: const TogetherApp(showShowcase: true),
+          child: const TogetherApp(
+            authenticationPlatform: const TestAuthenticationPlatform(),
+            showShowcase: true,
+          ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       for (final name in [

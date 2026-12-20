@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
@@ -11,7 +13,15 @@ void main() {
       testWidgets('showcase width $width dark $dark', (tester) async {
         await tester.binding.setSurfaceSize(Size(width, 1000));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(const TogetherApp(showShowcase: true));
+        await tester.pumpWidget(
+          const TogetherApp(
+            authenticationPlatform: const TestAuthenticationPlatform(),
+            showShowcase: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Unlock Together'));
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         if (dark) {
           await tester.tap(find.byTooltip('Switch to dark theme'));
@@ -97,6 +107,9 @@ void main() {
                   ),
                 ),
               );
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Unlock Together'));
+              await tester.pumpAndSettle();
               await tester.pump();
               expect(tester.takeException(), isNull);
 

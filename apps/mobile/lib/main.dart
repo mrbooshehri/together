@@ -10,6 +10,7 @@ import "design_system/showcase/design_system_showcase.dart";
 import "l10n/app_localizations.dart";
 import "storage/database_providers.dart";
 import "storage/sqlcipher_runtime.dart";
+import "security/application_lock.dart";
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,35 +29,49 @@ class TogetherApp extends StatefulWidget {
     this.onboardingStorage,
     this.clock,
     this.demoSettings,
+    @visibleForTesting this.authenticationPlatform,
   });
   final bool showShowcase;
   final AppearanceSettingsStorage? appearanceStorage;
   final OnboardingSettingsStorage? onboardingStorage;
   final AppClock? clock;
   final DemoSettings? demoSettings;
+  @visibleForTesting
+  final ApplicationAuthenticationPlatform? authenticationPlatform;
   @override
   State<TogetherApp> createState() => _TogetherAppState();
 }
 
 class _TogetherAppState extends State<TogetherApp> {
   @override
-  Widget build(BuildContext context) => ProviderScope(
-    overrides: [
-      if (widget.appearanceStorage != null)
-        appearanceSettingsStorageProvider.overrideWithValue(
-          widget.appearanceStorage!,
-        ),
-      if (widget.onboardingStorage != null)
-        onboardingSettingsStorageProvider.overrideWithValue(
-          widget.onboardingStorage!,
-        ),
-      if (widget.clock != null)
-        appClockProvider.overrideWithValue(widget.clock!),
-      if (widget.demoSettings != null)
-        demoSettingsProvider.overrideWithValue(widget.demoSettings!),
-    ],
-    child: _AppearanceBootstrap(showShowcase: widget.showShowcase),
-  );
+  Widget build(BuildContext context) {
+    if (kReleaseMode && widget.authenticationPlatform != null) {
+      throw StateError(
+        'Authentication test overrides are unavailable in release builds.',
+      );
+    }
+    return ProviderScope(
+      overrides: [
+        if (widget.appearanceStorage != null)
+          appearanceSettingsStorageProvider.overrideWithValue(
+            widget.appearanceStorage!,
+          ),
+        if (widget.onboardingStorage != null)
+          onboardingSettingsStorageProvider.overrideWithValue(
+            widget.onboardingStorage!,
+          ),
+        if (widget.clock != null)
+          appClockProvider.overrideWithValue(widget.clock!),
+        if (widget.demoSettings != null)
+          demoSettingsProvider.overrideWithValue(widget.demoSettings!),
+        if (widget.authenticationPlatform != null)
+          applicationAuthenticationPlatformProvider.overrideWithValue(
+            widget.authenticationPlatform!,
+          ),
+      ],
+      child: _AppearanceBootstrap(showShowcase: widget.showShowcase),
+    );
+  }
 }
 
 class _AppearanceBootstrap extends ConsumerStatefulWidget {
@@ -98,6 +113,8 @@ class _TogetherMaterialApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(appearanceControllerProvider);
     return MaterialApp(
+      builder: (context, child) =>
+          ApplicationLockGate(child: child ?? const SizedBox.shrink()),
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

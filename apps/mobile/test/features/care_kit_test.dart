@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add first item'));
     await tester.pumpAndSettle();
     final name = find.byKey(const ValueKey('inventory-name'));
@@ -60,6 +65,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     expect(find.text('Your care kit is empty.'), findsOneWidget);
@@ -146,6 +154,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
 
     expect(
       find.text(
@@ -180,6 +191,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     expect(find.text('2 items to restock'), findsOneWidget);
@@ -236,6 +250,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
 
@@ -344,6 +361,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add item').last);
@@ -409,6 +429,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Favorite tea'));
@@ -474,6 +497,9 @@ void main() {
               ),
             ),
           );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Unlock Together'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Care kit').first);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -516,6 +542,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Care kit').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Restock 2'));
@@ -554,6 +583,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add item').last);
@@ -579,7 +611,14 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpWidget(
+        const TogetherApp(
+          authenticationPlatform: const TestAuthenticationPlatform(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Care').last);
       await tester.pumpAndSettle();
@@ -622,6 +661,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Example medication'));
@@ -671,6 +713,9 @@ void main() {
               ),
             ),
           );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Unlock Together'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Care kit').first);
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Add item').last);

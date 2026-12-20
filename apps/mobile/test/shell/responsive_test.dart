@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,9 +24,14 @@ void main() {
               textScaler: TextScaler.linear(scale),
               padding: const EdgeInsets.only(top: 24, bottom: 24),
             ),
-            child: const TogetherApp(),
+            child: const TogetherApp(
+              authenticationPlatform: const TestAuthenticationPlatform(),
+            ),
           ),
         );
+        await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         expect(
           tester.takeException(),
@@ -63,9 +70,14 @@ void main() {
             (_) async => TimeZoneId.parse('Asia/Tehran'),
           ),
         ],
-        child: const TogetherApp(),
+        child: const TogetherApp(
+          authenticationPlatform: const TestAuthenticationPlatform(),
+        ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Calendar').last);
@@ -122,7 +134,14 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

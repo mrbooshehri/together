@@ -1,5 +1,9 @@
 # Initial decisions
 
+## SEC-020 application access control — approved Option A (2026-12-20)
+
+Supersedes the earlier future-control note below for the decision status. Together uses Android system strong biometric authentication with Android device-credential fallback for application-wide access protection. Authentication success is process-local and never persisted as a permanent unlock flag. Android secure-window protection prevents recent-app screenshots. This is separate from encrypted storage and does not alter the production persistence or notification gates. The implementation and synthetic provider tests are in place; debug and release builds passed, and the API 36 16 KB emulator showed the cold-launch lock screen, setup guidance and secure window. Genuine Android success/cancel/failure and unlocked lifecycle behavior remain unverified because no device screen lock or biometric is configured on the emulator. SEC-020 remains partial pending owner-authorized enrollment and runtime evidence; physical-device behavior is also unverified.
+
 Accepted: Flutter with native extensions where needed; offline-first with no backend or AI; deterministic explainable decision logic; local manual development and validation; design-first incremental UI; analytics describes recorded user behavior only.
 
 Proposed: native read-only calendar integration, encrypted local persistence with platform-protected keys, rolling bounded notification scheduling, discreet notification content and localization separating calendar recurrence from display.

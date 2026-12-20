@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +13,14 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(
       tester.getSemantics(find.text('Today').last),
@@ -63,6 +72,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getTopLeft(find.byTooltip('Quick actions')).dx, 16);
     expect(
@@ -91,7 +103,14 @@ void main() {
       'Plan a moment',
       'Save an idea',
     ]) {
-      await tester.pumpWidget(const TogetherApp());
+      await tester.pumpWidget(
+        const TogetherApp(
+          authenticationPlatform: const TestAuthenticationPlatform(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Quick actions'));
       await tester.pumpAndSettle();
@@ -126,13 +145,23 @@ void main() {
         }
       }
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
     }
   });
 
   testWidgets('Profile History opens the effective action history', (
     tester,
   ) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();

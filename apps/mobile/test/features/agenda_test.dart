@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/demo_configuration.dart';
@@ -12,7 +14,14 @@ import 'package:together/features/agenda/agenda_page.dart';
 
 void main() {
   testWidgets('Today opens agenda and back returns to Today', (tester) async {
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('View agenda'),
@@ -55,6 +64,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       expect(find.text('Wednesday'), findsOneWidget);
       expect(find.text('December 30, 2026'), findsOneWidget);
       expect(
@@ -92,6 +104,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('agenda-date-2026-11-30')),
         findsOneWidget,
@@ -139,6 +154,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       expect(
         find.text(use24 ? 'Before 12:00' : 'Before 12 PM'),
@@ -221,6 +239,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       expect(agendaForDay(items, date).map((x) => x.event.title).toList(), [
         'All day example',
         'Morning event',
@@ -287,7 +308,14 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(const TogetherApp());
+        await tester.pumpWidget(
+          const TogetherApp(
+            authenticationPlatform: const TestAuthenticationPlatform(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Unlock Together'));
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         await tester.tap(find.text('Calendar').last);
         await tester.pumpAndSettle();
@@ -363,6 +391,9 @@ void main() {
               ),
             ),
           );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Unlock Together'));
+          await tester.pumpAndSettle();
           await tester.pumpAndSettle();
           expect(find.text('Your day.'), findsOneWidget);
           expect(tester.takeException(), isNull);

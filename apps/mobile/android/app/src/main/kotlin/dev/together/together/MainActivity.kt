@@ -2,6 +2,16 @@ package dev.together.together
 
 import dev.together.together.storage.AndroidDatabaseKeyVault
 import dev.together.together.storage.DatabaseKeyFailure
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import android.app.KeyguardManager
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Build
+import android.provider.Settings
 import android.Manifest
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -10,15 +20,83 @@ import android.provider.CalendarContract
 import java.util.GregorianCalendar
 import java.util.TimeZone
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.EventChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val productionVault by lazy { AndroidDatabaseKeyVault(applicationContext) }
     private var pendingCalendarDiscovery: MethodChannel.Result? = null
+    private var pendingAuthentication: MethodChannel.Result? = null
+    private var activityEventSink: EventChannel.EventSink? = null
+    @Volatile private var deviceLockedSinceCheck = false
+    private var screenReceiverRegistered = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) deviceLockedSinceCheck = true
+        }
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(screenReceiver, filter)
+        }
+        screenReceiverRegistered = true
+    }
+
+    override fun onDestroy() {
+        // Complete any in-flight platform request before the Flutter engine is
+        // torn down so the Dart lock cannot remain indefinitely busy.
+        finishAuthentication("cancelled")
+        if (screenReceiverRegistered) {
+            unregisterReceiver(screenReceiver)
+            screenReceiverRegistered = false
+        }
+        super.onDestroy()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        activityEventSink?.success(null)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, APP_ACTIVITY_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    activityEventSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    activityEventSink = null
+                }
+            })
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_LOCK_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isDeviceSecure" -> result.success(
+                        (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure,
+                    )
+                    "authenticate" -> beginAuthentication(result)
+                    "consumeDeviceLock" -> {
+                        val wasLocked = deviceLockedSinceCheck
+                        deviceLockedSinceCheck = false
+                        result.success(wasLocked)
+                    }
+                    "openSecuritySettings" -> {
+                        startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, KEY_VAULT_CHANNEL)
             .setMethodCallHandler { call, result ->
                 try {
@@ -157,6 +235,100 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun beginAuthentication(result: MethodChannel.Result) {
+        if (pendingAuthentication != null) {
+            result.success("unavailable")
+            return
+        }
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!keyguard.isDeviceSecure) {
+            result.success("unavailable")
+            return
+        }
+        pendingAuthentication = result
+        try {
+            val callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(authResult: BiometricPrompt.AuthenticationResult) {
+                    finishAuthentication("success")
+                }
+
+                override fun onAuthenticationFailed() {
+                    // Keep the system prompt active for another genuine attempt.
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON && Build.VERSION.SDK_INT < 30) {
+                        launchDeviceCredential()
+                    } else if (errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS ||
+                        errorCode == BiometricPrompt.ERROR_HW_NOT_PRESENT ||
+                        errorCode == BiometricPrompt.ERROR_HW_UNAVAILABLE
+                    ) {
+                        launchDeviceCredential()
+                    } else {
+                        finishAuthentication(
+                            if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                                errorCode == BiometricPrompt.ERROR_CANCELED ||
+                                errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                            ) "cancelled" else "failed",
+                        )
+                    }
+                }
+            }
+            val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), callback)
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Together")
+                .setSubtitle("Confirm your identity to view personal content")
+                .apply {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        setAllowedAuthenticators(
+                            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                        )
+                    } else {
+                        setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        setNegativeButtonText("Use device screen lock")
+                    }
+                }
+                .build()
+            prompt.authenticate(info)
+        } catch (_: Exception) {
+            finishAuthentication("unavailable")
+        }
+    }
+
+    private fun launchDeviceCredential() {
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        @Suppress("DEPRECATION")
+        val intent = keyguard.createConfirmDeviceCredentialIntent(
+            "Unlock Together",
+            "Confirm your device screen lock to view personal content",
+        )
+        if (intent == null) {
+            finishAuthentication("unavailable")
+            return
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, DEVICE_CREDENTIAL_REQUEST)
+        } catch (_: Exception) {
+            finishAuthentication("unavailable")
+        }
+    }
+
+    @Deprecated("Legacy keyguard credential confirmation fallback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == DEVICE_CREDENTIAL_REQUEST) {
+            finishAuthentication(if (resultCode == Activity.RESULT_OK) "success" else "cancelled")
+        }
+    }
+
+    private fun finishAuthentication(outcome: String) {
+        val pending = pendingAuthentication ?: return
+        pendingAuthentication = null
+        pending.success(outcome)
     }
 
     override fun onRequestPermissionsResult(
@@ -342,5 +514,8 @@ class MainActivity : FlutterActivity() {
         const val MESSAGE_SHARING_CHANNEL = "dev.together.together/message_sharing_v1"
         const val CALENDAR_CHANNEL = "dev.together.together/calendar_v1"
         const val CALENDAR_PERMISSION_REQUEST = 7312
+        const val APP_LOCK_CHANNEL = "dev.together.together/app_lock_v1"
+        const val APP_ACTIVITY_CHANNEL = "dev.together.together/app_activity_v1"
+        const val DEVICE_CREDENTIAL_REQUEST = 7313
     }
 }

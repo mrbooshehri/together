@@ -1,3 +1,5 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Nothing urgent.'),
@@ -47,7 +52,14 @@ void main() {
     tester,
   ) async {
     if (!DemoConfiguration.today) return;
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
@@ -64,6 +76,9 @@ void main() {
     await tester.pumpWidget(
       _app(CalendarPage(onProfile: _noop, bottomPadding: 160)),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     final calendarScroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
@@ -90,7 +105,14 @@ void main() {
     tester,
   ) async {
     if (!DemoConfiguration.today || DemoConfiguration.calendar) return;
-    await tester.pumpWidget(const TogetherApp());
+    await tester.pumpWidget(
+      const TogetherApp(
+        authenticationPlatform: const TestAuthenticationPlatform(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     final todayScroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)

@@ -1,9 +1,12 @@
+import '../support/test_authentication_platform.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/features/care/care_inventory.dart';
+import 'package:together/features/space/your_space_page.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -178,8 +181,15 @@ void main() {
       final storage = _MemoryAppearanceStorage(value: 'dark');
 
       await tester.pumpWidget(
-        TogetherApp(showShowcase: false, appearanceStorage: storage),
+        TogetherApp(
+          authenticationPlatform: const TestAuthenticationPlatform(),
+          showShowcase: false,
+          appearanceStorage: storage,
+        ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -188,27 +198,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Profile appearance selection writes only the chosen mode', (
-      tester,
-    ) async {
-      final storage = _MemoryAppearanceStorage();
-      await tester.pumpWidget(
-        TogetherApp(showShowcase: false, appearanceStorage: storage),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Profile and settings'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Dark'));
-      await tester.tap(find.text('Dark'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Your Space settings appearance selection writes only the chosen mode',
+      (tester) async {
+        final storage = _MemoryAppearanceStorage();
+        await tester.pumpWidget(
+          TogetherApp(
+            authenticationPlatform: const TestAuthenticationPlatform(),
+            showShowcase: false,
+            appearanceStorage: storage,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Unlock Together'));
+        await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Profile and settings'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('your-space-settings')),
+          120,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('your-space-settings')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('your-space-settings')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Dark'));
+        await tester.tap(find.text('Dark'));
+        await tester.pumpAndSettle();
 
-      expect(storage.value, 'dark');
-      expect(
-        Theme.of(tester.element(find.text('Your space.'))).brightness,
-        Brightness.dark,
-      );
-      expect(tester.takeException(), isNull);
-    });
+        expect(storage.value, 'dark');
+        expect(
+          Theme.of(tester.element(find.byType(SettingsPage))).brightness,
+          Brightness.dark,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('appearance persistence', () {
