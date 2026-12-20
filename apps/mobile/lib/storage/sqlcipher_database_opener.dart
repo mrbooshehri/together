@@ -364,7 +364,39 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
 
   Future<void> _removeCommittedReplacement(File current) async {
     final previous = File('${current.path}.restore-old');
+    await _removeOrphanedBackupArtifacts(current);
     if (await previous.exists()) await previous.delete();
+  }
+
+  Future<void> _removeOrphanedBackupArtifacts(File current) async {
+    final directRoots = <File>[
+      File('${current.path}.restore-new'),
+      File('${current.path}.restore-preview'),
+    ];
+    for (final root in directRoots) {
+      await _deleteDatabaseArtifactSet(root);
+    }
+
+    const temporarySuffixes = [
+      '.portable-',
+      '.restore-source-',
+      '.restore-preview-source-',
+    ];
+    await for (final entity in current.parent.list(followLinks: false)) {
+      if (entity is File &&
+          temporarySuffixes.any(
+            (suffix) => entity.path.startsWith('${current.path}$suffix'),
+          )) {
+        await _deleteDatabaseArtifactSet(entity);
+      }
+    }
+  }
+
+  Future<void> _deleteDatabaseArtifactSet(File root) async {
+    for (final suffix in const ['', '-wal', '-shm', '-journal', '-mj']) {
+      final artifact = File('${root.path}$suffix');
+      if (await artifact.exists()) await artifact.delete();
+    }
   }
 
   Uint8List _readBackupPayload(Uint8List archive) {
@@ -410,6 +442,9 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
       '${database.path}-shm',
       '${database.path}-journal',
       '${database.path}-mj',
+      '${database.path}.restore-old',
+      '${database.path}.restore-new',
+      '${database.path}.restore-preview',
     ];
     for (final path in paths) {
       if (await File(path).exists()) return true;

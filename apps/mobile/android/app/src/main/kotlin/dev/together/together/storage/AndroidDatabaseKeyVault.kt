@@ -68,15 +68,36 @@ class AndroidDatabaseKeyVault private constructor(
 
     internal fun deleteSyntheticDatabaseOnly() {
         check(syntheticNamespace != null) { "Production storage cannot use test cleanup" }
-        listOf(
+        val roots = listOf(
             databaseFile,
-            File("${databaseFile.path}-wal"),
-            File("${databaseFile.path}-shm"),
-            File("${databaseFile.path}-journal"),
-            File("${databaseFile.path}-mj"),
             File("${databaseFile.path}.restore-old"),
+            File("${databaseFile.path}.restore-new"),
+            File("${databaseFile.path}.restore-preview"),
         )
-            .forEach { file -> if (file.exists() && !file.delete()) error("Could not clean synthetic database file") }
+        val sidecars = roots.flatMap { root ->
+            listOf(
+                root,
+                File("${root.path}-wal"),
+                File("${root.path}-shm"),
+                File("${root.path}-journal"),
+                File("${root.path}-mj"),
+            )
+        }
+        val temporaryPrefixes = listOf(
+            "${databaseFile.path}.portable-",
+            "${databaseFile.path}.restore-source-",
+            "${databaseFile.path}.restore-preview-source-",
+        )
+        val temporary = databaseFile.parentFile?.listFiles().orEmpty().filter { file ->
+            file.isFile && temporaryPrefixes.any { prefix ->
+                file.path.startsWith(prefix)
+            }
+        }
+        (sidecars + temporary).distinctBy(File::getAbsolutePath).forEach { file ->
+            if (file.exists() && !file.delete()) {
+                error("Could not clean synthetic database file")
+            }
+        }
     }
 
     internal fun deleteSyntheticEnvelopeOnly() {
@@ -194,6 +215,8 @@ internal class AtomicFileKeyEnvelopeArtifacts(
         File("${databaseFile.path}-journal"),
         File("${databaseFile.path}-mj"),
         File("${databaseFile.path}.restore-old"),
+        File("${databaseFile.path}.restore-new"),
+        File("${databaseFile.path}.restore-preview"),
     )
 
     override fun writeEnvelopeAtomically(envelope: ByteArray) {

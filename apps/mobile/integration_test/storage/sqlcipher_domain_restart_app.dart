@@ -1,5 +1,7 @@
 // Synthetic-only end-to-end harness for proving repository records across
 // real Android process termination. Run each phase as a separate app launch.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/activity_snapshot.dart';
@@ -20,6 +22,7 @@ import 'package:together/storage/care_idea_repositories.dart';
 import 'package:together/storage/database_key_vault.dart';
 import 'package:together/storage/database_lifecycle.dart';
 import 'package:together/storage/message_treasury_repository.dart';
+import 'package:together/storage/portable_backup_service.dart';
 import 'package:together/storage/repository_access.dart';
 import 'package:together/storage/scheduling_planning_repositories.dart';
 import 'package:together/storage/sqlcipher_database_opener.dart';
@@ -32,6 +35,12 @@ const _atomicPhase = String.fromEnvironment(
 );
 const _atomicNamespace = 'c3-test-atomic-process-interruption';
 const _atomicSentinel = 'synthetic-atomic-restart-sentinel';
+const _portableRecoveryPhase = String.fromEnvironment(
+  'TOGETHER_PORTABLE_RECOVERY_PHASE',
+);
+const _portableRecoveryNamespace = 'c3-test-portable-recovery-target';
+const _portableRecoverySourceNamespace = 'c3-test-portable-recovery-source';
+const _portableRecoveryPassphrase = 'synthetic portable recovery passphrase';
 final _when = LocalDate(2026, 12, 12);
 final _time = UtcInstant.fromMicrosecondsSinceEpoch(1_797_062_400_000_000);
 final _zone = TimeZoneId.parse('Asia/Tehran');
@@ -47,6 +56,8 @@ Future<void> main() async {
   var status = 'SYNTHETIC_PERSISTENCE_INVALID_PHASE';
   if (_atomicPhase.isNotEmpty) {
     status = await _runAtomicInterruptionPhase(_atomicPhase);
+  } else if (_portableRecoveryPhase.isNotEmpty) {
+    status = await _runPortableRecoveryPhase(_portableRecoveryPhase);
   } else if (_phase == 'cleanup') {
     await vault.cleanupSynthetic();
     status = 'SYNTHETIC_PERSISTENCE_CLEAN';
@@ -421,6 +432,220 @@ Future<void> main() async {
   runApp(
     MaterialApp(
       home: Scaffold(body: Center(child: Text(status))),
+    ),
+  );
+}
+
+Future<String> _runPortableRecoveryPhase(String phase) async {
+  final targetVault = MethodChannelDatabaseKeyVault.synthetic(
+    namespace: _portableRecoveryNamespace,
+  );
+  final sourceVault = MethodChannelDatabaseKeyVault.synthetic(
+    namespace: _portableRecoverySourceNamespace,
+  );
+  final opener = SqlCipherDatabaseOpener();
+  final target = DatabaseLifecycleCoordinator(
+    persistenceEnabled: true,
+    keyVault: targetVault,
+    opener: opener,
+  );
+  final source = DatabaseLifecycleCoordinator(
+    persistenceEnabled: true,
+    keyVault: sourceVault,
+    opener: opener,
+  );
+
+  try {
+    if (phase == 'prepare') {
+      await targetVault.cleanupSynthetic();
+      await sourceVault.cleanupSynthetic();
+      final targetState = await target.initializeFresh(
+        authorization: FreshDatabaseAuthorization.explicitUserApproval,
+      );
+      final sourceState = await source.initializeFresh(
+        authorization: FreshDatabaseAuthorization.explicitUserApproval,
+      );
+      if (targetState.phase != DatabaseLifecyclePhase.ready ||
+          sourceState.phase != DatabaseLifecyclePhase.ready) {
+        return 'SYNTHETIC_PORTABLE_RECOVERY_FAILURE_INITIALIZE';
+      }
+      final targetDatabase =
+          targetState.database! as TogetherFoundationDatabase;
+      final sourceDatabase =
+          sourceState.database! as TogetherFoundationDatabase;
+      await _seedPortableRecoveryFixture(
+        targetDatabase,
+        idBase: 820,
+        recordTitle: 'synthetic preserved target record',
+      );
+      await _seedPortableRecoveryFixture(
+        sourceDatabase,
+        idBase: 810,
+        recordTitle: 'synthetic staged source record',
+      );
+
+      final sourceService = PortableBackupService(
+        persistenceEnabled: true,
+        lifecycleState: () => source.state,
+        closeDatabase: source.close,
+        openExisting: source.openExisting,
+        keyVault: sourceVault,
+        opener: opener,
+      );
+      final archive = await sourceService.createBackup(
+        _portableRecoveryPassphrase,
+      );
+      await target.close();
+      final targetLease = await targetVault.retrieveExisting();
+      final databasePath = targetLease.databasePath;
+      try {
+        await opener.stagePortableRestore(
+          archive,
+          _portableRecoveryPassphrase,
+          targetLease,
+          '$databasePath.restore-new',
+          '$databasePath.restore-source-process-test',
+        );
+      } finally {
+        targetLease.close();
+        archive.fillRange(0, archive.length, 0);
+      }
+      await source.close();
+      await File(databasePath).rename('$databasePath.restore-old');
+      if (!await File('$databasePath.restore-new').exists()) {
+        return 'SYNTHETIC_PORTABLE_RECOVERY_FAILURE_STAGE_MISSING';
+      }
+      await sourceVault.cleanupSynthetic();
+      return 'SYNTHETIC_PORTABLE_RECOVERY_READY';
+    }
+
+    if (phase == 'verify') {
+      final lease = await targetVault.retrieveExisting();
+      final databasePath = lease.databasePath;
+      lease.close();
+      final state = await target.openExisting();
+      if (state.phase != DatabaseLifecyclePhase.ready) {
+        return 'SYNTHETIC_PORTABLE_RECOVERY_FAILURE_OPEN';
+      }
+      final database = state.database! as TogetherFoundationDatabase;
+      final record = await database
+          .customSelect(
+            "SELECT title FROM synthetic_backup_recovery_probe WHERE id = 'preserved'",
+          )
+          .getSingle();
+      final planning = DriftPlanningRepository(
+        database,
+        RepositoryAccessGuard(
+          persistenceEnabled: () => true,
+          lifecyclePhase: () => target.state.phase,
+        ),
+        DriftRecordedActionRepository(
+          database,
+          RepositoryAccessGuard(
+            persistenceEnabled: () => true,
+            lifecyclePhase: () => target.state.phase,
+          ),
+        ),
+      );
+      final messageRepository = DriftMessageTreasuryRepository(
+        database,
+        RepositoryAccessGuard(
+          persistenceEnabled: () => true,
+          lifecyclePhase: () => target.state.phase,
+        ),
+      );
+      final links = await planning.watchPlanInspirationLinks(_id(820)).first;
+      final plan = await planning.findPlan(_id(820));
+      final message = await messageRepository.findById(_id(821));
+      final recovered =
+          record.read<String>('title') == 'synthetic preserved target record' &&
+          plan?.title == 'synthetic target linked plan' &&
+          message?.body == 'synthetic target linked message' &&
+          links.length == 1 &&
+          links.single.sourceId == _id(821);
+      final oldBackup = File('$databasePath.restore-old');
+      final stagedBackup = File('$databasePath.restore-new');
+      await target.close();
+      if (!recovered ||
+          await oldBackup.exists() ||
+          await stagedBackup.exists()) {
+        return 'SYNTHETIC_PORTABLE_RECOVERY_FAILURE_VERIFY';
+      }
+      await targetVault.cleanupSynthetic();
+      await sourceVault.cleanupSynthetic();
+      return 'SYNTHETIC_PORTABLE_RECOVERY_PASS';
+    }
+    return 'SYNTHETIC_PORTABLE_RECOVERY_INVALID_PHASE';
+  } on Object catch (error) {
+    await target.close();
+    await source.close();
+    return 'SYNTHETIC_PORTABLE_RECOVERY_FAILURE_${error.runtimeType}';
+  } finally {
+    await target.close();
+    await source.close();
+  }
+}
+
+Future<void> _seedPortableRecoveryFixture(
+  TogetherFoundationDatabase database, {
+  required int idBase,
+  required String recordTitle,
+}) async {
+  final access = RepositoryAccessGuard(
+    persistenceEnabled: () => true,
+    lifecyclePhase: () => DatabaseLifecyclePhase.ready,
+  );
+  final actions = DriftRecordedActionRepository(database, access);
+  final planning = DriftPlanningRepository(database, access, actions);
+  final messages = DriftMessageTreasuryRepository(database, access);
+  final planId = _id(idBase);
+  final messageId = _id(idBase + 1);
+  await database.customStatement(
+    'CREATE TABLE synthetic_backup_recovery_probe('
+    'id TEXT PRIMARY KEY, title TEXT NOT NULL)',
+  );
+  await database.customStatement(
+    'INSERT INTO synthetic_backup_recovery_probe VALUES (?, ?)',
+    <Object?>[idBase == 820 ? 'preserved' : 'replacement', recordTitle],
+  );
+  await planning.savePlanAggregate(
+    plan: MomentPlan(
+      id: planId,
+      title: idBase == 820
+          ? 'synthetic target linked plan'
+          : 'synthetic source linked plan',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(date: _when),
+      createdAt: _time,
+      modifiedAt: _time,
+    ),
+    steps: const [],
+    dependencies: const [],
+  );
+  await messages.save(
+    PersonalMessage(
+      id: messageId,
+      title: 'Synthetic linked message',
+      body: idBase == 820
+          ? 'synthetic target linked message'
+          : 'synthetic source linked message',
+      category: MessageCategory.builtIn(MessageBuiltInCategory.justBecause),
+      privateNote: null,
+      occasionId: null,
+      status: MessageStatus.saved,
+      createdAt: _time,
+      modifiedAt: _time,
+    ),
+    isNew: true,
+  );
+  await planning.addPlanInspirationLink(
+    PlanInspirationLink(
+      id: _id(idBase + 2),
+      planId: planId,
+      source: PlanInspirationSource.message,
+      sourceId: messageId,
+      linkedAt: _time,
     ),
   );
 }

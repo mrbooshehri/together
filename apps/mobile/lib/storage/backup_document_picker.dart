@@ -18,7 +18,10 @@ final class BackupDocumentPicker {
 
   Future<Uint8List?> open() async {
     try {
-      return await _backupChannel.invokeMethod<Uint8List>('openBackup');
+      final platformBytes = await _backupChannel.invokeMethod<Uint8List>(
+        'openBackup',
+      );
+      return platformBytes == null ? null : Uint8List.fromList(platformBytes);
     } on PlatformException {
       return null;
     }

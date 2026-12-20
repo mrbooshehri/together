@@ -9,6 +9,7 @@ import 'package:together/domain/plan_inspiration_link.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/storage/activity_action_repositories.dart';
+import 'package:together/storage/backup_document_picker.dart';
 import 'package:together/storage/database_key_vault.dart';
 import 'package:together/storage/database_lifecycle.dart';
 import 'package:together/storage/message_treasury_repository.dart';
@@ -189,6 +190,32 @@ void main() {
         keyVault: targetVault,
         opener: opener,
       );
+
+      const picker = BackupDocumentPicker();
+      expect(await picker.save(archive), isFalse);
+      expect(
+        (await (target.state.database! as TogetherFoundationDatabase)
+                .customSelect(
+                  "SELECT title FROM synthetic_backup_records WHERE id = 'target-id'",
+                )
+                .getSingle())
+            .read<String>('title'),
+        targetSentinel,
+      );
+      expect(await picker.save(archive), isTrue);
+      expect(await picker.open(), isNull);
+      expect(
+        (await (target.state.database! as TogetherFoundationDatabase)
+                .customSelect(
+                  "SELECT title FROM synthetic_backup_records WHERE id = 'target-id'",
+                )
+                .getSingle())
+            .read<String>('title'),
+        targetSentinel,
+      );
+      final pickedArchive = await picker.open();
+      expect(pickedArchive, orderedEquals(archive));
+      final verifiedArchive = pickedArchive!;
       await expectLater(
         backupService.restoreBackup(
           archive,
@@ -252,7 +279,10 @@ void main() {
       );
       unsupportedLease.close();
 
-      final preview = await backupService.previewBackup(archive, passphrase);
+      final preview = await backupService.previewBackup(
+        verifiedArchive,
+        passphrase,
+      );
       expect(preview.schemaVersion, 14);
       expect(preview.domains, contains('Saved Ideas and Message Treasury'));
       final afterPreview = target.state.database! as TogetherFoundationDatabase;
@@ -267,7 +297,7 @@ void main() {
       );
 
       await backupService.restoreBackup(
-        archive,
+        verifiedArchive,
         passphrase,
         replacementConfirmed: true,
       );
@@ -330,6 +360,7 @@ void main() {
         sourceSentinel,
       );
       archive.fillRange(0, archive.length, 0);
+      verifiedArchive.fillRange(0, verifiedArchive.length, 0);
       corrupted.fillRange(0, corrupted.length, 0);
       unsupported.fillRange(0, unsupported.length, 0);
     } finally {

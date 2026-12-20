@@ -209,7 +209,12 @@ class MainActivity : FlutterFragmentActivity() {
                         pendingBackupFile = result
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/vnd.together.encrypted-backup"
+                            // Local DocumentsProviders may not retain a custom
+                            // MIME type for an unknown file extension. Accept
+                            // any local document here; the archive header,
+                            // authenticated decryption and schema are checked
+                            // before any existing database can be changed.
+                            type = "*/*"
                         }
                         try {
                             @Suppress("DEPRECATION")
