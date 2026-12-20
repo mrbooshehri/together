@@ -1098,10 +1098,12 @@ final class SettingsPage extends ConsumerWidget {
     super.key,
     required this.onBack,
     required this.onUnavailable,
+    this.onDataManagement,
   });
 
   final VoidCallback onBack;
   final ValueChanged<String> onUnavailable;
+  final VoidCallback? onDataManagement;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1221,7 +1223,9 @@ final class SettingsPage extends ConsumerWidget {
               ('About Together', Icons.info_outline_rounded),
             ]) ...[
               TogetherCard(
-                onTap: () => onUnavailable(entry.$1),
+                onTap: entry.$1 == 'Data management'
+                    ? onDataManagement ?? () => onUnavailable(entry.$1)
+                    : () => onUnavailable(entry.$1),
                 child: _SpaceEntry(icon: entry.$2, title: entry.$1),
               ),
               const SizedBox(height: TogetherSpacing.x12),

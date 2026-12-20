@@ -74,6 +74,7 @@ class AndroidDatabaseKeyVault private constructor(
             File("${databaseFile.path}-shm"),
             File("${databaseFile.path}-journal"),
             File("${databaseFile.path}-mj"),
+            File("${databaseFile.path}.restore-old"),
         )
             .forEach { file -> if (file.exists() && !file.delete()) error("Could not clean synthetic database file") }
     }
@@ -192,6 +193,7 @@ internal class AtomicFileKeyEnvelopeArtifacts(
         File("${databaseFile.path}-shm"),
         File("${databaseFile.path}-journal"),
         File("${databaseFile.path}-mj"),
+        File("${databaseFile.path}.restore-old"),
     )
 
     override fun writeEnvelopeAtomically(envelope: ByteArray) {

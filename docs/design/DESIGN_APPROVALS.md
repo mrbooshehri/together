@@ -1,5 +1,9 @@
 # Design approvals
 
+## Settings → Data management — approved backup/restore behavior (2026-12-20)
+
+The owner approved portable encrypted backups protected by a user-defined passphrase; fully offline operation; and replacement-based restore only after validation and explicit confirmation. The Settings destination reuses Together's existing Settings hierarchy, card and button styles, modal presentation and application lock; no separate navigation system or design language is introduced. Data management explains the included and excluded record domains, warns that forgotten passphrases cannot be recovered, and discloses that an older backup may restore records deleted after it was created. Restore preview summarizes only supported domain names and schema version, then asks before replacement. Cycle records restore concealed with tracking and estimates off. Production persistence remains closed, so user actions stay disabled until required security gates pass.
+
 ## SEC-020 — application access privacy (Option A approved 2026-12-20)
 
 The owner approved application-wide protection using Android system authentication: strong biometric authentication with Android device PIN, pattern or password fallback. Together requires authentication on cold launch, conceals personal content on backgrounding, relocks after 60 seconds of inactivity or a device-lock event, and provides a manual Lock now action. A dedicated Together lock screen and Privacy controls are required; there is no bypass setting. Android recent-app previews must not expose application content. This approval authorizes implementation within the existing native Android integration and dependencies; it does not change SQLCipher, Android Keystore or production persistence gates. Runtime evidence remains separately required, and physical-device security evidence cannot be inferred from emulator results.

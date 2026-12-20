@@ -1,8 +1,8 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:ffi/ffi.dart' as native_memory;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
@@ -21,10 +21,35 @@ typedef _Sqlite3KeyDart = int Function(
   Pointer<Void> key,
   int keyLength,
 );
+typedef _Sqlite3KeyV2Native = Int32 Function(
+  Pointer<Void> database,
+  Pointer<Char> schema,
+  Pointer<Void> key,
+  Int32 keyLength,
+);
+typedef _Sqlite3KeyV2Dart = int Function(
+  Pointer<Void> database,
+  Pointer<Char> schema,
+  Pointer<Void> key,
+  int keyLength,
+);
 
 /// File-backed Drift opener that accepts only the pinned Android SQLCipher
 /// engine and applies a raw 256-bit key before any schema statement.
 final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
+  static const _backupMagic = <int>[
+    0x54,
+    0x47,
+    0x42,
+    0x4b,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+  ];
+  static const _backupFormatVersion = 1;
+  static const _maximumBackupBytes = 128 * 1024 * 1024;
+
   @override
   Future<void> verifyEngine() async {
     try {
@@ -57,6 +82,7 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
     }
 
     final file = File(lease.databasePath);
+    await _recoverInterruptedReplacement(file);
     if (fresh && await _hasDatabaseArtifacts(file)) {
       throw const DatabaseOpenException(
         DatabaseLifecycleFailureCode.inconsistentStorage,
@@ -110,20 +136,272 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
       await drift.customSelect('PRAGMA user_version').getSingle();
       await _verifyDriftFoundation(drift);
       await _verifyEncryptedHeader(file);
+      await _removeCommittedReplacement(file);
       return drift;
     } on DatabaseOpenException {
       await drift?.close();
       raw?.close();
+      await _restorePreviousDatabase(file);
       rethrow;
     } on Object catch (error) {
       await drift?.close();
       raw?.close();
+      await _restorePreviousDatabase(file);
       throw DatabaseOpenException(
         DatabaseLifecycleFailureCode.databaseOpenFailed,
         error,
       );
     }
   }
+
+  /// Creates a portable archive by exporting directly from the encrypted
+  /// source into a SQLCipher database protected by SQLCipher's passphrase KDF.
+  /// No plaintext database file is created.
+  Future<Uint8List> createPortableBackup(
+    DatabaseKeyLease lease,
+    String passphrase,
+    String outputPath,
+  ) async {
+    _validateBackupPassphrase(passphrase);
+    final file = File(lease.databasePath);
+    if (!await file.exists()) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.inconsistentStorage,
+      );
+    }
+    final backupTarget = File(outputPath);
+    if (await backupTarget.exists()) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.inconsistentStorage,
+      );
+    }
+    await backupTarget.create(exclusive: true);
+    final raw = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readWrite);
+    try {
+      lease.useKey((key) => _applyRawKey(raw, key));
+      _verifyConnectionEngine(raw);
+      _verifyFoundationMarker(raw);
+      _verifyIntegrity(raw);
+      final escapedPath = _quoteSql(filePath: outputPath);
+      raw.execute("ATTACH DATABASE '$escapedPath' AS together_backup");
+      final passphraseBytes = Uint8List.fromList(utf8.encode(passphrase));
+      try {
+        _applyAttachedKey(raw, 'together_backup', passphraseBytes);
+        raw.select("SELECT sqlcipher_export('together_backup')");
+        raw.execute(
+          'PRAGMA together_backup.user_version = $foundationSchemaVersion',
+        );
+        raw.execute('DETACH DATABASE together_backup');
+      } on Object {
+        try {
+          raw.execute('DETACH DATABASE together_backup');
+        } on Object {
+          // Closing the connection below releases a failed attachment.
+        }
+        rethrow;
+      } finally {
+        passphraseBytes.fillRange(0, passphraseBytes.length, 0);
+      }
+    } finally {
+      raw.close();
+    }
+
+    final encryptedFile = File(outputPath);
+    if (await encryptedFile.length() > _maximumBackupBytes - 20) {
+      await encryptedFile.delete();
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.databaseOpenFailed,
+      );
+    }
+    final encryptedBytes = await encryptedFile.readAsBytes();
+    final archive = Uint8List(20 + encryptedBytes.length);
+    archive.setRange(0, 8, _backupMagic);
+    final header = ByteData.sublistView(archive);
+    header.setUint16(8, _backupFormatVersion, Endian.big);
+    header.setUint16(10, 0, Endian.big);
+    header.setUint32(12, foundationSchemaVersion, Endian.big);
+    header.setUint32(16, encryptedBytes.length, Endian.big);
+    archive.setRange(20, archive.length, encryptedBytes);
+    encryptedBytes.fillRange(0, encryptedBytes.length, 0);
+    await File(outputPath).delete();
+    return archive;
+  }
+
+  /// Validates a passphrase-protected archive, then re-encrypts it directly
+  /// into a staged database under this device's existing database key.
+  /// The caller must atomically install the validated staged database.
+  Future<void> stagePortableRestore(
+    Uint8List archive,
+    String passphrase,
+    DatabaseKeyLease lease,
+    String stagedPath,
+    String archiveDatabasePath,
+  ) async {
+    _validateBackupPassphrase(passphrase);
+    final payload = _readBackupPayload(archive);
+    await File(archiveDatabasePath).writeAsBytes(payload, flush: true);
+    payload.fillRange(0, payload.length, 0);
+    final restoredTarget = File(stagedPath);
+    if (await restoredTarget.exists()) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.inconsistentStorage,
+      );
+    }
+    await restoredTarget.create(exclusive: true);
+    final source = sqlite.sqlite3.open(
+      archiveDatabasePath,
+      mode: sqlite.OpenMode.readWrite,
+    );
+    try {
+      final passphraseBytes = Uint8List.fromList(utf8.encode(passphrase));
+      try {
+        _applyKey(source, passphraseBytes);
+      } finally {
+        passphraseBytes.fillRange(0, passphraseBytes.length, 0);
+      }
+      _verifyConnectionEngine(source);
+      _verifyIntegrity(source);
+      if (source.userVersion != foundationSchemaVersion) {
+        throw const DatabaseOpenException(
+          DatabaseLifecycleFailureCode.unsupportedSchemaVersion,
+        );
+      }
+      final escapedPath = _quoteSql(filePath: stagedPath);
+      source.execute("ATTACH DATABASE '$escapedPath' AS together_restored");
+      try {
+        lease.useKey(
+          (key) => _applyAttachedKey(source, 'together_restored', key),
+        );
+        source.select("SELECT sqlcipher_export('together_restored')");
+        // Historical Cycle records remain available under existing consent
+        // rules, but restoring an archive never reactivates tracking or
+        // estimates and always restores concealment.
+        source.execute(
+          'UPDATE together_restored.cycle_tracking_settings '
+          'SET tracking_enabled = 0, estimates_enabled = 0, privacy_concealed = 1',
+        );
+        source.execute(
+          'PRAGMA together_restored.user_version = $foundationSchemaVersion',
+        );
+        source.execute('DETACH DATABASE together_restored');
+      } on Object {
+        try {
+          source.execute('DETACH DATABASE together_restored');
+        } on Object {
+          // Closing releases an attachment after any export error.
+        }
+        rethrow;
+      }
+    } finally {
+      source.close();
+      final sourceFile = File(archiveDatabasePath);
+      if (await sourceFile.exists()) await sourceFile.delete();
+    }
+
+    final stagedKey = lease.useKey(Uint8List.fromList);
+    final stagedLease = DatabaseKeyLease(
+      key: stagedKey,
+      databasePath: stagedPath,
+    );
+    stagedKey.fillRange(0, stagedKey.length, 0);
+    try {
+      final staged = await openExisting(stagedLease);
+      await staged.close();
+    } finally {
+      stagedLease.close();
+    }
+  }
+
+  /// Atomically swaps a fully validated database into place while retaining
+  /// the previous encrypted database until the next successful open.
+  Future<void> installStagedRestore(
+    String databasePath,
+    String stagedPath,
+  ) async {
+    final current = File(databasePath);
+    final staged = File(stagedPath);
+    final previous = File('$databasePath.restore-old');
+    if (!await current.exists() ||
+        !await staged.exists() ||
+        await previous.exists()) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.inconsistentStorage,
+      );
+    }
+    for (final suffix in const ['-wal', '-shm', '-journal', '-mj']) {
+      if (await File('${current.path}$suffix').exists() ||
+          await File('${staged.path}$suffix').exists()) {
+        throw const DatabaseOpenException(
+          DatabaseLifecycleFailureCode.inconsistentStorage,
+        );
+      }
+    }
+    await current.rename(previous.path);
+    try {
+      await staged.rename(current.path);
+    } on Object {
+      if (!await current.exists() && await previous.exists()) {
+        await previous.rename(current.path);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _recoverInterruptedReplacement(File current) async {
+    final previous = File('${current.path}.restore-old');
+    if (await previous.exists() && !await current.exists()) {
+      await previous.rename(current.path);
+    }
+  }
+
+  Future<void> _restorePreviousDatabase(File current) async {
+    final previous = File('${current.path}.restore-old');
+    if (await previous.exists()) {
+      if (await current.exists()) await current.delete();
+      await previous.rename(current.path);
+    }
+  }
+
+  Future<void> _removeCommittedReplacement(File current) async {
+    final previous = File('${current.path}.restore-old');
+    if (await previous.exists()) await previous.delete();
+  }
+
+  Uint8List _readBackupPayload(Uint8List archive) {
+    if (archive.length < 20 ||
+        !_startsWith(archive, _backupMagic) ||
+        ByteData.sublistView(archive).getUint16(8, Endian.big) !=
+            _backupFormatVersion ||
+        ByteData.sublistView(archive).getUint16(10, Endian.big) != 0) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.unsupportedSchemaVersion,
+      );
+    }
+    final data = ByteData.sublistView(archive);
+    final schema = data.getUint32(12, Endian.big);
+    final length = data.getUint32(16, Endian.big);
+    if (schema != foundationSchemaVersion ||
+        length != archive.length - 20 ||
+        archive.length > _maximumBackupBytes) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.unsupportedSchemaVersion,
+      );
+    }
+    return Uint8List.fromList(archive.sublist(20));
+  }
+
+  void _validateBackupPassphrase(String passphrase) {
+    if (passphrase.runes.length < 12 ||
+        passphrase.runes.length > 1024 ||
+        passphrase.contains('\u0000')) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.authorizationRequired,
+      );
+    }
+  }
+
+  String _quoteSql({required String filePath}) =>
+      filePath.replaceAll("'", "''");
 
   Future<bool> _hasDatabaseArtifacts(File database) async {
     final paths = <String>[
@@ -146,6 +424,15 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
       );
     }
 
+    _applyKey(database, key);
+  }
+
+  void _applyKey(sqlite.Database database, Uint8List key) {
+    if (key.isEmpty || key.length > 4096) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.keyUnavailable,
+      );
+    }
     final pointer = native_memory.malloc<Uint8>(key.length);
     try {
       final nativeKey = pointer.asTypedList(key.length);
@@ -163,6 +450,47 @@ final class SqlCipherDatabaseOpener implements EncryptedDatabaseOpener {
     } finally {
       pointer.asTypedList(key.length).fillRange(0, key.length, 0);
       native_memory.malloc.free(pointer);
+    }
+  }
+
+  void _applyAttachedKey(
+    sqlite.Database database,
+    String schema,
+    Uint8List key,
+  ) {
+    if (key.isEmpty || key.length > 4096) {
+      throw const DatabaseOpenException(
+        DatabaseLifecycleFailureCode.keyUnavailable,
+      );
+    }
+    final schemaBytes = Uint8List.fromList(utf8.encode(schema));
+    final schemaPointer = native_memory.malloc<Uint8>(schemaBytes.length + 1);
+    final keyPointer = native_memory.malloc<Uint8>(key.length);
+    try {
+      schemaPointer.asTypedList(schemaBytes.length + 1)
+        ..setRange(0, schemaBytes.length, schemaBytes)
+        ..[schemaBytes.length] = 0;
+      keyPointer.asTypedList(key.length).setAll(0, key);
+      final result =
+          DynamicLibrary.open(sqlCipherAndroidLibraryName)
+              .lookupFunction<_Sqlite3KeyV2Native, _Sqlite3KeyV2Dart>(
+                'sqlite3_key_v2',
+              )(
+            database.handle.cast<Void>(),
+            schemaPointer.cast<Char>(),
+            keyPointer.cast<Void>(),
+            key.length,
+          );
+      if (result != 0) {
+        throw const DatabaseOpenException(
+          DatabaseLifecycleFailureCode.keyUnavailable,
+        );
+      }
+    } finally {
+      keyPointer.asTypedList(key.length).fillRange(0, key.length, 0);
+      native_memory.malloc.free(keyPointer);
+      native_memory.malloc.free(schemaPointer);
+      schemaBytes.fillRange(0, schemaBytes.length, 0);
     }
   }
 

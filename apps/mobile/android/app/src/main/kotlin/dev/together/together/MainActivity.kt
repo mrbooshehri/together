@@ -16,6 +16,7 @@ import android.Manifest
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.Intent
+import android.net.Uri
 import android.provider.CalendarContract
 import java.util.GregorianCalendar
 import java.util.TimeZone
@@ -28,6 +29,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val productionVault by lazy { AndroidDatabaseKeyVault(applicationContext) }
     private var pendingCalendarDiscovery: MethodChannel.Result? = null
     private var pendingAuthentication: MethodChannel.Result? = null
+    private var pendingBackupFile: MethodChannel.Result? = null
+    private var pendingBackupBytes: ByteArray? = null
+    private var pendingBackupSave = false
     private var activityEventSink: EventChannel.EventSink? = null
     @Volatile private var deviceLockedSinceCheck = false
     private var screenReceiverRegistered = false
@@ -54,6 +58,7 @@ class MainActivity : FlutterFragmentActivity() {
         // Complete any in-flight platform request before the Flutter engine is
         // torn down so the Dart lock cannot remain indefinitely busy.
         finishAuthentication("cancelled")
+        finishBackupFile(null, null)
         if (screenReceiverRegistered) {
             unregisterReceiver(screenReceiver)
             screenReceiverRegistered = false
@@ -169,6 +174,51 @@ class MainActivity : FlutterFragmentActivity() {
                     result.error(failure.javaClass.simpleName, failure.message, null)
                 } catch (_: Exception) {
                     result.error("DatabaseKeyVaultOperationFailure", "Encrypted storage operation failed", null)
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (pendingBackupFile != null) {
+                    result.error("BackupBusy", "A backup document request is already active", null)
+                    return@setMethodCallHandler
+                }
+                when (call.method) {
+                    "saveBackup" -> {
+                        val bytes = (call.arguments as? Map<*, *>)?.get("bytes") as? ByteArray
+                        if (bytes == null || bytes.size > MAX_BACKUP_BYTES) {
+                            result.error("InvalidBackup", "Backup file is invalid or too large", null)
+                        } else {
+                            pendingBackupBytes = bytes.copyOf()
+                            pendingBackupSave = true
+                            pendingBackupFile = result
+                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/vnd.together.encrypted-backup"
+                                putExtra(Intent.EXTRA_TITLE, "together-backup.together")
+                            }
+                            try {
+                                @Suppress("DEPRECATION")
+                                startActivityForResult(intent, BACKUP_DOCUMENT_REQUEST)
+                            } catch (_: Exception) {
+                                finishBackupFile(null, "BackupDestinationUnavailable")
+                            }
+                        }
+                    }
+                    "openBackup" -> {
+                        pendingBackupSave = false
+                        pendingBackupFile = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/vnd.together.encrypted-backup"
+                        }
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, BACKUP_DOCUMENT_REQUEST)
+                        } catch (_: Exception) {
+                            finishBackupFile(null, "BackupSourceUnavailable")
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ACTION_TIME_CHANNEL)
@@ -322,7 +372,73 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == DEVICE_CREDENTIAL_REQUEST) {
             finishAuthentication(if (resultCode == Activity.RESULT_OK) "success" else "cancelled")
+        } else if (requestCode == BACKUP_DOCUMENT_REQUEST) {
+            if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                finishBackupFile(null, null)
+            } else if (!isLocalBackupUri(data.data!!)) {
+                finishBackupFile(null, "LocalBackupLocationRequired")
+            } else if (pendingBackupSave) {
+                saveBackupDocument(data.data!!)
+            } else {
+                readBackupDocument(data.data!!)
+            }
         }
+    }
+
+    private fun isLocalBackupUri(uri: Uri): Boolean =
+        uri.scheme == "content" && uri.authority in setOf(
+            "com.android.externalstorage.documents",
+            "com.android.providers.downloads.documents",
+        )
+
+    private fun saveBackupDocument(uri: Uri) {
+        val bytes = pendingBackupBytes
+        try {
+            requireNotNull(bytes)
+            require(bytes.size <= MAX_BACKUP_BYTES)
+            contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                output.write(bytes)
+                output.flush()
+            } ?: error("Destination unavailable")
+            finishBackupFile(true, null)
+        } catch (_: Exception) {
+            finishBackupFile(null, "BackupWriteFailed")
+        } finally {
+            bytes?.fill(0)
+            pendingBackupBytes = null
+        }
+    }
+
+    private fun readBackupDocument(uri: Uri) {
+        try {
+            val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_BACKUP_BYTES)
+                    output.write(buffer, 0, count)
+                }
+                buffer.fill(0)
+                output.toByteArray()
+            } ?: error("Source unavailable")
+            finishBackupFile(bytes, null)
+            bytes.fill(0)
+        } catch (_: Exception) {
+            finishBackupFile(null, "BackupReadFailed")
+        }
+    }
+
+    private fun finishBackupFile(value: Any?, errorCode: String?) {
+        val pending = pendingBackupFile ?: return
+        pendingBackupFile = null
+        pendingBackupBytes?.fill(0)
+        pendingBackupBytes = null
+        if (errorCode == null) pending.success(value)
+        else pending.error(errorCode, "The selected backup document could not be accessed", null)
     }
 
     private fun finishAuthentication(outcome: String) {
@@ -517,5 +633,8 @@ class MainActivity : FlutterFragmentActivity() {
         const val APP_LOCK_CHANNEL = "dev.together.together/app_lock_v1"
         const val APP_ACTIVITY_CHANNEL = "dev.together.together/app_activity_v1"
         const val DEVICE_CREDENTIAL_REQUEST = 7313
+        const val BACKUP_CHANNEL = "dev.together.together/backup_v1"
+        const val BACKUP_DOCUMENT_REQUEST = 7314
+        const val MAX_BACKUP_BYTES = 134217728
     }
 }

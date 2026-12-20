@@ -30,6 +30,7 @@ import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/reminders_page.dart";
 import "../features/scheduling/special_plan_editor_page.dart";
 import "../features/space/your_space_page.dart";
+import "../features/space/data_management_page.dart";
 import "../features/space/about_her_collection.dart";
 import "../features/care/care_personal_data_providers.dart";
 
@@ -266,7 +267,16 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
 
   void openSettings() => _pushSpace(
     '/space/settings',
-    (_) => SettingsPage(onBack: back, onUnavailable: openUnavailable),
+    (_) => SettingsPage(
+      onBack: back,
+      onUnavailable: openUnavailable,
+      onDataManagement: openDataManagement,
+    ),
+  );
+
+  void openDataManagement() => _pushSpace(
+    '/space/settings/data-management',
+    (_) => DataManagementPage(onBack: back),
   );
 
   void openPlanning() {
