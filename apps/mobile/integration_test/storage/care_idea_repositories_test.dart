@@ -384,6 +384,8 @@ void main() {
   test(
     'history deletion keeps consent while full Cycle deletion clears it',
     () async {
+      final retainedInventory = _inventory(32, quantity: 1);
+      await inventory.save(retainedInventory);
       final grant = _grant(30, sequence: 0);
       await cycles.appendConsentGrant(grant);
       await cycles.saveTrackingSettings(
@@ -403,6 +405,14 @@ void main() {
       expect(allDeleted.records, isEmpty);
       expect(allDeleted.consentHistory.ordered, isEmpty);
       expect(allDeleted.settings.trackingEnabled, isFalse);
+      expect(
+        (await inventory.findById(retainedInventory.id))?.quantity,
+        retainedInventory.quantity,
+      );
+      expect(
+        await database.customSelect('PRAGMA foreign_key_check').get(),
+        isEmpty,
+      );
     },
   );
 

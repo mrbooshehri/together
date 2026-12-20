@@ -385,6 +385,65 @@ void main() {
       await vault.cleanupSynthetic();
     }
   });
+
+  testWidgets('synthetic cleanup removes database and envelope sidecars', (
+    tester,
+  ) async {
+    final namespace =
+        'c3-test-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}';
+    final vault = MethodChannelDatabaseKeyVault.synthetic(namespace: namespace);
+    final coordinator = DatabaseLifecycleCoordinator(
+      persistenceEnabled: true,
+      keyVault: vault,
+      opener: SqlCipherDatabaseOpener(),
+    );
+    late String databasePath;
+    late List<String> artifactPaths;
+    try {
+      final state = await coordinator.initializeFresh(
+        authorization: FreshDatabaseAuthorization.explicitUserApproval,
+      );
+      expect(state.phase, DatabaseLifecyclePhase.ready);
+      final database = state.database! as TogetherFoundationDatabase;
+      await database.customStatement(
+        'CREATE TABLE synthetic_cleanup_probe (value TEXT NOT NULL)',
+      );
+      await database.customStatement(
+        'INSERT INTO synthetic_cleanup_probe(value) VALUES (?)',
+        <Object?>['synthetic-cleanup-marker'],
+      );
+      final lease = await vault.retrieveExisting();
+      databasePath = lease.databasePath;
+      lease.close();
+      final directory = File(databasePath).parent;
+      artifactPaths = <String>[
+        databasePath,
+        '$databasePath-wal',
+        '$databasePath-shm',
+        '$databasePath-journal',
+        '$databasePath-mj',
+        '${directory.path}/database-key-envelope.v1',
+        '${directory.path}/database-key-envelope.v1.bak',
+        '${directory.path}/database-key-envelope.v1.new',
+      ];
+      for (final path in artifactPaths.skip(1)) {
+        if (!File(path).existsSync()) {
+          await File(path).writeAsBytes(<int>[0x53, 0x59, 0x4e], flush: true);
+        }
+      }
+    } finally {
+      await coordinator.close();
+      await vault.cleanupSynthetic();
+    }
+    for (final path in artifactPaths) {
+      expect(
+        File(path).existsSync(),
+        isFalse,
+        reason: 'Synthetic artifact remains',
+      );
+    }
+    expect(File(databasePath).parent.existsSync(), isFalse);
+  });
 }
 
 bool _contains(List<int> haystack, String value) {

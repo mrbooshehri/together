@@ -1,8 +1,10 @@
 package dev.together.together.storage
 
+import android.util.AtomicFile
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.util.UUID
@@ -15,6 +17,58 @@ import org.junit.runner.RunWith
 /** Runtime smoke uses isolated synthetic files and a per-test Android Keystore alias. */
 @RunWith(AndroidJUnit4::class)
 class DatabaseKeyEnvelopeInstrumentedTest {
+    @Test
+    fun unfinishedAtomicFileWriteRestoresPreviousCommittedEnvelope() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val suffix = UUID.randomUUID().toString()
+        val directory = File(context.noBackupFilesDir, "together/c2-test/$suffix")
+        val envelopeFile = File(directory, "key-envelope.bin")
+        val previousEnvelope = "synthetic-previous-envelope".toByteArray()
+        val partialEnvelope = "synthetic-partial-envelope".toByteArray()
+        val nextEnvelope = "synthetic-next-envelope".toByteArray()
+
+        try {
+            val atomic = AtomicFile(envelopeFile)
+            val initial = atomic.startWrite()
+            initial.write(previousEnvelope)
+            atomic.finishWrite(initial)
+
+            // Leave AtomicFile's recovery state exactly where a writer can be
+            // interrupted after descriptor sync but before finishWrite().
+            val interrupted = AtomicFile(envelopeFile).startWrite()
+            interrupted.write(partialEnvelope)
+            interrupted.fd.sync()
+            interrupted.close()
+
+            val restored = AtomicFile(envelopeFile).openRead().use { it.readBytes() }
+            assertTrue(previousEnvelope.contentEquals(restored))
+            assertFalse(File("${envelopeFile.path}.bak").exists())
+            assertFalse(File("${envelopeFile.path}.new").exists())
+
+            val committed = AtomicFile(envelopeFile).startWrite()
+            committed.write(nextEnvelope)
+            AtomicFile(envelopeFile).finishWrite(committed)
+            val committedBytes = AtomicFile(envelopeFile).openRead().use { it.readBytes() }
+            assertTrue(nextEnvelope.contentEquals(committedBytes))
+
+            val freshEnvelope = File(directory, "fresh-envelope.bin")
+            val freshAtomic = AtomicFile(freshEnvelope)
+            val interruptedFresh = freshAtomic.startWrite()
+            interruptedFresh.write(partialEnvelope)
+            interruptedFresh.fd.sync()
+            interruptedFresh.close()
+            assertFalse(freshEnvelope.exists())
+            try {
+                AtomicFile(freshEnvelope).openRead().close()
+                throw AssertionError("An unfinished first write must not become readable")
+            } catch (_: FileNotFoundException) {
+                // No committed metadata exists, so the partial file is ignored.
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
     @Test
     fun keystoreRoundTripAndMissingAliasPreserveArtifacts() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
