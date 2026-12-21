@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## C1 emulator acceptance — 2026-12-21
+
+Completed the bounded authentication emulator checks on the existing API 36 x86_64 emulator (runtime page size 16,384 bytes). Settings read back “30 seconds of inactivity” after an app-process restart that preserved installed data. After a 30.5-second idle wait, the immediate subsequent UI hierarchy check showed “Together is locked”; the exact transition instant within capture overhead was not instrumented. The owner entered the existing Android credential directly and Together unlocked.
+
+With the optional lock disabled through Android authentication, the switch read back off. The owner observed the white heart concealment view in Android Recents; returning to the existing app task showed Together without an app-lock screen. The existing focused application-lock test also verifies the background-concealment overlay with the optional lock disabled. Runtime `dumpsys window` continued to show `SECURE`; no screenshot was captured and the flag was not changed. The lock was restored enabled with 30 seconds selected, and a final data-preserving process restart presented “Unlock Together” (confirmed by the owner).
+
+The focused `test/security/application_lock_test.dart` result remains **PASS (8 tests)** from the preserved baseline. No app implementation changes were required. Physical-device authentication, biometric success/failure, and Keystore behavior remain deferred and unverified; SEC-020 remains partial and is not closed. Production persistence and notification delivery remain disabled. This closes only the available C1 emulator checks; do not start C2 automatically.
+
 ## Spec Kit adoption and remaining-work reconciliation (2026-12-21)
 
 GitHub Spec Kit CLI **1.5.1** was installed and initialized in the existing repository using the native **Codex** integration (`codex`, skills mode, shell scripts). The generated Codex skills are under `.agents/skills/`; shared templates, scripts, manifests, integration configuration and workflow are under `.specify/`. The project constitution now records approved Together constraints. No application source, dependency, runtime behavior, or product policy was changed.
