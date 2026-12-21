@@ -1,5 +1,13 @@
 # Together Calendar Handover
 
+## C2 SEC-002 atomic key-envelope interruption assessment — 2026-12-21
+
+**Starting checkpoint:** `04ab47a`. This bounded assessment inspected the existing key-vault stages, Android instrumented test and restart harness. Previously accepted JVM and emulator evidence remains preserved: an injected in-memory metadata failure; AtomicFile recovery of an unfinished synced write; and process termination before bytes, after partial write before sync, and after descriptor sync. Those boundaries were not rerun.
+
+**Result:** SEC-002 remains **PARTIAL**. The requested interruption during descriptor sync and inside `AtomicFile.finishWrite` commit/recovery is not verified. The current test harness has no control point inside either synchronous call. The `after-sync` stage returns from `fd.sync()` before the writer process can be force-stopped; existing instrumentation also checks a normal finish and recovery of an unfinished write. A kill timed around a call does not prove execution was interrupted inside it. The public Android API documents no supported internal interruption hook ([reference](https://developer.android.com/reference/android/util/AtomicFile?auto_signin=false)). The exact next action is a separately reviewed, reliable test-only platform mechanism for in-call interruption, then reopen verification of a valid prior or committed envelope, corresponding database and synthetic record, plus cleanup.
+
+No new test was run because the required exact control point is unavailable. No source change, emulator reset, app uninstall, installed-data clear, production/notification gate change or power-loss claim was made. Synthetic data constraints remain in force. Physical-device requirements remain outstanding; SEC-008 stays OPEN. See [`specs/004-atomic-envelope-interruption/research.md`](../../specs/004-atomic-envelope-interruption/research.md). Stop at this SEC-002 assessment; do not activate another deliverable.
+
 ## SEC-008 dependency integrity and provenance assessment — 2026-12-21
 
 **Starting checkpoint:** `18acf7f`. This bounded evidence assessment did not modify application code, dependencies, lockfiles, mirror configuration, verification policy, production persistence or notification behavior. The full exact artifact/module inventory is [`specs/003-dependency-provenance/evidence.csv`](../../specs/003-dependency-provenance/evidence.csv); decisions and shortest remaining actions are in its [`research.md`](../../specs/003-dependency-provenance/research.md).
