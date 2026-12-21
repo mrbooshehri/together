@@ -1,5 +1,15 @@
 # Together Calendar Handover
 
+## C3 Calendar Gregorian/Jalali behavior — 2026-12-21
+
+**Baseline:** `a472194`. Native Spec Kit artifacts: `specs/005-gregorian-jalali-calendar/`.
+
+**Implementation:** Added Gregorian/Jalali display preference and Calendar Month/Year behavior using canonical Gregorian dates. The selected date and synthetic plan/occasion identities stay connected when the system changes. Month browsing no longer silently changes the selected date. Current English transliterations and western digits are used; no broader localization or holiday data was added. Existing 1405 holiday asset is unchanged.
+
+**Verification:** Focused conversion, preference and Month/Year integration tests pass, including supported-range round trips, Nowruz, leap/common Esfand, every existing 1405 holiday date pair and Agenda identity for a synthetic plan and occasion. Related Calendar regression, Year refinement and scheduled-record suites pass. Scoped `flutter analyze`, format and `git diff --check` pass. The debug APK is built at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` and installed by `adb install -r` on the API 36 emulator. Live hierarchy inspection confirmed Gregorian/Jalali selection, Month and Year views, Jalali Year tiles and Farvardin 1405 mapping to March 21, 2026. `FLAG_SECURE` remains enabled, so no screenshot was taken. No device Calendar access was enabled.
+
+**Remaining acceptance:** A data-preserving force-stop/relaunch retained the existing application lock. Android authentication was not completed after that restart, so reading back the saved Jalali preference after restart is **BLOCKED**. The emulator remains at Android’s credential prompt. The deliverable is implemented and focused-test verified, but is not yet emulator accepted. Resume by authenticating, opening Calendar, and confirming Jalali is selected; then inspect runtime logs and complete the C3 closeout. Do not clear application data, change security settings, or start notification work. Production persistence, notifications and all outstanding security requirements remain unchanged.
+
 ## C2 SEC-002 atomic key-envelope interruption assessment — 2026-12-21
 
 **Starting checkpoint:** `04ab47a`. This bounded assessment inspected the existing key-vault stages, Android instrumented test and restart harness. Previously accepted JVM and emulator evidence remains preserved: an injected in-memory metadata failure; AtomicFile recovery of an unfinished synced write; and process termination before bytes, after partial write before sync, and after descriptor sync. Those boundaries were not rerun.

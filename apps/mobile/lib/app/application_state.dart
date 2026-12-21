@@ -38,6 +38,27 @@ final appearanceSettingsStorageProvider = Provider<AppearanceSettingsStorage>(
 final appearanceControllerProvider =
     NotifierProvider<AppearanceController, ThemeMode>(AppearanceController.new);
 
+abstract interface class CalendarDateSystemStorage {
+  Future<String?> readCalendarDateSystem();
+  Future<void> writeCalendarDateSystem(String value);
+}
+
+final class SharedPreferencesCalendarDateSystemStorage
+    implements CalendarDateSystemStorage {
+  static const _key = 'together.calendar.dateSystem';
+  SharedPreferencesAsync? _preferences;
+
+  SharedPreferencesAsync get _instance =>
+      _preferences ??= SharedPreferencesAsync();
+
+  @override
+  Future<String?> readCalendarDateSystem() => _instance.getString(_key);
+
+  @override
+  Future<void> writeCalendarDateSystem(String value) =>
+      _instance.setString(_key, value);
+}
+
 abstract interface class OnboardingSettingsStorage {
   Future<bool> readCompleted();
   Future<void> writeCompleted(bool completed);

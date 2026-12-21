@@ -10,6 +10,7 @@ import '../app/application_state.dart';
 import '../domain/calendar_source.dart';
 import '../domain/repository_contracts.dart';
 import '../domain/value_types.dart';
+import '../domain/jalali_calendar.dart';
 import '../platform/android_calendar_bridge.dart';
 import 'scheduling/scheduling_data_providers.dart';
 import 'calendar/calendar_category.dart';
@@ -35,6 +36,7 @@ class CalendarPage extends StatefulWidget {
     this.clock,
     this.demoSettings,
     this.sessions,
+    this.calendarDateSystemStorage,
   });
   final VoidCallback onProfile;
   final void Function(DateTime, AgendaSession?)? onAgenda;
@@ -44,15 +46,26 @@ class CalendarPage extends StatefulWidget {
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
   final ApplicationSessions? sessions;
+  final CalendarDateSystemStorage? calendarDateSystemStorage;
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends State<CalendarPage>
     with WidgetsBindingObserver {
+  static final _minimumDate = DateTime(2020);
+  static final _maximumDate = DateTime(2035, 12, 31);
+  static final _maximumDateExclusive = DateTime(2036);
+
   late final DateTime today = (widget.clock ?? DateTime.now)();
   late DateTime displayed = DateTime(today.year, today.month);
   late DateTime selected = DateTime(today.year, today.month, today.day);
+  late final CalendarDateSystemStorage _dateSystemStorage =
+      widget.calendarDateSystemStorage ??
+      SharedPreferencesCalendarDateSystemStorage();
+  CalendarDateSystem dateSystem = CalendarDateSystem.gregorian;
+  Future<void> _preferenceWrites = Future<void>.value();
+  bool _preferenceChangeRequested = false;
   bool yearView = false;
   String filter = 'All';
   bool showAll = false;
@@ -73,6 +86,126 @@ class _CalendarPageState extends State<CalendarPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreDateSystem();
+  }
+
+  Future<void> _restoreDateSystem() async {
+    try {
+      final stored = await _dateSystemStorage.readCalendarDateSystem();
+      if (!mounted || _preferenceChangeRequested) return;
+      final restored = switch (stored) {
+        'jalali' => CalendarDateSystem.jalali,
+        _ => CalendarDateSystem.gregorian,
+      };
+      if (restored == dateSystem) return;
+      setState(() {
+        dateSystem = restored;
+        displayed = _periodStartForDate(restored, selected);
+      });
+    } catch (_) {
+      // Gregorian remains the safe default if local preference storage fails.
+    }
+  }
+
+  void _setDateSystem(CalendarDateSystem next) {
+    if (dateSystem == next) return;
+    _preferenceChangeRequested = true;
+    setState(() {
+      dateSystem = next;
+      displayed = _periodStartForDate(next, selected);
+      _externalCalendarQueryKey = null;
+    });
+    final value = next.name;
+    _preferenceWrites = _preferenceWrites.catchError((Object _) {}).then((
+      _,
+    ) async {
+      if (dateSystem != next) return;
+      try {
+        await _dateSystemStorage.writeCalendarDateSystem(value);
+      } catch (_) {
+        // A non-sensitive display preference cannot block Calendar use.
+      }
+    });
+  }
+
+  DateTime _periodStartForDate(CalendarDateSystem system, DateTime date) {
+    final year = system.yearOf(date);
+    final month = system.monthOf(date);
+    final start = system.firstDayOfMonth(year, month);
+    return start.isBefore(_minimumDate) ? _minimumDate : start;
+  }
+
+  DateTime _monthEndFor(DateTime anchor, CalendarDateSystem system) {
+    final year = system.yearOf(anchor);
+    final month = system.monthOf(anchor);
+    return month == 12
+        ? system.firstDayOfYear(year + 1)
+        : system.firstDayOfMonth(year, month + 1);
+  }
+
+  DateTime _yearStartFor(DateTime anchor, CalendarDateSystem system) =>
+      system.firstDayOfYear(system.yearOf(anchor));
+
+  DateTime _yearEndFor(DateTime anchor, CalendarDateSystem system) =>
+      system.firstDayOfYear(system.yearOf(anchor) + 1);
+
+  DateTime _boundedPeriodStart(DateTime start) =>
+      start.isBefore(_minimumDate) ? _minimumDate : start;
+
+  DateTime _boundedPeriodEnd(DateTime endExclusive) =>
+      endExclusive.isAfter(_maximumDateExclusive)
+      ? _maximumDateExclusive
+      : endExclusive;
+
+  bool _overlapsCalendarRange(DateTime start, DateTime endExclusive) =>
+      !start.isAfter(_maximumDate) && endExclusive.isAfter(_minimumDate);
+
+  void _moveMonth(int delta) {
+    final currentYear = dateSystem.yearOf(displayed);
+    final currentMonth = dateSystem.monthOf(displayed);
+    final absoluteMonth = currentYear * 12 + currentMonth - 1 + delta;
+    final nextYear = absoluteMonth ~/ 12;
+    final nextMonth = absoluteMonth % 12 + 1;
+    final start = dateSystem.firstDayOfMonth(nextYear, nextMonth);
+    final endExclusive = nextMonth == 12
+        ? dateSystem.firstDayOfYear(nextYear + 1)
+        : dateSystem.firstDayOfMonth(nextYear, nextMonth + 1);
+    if (!_overlapsCalendarRange(start, endExclusive)) return;
+    setState(() {
+      displayed = _boundedPeriodStart(start);
+      _externalCalendarQueryKey = null;
+    });
+  }
+
+  void _moveYear(int delta) {
+    final nextYear = dateSystem.yearOf(displayed) + delta;
+    final start = dateSystem.firstDayOfYear(nextYear);
+    final endExclusive = dateSystem.firstDayOfYear(nextYear + 1);
+    if (!_overlapsCalendarRange(start, endExclusive)) return;
+    setState(() {
+      displayed = _boundedPeriodStart(start);
+      _externalCalendarQueryKey = null;
+    });
+  }
+
+  void _selectMonthFromYear(
+    DateTime canonicalDate,
+    List<CalendarEvent> visible,
+  ) {
+    setState(() {
+      yearView = false;
+      displayed = _periodStartForDate(dateSystem, canonicalDate);
+      selected = DateTime(
+        canonicalDate.year,
+        canonicalDate.month,
+        canonicalDate.day,
+      );
+      _externalCalendarQueryKey = null;
+    });
+    widget.onAgenda?.call(
+      canonicalDate,
+      AgendaSession(items: visible.map(AgendaItem.new)),
+    );
   }
 
   @override
@@ -92,18 +225,12 @@ class _CalendarPageState extends State<CalendarPage>
     });
   }
 
-  void month(int delta) => setState(() {
-    final next = DateTime(displayed.year, displayed.month + delta);
-    if (next.year < 2020 || next.year > 2035) return;
-    displayed = next;
-    selected = DateTime(displayed.year, displayed.month, 1);
-    _externalCalendarQueryKey = null;
-  });
+  void month(int delta) => _moveMonth(delta);
   void _goToToday() {
     final now = (widget.clock ?? DateTime.now)();
     setState(() {
-      displayed = DateTime(now.year, now.month);
       selected = DateUtils.dateOnly(now);
+      displayed = _periodStartForDate(dateSystem, selected);
       _externalCalendarQueryKey = null;
     });
   }
@@ -142,7 +269,7 @@ class _CalendarPageState extends State<CalendarPage>
     VoidCallback? onRetryScheduled,
   }) {
     final s = AppLocalizations.of(context)!;
-    _scheduleExternalCalendarQuery(configuredSources);
+    _scheduleExternalCalendarQuery(configuredSources, dateSystem);
     final enabledCalendarSources = {
       for (final source in configuredSources)
         if (source.enabled &&
@@ -179,14 +306,23 @@ class _CalendarPageState extends State<CalendarPage>
             )
             .toList()
           ..sort(compareCalendarEvents);
+    final visiblePeriodStart = _boundedPeriodStart(
+      yearView
+          ? _yearStartFor(displayed, dateSystem)
+          : _periodStartForDate(dateSystem, displayed),
+    );
+    final visiblePeriodEnd = _boundedPeriodEnd(
+      yearView
+          ? _yearEndFor(displayed, dateSystem)
+          : _monthEndFor(displayed, dateSystem),
+    );
     final upcoming = visible
         .where(
           (event) =>
               !DateUtils.dateOnly(event.date)
                   .isBefore(DateUtils.dateOnly(today)) &&
-              (yearView ||
-                  (event.date.year == displayed.year &&
-                      event.date.month == displayed.month)),
+              !DateUtils.dateOnly(event.date).isBefore(visiblePeriodStart) &&
+              DateUtils.dateOnly(event.date).isBefore(visiblePeriodEnd),
         )
         .toList();
     return Scaffold(
@@ -219,9 +355,11 @@ class _CalendarPageState extends State<CalendarPage>
             ],
             const SizedBox(height: 28),
             CalendarModeControls(
-              year: displayed.year,
+              year: dateSystem.yearOf(displayed),
               yearView: yearView,
+              dateSystem: dateSystem,
               onYearViewChanged: (value) => setState(() => yearView = value),
+              onDateSystemChanged: _setDateSystem,
             ),
             if (scheduledState?.hasError ?? false) ...[
               const SizedBox(height: 12),
@@ -259,30 +397,16 @@ class _CalendarPageState extends State<CalendarPage>
                 ? Column(
                     children: [
                       CalendarYearView(
-                        year: displayed.year,
+                        year: dateSystem.yearOf(displayed),
+                        dateSystem: dateSystem,
                         current: today,
                         selected: selected,
                         events: [
                           for (final e in visible)
                             (date: e.date, category: e.category),
                         ],
-                        onYearChange: (delta) => setState(() {
-                          final next = displayed.year + delta;
-                          if (next >= 2020 && next <= 2035) {
-                            displayed = DateTime(next, displayed.month);
-                          }
-                        }),
-                        onPick: (d) {
-                          setState(() {
-                            yearView = false;
-                            displayed = DateTime(d.year, d.month);
-                            selected = d;
-                          });
-                          widget.onAgenda?.call(
-                            d,
-                            AgendaSession(items: visible.map(AgendaItem.new)),
-                          );
-                        },
+                        onYearChange: _moveYear,
+                        onPick: (date) => _selectMonthFromYear(date, visible),
                         onToday: _goToToday,
                       ),
                       const SizedBox(height: 16),
@@ -299,6 +423,7 @@ class _CalendarPageState extends State<CalendarPage>
                 : TogetherCard(
                     child: CalendarMonthView(
                       displayed: displayed,
+                      dateSystem: dateSystem,
                       selected: selected,
                       events: [
                         for (final e in visible)
@@ -307,8 +432,9 @@ class _CalendarPageState extends State<CalendarPage>
                       today: today,
                       onPick: (d) async {
                         setState(() {
-                          selected = d;
-                          displayed = DateTime(d.year, d.month);
+                          selected = DateTime(d.year, d.month, d.day);
+                          displayed = _periodStartForDate(dateSystem, d);
+                          _externalCalendarQueryKey = null;
                         });
                         if (widget.onAgenda != null) {
                           widget.onAgenda!(
@@ -387,6 +513,7 @@ class _CalendarPageState extends State<CalendarPage>
 
   void _scheduleExternalCalendarQuery(
     List<CalendarSourceConfiguration> configuredSources,
+    CalendarDateSystem system,
   ) {
     final enabled = configuredSources
         .where(
@@ -396,10 +523,14 @@ class _CalendarPageState extends State<CalendarPage>
               source.providerId == 'android-calendar-provider',
         )
         .toList(growable: false);
-    final from = DateTime(displayed.year, displayed.month);
-    final to = DateTime(displayed.year, displayed.month + 1);
+    final from = yearView
+        ? _boundedPeriodStart(_yearStartFor(displayed, system))
+        : _periodStartForDate(system, displayed);
+    final to = yearView
+        ? _boundedPeriodEnd(_yearEndFor(displayed, system))
+        : _boundedPeriodEnd(_monthEndFor(displayed, system));
     final key =
-        '${displayed.year}-${displayed.month}|${enabled.map((s) => s.providerScopedIdentity).join(',')}';
+        '${from.year}-${from.month}-${from.day}|${to.year}-${to.month}-${to.day}|${enabled.map((s) => s.providerScopedIdentity).join(',')}';
     if (key == _externalCalendarQueryKey) return;
     _externalCalendarQueryKey = key;
     Future<void>(() async {

@@ -5,6 +5,7 @@ import '../../domain/calendar_source.dart';
 export 'calendar_event_details.dart';
 
 import '../../design_system/design_system.dart';
+import '../../domain/jalali_calendar.dart';
 import 'calendar_category.dart';
 
 class CalendarModeControls extends StatelessWidget {
@@ -12,12 +13,16 @@ class CalendarModeControls extends StatelessWidget {
     super.key,
     required this.year,
     required this.yearView,
+    required this.dateSystem,
     required this.onYearViewChanged,
+    required this.onDateSystemChanged,
   });
 
   final int year;
   final bool yearView;
+  final CalendarDateSystem dateSystem;
   final ValueChanged<bool> onYearViewChanged;
+  final ValueChanged<CalendarDateSystem> onDateSystemChanged;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -38,6 +43,22 @@ class CalendarModeControls extends StatelessWidget {
           TogetherSegmentOption(value: true, label: 'Year'),
         ],
         onSelected: onYearViewChanged,
+      ),
+      TogetherSegmentedControl<CalendarDateSystem>(
+        key: const ValueKey('calendar-date-system-selector'),
+        semanticLabel: 'Calendar date system',
+        selected: dateSystem,
+        segments: const [
+          TogetherSegmentOption(
+            value: CalendarDateSystem.gregorian,
+            label: 'Gregorian',
+          ),
+          TogetherSegmentOption(
+            value: CalendarDateSystem.jalali,
+            label: 'Jalali',
+          ),
+        ],
+        onSelected: onDateSystemChanged,
       ),
     ],
   );
