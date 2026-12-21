@@ -2,9 +2,9 @@
 
 Together is Android-only; Flutter remains the app framework and Kotlin is used for Android-specific integrations. The iOS scaffold is retained but inactive and excluded from active release and validation requirements. Stages 1–3.8.E2 are accepted at their recorded scopes. Roadmap entries describe sequencing; implementation proceeds under the authority and boundaries recorded in `AUTONOMOUS_DEVELOPMENT.md`.
 
-## Current authoritative plan — D5 active
+## Authoritative product roadmap — D0–D9
 
-The forward development sequence is D0–D9 in [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md). D0–D4 are complete and D5 is active. Product checkpoints are Prototype after D1, Alpha after D2, Beta after D7 and Version 1.0 after D9. Security requirements apply throughout; these checkpoints never permit real personal data before the production security gate passes.
+The forward development sequence is D0–D9 in [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md). D0–D4 are complete at their accepted scopes; D5–D9 have remaining work. The single authoritative remaining-work checklist is the C1–C6 section in [`DEVELOPMENT_PLAN.md`](../development/DEVELOPMENT_PLAN.md); C packages organize these D deliverables and do not form a second roadmap. D5 was the last milestone marked active, but this Spec Kit adoption does not resume feature implementation or activate a C package. Product checkpoints are Prototype after D1, Alpha after D2, Beta after D7 and Version 1.0 after D9. Security requirements apply throughout; these checkpoints never permit real personal data before the production security gate passes.
 
 | Deliverable | User-facing outcome | Existing work and open scope |
 |---|---|---|

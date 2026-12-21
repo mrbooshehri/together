@@ -1,5 +1,15 @@
 # Together Calendar Handover
 
+## Spec Kit adoption and remaining-work reconciliation (2026-12-21)
+
+GitHub Spec Kit CLI **1.5.1** was installed and initialized in the existing repository using the native **Codex** integration (`codex`, skills mode, shell scripts). The generated Codex skills are under `.agents/skills/`; shared templates, scripts, manifests, integration configuration and workflow are under `.specify/`. The project constitution now records approved Together constraints. No application source, dependency, runtime behavior, or product policy was changed.
+
+Governance now requires one bounded active deliverable, explicit scope and acceptance criteria, proportional verification, bounded convergence, and a defined stopping point. Automatic progression language was removed while preserving D0–D4 and subsequent accepted evidence. `docs/development/DEVELOPMENT_PLAN.md` contains the sole C1–C6 remaining-work checklist; `docs/product/ROADMAP.md` points to it and keeps D0–D9 as the product sequence. Security statuses remain authoritative in `docs/development/SECURITY_BACKLOG.md`. C1–C6 were not detailed as feature specifications and no package was activated.
+
+Spec Kit checks: `specify version` reports **1.5.1**; `specify check` reports the CLI ready and Codex CLI available; project integration status and skill invocation checks are recorded in the adoption closeout. The CLI's initial project check was expectedly unavailable before `.specify/` existed. Initialization succeeded on retry with the required filesystem permission for `.agents/skills`.
+
+This documentation/configuration adoption is the stopping point. No application feature work or convergence loop was started. Next development work requires selecting one bounded deliverable from the consolidated checklist; do not infer authorization to continue from this handover.
+
 ## D6 runtime follow-up — Care Kit readiness (2026-12-19)
 
 On the visible API 36 x86_64 emulator (runtime page size 16,384 bytes), the existing debug app completed a synthetic Care Kit workflow. Added one synthetic period-supply item with unknown quantity and observed the overview count it as a quantity check, separately from zero stock. Increased quantity to the minimum threshold and confirmed it counted as sufficient stock; reduced it to zero and confirmed the restock/out-of-stock count. Set an expiry date in the past and confirmed the item was marked expired. The item detail exposed inventory fields only and did not infer health or treatment needs. Deleted the synthetic item and confirmed the empty state and zero tracked-item count returned. No synthetic data remains.

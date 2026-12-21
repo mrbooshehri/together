@@ -6,15 +6,15 @@ The owner authorizes autonomous execution of the approved D4–D9 roadmap. Routi
 
 ## Development methodology
 
-Follow `DEVELOPMENT_STRATEGY.md`. Prioritize usable deliverables, existing functionality, shared components, canonical application state and proportional verification. Maintain one active milestone. Avoid recursive subtasks, unnecessary abstractions, speculative infrastructure and repeated cosmetic acceptance cycles.
+Follow `DEVELOPMENT_STRATEGY.md` and `.specify/memory/constitution.md`. The owner-authorized D4–D9 roadmap remains the product scope, but it does not authorize multiple active deliverables or automatic progression between them. Before implementation, establish one active deliverable with explicit scope, acceptance criteria, dependencies/blockers, proportional verification and a stopping point. Preserve accepted deliverables; reopen only for an evidenced defect or regression. Do not create detailed specifications for later packages in advance.
 
 ## Delegation
 
-Use available local subagents selectively for bounded implementation, testing, UX, architecture and security responsibilities. The lead agent owns integration and final verification. Coordinate shared-file ownership and avoid conflicting concurrent modifications. Do not introduce agent orchestration platforms or external agent services as project dependencies. If subagents are unavailable, continue independently. Subagent failure is a recoverable internal event, not an owner-intervention checkpoint. The lead agent remains responsible for completing delegated work.
+Use a subagent only when the active deliverable explicitly requires a distinct, bounded parallel responsibility. Do not create subtasks or parallel work by default. The lead agent owns integration and final verification. Do not introduce agent orchestration platforms or external agent services as project dependencies.
 
-## Autonomous progression
+## Deliverable execution
 
-For each milestone, inspect, implement, verify, correct blocking defects, document, build, commit, push and continue automatically. Do not wait for routine owner acceptance. Analysis, subagent completion, commits and milestone completion are continuation points, not stopping points. Keep completed milestones closed unless a genuine regression or dependency requires correction. Routine technical failures must be investigated and resolved autonomously within existing security constraints.
+For the active deliverable, inspect, implement, verify, resolve in-scope blocking defects, document actual results and stop at its defined completion boundary. Do not automatically start another deliverable after a test, review, commit, push or milestone completion. Do not run repeated convergence loops: make a bounded evidence-based correction attempt, then stop when acceptance passes or report the blocker. Routine in-scope technical issues may be resolved within existing security constraints. Reopening accepted work requires evidence of a genuine defect or regression.
 
 ## Owner-reserved decisions
 
@@ -22,7 +22,7 @@ Request explicit approval only for material product or architectural changes, sc
 
 ## Verification
 
-Use focused tests and representative integrated workflows. Run broader regression suites at meaningful product checkpoints and when justified by architectural or security risk. Accurately distinguish passed, failed, unverified and unavailable requirements. Preserve and classify known failures. Never conceal failures or claim unsupported acceptance.
+Use focused tests and representative integrated workflows. User-facing implementation milestones require runtime verification; Dart tests alone are insufficient. Run broader regression suites when justified by product or security risk. Accurately distinguish implemented, verified, accepted, gated and deferred work, plus passed, failed, unverified and unavailable checks. Preserve and classify known failures. Never conceal failures or claim unsupported acceptance.
 
 ## Security
 
@@ -38,8 +38,12 @@ Resolve ordinary technical blockers autonomously. Record non-blocking issues and
 
 ## Continuity
 
-Maintain `HANDOVER.md` as a durable continuation checkpoint. Before session termination or execution limits, record current implementation, pending changes, verification, blockers, Git status and next concrete action. A replacement agent must resume without reconstructing project context through the owner. Maintain accurate handover records so interrupted sessions resume without repeating completed work.
+Maintain `HANDOVER.md` as a durable continuation checkpoint. Record implementation, verification, blockers and Git status when relevant. Identify the next authorized action within the active deliverable, but do not use handover text to authorize automatic progression or restart completed work. Keep historical handover evidence intact.
 
 ## Release boundary
 
 Complete the Together 1.0 release candidate and its verification. Do not publicly release, publish or externally distribute the product without explicit owner approval. Do not modify this policy to expand authority.
+
+## Methodology reconciliation
+
+This document's former automatic continuation instruction is superseded by the one-active-deliverable and stopping-point rules above and in `DEVELOPMENT_STRATEGY.md`. Existing approved product authority and all product, architecture, privacy, security, physical-device, and release gates remain unchanged.

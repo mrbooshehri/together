@@ -1,7 +1,7 @@
 # Together development progress
 
-**Last updated:** 2026-12-21 04:19 UTC
-**Current deliverable:** SEC-020 optional application lock and configurable timeout.
+**Last updated:** 2026-12-21
+**Current implementation status:** SEC-020 optional application lock and configurable timeout remain partial as recorded below. This Spec Kit adoption reconciles methodology and the remaining-work index only; it does not resume a feature deliverable.
 **Implementation:** Lock defaults enabled when no setting is stored; local preference and timeout choices restore before app content appears. Choices are immediate on leave, 30 seconds, 1, 5, 15, and 30 minutes; one minute is default. Disabling an enabled lock and changing timeout require Android authentication. Initial setup offers an informed toggle. “Lock now” remains available while enabled. Background concealment and `FLAG_SECURE` remain independent.
 
 **Verification:** PASS — focused application-lock tests (8) for enable/disable, persistence across controller reconstruction, cancellation preserving settings, timeout boundaries, immediate background lock, independent concealment when disabled, manual lock and device-lock behavior. PASS — focused Privacy settings/onboarding widget tests, scoped analysis and formatting. PASS — API 36 / 16 KB emulator: cold launch displayed Android `BiometricPrompt`, successful system credential authentication reached Today; real timeout cancellation left the previous selection unchanged; authenticated change to one minute was read back after actual process force-stop/relaunch; authenticated disable persisted across another process restart and launched without the app-lock screen; re-enable showed the switch checked and Lock now available. A real prompt for 30 seconds was invoked and Together later relocked, but the selected value was not read back at that point, so exact 30-second runtime timing is unverified. Debug APK built and installed at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
@@ -11,3 +11,7 @@
 **Incident:** An initial `flutter install` defaulted to a missing release APK and uninstalled the existing Together package before failing. Prior app-local preferences were cleared; no new setting had been changed. The built debug APK was then installed successfully with `adb install -r`. Android security settings were not changed.
 
 **Git:** Implementation and pending/partial runtime evidence checkpoint `acf68ab` is pushed to origin by normal fast-forward. Final runtime documentation closeout is pending.
+
+## Methodology and roadmap status — Spec Kit adopted (2026-12-21)
+
+GitHub Spec Kit **1.5.1** is initialized in the existing repository with native Codex skills. Governance now requires one bounded active deliverable, explicit scope and acceptance criteria, proportional verification, bounded convergence, and stopping at the declared completion point. `docs/development/DEVELOPMENT_PLAN.md` is the authoritative C1–C6 remaining-work checklist; `docs/product/ROADMAP.md` points to it and retains the D0–D9 product sequence. D0–D4 and subsequent accepted deliverables remain preserved. C1–C6 are not feature specifications, and no C package was activated. Production persistence and notification delivery remain disabled; security gates and physical-device requirements are unchanged. No application feature work was started in this adoption.

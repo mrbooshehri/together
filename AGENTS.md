@@ -2,7 +2,11 @@
 
 Before planning or implementing any work, every agent must read and follow the repository-root `AUTONOMOUS_DEVELOPMENT.md` and `DEVELOPMENT_STRATEGY.md`. If the strategy conflicts with a proposed implementation plan, identify and resolve the conflict before expanding work. Existing product requirements, approved architecture, privacy guarantees and security constraints remain binding; only the owner may approve a change to the strategy.
 
-Together is an offline-first, privacy-first Flutter application. Work only within the explicitly requested scope. Implement approved roadmap screens under the autonomous authority in `AUTONOMOUS_DEVELOPMENT.md`; preserve approved screens and navigation. Continue milestone progression as specified there.
+Together is an offline-first, privacy-first Flutter application. Work only within the explicitly requested scope. Preserve approved screens, navigation, product requirements and architecture. The approved D0–D9 roadmap remains the forward product sequence; closure packages C1–C6 in `docs/development/DEVELOPMENT_PLAN.md` are its consolidated remaining-work checklist, not a second roadmap.
+
+## Spec Kit and bounded development
+
+Use the native Codex Spec Kit skills and `.specify/memory/constitution.md` for traceable deliverables. Work on one active deliverable at a time with explicit scope, acceptance criteria, dependencies/blockers, verification proportional to risk, and a clear stopping point. Do not autonomously start another deliverable after reaching that point. Do not expand scope, add unnecessary subtasks/abstractions, or reopen accepted work without evidence of a genuine defect. Bound convergence attempts and stop when acceptance passes or a blocker is established. Distinguish implemented, verified, accepted, gated and deferred; claim acceptance only with actual evidence. Keep detailed specifications limited to the active deliverable. These methodology rules supersede any conflicting autonomous-continuation wording in older records, while preserving all approved product, architecture, privacy, security, and release constraints.
 
 Keep domain rules independent of Flutter, storage and platform APIs. Use synthetic data only. Never introduce a backend, AI, telemetry, advertising, tracking, automatic external communications or direct application network access without an explicit architectural decision. Do not add CI, automated release or deployment infrastructure. Never commit secrets or sensitive data.
 
