@@ -1,5 +1,17 @@
 # Together Calendar Handover
 
+## C2 integrated encrypted data lifecycle acceptance — 2026-12-21
+
+**Starting checkpoint:** `b74648e`. The integrated SQLCipher lifecycle emulator/synthetic sub-scope passed on API 36 x86_64 / 16 KB `emulator-5554`. The existing repository adapters and lifecycle coordinator were exercised in three separately launched app processes: seed (`C2_LIFECYCLE_SEED_PASS`), mutate (`C2_LIFECYCLE_MUTATE_PASS`), then reopen, verify and cleanup (`C2_LIFECYCLE_RESTART_CLEANUP_PASS`). No application data clear, uninstall or emulator reset occurred.
+
+The harness covered all 12 currently supported persistent personal-data repository areas. It checked the approved deletion and retention rules, preserved unrelated sentinels, canonical relationships and zero foreign-key violations. Cycle withdrawal preserved consent-bound history while disabling processing; history-only deletion retained consent/settings; full deletion removed Cycle history and consent/settings. Reopened state matched the expected post-mutation state. Cleanup removed the synthetic encrypted database and sidecars plus associated namespace key-envelope artifacts. No source contract defect was reproduced, so no unrelated repository change was made.
+
+Android main/system/crash log buffers for the successful phases were inspected; no synthetic content markers were found and harness statuses/failures are content-safe. Previously accepted wrong-key failure diagnostic evidence was reused rather than rerun. A first invocation used a namespace prefix rejected by the existing harness validator before opening storage; after correcting it to the approved synthetic prefix, all phases passed. The accepted portable backup/restore and process-recovery workflows were not repeated.
+
+**Security status:** This is verified emulator/synthetic lifecycle evidence for SEC-019, not full SEC-019 closure. Production-path persistence evidence remains gated, and Android Backup Manager/data-transfer requirements remain separately tracked under SEC-004/SEC-011. SEC-005 and SEC-006 remain partial because the complete production-path diagnostics and outstanding gates are not satisfied. SEC-002, SEC-004, SEC-008, SEC-009 and other requirements remain at their prior states. Production persistence and notification delivery remain disabled. Physical-device requirements are unchanged and unverified. No notification implementation or production gate was started.
+
+**Closeout:** The authoritative remaining-work checklist, `SECURITY_BACKLOG.md`, `PROGRESS.md`, and this handover now record this boundary. Commit and push this bounded deliverable, then stop; do not start C3.
+
 ## C1 emulator acceptance — 2026-12-21
 
 Completed the bounded authentication emulator checks on the existing API 36 x86_64 emulator (runtime page size 16,384 bytes). Settings read back “30 seconds of inactivity” after an app-process restart that preserved installed data. After a 30.5-second idle wait, the immediate subsequent UI hierarchy check showed “Together is locked”; the exact transition instant within capture overhead was not instrumented. The owner entered the existing Android credential directly and Together unlocked.

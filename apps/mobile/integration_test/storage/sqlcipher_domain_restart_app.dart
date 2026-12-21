@@ -5,6 +5,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/domain/activity_snapshot.dart';
+import 'package:together/domain/availability_models.dart';
+import 'package:together/domain/calendar_source.dart';
+import 'package:together/domain/canonical_care_models.dart';
+import 'package:together/domain/insights_goals.dart';
 import 'package:together/domain/inventory_item.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/personal_message.dart';
@@ -22,6 +26,7 @@ import 'package:together/storage/care_idea_repositories.dart';
 import 'package:together/storage/database_key_vault.dart';
 import 'package:together/storage/database_lifecycle.dart';
 import 'package:together/storage/message_treasury_repository.dart';
+import 'package:together/storage/personal_goal_repository.dart';
 import 'package:together/storage/portable_backup_service.dart';
 import 'package:together/storage/repository_access.dart';
 import 'package:together/storage/scheduling_planning_repositories.dart';
@@ -30,6 +35,8 @@ import 'package:together/storage/together_foundation_database.dart';
 
 const _phase = String.fromEnvironment('TOGETHER_SYNTHETIC_PERSISTENCE_PHASE');
 const _namespace = 'c3-test-domain-restart';
+const _c2Phase = String.fromEnvironment('C2_INTEGRATED_LIFECYCLE_PHASE');
+const _c2Namespace = 'c3-test-c2-integrated-data-lifecycle-v1';
 const _atomicPhase = String.fromEnvironment(
   'TOGETHER_ATOMIC_INTERRUPTION_PHASE',
 );
@@ -54,7 +61,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final vault = MethodChannelDatabaseKeyVault.synthetic(namespace: _namespace);
   var status = 'SYNTHETIC_PERSISTENCE_INVALID_PHASE';
-  if (_atomicPhase.isNotEmpty) {
+  if (_c2Phase.isNotEmpty) {
+    status = await _runC2LifecyclePhase(_c2Phase);
+  } else if (_atomicPhase.isNotEmpty) {
     status = await _runAtomicInterruptionPhase(_atomicPhase);
   } else if (_portableRecoveryPhase.isNotEmpty) {
     status = await _runPortableRecoveryPhase(_portableRecoveryPhase);
@@ -434,6 +443,709 @@ Future<void> main() async {
       home: Scaffold(body: Center(child: Text(status))),
     ),
   );
+}
+
+Future<String> _runC2LifecyclePhase(String phase) async {
+  final vault = MethodChannelDatabaseKeyVault.synthetic(
+    namespace: _c2Namespace,
+  );
+  if (phase == 'cleanup') {
+    await vault.cleanupSynthetic();
+    return 'C2_LIFECYCLE_CLEANUP_PASS';
+  }
+
+  var operation = 'open';
+  final coordinator = DatabaseLifecycleCoordinator(
+    persistenceEnabled: true,
+    keyVault: vault,
+    opener: SqlCipherDatabaseOpener(),
+  );
+  try {
+    final state = phase == 'seed'
+        ? await coordinator.initializeFresh(
+            authorization: FreshDatabaseAuthorization.explicitUserApproval,
+          )
+        : await coordinator.openExisting();
+    if (state.phase != DatabaseLifecyclePhase.ready) {
+      throw StateError('Synthetic database did not open');
+    }
+    final database = state.database! as TogetherFoundationDatabase;
+    final access = RepositoryAccessGuard(
+      persistenceEnabled: () => true,
+      lifecyclePhase: () => coordinator.state.phase,
+    );
+    final activities = DriftActivityRepository(database, access);
+    final actions = DriftRecordedActionRepository(database, access);
+    final partners = DriftPartnerPreferenceRepository(database, access);
+    final cycles = DriftCycleDataRepository(database, access);
+    final inventory = DriftCareInventoryRepository(database, access);
+    final ideas = DriftSavedIdeaRepository(database, access);
+    final reminders = DriftReminderRepository(database, access, actions);
+    final planning = DriftPlanningRepository(database, access, actions);
+    final availability = DriftAvailabilityRepository(database, access);
+    final sources = DriftCalendarSourceRepository(database, access);
+    final goals = DriftPersonalGoalRepository(database, access, actions);
+    final messages = DriftMessageTreasuryRepository(database, access);
+
+    final activityId = _id(201);
+    final actionId = _id(202);
+    final deletedActionId = _id(203);
+    final preferenceId = _id(210);
+    final consentGrantId = _id(220);
+    final consentWithdrawalId = _id(221);
+    final cycleRecordId = _id(222);
+    final inventoryId = _id(230);
+    final deletedInventoryId = _id(231);
+    final ideaId = _id(240);
+    final deletedIdeaId = _id(241);
+    final reminderId = _id(250);
+    final deletedReminderId = _id(251);
+    final occurrenceId = _id(252);
+    final deletedOccurrenceId = _id(253);
+    final planId = _id(260);
+    final deletedPlanId = _id(261);
+    final occasionId = _id(262);
+    final deletedOccasionId = _id(263);
+    final ruleId = _id(270);
+    final deletedRuleId = _id(271);
+    final exceptionId = _id(272);
+    final deletedExceptionId = _id(273);
+    final commitmentId = _id(274);
+    final deletedCommitmentId = _id(275);
+    final sourceId = _id(280);
+    final goalId = _id(290);
+    final deletedGoalId = _id(291);
+    final messageId = _id(300);
+    final deletedMessageId = _id(301);
+    final customCategoryId = _id(302);
+
+    final activity = ActivityDefinition(
+      id: activityId,
+      name: 'C2 synthetic shared activity',
+      categoryCode: ActivityCategoryCode.activityCare,
+      careCategoryCode: ActivityCategoryCode.careQualityTime,
+      contextCodes: [ActivityContextCode.anyTime],
+      createdAt: _time,
+      modifiedAt: _time,
+    );
+    final keptPlan = MomentPlan(
+      id: planId,
+      title: 'C2 synthetic retained plan',
+      planType: PlanType.special,
+      specialPlanCategory: SpecialPlanCategory.celebration,
+      scheduleAnchor: PlanScheduleAnchor.standalone(date: _when),
+      createdAt: _time,
+      modifiedAt: _time,
+    );
+
+    if (phase == 'seed') {
+      operation = 'seed_plan';
+      await planning.savePlanAggregate(
+        plan: keptPlan,
+        steps: const [],
+        dependencies: const [],
+      );
+      await planning.savePlanAggregate(
+        plan: MomentPlan(
+          id: deletedPlanId,
+          title: 'C2 synthetic plan to delete',
+          planType: PlanType.simple,
+          scheduleAnchor: PlanScheduleAnchor.standalone(date: _when),
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+        steps: const [],
+        dependencies: const [],
+      );
+      await planning.saveOccasion(
+        Occasion(
+          id: occasionId,
+          title: 'C2 synthetic retained occasion',
+          date: _when,
+        ),
+      );
+      await planning.saveOccasion(
+        Occasion(
+          id: deletedOccasionId,
+          title: 'C2 synthetic occasion to delete',
+          date: _when,
+        ),
+      );
+      await activities.save(activity);
+      await actions.append(
+        RecordedAction(
+          id: actionId,
+          occurredAt: _time,
+          originalLocalDate: _when,
+          timeZoneId: _zone,
+          snapshot: ActivitySnapshot.fromDefinition(activity),
+          categoryCode: activity.categoryCode,
+          origin: RecordedActionOrigin.selfInitiated,
+          activityDefinitionId: activityId,
+        ),
+      );
+      await actions.append(
+        RecordedAction(
+          id: deletedActionId,
+          occurredAt: _after(const Duration(minutes: 1)),
+          originalLocalDate: _when,
+          timeZoneId: _zone,
+          snapshot: ActivitySnapshot.fromDefinition(activity),
+          categoryCode: activity.categoryCode,
+          origin: RecordedActionOrigin.selfInitiated,
+          activityDefinitionId: activityId,
+        ),
+      );
+      await actions.append(
+        RecordedAction(
+          id: _id(204),
+          occurredAt: _after(const Duration(minutes: 2)),
+          originalLocalDate: _when,
+          timeZoneId: _zone,
+          snapshot: ActivitySnapshot.fromDefinition(activity),
+          categoryCode: activity.categoryCode,
+          origin: RecordedActionOrigin.selfInitiated,
+          activityDefinitionId: activityId,
+          correctionOfId: deletedActionId,
+        ),
+      );
+
+      operation = 'seed_partner_preferences';
+      await partners.save(
+        PartnerPreference(
+          id: preferenceId,
+          title: 'C2 synthetic preference',
+          type: PartnerPreferenceType.like,
+          categoryCode: ActivityCategoryCode.careQualityTime,
+          contextCodes: [ActivityContextCode.everydayCare],
+          authoredBy: PreferenceAuthor.user,
+          provenance: PreferenceProvenance.explicit,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+      await partners.save(
+        PartnerPreference(
+          id: _id(211),
+          title: 'C2 synthetic independent preference',
+          type: PartnerPreferenceType.boundary,
+          categoryCode: ActivityCategoryCode.careComfort,
+          contextCodes: [ActivityContextCode.anyTime],
+          authoredBy: PreferenceAuthor.user,
+          provenance: PreferenceProvenance.explicit,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+
+      operation = 'seed_cycle';
+      await cycles.appendConsentGrant(
+        CycleConsentEvent(
+          id: consentGrantId,
+          action: CycleConsentAction.granted,
+          occurredAt: _time,
+          sequence: 0,
+          consentVersion: 'c2-synthetic-v1',
+          provenance: ConsentProvenance.explicitAgreement,
+        ),
+      );
+      await cycles.saveTrackingSettings(
+        CycleTrackingSettings(trackingEnabled: true, privacyConcealed: true),
+      );
+      await cycles.saveRecord(
+        CycleRecord(
+          id: cycleRecordId,
+          startDate: _when,
+          endDate: LocalDate(2026, 12, 14),
+          consentEventId: consentGrantId,
+          notes: 'C2 synthetic Cycle note',
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+
+      operation = 'seed_inventory_ideas';
+      await inventory.save(
+        InventoryItem(
+          id: inventoryId,
+          name: 'C2 synthetic retained inventory',
+          categoryCode: ActivityCategoryCode('care.quality_time'),
+          quantity: 3,
+          minimumQuantity: 1,
+          unitCode: 'custom.synthetic',
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+      await inventory.save(
+        InventoryItem(
+          id: deletedInventoryId,
+          name: 'C2 synthetic inventory to delete',
+          categoryCode: ActivityCategoryCode('care.quality_time'),
+          quantity: 1,
+          minimumQuantity: 0,
+          unitCode: 'custom.synthetic',
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+      await ideas.save(
+        SavedIdea(
+          id: ideaId,
+          title: 'C2 synthetic retained idea',
+          type: SavedIdeaType.activity,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+      await ideas.save(
+        SavedIdea(
+          id: deletedIdeaId,
+          title: 'C2 synthetic idea to delete',
+          type: SavedIdeaType.activity,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+      );
+
+      operation = 'seed_reminders';
+      final trigger = HabitReminderTrigger(
+        minimumIntervalDays: 2,
+        maximumIntervalDays: 10,
+      );
+      for (final id in [reminderId, deletedReminderId]) {
+        await reminders.saveDefinition(
+          ReminderDefinition(
+            id: id,
+            title: id == reminderId
+                ? 'C2 synthetic retained reminder'
+                : 'C2 synthetic reminder to delete',
+            trigger: trigger,
+            recurrence: ReminderRecurrenceRule.once(date: _when),
+            createdAt: _time,
+            modifiedAt: _time,
+          ),
+        );
+      }
+      await reminders.appendOccurrence(
+        ReminderOccurrence(
+          id: occurrenceId,
+          reminderId: reminderId,
+          recurrenceDate: _when,
+          stageId: 'main',
+        ),
+      );
+      await reminders.appendOutcomeRevision(
+        ReminderOutcomeRevision(
+          id: _id(254),
+          occurrenceId: occurrenceId,
+          outcome: ReminderOutcome.followedThrough,
+          recordedAt: _time,
+        ),
+      );
+      await reminders.appendOccurrence(
+        ReminderOccurrence(
+          id: deletedOccurrenceId,
+          reminderId: deletedReminderId,
+          recurrenceDate: _when,
+          stageId: 'main',
+        ),
+      );
+      await reminders.appendOutcomeRevision(
+        ReminderOutcomeRevision(
+          id: _id(255),
+          occurrenceId: deletedOccurrenceId,
+          outcome: ReminderOutcome.notFollowedThrough,
+          recordedAt: _time,
+        ),
+      );
+
+      operation = 'seed_availability_calendar_goal';
+      await availability.saveRule(
+        AvailabilityRule(
+          id: ruleId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          weekdays: const [DateTime.monday],
+          startTime: LocalTime(9, 0),
+          endTime: LocalTime(17, 0),
+          timeZoneId: _zone,
+        ),
+      );
+      await availability.saveRule(
+        AvailabilityRule(
+          id: deletedRuleId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          weekdays: const [DateTime.tuesday],
+          startTime: LocalTime(9, 0),
+          endTime: LocalTime(17, 0),
+          timeZoneId: _zone,
+        ),
+      );
+      await availability.saveException(
+        AvailabilityException(
+          id: exceptionId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          date: _when,
+          isAvailable: false,
+        ),
+      );
+      await availability.saveException(
+        AvailabilityException(
+          id: deletedExceptionId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          date: _when,
+          isAvailable: false,
+          startTime: LocalTime(10, 0),
+          endTime: LocalTime(11, 0),
+        ),
+      );
+      await availability.saveCommitment(
+        KnownCommitment(
+          id: commitmentId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          date: _when,
+          startTime: LocalTime(12, 0),
+          endTime: LocalTime(13, 0),
+          timeZoneId: _zone,
+        ),
+      );
+      await availability.saveCommitment(
+        KnownCommitment(
+          id: deletedCommitmentId,
+          subject: AvailabilitySubject.user,
+          provenance: AvailabilityProvenance.userEntered,
+          date: _when,
+          startTime: LocalTime(14, 0),
+          endTime: LocalTime(15, 0),
+          timeZoneId: _zone,
+        ),
+      );
+      await sources.save(
+        CalendarSourceConfiguration(
+          id: sourceId,
+          providerId: 'synthetic-provider',
+          accountScope: 'synthetic-account',
+          providerCalendarId: 'synthetic-calendar',
+          displayName: 'C2 synthetic calendar source',
+          enabled: true,
+        ),
+      );
+      await goals.save(
+        PersonalGoal(
+          id: goalId,
+          title: 'C2 synthetic retained goal',
+          targetCount: 2,
+          frequency: InsightsGoalFrequency.weekly,
+          createdAt: _time,
+        ),
+      );
+      await goals.save(
+        PersonalGoal(
+          id: deletedGoalId,
+          title: 'C2 synthetic goal to delete',
+          targetCount: 1,
+          frequency: InsightsGoalFrequency.monthly,
+          createdAt: _time,
+        ),
+      );
+
+      operation = 'seed_messages';
+      await messages.saveCustomCategory(
+        MessageCategory.custom(id: customCategoryId, name: 'C2 synthetic'),
+      );
+      await messages.save(
+        PersonalMessage(
+          id: messageId,
+          title: 'C2 synthetic retained message',
+          body: 'C2 synthetic message body',
+          category: MessageCategory.custom(
+            id: customCategoryId,
+            name: 'C2 synthetic',
+          ),
+          privateNote: 'C2 synthetic private note',
+          occasionId: null,
+          status: MessageStatus.saved,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+        isNew: true,
+      );
+      await messages.save(
+        PersonalMessage(
+          id: deletedMessageId,
+          title: 'C2 synthetic message to delete',
+          body: 'C2 synthetic message body to delete',
+          category: MessageCategory.builtIn(
+            MessageBuiltInCategory.appreciation,
+          ),
+          privateNote: null,
+          occasionId: null,
+          status: MessageStatus.saved,
+          createdAt: _time,
+          modifiedAt: _time,
+        ),
+        isNew: true,
+      );
+      await planning.addPlanInspirationLink(
+        PlanInspirationLink(
+          id: _id(303),
+          planId: planId,
+          source: PlanInspirationSource.message,
+          sourceId: deletedMessageId,
+          linkedAt: _time,
+        ),
+      );
+      await _assertC2ForeignKeys(database, operation);
+      return 'C2_LIFECYCLE_SEED_PASS';
+    }
+
+    if (phase == 'mutate') {
+      operation = 'delete_action_chain';
+      await actions.deleteCorrectionChain(_id(204));
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_activity_definition';
+      await activities.deleteById(activityId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_partner_preference';
+      await partners.delete(preferenceId);
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'withdraw_cycle_consent';
+      await cycles.withdrawConsent(
+        CycleConsentEvent(
+          id: consentWithdrawalId,
+          action: CycleConsentAction.withdrawn,
+          occurredAt: _after(const Duration(minutes: 1)),
+          sequence: 1,
+        ),
+      );
+      final withdrawnCycle = await cycles.load();
+      if (withdrawnCycle.settings.trackingEnabled ||
+          withdrawnCycle.records.single.id != cycleRecordId ||
+          withdrawnCycle.records.single.consentEventId != consentGrantId ||
+          !withdrawnCycle.records.single.wasRecordedUnder(
+            withdrawnCycle.consentHistory,
+          )) {
+        throw StateError('Synthetic Cycle withdrawal mismatch');
+      }
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_cycle_history';
+      await cycles.deleteCycleHistory();
+      final historyDeletedCycle = await cycles.load();
+      if (historyDeletedCycle.records.isNotEmpty ||
+          historyDeletedCycle.consentHistory.ordered.length != 2 ||
+          historyDeletedCycle.settings.trackingEnabled ||
+          !historyDeletedCycle.settings.privacyConcealed) {
+        throw StateError('Synthetic Cycle history deletion mismatch');
+      }
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'delete_inventory_item';
+      await inventory.delete(deletedInventoryId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'retain_inventory_item';
+      await inventory.save(
+        InventoryItem(
+          id: inventoryId,
+          name: 'C2 synthetic retained inventory',
+          categoryCode: ActivityCategoryCode('care.quality_time'),
+          quantity: 5,
+          minimumQuantity: 1,
+          unitCode: 'custom.synthetic',
+          createdAt: _time,
+          modifiedAt: _after(const Duration(minutes: 2)),
+        ),
+      );
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_saved_idea';
+      await ideas.delete(deletedIdeaId);
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'retain_reminder_history';
+      await reminders.disableDefinition(reminderId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_reminder_history';
+      await reminders.deleteReminderAndHistory(deletedReminderId);
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'delete_plan_and_occasion';
+      await planning.deletePlanAggregate(deletedPlanId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_occasion';
+      await planning.deleteOccasion(deletedOccasionId);
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'delete_availability_inputs';
+      await availability.deleteRule(deletedRuleId);
+      await _assertC2ForeignKeys(database, operation);
+      await availability.deleteException(deletedExceptionId);
+      await _assertC2ForeignKeys(database, operation);
+      await availability.deleteCommitment(deletedCommitmentId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'mark_calendar_source_removed';
+      await sources.markRemoved(sourceId);
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'delete_personal_goal';
+      await goals.delete(deletedGoalId);
+      await _assertC2ForeignKeys(database, operation);
+      operation = 'delete_personal_message';
+      await messages.delete(deletedMessageId);
+      await _assertC2ForeignKeys(database, operation);
+      return 'C2_LIFECYCLE_MUTATE_PASS';
+    }
+
+    if (phase == 'verify') {
+      operation = 'verify_restart_state';
+      final action = await actions.findEffectiveForAnyVersionId(actionId);
+      final history = await actions.findCorrectionHistory(actionId);
+      final cycle = await cycles.load();
+      final retainedInventory = await inventory.findById(inventoryId);
+      final idea = await ideas.findById(ideaId);
+      final reminder = await reminders.findDefinition(reminderId);
+      final retainedOccurrence = await reminders.findOccurrence(occurrenceId);
+      final retainedOutcome = await reminders.findOutcomeHistory(occurrenceId);
+      final availabilityState = await availability.loadConfiguration();
+      final source = await sources.findById(sourceId);
+      final retainedGoal = await goals.findById(goalId);
+      final categoryRows = await messages.watchCustomCategories().first;
+      final planLinks = await planning.watchPlanInspirationLinks(planId).first;
+      final retainedPreference = await partners.findById(_id(211));
+      if (action == null ||
+          action.snapshot.activityName != 'C2 synthetic shared activity' ||
+          action.activityDefinitionId != activityId ||
+          history == null ||
+          await actions.findEffectiveForAnyVersionId(deletedActionId) != null ||
+          await actions.findEffectiveForAnyVersionId(_id(204)) != null ||
+          await activities.findById(activityId) != null ||
+          await partners.findById(preferenceId) != null ||
+          retainedPreference?.title != 'C2 synthetic independent preference' ||
+          cycle.records.isNotEmpty ||
+          cycle.consentHistory.ordered.length != 2 ||
+          cycle.settings.trackingEnabled ||
+          !cycle.settings.privacyConcealed ||
+          retainedInventory?.quantity != 5 ||
+          await inventory.findById(deletedInventoryId) != null ||
+          idea == null ||
+          await ideas.findById(deletedIdeaId) != null ||
+          reminder?.enabled != false ||
+          retainedOccurrence == null ||
+          retainedOutcome?.revisions.single.outcome !=
+              ReminderOutcome.followedThrough ||
+          await reminders.findDefinition(deletedReminderId) != null ||
+          await reminders.findOccurrence(deletedOccurrenceId) != null ||
+          await reminders.findOutcomeHistory(deletedOccurrenceId) != null ||
+          await planning.findPlan(planId) == null ||
+          await planning.findPlan(deletedPlanId) != null ||
+          await planning.findOccasion(occasionId) == null ||
+          await planning.findOccasion(deletedOccasionId) != null ||
+          availabilityState.rules.length != 1 ||
+          availabilityState.rules.single.id != ruleId ||
+          availabilityState.exceptions.length != 1 ||
+          availabilityState.exceptions.single.id != exceptionId ||
+          availabilityState.commitments.length != 1 ||
+          availabilityState.commitments.single.id != commitmentId ||
+          source?.state != CalendarSourceState.removed ||
+          source?.enabled != false ||
+          retainedGoal == null ||
+          await goals.findById(deletedGoalId) != null ||
+          await messages.findById(messageId) == null ||
+          await messages.findById(deletedMessageId) != null ||
+          !categoryRows
+              .map((value) => value.id)
+              .contains(customCategoryId.value) ||
+          planLinks.length != 1 ||
+          planLinks.single.sourceId != deletedMessageId) {
+        throw StateError('Synthetic lifecycle state mismatch');
+      }
+      await _assertC2ForeignKeys(database, operation);
+
+      operation = 'delete_all_cycle_data';
+      await cycles.appendConsentGrant(
+        CycleConsentEvent(
+          id: _id(223),
+          action: CycleConsentAction.granted,
+          occurredAt: _after(const Duration(minutes: 2)),
+          sequence: 2,
+          consentVersion: 'c2-synthetic-v2',
+          provenance: ConsentProvenance.explicitAgreement,
+        ),
+      );
+      await cycles.saveTrackingSettings(
+        CycleTrackingSettings(trackingEnabled: true, privacyConcealed: true),
+      );
+      await cycles.saveRecord(
+        CycleRecord(
+          id: _id(224),
+          startDate: LocalDate(2026, 12, 15),
+          consentEventId: _id(223),
+          createdAt: _after(const Duration(minutes: 3)),
+          modifiedAt: _after(const Duration(minutes: 3)),
+        ),
+      );
+      await cycles.deleteAllCycleData();
+      final clearedCycle = await cycles.load();
+      if (clearedCycle.records.isNotEmpty ||
+          clearedCycle.consentHistory.ordered.isNotEmpty ||
+          clearedCycle.settings.trackingEnabled ||
+          clearedCycle.settings.privacyConcealed) {
+        throw StateError('Synthetic full Cycle deletion mismatch');
+      }
+      await _assertC2ForeignKeys(database, operation);
+
+      final lease = await vault.retrieveExisting();
+      final databasePath = lease.databasePath;
+      lease.close();
+      final artifacts = <String>[
+        databasePath,
+        '$databasePath-wal',
+        '$databasePath-shm',
+        '$databasePath-journal',
+        '$databasePath-mj',
+        '${File(databasePath).parent.path}/database-key-envelope.v1',
+        '${File(databasePath).parent.path}/database-key-envelope.v1.bak',
+        '${File(databasePath).parent.path}/database-key-envelope.v1.new',
+      ];
+      await coordinator.close();
+      await vault.cleanupSynthetic();
+      if (artifacts.any((path) => File(path).existsSync()) ||
+          File(databasePath).parent.existsSync()) {
+        throw StateError('Synthetic lifecycle artifacts remain after cleanup');
+      }
+      return 'C2_LIFECYCLE_RESTART_CLEANUP_PASS';
+    }
+
+    throw StateError('Unknown synthetic lifecycle phase');
+  } on RepositoryFailure catch (error) {
+    await coordinator.close();
+    return 'C2_LIFECYCLE_FAILURE_${operation}_${error.code.name}';
+  } on DatabaseKeyVaultException catch (error) {
+    await coordinator.close();
+    return 'C2_LIFECYCLE_FAILURE_${operation}_${error.code.name}';
+  } on DatabaseOpenException catch (error) {
+    await coordinator.close();
+    return 'C2_LIFECYCLE_FAILURE_${operation}_${error.failureCode.name}';
+  } on Object catch (error) {
+    await coordinator.close();
+    return 'C2_LIFECYCLE_FAILURE_${operation}_${error.runtimeType}';
+  }
+}
+
+Future<void> _assertC2ForeignKeys(
+  TogetherFoundationDatabase database,
+  String operation,
+) async {
+  final violations = await database
+      .customSelect('PRAGMA foreign_key_check')
+      .get();
+  if (violations.isNotEmpty) {
+    throw StateError('Synthetic referential integrity failed after $operation');
+  }
 }
 
 Future<String> _runPortableRecoveryPhase(String phase) async {
