@@ -31,3 +31,7 @@
 - T001 → T002 → T003 → T004 → T005 → T006 → T007; all runtime tasks are sequential on the same preserved emulator.
 - No parallel tasks are appropriate because checks depend on state changed by earlier checks.
 - Stop after T007. Do not select or start C2. Keep SEC-020 partial until its physical-device requirements pass.
+
+## Phase 4: Owner-reported persistence regression follow-up
+
+- [X] T008 [US2] Reproduce successful Android-authenticated disablement on the installed `e13b615` app, navigate to Calendar and back to Settings, force-stop/relaunch without clearing app data, confirm no application auth prompt and a disabled switch, confirm the Jalali preference remains selected, inspect `FLAG_SECURE`, run the focused lock suite, and record that no current defect or test-cleanup writer was reproduced. Preserve the owner choice as disabled; do not restore enabled as cleanup.

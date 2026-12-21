@@ -19,8 +19,8 @@
 ## Phase 3: Verification and closeout
 
 - [X] T009 [US1/US2/US3] Run focused conversion/preference/Calendar tests, relevant Calendar/Agenda regressions, formatting and analysis; resolve only in-scope failures.
-- [ ] T010 [US1/US2/US3] Build and install the debug APK on the existing visible Android emulator; verify both systems, Month/Year navigation, Nowruz/leap boundary, matching Agenda entries and preference after process restart without clearing installed data or enabling Calendar Provider access.
-- [ ] T011 [US1/US2/US3] Inspect runtime logs, preserve screenshot security, record actual evidence, update the D5 remaining-work checklist, `PROGRESS.md` and `HANDOVER.md`, and retain the installable APK artifact.
+- [X] T010 [US1/US2/US3] Build and install the debug APK on the existing visible Android emulator; verify both systems, Month/Year navigation, Nowruz/leap boundary, matching Agenda entries and preference after process restart without clearing installed data or enabling Calendar Provider access.
+- [X] T011 [US1/US2/US3] Inspect runtime logs, preserve screenshot security, record actual evidence, update the D5 remaining-work checklist, `PROGRESS.md` and `HANDOVER.md`, and retain the installable APK artifact.
 
 ## Dependency order and stopping point
 
@@ -28,4 +28,4 @@ T001 precedes T002. T003 is required before Calendar integration. T004–T007 im
 
 ## Phase 4: Convergence
 
-- [ ] T012 [US1/US2/US3] After Android authentication is available, reopen Calendar following a data-preserving process restart, verify the saved Jalali preference and Month/Year behavior, inspect logs, and finish emulator acceptance evidence and closeout per T010–T011 (partial; blocked at Android credential prompt).
+- [X] T012 [US1/US2/US3] After Android authentication is available, reopen Calendar following a data-preserving process restart, verify the saved Jalali preference and Month/Year behavior, inspect logs, and finish emulator acceptance evidence and closeout per T010–T011 (completed in owner-reported persistence regression follow-up; lock remains disabled).

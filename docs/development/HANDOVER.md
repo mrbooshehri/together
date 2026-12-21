@@ -1,5 +1,17 @@
 # Together Calendar Handover
 
+## Owner-reported application-lock persistence follow-up — 2026-12-21
+
+**Starting checkpoint:** `e13b615`. This follow-up temporarily paused Calendar closeout to check the owner-reported disabled-lock persistence issue.
+
+**Outcome:** On the installed build, the issue was not reproduced. The owner completed Android authentication for the real switch-off callback. Settings then showed Application lock off. After navigating Calendar → Settings, it remained off. After `am force-stop` and relaunch without clearing data, Together opened Settings with no application-auth prompt; the switch was still off. The Calendar page then showed the saved Jalali option selected after restart. `dumpsys window windows` showed the app window flag `SECURE`.
+
+**Root-cause assessment:** The Settings callback awaits the controller. The controller awaits Android authentication, awaits the preference write, and only then sets `lockEnabled` false. Startup calls `restoreSettings()` to read the saved state; it does not write enabled. Lifecycle handling only conceals content and can relock when enabled; it does not change the enabled preference. No test cleanup or other writer resetting enabled was found. `flutter test test/security/application_lock_test.dart` passed all 8 tests, including fresh-controller false restoration and independent background concealment while the lock is disabled. Existing C1 evidence of owner-observed concealment in Recents is retained. No source-code change was justified because the owner’s real authenticated disable/restart workflow passed on this install.
+
+**Current owner preference:** Application lock remains **disabled**. Do not enable it as cleanup. Production persistence and notifications remain disabled; physical-device SEC-020 requirements remain deferred.
+
+**Environment note:** Only after these acceptance steps passed, ADB lost the emulator. The existing AVD was relaunched without a data wipe/reset, but Android then failed to resolve Together’s launcher activity. The same `e13b615` APK was applied with `adb install -r`; no uninstall or app-data clear was used. No UI actions were taken after the launcher failure. Last verified app setting was disabled, and Jalali preference readback had passed before disconnection.
+
 ## C3 Calendar Gregorian/Jalali behavior — 2026-12-21
 
 **Baseline:** `a472194`. Native Spec Kit artifacts: `specs/005-gregorian-jalali-calendar/`.
@@ -8,7 +20,7 @@
 
 **Verification:** Focused conversion, preference and Month/Year integration tests pass, including supported-range round trips, Nowruz, leap/common Esfand, every existing 1405 holiday date pair and Agenda identity for a synthetic plan and occasion. Related Calendar regression, Year refinement and scheduled-record suites pass. Scoped `flutter analyze`, format and `git diff --check` pass. The debug APK is built at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` and installed by `adb install -r` on the API 36 emulator. Live hierarchy inspection confirmed Gregorian/Jalali selection, Month and Year views, Jalali Year tiles and Farvardin 1405 mapping to March 21, 2026. `FLAG_SECURE` remains enabled, so no screenshot was taken. No device Calendar access was enabled.
 
-**Remaining acceptance:** A data-preserving force-stop/relaunch retained the existing application lock. Android authentication was not completed after that restart, so reading back the saved Jalali preference after restart is **BLOCKED**. The emulator remains at Android’s credential prompt. The deliverable is implemented and focused-test verified, but is not yet emulator accepted. Resume by authenticating, opening Calendar, and confirming Jalali is selected; then inspect runtime logs and complete the C3 closeout. Do not clear application data, change security settings, or start notification work. Production persistence, notifications and all outstanding security requirements remain unchanged.
+**Acceptance follow-up:** The later owner-directed application-lock persistence workflow (recorded above) completed Android authentication, verified the saved Jalali preference after the data-preserving restart, and verified that the disabled application lock remained off without prompting. This supersedes the earlier blocked status. The emulator subsequently disconnected; its post-acceptance AVD relaunch had an Android launcher-resolution problem, recorded above. No app-data clear or uninstall occurred. Production persistence, notifications and all outstanding security requirements remain unchanged.
 
 ## C2 SEC-002 atomic key-envelope interruption assessment — 2026-12-21
 
