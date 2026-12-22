@@ -99,7 +99,7 @@ T026–T029 apply only to the separate `dev.together.together.syntheticnotificat
 - [X] T030 Add schema v15 tables and migration for encrypted message reminder metadata and occurrence state, with canonical Personal Message foreign-key cascade and no duplicated authored content.
 - [X] T031 Route persistent Message Details/editor and Message Treasury lifecycle commands through the message reminder repository; preserve session behavior, occasion suspension, sent completion, archive choice, cancellation and deletion semantics.
 - [X] T032 Project eligible message reminders to the existing `ReminderOccurrence` domain and shared notification reconciler, preserving stable IDs and cancelling obsolete work before message deletion.
-- [ ] T033 Extend the isolated synthetic test app to create/edit/restart/reconcile/cancel/delete a message-linked reminder with synthetic encrypted data and actual generic Android notification delivery; verify the v14→v15 migration and repeated-reconciliation idempotence without running the Flutter integration runner on the owner emulator.
-- [ ] T034 Run focused validation and independent review, record actual evidence and remaining gates, and stop at this D5 deliverable.
+- [X] T033 Extend the isolated synthetic test app to create/edit/restart/reconcile/cancel/delete a message-linked reminder with synthetic encrypted data and actual generic Android notification delivery; verify the v14→v15 migration and repeated-reconciliation idempotence without running the Flutter integration runner on the owner emulator.
+- [X] T034 Run focused validation and independent review, record actual evidence and remaining gates, and stop at this D5 deliverable.
 
 T030–T034 remain within D5. They do not activate normal production persistence or delivery, start D6, change owner settings, send authored messages, or revisit accepted C2/C3 evidence.
