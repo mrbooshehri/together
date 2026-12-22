@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -119,6 +120,32 @@ def blocker_evidence_valid(root: Path, task: dict, blocker: str, evidence_paths:
         return False
 
 
+def failure_task_signature(task: dict) -> str:
+    relevant = {key: task.get(key) for key in (
+        "id", "prompt", "evidence_paths", "failure_watch_paths", "acceptance_checks", "blocker_checks"
+    )}
+    return hashlib.sha256(json.dumps(relevant, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def failure_watch_snapshot(root: Path, task: dict) -> dict[str, str | None]:
+    paths = task.get("failure_watch_paths", task.get("evidence_paths", []))
+    result = {}
+    for raw in paths:
+        relative = Path(raw)
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            result[raw] = None
+            continue
+        try:
+            path = (root / relative).resolve()
+            result[raw] = (
+                hashlib.sha256(path.read_bytes()).hexdigest()
+                if path.is_relative_to(root.resolve()) and path.is_file() else None
+            )
+        except (OSError, RuntimeError):
+            result[raw] = None
+    return result
+
+
 def reconcile_tasks(tasks: list[dict], previous: dict | None, root: Path) -> None:
     """Restore only states still supported by the current bounded evidence."""
     prior = {
@@ -133,6 +160,10 @@ def reconcile_tasks(tasks: list[dict], previous: dict | None, root: Path) -> Non
         task.pop("blocker", None)
         task.pop("_acceptance_evidence", None)
         task.pop("_blocker_evidence", None)
+        task.pop("_failure_summary", None)
+        task.pop("_failure_evidence", None)
+        task.pop("_failure_watch_snapshot", None)
+        task.pop("_failure_task_signature", None)
         if saved.get("status") == "accepted":
             paths = saved.get("acceptance_evidence", [])
             if acceptance_evidence_valid(root, task, paths):
@@ -146,6 +177,32 @@ def reconcile_tasks(tasks: list[dict], previous: dict | None, root: Path) -> Non
                 task["status"] = "blocked"
                 task["blocker"] = blocker
                 task["_blocker_evidence"] = paths
+                continue
+        if saved.get("status") == "failed":
+            old_signature = saved.get("failure_task_signature")
+            old_snapshot = saved.get("failure_watch_snapshot")
+            current_signature = failure_task_signature(task)
+            current_snapshot = failure_watch_snapshot(root, task)
+            if not old_signature or old_snapshot is None:
+                # Legacy failure records have no fingerprint. Preserve the failure and
+                # capture a baseline so a later run waits for actual new evidence.
+                outcomes = (previous or {}).get("outcomes", [])
+                last_failure = next((
+                    item for item in reversed(outcomes)
+                    if item.get("task") == task["id"] and item.get("outcome") == "failed"
+                ), {})
+                task["status"] = "failed"
+                task["_failure_summary"] = saved.get("failure") or last_failure.get("summary", "")
+                task["_failure_evidence"] = saved.get("failure_evidence") or last_failure.get("evidence", [])
+                task["_failure_watch_snapshot"] = current_snapshot
+                task["_failure_task_signature"] = current_signature
+                continue
+            if old_signature == current_signature and old_snapshot == current_snapshot:
+                task["status"] = "failed"
+                task["_failure_summary"] = saved.get("failure", "")
+                task["_failure_evidence"] = saved.get("failure_evidence", [])
+                task["_failure_watch_snapshot"] = old_snapshot
+                task["_failure_task_signature"] = old_signature
                 continue
         # A stale saved state or execution failure cannot override current mission evidence.
         if baseline == "accepted" and acceptance_evidence_valid(root, task, task.get("acceptance_evidence", [])):
@@ -324,6 +381,10 @@ class Supervisor:
                         result = "in_progress"
                 elif result == "failed":
                     task["status"] = "failed"
+                    task["_failure_summary"] = outcome.summary[:500]
+                    task["_failure_evidence"] = outcome.evidence_paths or []
+                    task["_failure_watch_snapshot"] = failure_watch_snapshot(self.root, task)
+                    task["_failure_task_signature"] = failure_task_signature(task)
                 else:
                     task["status"] = "pending"
                 self.no_progress = 0 if meaningful else self.no_progress + 1
@@ -335,15 +396,13 @@ class Supervisor:
                 })
                 if self.no_progress >= self.config["max_consecutive_no_progress"]:
                     return self.record("no_progress_limit")
-                if result in {"accepted", "blocked"} and self.eligible() is None:
+                if result in {"accepted", "blocked", "failed"} and self.eligible() is None:
                     return self.record(self.stop_reason_when_idle())
                 if self.executions < self.config["max_executions"] and result != "failed":
                     remaining = self.config["max_elapsed_seconds"] - self.elapsed()
                     if remaining <= 0:
                         return self.record("limit_reached")
                     self.sleep(min(self.config["success_delay_seconds"], remaining))
-                if result == "failed":
-                    return self.record("task_failed")
                 break
         limited = (
             self.executions >= self.config["max_executions"]
@@ -367,6 +426,10 @@ class Supervisor:
                     "blocker": t.get("blocker", ""),
                     "acceptance_evidence": t.get("_acceptance_evidence", []),
                     "blocker_evidence": t.get("_blocker_evidence", []),
+                    "failure": t.get("_failure_summary", ""),
+                    "failure_evidence": t.get("_failure_evidence", []),
+                    "failure_watch_snapshot": t.get("_failure_watch_snapshot", {}),
+                    "failure_task_signature": t.get("_failure_task_signature", ""),
                 }
                 for t in self.tasks
             ],

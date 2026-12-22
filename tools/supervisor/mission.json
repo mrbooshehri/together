@@ -80,7 +80,7 @@
     },
     {
       "id": "C2-SEC008-batch",
-      "priority": 2,
+      "priority": 90,
       "depends_on": [],
       "evidence_paths": [
         "specs/003-dependency-provenance/evidence.csv",
@@ -109,7 +109,11 @@
           "pattern": "C2 SEC-008 batch.*accepted"
         }
       ],
-      "prompt": "Complete only the next SEC-008 exact-artifact comparison batch. Read AGENTS.md, AUTONOMOUS_DEVELOPMENT.md, DEVELOPMENT_STRATEGY.md, .specify/memory/constitution.md, docs/development/DEVELOPMENT_PLAN.md, docs/development/SECURITY_BACKLOG.md, PROGRESS.md, docs/development/HANDOVER.md, and specs/003-dependency-provenance/. Compare at most five unresolved cached files through exact, previously untried official routes. Never retry recorded failed endpoints, use mirrors, infer publisher signatures, or alter dependency configuration. Record hashes, exact URL/result, limitations and per-file status. Obtain independent review. Update task, evidence and authoritative progress records. Preserve the C2 NO-GO gate. Acceptance requires T016 checked, evidence rows recorded, review recorded, and C2 SEC-008 accepted at this bounded batch only. Do not start another deliverable in this execution."
+      "prompt": "Complete only the next SEC-008 exact-artifact comparison batch. Read AGENTS.md, AUTONOMOUS_DEVELOPMENT.md, DEVELOPMENT_STRATEGY.md, .specify/memory/constitution.md, docs/development/DEVELOPMENT_PLAN.md, docs/development/SECURITY_BACKLOG.md, PROGRESS.md, docs/development/HANDOVER.md, and specs/003-dependency-provenance/. Compare at most five unresolved cached files through exact, previously untried official routes. Never retry recorded failed endpoints, use mirrors, infer publisher signatures, or alter dependency configuration. Record hashes, exact URL/result, limitations and per-file status. Obtain independent review. Update task, evidence and authoritative progress records. Preserve the C2 NO-GO gate. Acceptance requires T016 checked, evidence rows recorded, review recorded, and C2 SEC-008 accepted at this bounded batch only. Do not start another deliverable in this execution.",
+      "failure_watch_paths": [
+        "specs/003-dependency-provenance/evidence.csv",
+        "specs/003-dependency-provenance/settings-plugin-graph.csv"
+      ]
     },
     {
       "id": "C2-SEC002-interruption-gap",

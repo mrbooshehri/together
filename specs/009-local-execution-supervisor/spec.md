@@ -47,6 +47,8 @@ The owner can see outcomes and blockers, and eligible independent work can conti
 - **FR-011**: On fresh runs and resumes, persisted accepted/blocker states MUST be reconciled against current authoritative development, security and evidence records. Execution failures MUST return to pending and MUST NOT become requirement blockers.
 - **FR-012**: A deliverable MUST NOT be marked accepted without cited, repository-relative evidence paths that exist, satisfy its configured acceptance checks, and include evidence changed during that execution.
 - **FR-013**: The supervisor MUST distinguish a fully accepted mission from unresolved work that is blocked or dependency-ineligible.
+- **FR-014**: A task-local `SUPERVISOR-RESULT: failed` MUST preserve the task's failure summary/evidence, keep its dependents ineligible, and allow independent pending work to continue. The unchanged failed task MUST remain ineligible on later runs until its task definition or watched evidence changes.
+- **FR-015**: A Codex child process failure (nonzero process return code after transient retries) MUST stop the run as a supervisor execution failure.
 
 ## Success Criteria
 
@@ -56,6 +58,7 @@ The owner can see outcomes and blockers, and eligible independent work can conti
 - **SC-004**: A fresh run with stale package-level blocker records still selects the highest-priority current individual deliverable; obsolete blockers recover to pending while current blockers and valid accepted evidence remain intact.
 - **SC-005**: An accepted result without verified current evidence is not recorded as accepted, and the run continues to an independent eligible deliverable when one exists.
 - **SC-006**: No eligible work reports `mission_complete` only when all deliverables are accepted; otherwise the stop reason identifies blocked work remaining.
+- **SC-007**: A task-local failure followed by independent eligible work records the failed task and continues the independent task, while a supervisor-wide child process failure still stops the run.
 
 ## Assumptions
 

@@ -2,17 +2,15 @@
 
 ## Active bounded mission checkpoint — 2026-12-22
 
-**Current deliverable:** Correct supervisor task selection and state recovery. The mission now lists individual deliverables rather than C2/C3 packages, verifies current accepted/blocker evidence on fresh runs and resumes, and will not mark acceptance without cited repository evidence and changed acceptance files.
+**Current deliverable:** Isolate task-local supervisor failures. A `SUPERVISOR-RESULT: failed` now preserves the task summary/evidence, leaves dependents ineligible, and allows independent pending work to continue. Process-level Codex failures still stop the run. Unchanged task failures stay failed until their task definition or watched evidence changes.
 
-**Verified:** `python3 -m unittest tools.test_together_supervisor -v` passed 22 tests. `py_compile`, JSON parsing and `git diff --check` passed. A read-only reconciliation of the existing run record preserves six currently evidenced accepted deliverables and ten individually documented blockers, leaves seven deliverables pending (six independently eligible), and selects `C2-SEC008-batch`. No new supervisor run or Codex child execution was launched. Existing supervisor limits and workspace-write policy are unchanged.
+**Verified:** `python3 -m unittest tools.test_together_supervisor -v` passed 24 tests. Python compilation, mission JSON parsing and `git diff --check` passed. The existing run record was read without modification: C2-SEC008-batch remains failed with its independent-review/unchanged-evidence reason, and reconciliation selects `C3-licensed-holiday-evidence`. SEC-008 batch priority is lowered to 90 and watches the provenance evidence files for change; SEC-008 remains OPEN.
 
-**Accepted work preserved:** C2 SEC-008 T009 and T015 evidence; C3 Gregorian/Jalali calendar core and gated scheduler boundary; C4 integrated Care and action-reflection slices. These are backed by checked task records and current plan/evidence markers and are not selectable for rework.
+**Mission state:** six evidence-backed accepted deliverables and ten current blockers remain preserved. C2-SEC008-batch is a local failed task; five other pending tasks are independently eligible, with the C6 integrated task still dependency-ineligible. Production persistence and normal notification delivery remain disabled.
 
-**Next eligible deliverables:** C2 SEC-008 batch (at most five exact artifact files through untried official routes); C3 licensed holiday-data review, independent of the deferred Calendar Provider fixture; C4 one remaining D7 goals/history gap and one D8 settings-readiness gap; C5 one approved accessibility gap; and C6 release-build configuration hygiene. C2 SEC-002/004/005/006/009/019 and the C2 production gate, C3 Calendar Provider and notification delivery, and C5 language scope remain individually blocked by current authoritative evidence.
+**Limits and safety:** the 20 execution, eight-hour, two-retry, three-no-progress, 15-second delay and workspace-write settings are unchanged. No new mission or Codex child was launched; no app or emulator data changed.
 
-**Security and privacy state:** Production persistence and normal notification delivery remain disabled. No dependency, owner setting, emulator data, or application feature was changed.
-
-**Active agents:** none. **Corrected supervisor mission executions / elapsed:** 0 / 0; this is a validation checkpoint, not a development mission run. The prior bounded run record remains intact. **Latest Git checkpoint before this correction:** `920c91a`. The existing emulator and its Together data remain untouched.
+**Active agents:** none. **Latest Git checkpoint before this correction:** `8370838`. **Next eligible task:** C3 licensed holiday-data review, independent of the deferred Calendar Provider fixture. The failed SEC-008 task will not be retried until its watched artifact evidence or task definition changes.
 
 ## C4 integrated Care contextual preference closure — 2026-12-22 — accepted at bounded scope
 

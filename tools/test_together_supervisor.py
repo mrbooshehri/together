@@ -118,6 +118,14 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(report["execution_count"], 3)
         self.assertEqual(report["transient_retries"], 2)
 
+    def test_supervisor_wide_child_process_failure_still_stops_the_run(self):
+        report, calls, _ = self.run_supervisor(
+            [{"id": "A", "priority": 1}, {"id": "B", "priority": 2}],
+            [Outcome(1, "failed", summary="Codex child process failed to start.")],
+        )
+        self.assertEqual(report["stop_reason"], "execution_failed")
+        self.assertEqual([call[0] for call in calls], ["A"])
+
     def test_transient_retry_cap_is_shared_across_deliverables(self):
         report, calls, _ = self.run_supervisor(
             [{"id": "A", "priority": 1}, {"id": "B", "priority": 2}],
@@ -162,6 +170,48 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(report["deliverables"][0]["status"], "blocked")
         self.assertEqual(report["deliverables"][0]["blocker"], "physical hardware required")
         self.assertEqual(report["stop_reason"], "blocked_work_remaining")
+
+    def test_task_local_failure_preserves_evidence_and_continues_to_independent_work(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            failure_path = "specs/003-dependency-provenance/evidence.csv"
+            accepted = self.accepted_task("C3-licensed-holiday-evidence", 2)
+            (root / failure_path).parent.mkdir(parents=True)
+            (root / failure_path).write_text("no new source evidence\n", encoding="utf-8")
+            accepted_path = root / accepted["acceptance_checks"][0]["path"]
+            accepted_path.parent.mkdir(parents=True)
+            accepted_path.write_text("baseline\n", encoding="utf-8")
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline"], cwd=root, check=True)
+
+            failed = {
+                "id": "C2-SEC008-batch", "priority": 1, "depends_on": [],
+                "evidence_paths": [failure_path], "failure_watch_paths": [failure_path],
+            }
+            calls = []
+
+            def execute(task, number, timeout):
+                calls.append(task["id"])
+                if task["id"] == failed["id"]:
+                    return Outcome(0, "failed", summary="Independent acceptance review unavailable.", evidence_paths=[failure_path])
+                accepted_path.write_text(accepted["acceptance_checks"][0]["pattern"] + "\n", encoding="utf-8")
+                return Outcome(0, "accepted", "verified-evidence", evidence_paths=[accepted["acceptance_checks"][0]["path"]])
+
+            report = Supervisor(root, BASE_CONFIG, [failed, accepted], execute, lambda _: None, lambda: 0, wall_clock=lambda: 0).run()
+            self.assertEqual(calls, ["C2-SEC008-batch", "C3-licensed-holiday-evidence"])
+            failed_record = next(item for item in report["deliverables"] if item["id"] == failed["id"])
+            self.assertEqual(failed_record["status"], "failed")
+            self.assertEqual(failed_record["failure"], "Independent acceptance review unavailable.")
+            self.assertEqual(failed_record["failure_evidence"], [failure_path])
+            self.assertEqual(report["stop_reason"], "blocked_work_remaining")
+
+            reconcile_tasks([failed, accepted], report, root)
+            self.assertEqual(failed["status"], "failed")
+            self.assertIsNone(Supervisor(root, BASE_CONFIG, [failed, accepted], lambda *_: Outcome(0)).eligible())
+            (root / failure_path).write_text("new artifact evidence available\n", encoding="utf-8")
+            reconcile_tasks([failed, accepted], report, root)
+            self.assertEqual(failed["status"], "pending")
 
     def test_dependency_blocks_selection_until_accepted(self):
         clock = FakeClock()
@@ -247,10 +297,18 @@ class SupervisorTests(unittest.TestCase):
         old_record = {"deliverables": [
             {"id": "C2", "status": "blocked", "blocker": "could not retrieve task specifications"},
             {"id": "C3", "status": "blocked", "blocker": "Calendar Provider fixture unavailable"},
+            {"id": "C2-SEC008-batch", "status": "failed", "failure": "Independent review unavailable.",
+             "failure_evidence": ["specs/003-dependency-provenance/tasks.md"]},
+        ], "outcomes": [
+            {"task": "C2-SEC008-batch", "outcome": "failed", "summary": "Independent review unavailable.",
+             "evidence": ["specs/003-dependency-provenance/tasks.md"]},
         ]}
         reconcile_tasks(tasks, old_record, root)
         supervisor = Supervisor(root, BASE_CONFIG, tasks, lambda *_: Outcome(0))
-        self.assertEqual(supervisor.eligible()["id"], "C2-SEC008-batch")
+        self.assertEqual(supervisor.eligible()["id"], "C3-licensed-holiday-evidence")
+        failed_batch = next(task for task in tasks if task["id"] == "C2-SEC008-batch")
+        self.assertEqual(failed_batch["status"], "failed")
+        self.assertEqual(failed_batch["_failure_summary"], "Independent review unavailable.")
         self.assertEqual(next(task for task in tasks if task["id"] == "C3-scheduler-gated-boundary")["status"], "accepted")
         self.assertEqual(next(task for task in tasks if task["id"] == "C3-calendar-provider-fixture")["status"], "blocked")
         self.assertEqual(next(task for task in tasks if task["id"] == "C4-D7-goals-history")["status"], "pending")
