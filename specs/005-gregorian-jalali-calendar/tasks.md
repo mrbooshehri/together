@@ -30,3 +30,12 @@ T001 precedes T002. T003 is required before Calendar integration. T004–T007 im
 
 - [X] T012 [US1/US2/US3] After Android authentication is available, reopen Calendar following a data-preserving process restart, verify the saved Jalali preference and Month/Year behavior, inspect logs, and finish emulator acceptance evidence and closeout per T010–T011 (completed in owner-reported persistence regression follow-up; lock remains disabled).
 - [ ] T013 Verify the next supported licensed holiday-data period beyond Solar Hijri 1405 against the existing approved source; add only source-verified dates and boundary tests, or record the exact source/license blocker. Preserve attribution and do not infer/copy unlicensed dates.
+
+## Phase 5: D5 native Android Calendar Provider acceptance
+
+- [X] T014 Build and install the isolated `dev.together.syntheticcalendarfixture` app using data-preserving install; request its Calendar permissions through the Android dialog and create only the tracked local synthetic calendar, timed event and all-day event.
+- [X] T015 On the existing emulator, discover the synthetic source in Together while read permission is granted; verify it starts disabled, enable only it, and verify correctly dated read-only timed/all-day projections in Calendar and selected-day Agenda.
+- [X] T016 Verify disabling removes both projected events, then revoke Together’s Calendar permission through Android Settings and verify resume removes content and disables the source; restore the prior permission through Android’s standard dialog without enabling the source.
+- [X] T017 Verify source toggles remain confined to source configuration and do not write canonical Together schedules; clean only the tracked synthetic Provider fixture; verify Together package/permission/process preservation; build the isolated fixture and independently review its permission/data isolation; record owner-observed runtime evidence in the D5 progress records. The Flutter runner was already stopped and was not restarted because it may own unsaved session-only state.
+
+T014–T017 are the owner-approved D5 native-source follow-up. They reuse the existing event bridge/source owner and accepted permission-denial/projection tests; they do not activate D6, expose personal provider content, open production persistence or notification gates, or change the prior Gregorian/Jalali acceptance.

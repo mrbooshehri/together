@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: D5 native Calendar Provider synthetic runtime acceptance complete; licensed holiday coverage beyond Solar Hijri 1405 remains outstanding
 
 **Input**: User description: C3 — Gregorian and Jalali Calendar functionality from baseline `a472194`.
 
@@ -59,6 +59,20 @@ A user browses the approved annual overview in either system and can identify th
 - An unknown or unreadable stored preference falls back to Gregorian without blocking Calendar.
 - Selection with no matching entries still opens Agenda for the canonical date.
 
+### D5 native Calendar Provider acceptance
+
+#### User Story 4 - Review selected read-only Android calendar sources (Priority: P1)
+
+A user explicitly discovers Android calendars, reviews each source while it is disabled, and enables only the synthetic or otherwise intended source. Selected external events appear on their canonical date in Calendar and the matching Agenda, remain distinguishable from Together-owned records, and cannot be edited or deleted in Together. Disabling a source or revoking Calendar permission removes its projected events without changing Together-owned schedules.
+
+**Acceptance Scenarios:**
+
+1. **Given** Android Calendar read permission is not granted, **When** the user explicitly chooses Discover device calendars, **Then** Together requests permission through Android’s standard dialog and adds no source unless permission is granted.
+2. **Given** permission is granted and a calendar is discovered, **When** Together adds its source configuration, **Then** the new source is disabled until the user explicitly enables it.
+3. **Given** the user enables the synthetic source, **When** its timed and all-day events are read, **Then** each event appears on the correct Calendar date and selected-day Agenda, shows its external source, and has no edit/delete action.
+4. **Given** the source is disabled or Android Calendar permission is revoked, **When** Calendar refreshes or resumes, **Then** its projected external events disappear and the source is disabled or requires review.
+5. **Given** Together-owned plans, occasions, reminders and other Calendar records, **When** an external source is enabled, disabled or revoked, **Then** those records and their identities remain unchanged.
+
 ## Requirements
 
 ### Functional Requirements
@@ -74,6 +88,12 @@ A user browses the approved annual overview in either system and can identify th
 - **FR-009**: The existing design system and unified Month/Year interface MUST be preserved. English/transliterated Jalali labels may be added without claiming full Persian-language localization.
 - **FR-010**: Private external calendar records MUST not be accessed for verification; use synthetic Calendar entries only.
 - **FR-011**: Production persistence, notifications and all outstanding security requirements MUST remain unchanged.
+- **FR-012**: Android calendars MUST be discovered only after the user explicitly requests discovery; missing permission MUST be requested through Android’s standard permission dialog.
+- **FR-013**: Newly discovered calendars MUST remain disabled until the user explicitly enables them. Event queries MUST be limited to currently enabled, available sources.
+- **FR-014**: External timed and all-day events MUST retain their correct canonical local dates in Calendar and the selected date’s Agenda, and MUST be visibly identified by source.
+- **FR-015**: External events MUST remain read-only in Together; Together MUST NOT write, edit or delete Calendar Provider records.
+- **FR-016**: Disabling a source or revoking permission MUST immediately remove its projected content; revoked sources MUST remain disabled pending explicit review.
+- **FR-017**: Provider-source changes MUST NOT alter Together-owned plans, occasions, reminders or event identities. Runtime verification MUST use only fabricated calendar/event content and must not inspect personal provider records.
 
 ### Key Entities
 
@@ -90,6 +110,8 @@ A user browses the approved annual overview in either system and can identify th
 - **SC-003**: For synthetic plans and occasions, selection in either system opens the same canonical Agenda date and same event identities in 100% of tested cases.
 - **SC-004**: The stored non-sensitive preference is restored after app-process restart on the emulator.
 - **SC-005**: Existing holiday data, application records and security gates remain unchanged, and the updated debug APK installs and passes the affected workflow on the Android emulator.
+- **SC-006**: On the existing API 36 emulator, one isolated synthetic Calendar Provider source is discovered disabled, explicitly enabled, and its timed and all-day records appear on their correct Calendar and Agenda dates with source identity and no editing controls.
+- **SC-007**: Disabling the synthetic source and revoking Calendar read permission each remove its projected content; Together-owned records remain unchanged and only the synthetic Provider fixture is removed at cleanup.
 
 ## Assumptions
 

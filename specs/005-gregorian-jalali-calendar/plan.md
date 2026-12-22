@@ -16,7 +16,7 @@ Add a non-sensitive Gregorian/Jalali display preference to the existing Calendar
 **Project Type**: Flutter mobile application.
 **Performance Goals**: Date conversion and view selection must stay synchronous and bounded to the 2020–2035 displayed range.
 **Constraints**: No new runtime dependency, no recurrence/date identity migration, no holiday additions, no private external calendar reads, no production persistence or notification changes, preserve `FLAG_SECURE` and existing emulator data.
-**Scale/Scope**: Calendar preference, Month and annual overview; two systems and existing date range.
+**Scale/Scope**: Calendar preference, Month and annual overview; two systems and existing date range; bounded read-only Android Calendar Provider discovery/projection acceptance using an isolated local synthetic fixture.
 
 ## Constitution Check
 
@@ -56,10 +56,14 @@ apps/mobile/assets/data/calendars/iran_holidays_1405.json (read-only verificatio
 
 No external API contract, schema, repository, holiday asset or recurrence model changes. Existing shared date/range pickers are not redesigned or migrated; the shared conversion utility is reusable by date-selection code if already in this Calendar scope.
 
+### D5 native Calendar Provider acceptance
+
+Reuse the existing Android `CalendarContract` read bridge, source configuration owner and event projection. Do not query events for sources that are disabled or unavailable. The test-only fixture app used the documented local-calendar Provider mechanism with its own standard Calendar read/write permission; Together retained only read permission. The fixture tracked exact calendar/event IDs and deleted only records matching its synthetic identity. The owner confirmed disabled-by-default discovery, correct Calendar/Agenda dates, external source/read-only presentation, removal after disable and permission revocation, regrant with source disabled, and fixture cleanup. Together remained installed; the managed Flutter runner was already stopped and not restarted because it may own unsaved session-only state. No production persistence or notification behavior changed.
+
 ## Constitution Re-check
 
 PASS after design: no new product surface or destination, no runtime dependency, no data ownership change, no security-gate change, and no unrelated C3 notification work. All acceptance is bounded to Calendar display/navigation and canonical Agenda matching.
 
 ## Stop Point
 
-Stop when focused conversion/preference/Calendar tests pass, actual Android emulator verification confirms setting readback across a data-preserving process restart and same canonical Agenda entries in both systems, the updated debug APK builds/installs, and closeout evidence is recorded. Do not start notification implementation.
+Stop when focused conversion/preference/Calendar tests pass, the accepted Gregorian/Jalali behavior remains preserved, native read-only Provider acceptance is verified with synthetic records, fixture cleanup is confirmed, and closeout evidence is recorded. Do not start D6 or change production gates. The remaining feature requirement is licensed holiday coverage beyond Solar Hijri 1405 (T013); it is deferred as an external source/license blocker.

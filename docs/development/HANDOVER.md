@@ -1,12 +1,20 @@
 # Together Handover
 
+## D5 native Android Calendar Provider — synthetic runtime acceptance complete — 2026-12-23
+
+The owner completed the safe synthetic Provider workflow on the existing API 36 emulator. Android’s standard Calendar permission dialog was used. Together discovered `Together Synthetic Calendar` switched off; after the owner enabled only it, the fabricated timed event (2026-12-25, 10:00–11:00 local) and all-day event (2026-12-26) appeared on their Calendar dates and selected-day Agendas. Both showed the external source and no edit/delete controls. Turning the source off removed both. Revoking Together Calendar permission in Android Settings removed the projected content; regranting through Together’s standard dialog left the source disabled pending review. Existing read-only/source-selection/permission-resume implementation and accepted tests were reused; no Together records or identities are written by source toggles.
+
+The owner confirmed cleanup using the fixture app’s tracked-ID-only action. We removed only `dev.together.syntheticcalendarfixture` afterward. Postchecks showed Together still installed, Calendar and notification permission grants preserved, and its process alive. The managed Flutter runner was not active at the time of closeout. We did not restart it because it may own unsaved session-only state. No Together data, lock preference, Jalali preference, `FLAG_SECURE`, or other calendar settings were reset or cleared. Production persistence and normal notification delivery stayed disabled. Independent fixture review found no blocking permission-scope or data-isolation concern.
+
+**Acceptance:** Native Calendar Provider synthetic workflow accepted at the isolated emulator boundary. Remaining D5 requirement: verified/licensed holiday coverage beyond Solar Hijri 1405. SEC-008, system-backup, physical-device and other unavailable security evidence remain mandatory. Stop here; do not start D6.
+
 ## D5 Availability and working hours — focused and runtime acceptance complete — 2026-12-23
 
 Reviewed the existing canonical Availability owner and normal-user Your Space page. The page already provides personal recurring working-hour management, manually shared partner working-hour management, unavailable-date exception creation/edit/deletion, and known commitment creation/deletion. Added commitment editing through the same command owner, retaining canonical ID, subject, provenance and expiry while allowing date, time and time-zone edits. No partner values are inferred. Resolution tests cover known busy, likely free and uncertain outcomes, including missing partner information; Today’s approved planning thought is suppressed only by an explicit full-day user unavailability. Existing approved requirements do not require new Calendar or Planning availability projections.
 
 From `apps/mobile`, Availability UI, resolver and Today suggestion suites passed **14 tests**. Targeted analysis reported no issues. Independent review found no blocking code findings. The owner then confirmed on the existing emulator that a Known Commitment could be created, edited and deleted through Availability. This supplies runtime evidence for the changed commitment workflow; no emulator reset, data clear, install or owner-setting change was needed. Production persistence and normal notification delivery remain gated.
 
-Exact remaining D5 functional requirements: (1) read/discover a usable native Calendar Provider source with safe fixture/evidence; (2) verified, licensed holiday coverage beyond Solar Hijri 1405. SEC-008 and the existing system-backup, physical-device and other security backlog entries retain their mandatory status and are unchanged.
+Exact remaining D5 functional requirement: verified, licensed holiday coverage beyond Solar Hijri 1405. Native Calendar Provider synthetic runtime acceptance is recorded above. SEC-008 and the existing system-backup, physical-device and other security backlog entries retain their mandatory status and are unchanged.
 
 ## D5 MessageReminder persistence and scheduling — accepted at isolated synthetic runtime boundary — 2026-12-23
 
