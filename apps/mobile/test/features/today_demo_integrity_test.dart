@@ -27,9 +27,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Nothing urgent.'),

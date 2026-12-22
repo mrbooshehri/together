@@ -10,6 +10,7 @@ import 'package:together/domain/insights_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/insights/personal_goals_page.dart';
+import 'package:together/features/insights/recorded_action_providers.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -160,7 +161,7 @@ void main() {
     final application = app();
     final goal = _goal('An unmeasured goal', id: _id(14));
     application.goals.replaceGoals([goal]);
-    await tester.pumpWidget(_app(application));
+    await tester.pumpWidget(_app(application, unavailableHistory: true));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
     await tester.pumpAndSettle();
@@ -417,6 +418,7 @@ Widget _app(
   bool dark = false,
   MediaQueryData? media,
   UuidV4Generator? idGenerator,
+  bool unavailableHistory = false,
 }) => ProviderScope(
   overrides: [
     databasePersistenceGateProvider.overrideWithValue(false),
@@ -424,6 +426,10 @@ Widget _app(
     appClockProvider.overrideWithValue(application.clock),
     if (idGenerator != null)
       personalGoalIdGeneratorProvider.overrideWithValue(idGenerator),
+    if (unavailableHistory)
+      recordedActionHistoryProvider.overrideWith(
+        (ref, application) => Stream.error(StateError('synthetic unavailable')),
+      ),
   ],
   child: MaterialApp(
     theme: TogetherTheme.light(),

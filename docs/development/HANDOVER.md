@@ -1,4 +1,18 @@
-# Together Calendar Handover
+# Together Handover
+
+## C4 integrated action reflection — 2026-12-22
+
+**Baseline:** `2cdc236`. Spec Kit feature: [`specs/007-integrated-action-reflection/`](../../specs/007-integrated-action-reflection/). **Accepted at the bounded synthetic session boundary**; no app implementation changes were needed. The broader C4 package remains Open/Partial.
+
+**Runtime evidence:** Using normal UI in the existing installed app and managed Flutter session, created “Make a cup of tea,” created weekly Care goal “Make time for care,” and explicitly recorded “Brewed a cup of tea.” Today, Activity History, Insights and Reports reflected the action; correcting it to after goal creation made goal progress `1 of 1` and Insights target reached. Correction history preserved the original and effective version. Deleting the action chain through the app’s confirmation removed the action from Today and History, reset goal progress to `0 of 1`, and returned Insights and Reports to available zero. Reports showed `0 recorded moments this month` and zero by category.
+
+**Host tests:** Recorded action workflow 6/6, goal page 14/14, provider 4/4, domain model 5/5, Reports 2/2; focused measured-zero Insights, activity creation and Today empty-state tests each passed. Fixed only stale test fixtures (invalid lock-overlay taps and unavailable-history modeling). Formatting passed. No app code or APK changed.
+
+**Preferences / boundary:** Settings readback showed lock disabled. Its UI states background concealment and recent-app screenshot protection remain on. Calendar showed Jalali selected. Preferences were not changed during acceptance. Production persistence and notification delivery remain disabled; session action data is intentionally ephemeral. Secure screenshots were not captured and `FLAG_SECURE` was not changed.
+
+**Test-runner incident and guard:** An earlier `flutter test integration_test/action_reflection_test.dart -d emulator-5554` unexpectedly removed the installed package and the subsequent managed reinstall lost app-local preferences. No direct uninstall, data-clear or AVD-reset command was run. The owner restored lock off; Jalali was restored through normal Calendar UI. Root `AGENTS.md` now permanently prohibits test runners on the owner emulator unless their package/data-preserving behavior is verified, and specifically prohibits that integration runner. No Android test runner was used for this acceptance.
+
+**Stop point:** C4’s bounded action-reflection workflow is complete. Do not start another deliverable without an explicit request.
 
 ## C3 local reminder notification implementation — 2026-12-22
 

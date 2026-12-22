@@ -683,8 +683,6 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
     await openActivityForm(tester);
 
     expect(find.text('Add a care activity.'), findsOneWidget);

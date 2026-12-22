@@ -1,5 +1,18 @@
 # Together development progress
 
+## C4 integrated action reflection — 2026-12-22
+
+**Baseline:** `2cdc236`. Spec Kit feature: `specs/007-integrated-action-reflection/`. **Accepted at the bounded synthetic session boundary**; no product code change was required because the current canonical workflow passed. C4 as a broader D6–D8 closure package remains open.
+
+**Runtime workflow:** On the existing installed API 36 emulator in the managed Flutter session, the normal Together UI created the synthetic Care activity “Make a cup of tea,” created the applicable weekly goal “Make time for care,” and explicitly logged “Brewed a cup of tea.” The recorded action appeared in Today, Activity History, Insights, and Reports; after correcting its time to after the goal creation instant, the goal showed `1 of 1`, and Insights showed the target reached. History showed the original and corrected versions with the corrected version effective. The action and complete correction chain were deleted through the app’s confirmation UI. Today then showed “No moments recorded yet,” History “No actions recorded yet,” the goal `0 of 1`, Insights showed not enough information, and Reports showed `0 recorded moments this month` and zero by category. This verifies both populated and post-deletion measured-zero projections.
+
+**Safe host verification:** `recorded_action_workflow_test.dart` passed 6/6; `personal_goals_page_test.dart` 14/14; `recorded_action_provider_test.dart` 4/4; `recorded_actions_test.dart` 5/5; `insights_reports_page_test.dart` 2/2; and focused Insights measured-zero, Activity Library creation, and Today empty-state tests each passed. The Insights/Today/Activity Library fixtures had stale taps for an app-lock widget absent from their standalone MaterialApp; removed those invalid taps. The goal unavailable-history fixture now provides an actual failed history stream instead of available-empty. No production code, runtime dependency, or APK change was made. Formatting was checked.
+
+**Preferences and privacy:** Live Settings readback showed the application lock unchecked/off and states background concealment and recent-app screenshot protection always stay on. Calendar readback showed Jalali selected. No preference was changed during acceptance. Production persistence and normal notification delivery remain disabled; the app reported personal history is session-only. No screenshot was captured, and `FLAG_SECURE` was not disabled.
+
+**Test-runner incident:** Before this bounded UI workflow, `flutter test integration_test/action_reflection_test.dart -d emulator-5554` unexpectedly removed the installed Together package. No direct uninstall, data-clear or AVD-reset command was issued. Reinstalling via the managed Flutter workflow lost the app-local preference state; the owner manually restored lock off and Jalali was restored through the normal Calendar UI. This incident and permanent prohibition are recorded in root `AGENTS.md` and the Spec Kit research/quickstart. No Android test runner was used for this acceptance.
+
+
 ## C3 local reminder notification implementation — 2026-12-22
 
 **Baseline:** `99aca3b`. Spec Kit feature: `specs/006-local-notifications/`. Implementation is **accepted at the gated synthetic boundary**; production activation and actual notification delivery remain **disabled/unverified**.

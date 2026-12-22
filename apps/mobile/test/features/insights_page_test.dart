@@ -1,6 +1,7 @@
 import '../support/test_authentication_platform.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
@@ -741,8 +742,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
     expect(find.text('Activity over time'), findsNothing);
 
     await tester.pumpWidget(
@@ -756,8 +755,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
     await tester.pumpAndSettle();
     expect(find.text('No recorded actions in this period.'), findsOneWidget);
     expect(find.textContaining('% of recorded actions'), findsNothing);
@@ -1211,17 +1208,19 @@ Widget _app(
   Widget child, {
   bool dark = false,
   bool disableAnimations = false,
-}) => MaterialApp(
-  theme: TogetherTheme.light(),
-  darkTheme: TogetherTheme.dark(),
-  themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Builder(
-    builder: (context) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(disableAnimations: disableAnimations),
-      child: child,
+}) => ProviderScope(
+  child: MaterialApp(
+    theme: TogetherTheme.light(),
+    darkTheme: TogetherTheme.dark(),
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: disableAnimations),
+        child: child,
+      ),
     ),
   ),
 );
