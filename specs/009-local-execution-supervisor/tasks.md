@@ -14,5 +14,5 @@
 
 ## Observed startup defect follow-up (2026-12-22)
 
-- [ ] T007 Give each child a temporary workspace-local `CODEX_HOME`, link only the existing auth/config/user-instruction/skill inputs, and keep it ephemeral so app-server `installation_id` initialization does not write into the parent read-only Codex home.
-- [ ] T008 Verify the launcher environment and cleanup with a fake Codex executable, then verify the resumed bounded run starts a real child without changing workspace-write or approval defaults.
+- [x] T007 Give each child a temporary workspace-local `CODEX_HOME`, link only the existing auth/config/user-instruction/skill inputs, and keep it ephemeral so app-server `installation_id` initialization does not write into the parent read-only Codex home. The existing auth/config values are linked, never copied; the supervisor ignores abandoned temporary homes.
+- [x] T008 Verify launcher environment and cleanup with a fake Codex executable; the resumed existing bounded run then started real child executions 3 and 4 without changing workspace-write or approval defaults or using bypass flags.
