@@ -33,3 +33,11 @@ Existing acceptance evidence is preserved for SQLCipher `4.21.0` and OpenSSL `4.
 ## Disposition
 
 SEC-008 remains **OPEN**. Central Maven byte identity and the specified native source signatures pass at their recorded boundaries; unresolved Pub archives, Google Maven artifacts/build plugins, Gradle distribution authentication, NDK package bytes, Flutter engine artifacts, and independent native-output provenance prevent full acceptance. This report accepts no residual risk and does not change any other gate.
+
+## Settings-plugin graph follow-up — 2026-12-22
+
+The actual Android build's `--info` output confirms requests for `com.android.application:9.1.0` and `org.jetbrains.kotlin.android:2.4.0`. The real project's `buildEnvironment` task reports `classpath / No dependencies`: it reports project buildscript dependencies and does not expose the settings `pluginManagement` classpath.
+
+To enumerate exact roots without network access or repository edits, an isolated temporary Gradle build resolved the two exact plugin marker coordinates through the same declared `google()`, `mavenCentral()`, and `gradlePluginPortal()` repositories with `--offline`. Its reproducible component inventory is `settings-plugin-graph.csv`: **112 unique group/artifact/selected-version rows**, including both markers and their transitive closure. The isolated build did not alter application build files or dependency resolution.
+
+Eight rows reuse exact coordinate/version official byte-match evidence already present in `evidence.csv`. The other **104 rows remain UNRESOLVED**: this operation resolved from the local Gradle cache and did not establish independent upstream bytes or publisher identity. The isolated classpath report is an offline reconstruction from the exact markers, not direct introspection of Gradle's internal settings-plugin classloader. The next safe action is an exact official-source byte comparison per unresolved artifact, using only approved official routes; do not retry an endpoint already recorded as failed or use a mirror. This graph follow-up changes no dependency, lock, verification policy, residual-risk acceptance, or production gate.

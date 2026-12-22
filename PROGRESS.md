@@ -1,5 +1,17 @@
 # Together development progress
 
+## Active bounded mission checkpoint — 2026-12-22
+
+**Current deliverable:** C2 SEC-008 T009 settings-plugin graph inventory; accepted at its offline evidence boundary. The 112-coordinate graph is recorded; 8 coordinates reuse exact official byte-match evidence and 104 remain unresolved. SEC-008 remains OPEN and C2 production persistence remains NO-GO.
+
+**Supervisor run:** Simulated validation passed 14/14. Two real Codex child invocations were counted and failed before a child turn: the first used an unsupported CLI option; the second could not initialize its app-server client because the CLI needed a write outside the workspace (`Read-only file system`). The run stopped as `execution_failed`; it was not restarted. No bypass flag or permission escalation was used. Continue this already-authorized mission in the current parent session; do not launch another supervisor run.
+
+**Accepted:** D0–D4 and preserved accepted checkpoints; supervisor at simulated boundary; C2 SEC-008 T009 inventory at the stated offline boundary. **Remaining:** C2 security evidence and blockers below; C3 Calendar/provider and gated notification criteria; remaining C4; C5 localization/UI; C6 integrated acceptance.
+
+**Blockers:** SEC-002 deterministic interruption inside sync/finishWrite; SEC-004 Android system backup/data-transfer capability; SEC-005/006/019 production-path checks gated by C2 prerequisites; SEC-008 official artifact/authentication evidence for 104 graph entries and other listed dependencies; SEC-009 ARM64 and SEC-012 physical-device evidence. Hardware-dependent work remains deferred. Production persistence and normal notification delivery remain disabled.
+
+**Active agents:** none. **Supervisor child executions / elapsed:** 2 / about 12 minutes at checkpoint. **Latest Git checkpoint:** `d1493be`; C2 evidence changes are pending commit. **Next eligible task:** inspect D5’s safe synthetic Calendar Provider/runtime fixture requirement and scope one C3 deliverable that does not activate notifications or persistence.
+
 ## C4 integrated Care contextual preference closure — 2026-12-22 — accepted at bounded scope
 
 **Baseline:** `7757103`. Spec Kit feature: `specs/008-integrated-care-completion/`. This closes the only remaining acceptance item for feature 008; C4 remains the broader D6–D8 checklist.

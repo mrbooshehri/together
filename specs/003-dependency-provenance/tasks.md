@@ -28,7 +28,7 @@
 
 ## Phase 5: Convergence
 
-- [ ] T009 Capture the exact AGP 9.1.0 and Kotlin Gradle Plugin 2.4.0 settings-plugin transitive artifact graph, then compare each artifact to its official source or record an exact UNRESOLVED reason and shortest remaining action per FR-001 / SC-001 (partial).
+- [x] T009 Capture the offline AGP 9.1.0 and Kotlin Gradle Plugin 2.4.0 marker-root graph; record each exact resolved coordinate's evidence status and shortest next action in `settings-plugin-graph.csv`. The isolated graph has 112 unique coordinates: 8 reuse exact official byte-match evidence already in `evidence.csv`; 104 remain UNRESOLVED because this offline run used local cache metadata/artifacts only. The real project `--info` output confirms the same two requested marker IDs/versions, while its ordinary `buildEnvironment` task reports no settings-plugin classpath. This is graph evidence, not independent upstream provenance or proof of artifact publisher identity. SEC-008 stays OPEN.
 
 ## Dependencies and stopping point
 

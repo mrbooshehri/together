@@ -43,7 +43,10 @@ class SupervisorTests(unittest.TestCase):
             result = outcomes.pop(0)
             return result
 
-        supervisor = Supervisor(Path.cwd(), config or dict(BASE_CONFIG), tasks, execute, clock.sleep, clock.now)
+        supervisor = Supervisor(
+            Path.cwd(), config or dict(BASE_CONFIG), tasks, execute,
+            clock.sleep, clock.now, wall_clock=clock.now,
+        )
         return supervisor.run(), calls, clock
 
     def test_execution_cap(self):
@@ -66,6 +69,7 @@ class SupervisorTests(unittest.TestCase):
         supervisor = Supervisor(
             Path.cwd(), {**BASE_CONFIG, "max_elapsed_seconds": 10},
             [{"id": "A", "priority": 1}], execute, clock.sleep, clock.now,
+            wall_clock=clock.now,
         )
         report = supervisor.run()
         self.assertEqual(report["execution_count"], 1)
@@ -200,17 +204,18 @@ class SupervisorTests(unittest.TestCase):
             "execution_count": 1,
             "transient_retries": 1,
             "elapsed_seconds": 4,
+            "run_started_unix": 90,
             "consecutive_without_progress": 0,
             "outcomes": [{"task": "A", "execution": 1, "outcome": "failed"}],
         }
         supervisor = Supervisor(
             Path.cwd(), BASE_CONFIG, [{"id": "A", "priority": 1}], execute,
-            clock.sleep, clock.now, prior=prior,
+            clock.sleep, clock.now, wall_clock=lambda: 100, prior=prior,
         )
         report = supervisor.run()
-        self.assertEqual(calls, [(2, 28_796)])
+        self.assertEqual(calls, [(2, 28_790)])
         self.assertEqual(report["execution_count"], 2)
-        self.assertGreaterEqual(report["elapsed_seconds"], 4)
+        self.assertGreaterEqual(report["elapsed_seconds"], 10)
 
     def test_resume_preserves_run_wide_retry_limit(self):
         clock = FakeClock()

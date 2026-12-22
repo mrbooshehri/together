@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -119,12 +120,15 @@ class Supervisor:
         executor: Executor,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], float] = time.time,
         prior: dict | None = None,
     ):
         self.root, self.config, self.tasks = root, config, tasks
         self.executor, self.sleep, self.clock = executor, sleep, clock
         prior = prior or {}
         self.elapsed_offset = float(prior.get("elapsed_seconds", 0))
+        self.wall_clock = wall_clock
+        self.run_started_unix = float(prior.get("run_started_unix", wall_clock() - self.elapsed_offset))
         self.executions = int(prior.get("execution_count", 0))
         self.transient_retries = int(prior.get("transient_retries", 0))
         self.no_progress = int(prior.get("consecutive_without_progress", 0))
@@ -132,7 +136,7 @@ class Supervisor:
         self.outcomes: list[dict] = list(prior.get("outcomes", []))
 
     def elapsed(self) -> float:
-        return self.elapsed_offset + self.clock() - self.start
+        return max(self.elapsed_offset + self.clock() - self.start, self.wall_clock() - self.run_started_unix)
 
     def eligible(self) -> dict | None:
         accepted = {item["id"] for item in self.tasks if item.get("status") == "accepted"}
@@ -205,6 +209,8 @@ class Supervisor:
             "stop_reason": stop_reason,
             "execution_count": self.executions,
             "transient_retries": self.transient_retries,
+            "run_started_utc": datetime.fromtimestamp(self.run_started_unix, timezone.utc).isoformat(),
+            "run_started_unix": self.run_started_unix,
             "elapsed_seconds": round(self.elapsed(), 3),
             "consecutive_without_progress": self.no_progress,
             "outcomes": self.outcomes,

@@ -1,5 +1,13 @@
 # Together Handover
 
+## Active bounded mission checkpoint — 2026-12-22
+
+The supervisor was validated with 14 deterministic simulated tests. Its one actual run counted two Codex child invocations; both failed before a child turn. Invocation 1 used an unsupported CLI option. Invocation 2 failed to initialize the in-process app-server client because Codex attempted a write outside the workspace and received `Read-only file system`. The supervisor stopped with `execution_failed`; no approval/bypass flag, escalation, or second run was used. The C2-first mission continued in the current parent session under the owner’s bounded-progression authorization.
+
+C2 SEC-008 T009 is accepted at the offline plugin-graph evidence boundary: 112 unique coordinates, 8 exact prior official byte-match evidence reuses, 104 unresolved with per-coordinate reasons. SEC-008 remains OPEN; C2 remains NO-GO. C2’s other remaining groups and physical-device blockers are classified in `DEVELOPMENT_PLAN.md` and `SECURITY_BACKLOG.md`. No production persistence or normal notification delivery was activated.
+
+Active agents: none. Supervisor child execution count: 2. Latest Git checkpoint before the current C2 closeout: `d1493be`. Current C2 changes are pending commit. Next eligible task: scope and verify one independent D5 Calendar Provider/runtime fixture deliverable without crossing C2/C3 security gates. This is progression within the existing bounded mission, not a new supervisor run.
+
 ## Local execution supervisor — 2026-12-22 — accepted at simulated boundary
 
 **Scope:** Minimal local Codex mission runner and the owner-approved governance amendment allowing sequential progression between accepted deliverables or past precisely documented blockers within one bounded run.
