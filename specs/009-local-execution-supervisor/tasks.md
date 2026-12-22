@@ -11,3 +11,8 @@
 - [x] T004 Reconcile `AGENTS.md`, `AUTONOMOUS_DEVELOPMENT.md`, `DEVELOPMENT_STRATEGY.md`, and `.specify/memory/constitution.md` with owner-approved bounded progression.
 - [x] T005 Document the single future-run command and simulation outcomes in governance and handover records.
 - [x] T006 Run simulation and verify the mission gate is validated before any real Codex execution.
+
+## Observed startup defect follow-up (2026-12-22)
+
+- [ ] T007 Give each child a temporary workspace-local `CODEX_HOME`, link only the existing auth/config/user-instruction/skill inputs, and keep it ephemeral so app-server `installation_id` initialization does not write into the parent read-only Codex home.
+- [ ] T008 Verify the launcher environment and cleanup with a fake Codex executable, then verify the resumed bounded run starts a real child without changing workspace-write or approval defaults.

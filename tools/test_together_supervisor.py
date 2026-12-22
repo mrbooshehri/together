@@ -172,6 +172,11 @@ class SupervisorTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import pathlib, sys\n"
                 "args = sys.argv[1:]\n"
+                "codex_home = pathlib.Path(__import__('os').environ['CODEX_HOME'])\n"
+                "assert codex_home.is_relative_to(pathlib.Path.cwd())\n"
+                "assert (codex_home / 'auth.json').is_symlink()\n"
+                "assert (codex_home / 'config.toml').is_symlink()\n"
+                "(codex_home / 'installation_id').write_text('synthetic-installation-id')\n"
                 "assert '--sandbox' in args and args[args.index('--sandbox') + 1] == 'workspace-write'\n"
                 "assert not any('bypass' in item or item in {'--yolo', '--approve-for-me', '--ask-for-approval'} for item in args)\n"
                 "out = pathlib.Path(args[args.index('--output-last-message') + 1])\n"
@@ -179,13 +184,22 @@ class SupervisorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             fake.chmod(0o755)
+            source_home = root / "owner-codex-home"
+            source_home.mkdir()
+            for name in ("auth.json", "config.toml", "AGENTS.md"):
+                (source_home / name).write_text("synthetic fixture only\n", encoding="utf-8")
+            (source_home / "skills").mkdir()
             config = {
                 "codex_command": str(fake),
                 "sandbox": "workspace-write",
             }
-            outcome = codex_executor(root, config)({"id": "synthetic", "prompt": "test"}, 1, 10)
+            outcome = codex_executor(root, config, source_home)(
+                {"id": "synthetic", "prompt": "test"}, 1, 10
+            )
             self.assertEqual(outcome.returncode, 0)
             self.assertEqual(outcome.result, "accepted")
+            self.assertFalse((source_home / "installation_id").exists())
+            self.assertFalse(any((root / "tools" / "supervisor").iterdir()))
 
     def test_launcher_rejects_non_write_sandbox_config(self):
         with self.assertRaises(ValueError):

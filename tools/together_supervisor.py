@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -219,9 +220,10 @@ class Supervisor:
         }
 
 
-def codex_executor(root: Path, config: dict) -> Executor:
+def codex_executor(root: Path, config: dict, codex_home_source: Path | None = None) -> Executor:
     if config.get("sandbox") != "workspace-write":
         raise ValueError("Supervisor requires the workspace-write sandbox")
+    source_home = codex_home_source or (Path.home() / ".codex")
 
     def execute(task: dict, execution_number: int, timeout: float) -> Outcome:
         prompt = (
@@ -231,7 +233,16 @@ def codex_executor(root: Path, config: dict) -> Executor:
             + "SUPERVISOR-PROGRESS: implementation|verified-evidence|requirement-closure|none\n"
             + "SUPERVISOR-BLOCKER: concise blocker without sensitive content"
         )
-        with tempfile.TemporaryDirectory(prefix="together-supervisor-") as temp_dir:
+        supervisor_temp = root / "tools" / "supervisor"
+        supervisor_temp.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix=".codex-home-", dir=supervisor_temp
+        ) as temp_dir:
+            codex_home = Path(temp_dir)
+            for name in ("auth.json", "config.toml", "AGENTS.md", "skills"):
+                source = source_home / name
+                if source.exists():
+                    (codex_home / name).symlink_to(source, target_is_directory=source.is_dir())
             last_message = Path(temp_dir) / "last-message.txt"
             command = [
                 config["codex_command"], "exec", "--sandbox", config["sandbox"],
@@ -239,7 +250,12 @@ def codex_executor(root: Path, config: dict) -> Executor:
                 "--output-last-message", str(last_message), "-",
             ]
             try:
-                completed = subprocess.run(command, input=prompt, text=True, capture_output=True, cwd=root, timeout=timeout)
+                environment = os.environ.copy()
+                environment["CODEX_HOME"] = str(codex_home)
+                completed = subprocess.run(
+                    command, input=prompt, text=True, capture_output=True,
+                    cwd=root, env=environment, timeout=timeout,
+                )
             except subprocess.TimeoutExpired:
                 return Outcome(124, summary="Codex execution reached the run time limit")
             message = last_message.read_text(encoding="utf-8") if last_message.exists() else completed.stdout
