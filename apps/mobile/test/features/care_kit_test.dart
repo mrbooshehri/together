@@ -155,8 +155,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
 
     expect(
       find.text(
@@ -191,8 +189,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();
@@ -250,8 +246,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Care kit').first);
     await tester.pumpAndSettle();

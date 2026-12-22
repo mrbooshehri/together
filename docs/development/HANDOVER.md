@@ -1,5 +1,17 @@
 # Together Handover
 
+## C4 integrated Care — 2026-12-22 — partial stop point
+
+**Baseline:** `7757103`. Spec Kit feature: [`specs/008-integrated-care-completion/`](../../specs/008-integrated-care-completion/). Do not mark this integrated Care deliverable accepted yet.
+
+**Verified:** On the preserved existing emulator install, Care Overview and Care Kit showed consistent readiness for the synthetic zero-quantity item. The Care Overview reminder entry opened the canonical Reminders page. A synthetic general reminder was created, edited, and deleted in normal UI; its detail and occurrence preview consistently stated `Delivery not scheduled`. No notification permission was requested. Settings readback showed Application lock unchecked/off; Calendar readback showed Jalali selected with Dey 1405; `FLAG_SECURE` remained active. Owner settings were not changed.
+
+**Implemented correction:** the integrated Activity Library had a stale preference snapshot and the Care provider excluded every About her category. Explicit About her favorites, likes, interests and boundaries are now eligible for contextual matching; personal details stay excluded. The Care Activity Library watches the existing preference and Cycle providers while mounted, keeping explicit consent/concealment checks live. Focused host tests and scoped analysis pass.
+
+**Acceptance blocker:** the live About her “Enjoys chamomile tea” Like and its explicit Everyday care context were confirmed in the app, matching the “Offer chamomile tea” activity. Activity details still did not display that note in the observed runtime session. After implementing the correction and hot reloading, the activity route was not reopened to a confirmed post-fix card readback. Therefore the core contextual-preference runtime criterion is outstanding and C4 integrated Care is **not accepted**. The next bounded action, if authorized, is only to reopen that activity and read its detail card. Preserve production persistence and normal notification delivery as disabled. No Cycle or prior accepted C4 action-reflection evidence was reopened.
+
+**Stop point:** the bounded pass ends here, with normal-mode reminder and inventory checks verified, host coverage passing, and one runtime preference display check remaining. No emulator test runner, uninstall, data clear, reset, owner preference change, screenshot, or notification permission request occurred.
+
 ## C4 integrated action reflection — 2026-12-22
 
 **Baseline:** `2cdc236`. Spec Kit feature: [`specs/007-integrated-action-reflection/`](../../specs/007-integrated-action-reflection/). **Accepted at the bounded synthetic session boundary**; no app implementation changes were needed. The broader C4 package remains Open/Partial.

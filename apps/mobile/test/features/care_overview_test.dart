@@ -72,9 +72,6 @@ void main() {
     var opened = 0;
     await tester.pumpWidget(careApp(onOpenReminders: () => opened++));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
     final entry = find.byKey(const ValueKey('care-reminders-entry'));
     await revealCareOverview(tester, entry);
 

@@ -1436,8 +1436,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
     await revealLibrary(tester, find.text(item.name));
     await tester.tap(find.text(item.name));
     await tester.pumpAndSettle();

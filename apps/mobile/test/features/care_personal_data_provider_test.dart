@@ -69,6 +69,37 @@ void main() {
     },
   );
 
+  test('explicit About her preferences join matching Care contexts', () async {
+    final aboutPreference = _carePreference(
+      id: '00000000-0000-4000-8000-000000000021',
+      contexts: {PreferenceContext.everyday},
+      authoredBy: PreferenceAuthor.user,
+    ).copyWith(canonicalCategoryCode: ActivityCategoryCode.aboutHerLikes);
+    final personalDetail = _carePreference(
+      id: '00000000-0000-4000-8000-000000000022',
+      contexts: {PreferenceContext.everyday},
+      authoredBy: PreferenceAuthor.user,
+    ).copyWith(canonicalCategoryCode: ActivityCategoryCode.aboutHerDetails);
+    final session = _session();
+    final container = ProviderContainer(
+      overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+    );
+    addTearDown(container.dispose);
+    final emissions = <List<CarePreference>>[];
+    final subscription = container.listen(
+      carePreferenceItemsProvider(session),
+      (_, next) => next.whenData(emissions.add),
+      fireImmediately: true,
+    );
+    addTearDown(subscription.close);
+    final commands = container.read(carePersonalDataCommandsProvider(session));
+    await commands.savePreference(aboutPreference, isNew: true);
+    await commands.savePreference(personalDetail, isNew: true);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(emissions.last.map((item) => item.id), [aboutPreference.id]);
+  });
+
   test(
     'repository boundary preserves contexts, provenance, null and zero',
     () async {
@@ -91,12 +122,36 @@ void main() {
       addTearDown(container.dispose);
 
       final preference = _canonicalPreference();
+      final aboutLike = PartnerPreference(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000023'),
+        title: 'Synthetic About her preference',
+        type: PartnerPreferenceType.like,
+        categoryCode: ActivityCategoryCode.aboutHerLikes,
+        contextCodes: {ActivityContextCode.everydayCare},
+        authoredBy: PreferenceAuthor.user,
+        provenance: PreferenceProvenance.explicit,
+        createdAt: UtcInstant.fromDateTime(now),
+        modifiedAt: UtcInstant.fromDateTime(now),
+      );
+      final aboutDetail = PartnerPreference(
+        id: UuidV4.parse('00000000-0000-4000-8000-000000000024'),
+        title: 'Synthetic personal detail',
+        type: PartnerPreferenceType.like,
+        categoryCode: ActivityCategoryCode.aboutHerDetails,
+        contextCodes: {ActivityContextCode.everydayCare},
+        authoredBy: PreferenceAuthor.user,
+        provenance: PreferenceProvenance.explicit,
+        createdAt: UtcInstant.fromDateTime(now),
+        modifiedAt: UtcInstant.fromDateTime(now),
+      );
       final unknown = _canonicalInventory(quantity: null);
       final zero = _canonicalInventory(
         id: '00000000-0000-4000-8000-000000000004',
         quantity: 0,
       );
       await preferencesRepo.save(preference);
+      await preferencesRepo.save(aboutLike);
+      await preferencesRepo.save(aboutDetail);
       await inventoryRepo.save(unknown);
       await inventoryRepo.save(zero);
       final preferencesLoaded = Completer<List<CarePreference>>();
@@ -117,8 +172,19 @@ void main() {
       );
       addTearDown(preferencesSubscription.close);
       addTearDown(inventorySubscription.close);
-      final carePreference = (await preferencesLoaded.future).single;
+      final carePreferences = await preferencesLoaded.future;
+      final carePreference = carePreferences.singleWhere(
+        (value) => value.id == preference.id.value,
+      );
       final items = await inventoryLoaded.future;
+      expect(
+        carePreferences.map((value) => value.id),
+        contains(aboutLike.id.value),
+      );
+      expect(
+        carePreferences.map((value) => value.id),
+        isNot(contains(aboutDetail.id.value)),
+      );
       expect(carePreference.contexts, {
         PreferenceContext.preparation,
         PreferenceContext.recordedPeriod,

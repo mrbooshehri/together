@@ -18,9 +18,9 @@ final carePreferenceItemsProvider =
         return session.watchPreferences().map(
           (items) => List.unmodifiable(
             items.where(
-              (item) =>
-                  !(item.canonicalCategoryCode?.value.startsWith('about.') ??
-                      false),
+              (item) => _isCareContextPreferenceCategory(
+                item.canonicalCategoryCode?.value,
+              ),
             ),
           ),
         );
@@ -32,7 +32,9 @@ final carePreferenceItemsProvider =
             (items) => List.unmodifiable(
               items
                   .where(
-                    (item) => !item.categoryCode.value.startsWith('about.'),
+                    (item) => _isCareContextPreferenceCategory(
+                      item.categoryCode.value,
+                    ),
                   )
                   .map(preferenceForCare),
             ),
@@ -75,6 +77,16 @@ bool _usesSession(Ref ref, CareApplicationSession session) =>
     ref.watch(demoSettingsProvider).care ||
     session.demoSettings.care ||
     session.fixture.restockCount != null;
+
+bool _isCareContextPreferenceCategory(String? code) =>
+    code == null ||
+    !code.startsWith('about.') ||
+    const {
+      'about.favorites',
+      'about.likes',
+      'about.interests',
+      'about.boundaries',
+    }.contains(code);
 
 final carePersonalDataCommandsProvider =
     Provider.family<CarePersonalDataCommands, CareApplicationSession>((

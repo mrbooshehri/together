@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
@@ -12,7 +13,9 @@ import 'care_activity_providers.dart';
 import 'care_activity_details.dart';
 import 'care_activity_form.dart';
 import 'care_activity_library.dart';
+import 'care_personal_data_providers.dart';
 import 'care_preferences_model.dart';
+import 'cycle_data_providers.dart';
 
 enum ActivityLibraryPresentation { care, general }
 
@@ -24,6 +27,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     this.presentation = ActivityLibraryPresentation.care,
     this.onProfile,
     this.onBack,
+    this.personalDataSession,
     this.preferences = const [],
     this.allowCycleContexts = false,
     this.clock,
@@ -33,6 +37,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
   final ActivityLibraryPresentation presentation;
   final VoidCallback? onProfile;
   final VoidCallback? onBack;
+  final CareApplicationSession? personalDataSession;
   final List<CarePreference> preferences;
   final bool allowCycleContexts;
   final DateTime Function()? clock;
@@ -111,16 +116,20 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       ref.read(careActivityDefinitionsProvider(widget.session)).value ??
       widget.session.activities;
 
-  Future<void> _showActivityDetails(ActivityDefinition activity) async {
+  Future<void> _showActivityDetails(
+    ActivityDefinition activity, {
+    required List<CarePreference> preferences,
+    required bool allowCycleContexts,
+  }) async {
     final action = await showTogetherModal<String>(
       context,
       (_) => CareActivityDetailsSheet(
         activity: activity,
         applicablePreferences: preferencesForCareActivity(
           activity: activity,
-          preferences: widget.preferences,
+          preferences: preferences,
           now: (widget.clock ?? DateTime.now)(),
-          allowCycleContexts: widget.allowCycleContexts,
+          allowCycleContexts: allowCycleContexts,
         ),
         onAvailabilityChanged: (available) =>
             unawaited(_setPlanningAvailable(activity, available)),
@@ -199,6 +208,26 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
     final activityState = ref.watch(
       careActivityDefinitionsProvider(widget.session),
     );
+    final personalDataSession = widget.personalDataSession;
+    final preferences = personalDataSession == null
+        ? widget.preferences
+        : ref
+                  .watch(carePreferenceItemsProvider(personalDataSession))
+                  .asData
+                  ?.value ??
+              widget.preferences;
+    final cycle = personalDataSession == null
+        ? null
+        : ref
+              .watch(cycleFeatureStateProvider(personalDataSession))
+              .asData
+              ?.value
+              .session;
+    final allowCycleContexts = personalDataSession == null
+        ? widget.allowCycleContexts
+        : cycle?.enabled == true &&
+              cycle?.consent == true &&
+              cycle?.hidden == false;
     final definitions = activityState.value ?? const <ActivityDefinition>[];
     final allActivities = isGeneral
         ? definitions
@@ -408,7 +437,11 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
                       ),
                       activity: activities[index],
                       general: isGeneral,
-                      onTap: () => _showActivityDetails(activities[index]),
+                      onTap: () => _showActivityDetails(
+                        activities[index],
+                        preferences: preferences,
+                        allowCycleContexts: allowCycleContexts,
+                      ),
                     ),
                   ),
                 ],

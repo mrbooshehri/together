@@ -191,6 +191,7 @@ class _CarePageState extends ConsumerState<CarePage> {
         builder: (_) => CareActivitiesPage(
           session: activityLibrary,
           onProfile: widget.onProfile,
+          personalDataSession: _sessions,
           preferences: _preferences,
           allowCycleContexts: _allowCycleContexts,
           clock: widget.clock,

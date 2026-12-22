@@ -1,5 +1,17 @@
 # Together development progress
 
+## C4 integrated Care — 2026-12-22 — partial; one runtime check remains
+
+**Baseline:** `7757103`. Spec Kit feature: `specs/008-integrated-care-completion/`. This bounded pass is **not accepted** because the matching contextual preference did not appear in the normal installed-app activity details; see the exact remaining check below.
+
+**Verified in normal UI:** The existing emulator and Together install were retained. Care Overview showed one synthetic item to restock and one low/out-of-stock item; Care Kit had previously shown the same item as explicitly out of stock at quantity zero. Care Overview opened the canonical Reminders page. A user-authored synthetic “Review tea supplies” reminder was created, edited, and deleted through that page. Saved reminder details and occurrence preview said “Delivery not scheduled.” No notification permission was requested and no reminder remains.
+
+**Contextual preference investigation:** About her showed one saved “Enjoys chamomile tea” Like. Its editor showed the explicit “Everyday care” context. The matching “Offer chamomile tea” activity was saved with the same context. Its details did not show the preference in the live session. The underlying defect includes filtering all `about.*` entries out of Care preferences and passing a snapshot into a still-mounted Activity Library. The scope-limited correction now allows explicitly relevant About her categories and watches the existing Care preference/Cycle providers from that page. Focused provider and activity detail host tests pass, but an actual post-fix emulator readback of the preference card remains outstanding; no accepted claim is made for that connection.
+
+**Other boundaries:** Settings readback showed the owner’s application lock switch off. Calendar showed `Jalali`, and the visible month was Dey 1405. `FLAG_SECURE` remained active. No owner preference was changed; no screenshot or emulator test runner was used. Reused accepted Cycle consent/concealment/deletion evidence remains valid and was not reopened. Production persistence and normal notification delivery remain disabled.
+
+**Focused host checks:** Provider 7/7; Care activity matching preference 1/1; Care Kit readiness and unknown-quantity quantity-change tests 1/1 each; Care Overview canonical reminders destination 1/1; canonical reminder save test 1/1. Scoped `dart analyze` found no issues. Managed Flutter hot reload completed; filtered recent logs showed no exception. The one required convergence correction is implemented, but runtime acceptance remains incomplete. Stop here rather than reopening screens or beginning another D6 workstream; the shortest remaining action is to reopen “Offer chamomile tea” after hot reload and confirm its recorded preference card is visible.
+
 ## C4 integrated action reflection — 2026-12-22
 
 **Baseline:** `2cdc236`. Spec Kit feature: `specs/007-integrated-action-reflection/`. **Accepted at the bounded synthetic session boundary**; no product code change was required because the current canonical workflow passed. C4 as a broader D6–D8 closure package remains open.
