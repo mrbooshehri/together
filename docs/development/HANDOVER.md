@@ -10,7 +10,7 @@
 
 **Current owner preference:** Application lock remains **disabled**. Do not enable it as cleanup. Production persistence and notifications remain disabled; physical-device SEC-020 requirements remain deferred.
 
-**Environment note:** Only after these acceptance steps passed, ADB lost the emulator. The existing AVD was relaunched without a data wipe/reset, but Android then failed to resolve Together’s launcher activity. The same `e13b615` APK was applied with `adb install -r`; no uninstall or app-data clear was used. No UI actions were taken after the launcher failure. Last verified app setting was disabled, and Jalali preference readback had passed before disconnection.
+**Emulator recovery and final readback:** After acceptance, ADB lost the emulator. The existing AVD was relaunched without a data wipe/reset. Android initially failed to resolve Together’s launcher activity; the same checkpoint APK was applied with `adb install -r`, with no uninstall or app-data clear. The AVD later became available to the managed Flutter session. A read-only Settings readback showed the lock unchecked and the 30-second timeout retained. Calendar still showed Jalali selected after relaunch; Together opened without an app-auth prompt, and `dumpsys window` continued to show `SECURE`. No app data or emulator state was reset. The owner’s lock-disabled choice remains in effect.
 
 ## C3 Calendar Gregorian/Jalali behavior — 2026-12-21
 
