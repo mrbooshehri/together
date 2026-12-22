@@ -18,11 +18,17 @@ Sources: [Android notification permission](https://developer.android.com/develop
 
 **Alternatives considered:** `flutter_local_notifications` (rejected because it adds a runtime dependency and pulls in broader behavior not required here); exact alarms (rejected because exact delivery is not approved and would require special access).
 
-## Decision: Keep all normal-mode notification activity disabled
+## Decision: Keep normal-mode notification delivery disabled
 
-The production persistence/security gate remains closed. The adapter may be compiled and tested with a fake platform scheduler, but normal application mode must not request notification permission, schedule alarms, post notifications or persist unencrypted reminder metadata. Synthetic tests must inject a recording scheduler double. The current Android app must not create real notification work as a runtime acceptance shortcut.
+The production persistence/security gate remains closed. Normal application startup must not request notification permission, schedule alarms, post notifications or persist unencrypted reminder metadata. A separate permission controller may request `POST_NOTIFICATIONS` only after an explicit user action; that OS permission state does not open the production delivery gate. Synthetic scheduling tests continue to inject a recording scheduler double. The current Android app must not create real notification work as a runtime acceptance shortcut.
 
 **Rationale:** Android notification schedule times and payloads can reveal personal routine. The approved encryption gate forbids persisting personal scheduling metadata in plaintext app preferences. The system’s native alarm/notification services are not a substitute for Together’s canonical encrypted data lifecycle.
+
+## Decision: Request Android permission only from explicit user action
+
+Settings and Reminders expose the current Android notification permission and a user-triggered Enable notifications action. Android's system dialog is requested at most once by Together. Denial or dismissal is reported, and subsequent changes are made through Android notification settings. A local boolean outcome record contains no reminder or personal schedule information; it prevents another prompt and lets Together identify permission revoked after a prior grant. Permission state is queried independently of the closed delivery gate.
+
+Sources: [Android runtime permission guidance](https://developer.android.com/training/permissions/requesting), [Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission), [App notification settings intent](https://developer.android.com/reference/android/provider/Settings#ACTION_APP_NOTIFICATION_SETTINGS).
 
 ## Decision: Lifecycle events cause reconciliation, bounded by the existing security gate
 
@@ -46,7 +52,7 @@ The accepted decisions in `docs/adr/DECISIONS.md` require nonexistent local sche
 - Existing runtime target: Android API 36, `minSdkVersion` 24, `targetSdkVersion` 36; Flutter 3.47.7 / Dart 3.13.5 stable.
 - Focused canonical reminder regression checks run from `apps/mobile`: `flutter test test/features/scheduling_data_provider_test.dart test/shell/app_shell_test.dart`. Focused scheduler checks: `flutter test test/features/scheduling/reminder_notification_scheduler_test.dart test/features/scheduling/reminder_notification_reconciliation_test.dart test/features/scheduling/reminder_notification_lifecycle_test.dart test/features/scheduling/reminder_notification_privacy_test.dart`.
 - Before implementation, the visible emulator showed Application lock unchecked and the saved Jalali preference. These values were re-read after APK installation; app data was not cleared.
-- Normal-mode runtime acceptance is only a gated-boundary check: no notification permission prompt, scheduled alarm or notification record. It is not proof of actual delivery.
+- Normal-mode runtime acceptance is a gated-boundary check: no implicit notification permission prompt, scheduled alarm or notification record. An explicit Settings/Reminders action may show the permission dialog and does not prove or activate actual delivery.
 - Lifecycle receiver stores only one nonpersonal reconciliation-needed boolean. Canonical occurrence data remains encrypted/repository-owned. A reboot event can be reconciled when Together starts/resumes; production background delivery remains inactive while the security gate is closed.
 
 ## Decision: Keep private notification defaults
@@ -57,5 +63,5 @@ Sources: [Android notification channels](https://developer.android.com/develop/u
 
 ## Unresolved / gated evidence
 
-- Actual notification delivery, user permission prompts/grants, reboot recovery against encrypted production repositories and physical-device behavior cannot be accepted while normal delivery and production persistence remain disabled.
+- Actual notification delivery, reboot recovery against encrypted production repositories and physical-device behavior cannot be accepted while normal delivery and production persistence remain disabled. The API 36 emulator did exercise the explicit system permission dialog: the owner selected Allow, Android reports `POST_NOTIFICATIONS` granted, and Together scheduled no alarm or posted reminder because its production gate remains closed.
 - Android delivery remains subject to platform batching and background limits; no exact-time guarantee is made.

@@ -10,6 +10,7 @@ import '../../domain/availability_models.dart';
 import '../../domain/public_holiday_streaks.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
+import '../scheduling/notification_permission_panel.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
 import 'about_her_collection.dart';
@@ -1272,8 +1273,9 @@ final class SettingsPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: TogetherSpacing.x12),
+            const NotificationPermissionPanel(),
+            const SizedBox(height: TogetherSpacing.x12),
             for (final entry in const [
-              ('Notifications', Icons.notifications_none_rounded),
               ('Calendar', Icons.calendar_month_outlined),
               ('Data management', Icons.storage_outlined),
               ('About Together', Icons.info_outline_rounded),

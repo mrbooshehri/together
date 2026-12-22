@@ -14,6 +14,108 @@ enum ReminderNotificationPermission {
   unavailable,
 }
 
+/// Android permission state, deliberately independent from Together's
+/// production notification-delivery gate.
+enum NotificationPermissionState {
+  notRequested,
+  granted,
+  denied,
+  dismissed,
+  revoked,
+  disabled,
+  unavailable,
+}
+
+enum NotificationPermissionRequestResult {
+  granted,
+  denied,
+  dismissed,
+  settingsRequired,
+  unavailable,
+}
+
+abstract interface class NotificationPermissionController {
+  Future<NotificationPermissionState> state();
+
+  Future<NotificationPermissionRequestResult> request();
+
+  Future<bool> openSettings();
+}
+
+final class AndroidNotificationPermissionController
+    implements NotificationPermissionController {
+  AndroidNotificationPermissionController({MethodChannel? channel})
+    : _channel = channel ?? const MethodChannel(_channelName);
+
+  static const _channelName = 'dev.together.together/reminder_notifications_v1';
+  final MethodChannel _channel;
+
+  @override
+  Future<NotificationPermissionState> state() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return NotificationPermissionState.unavailable;
+    }
+    try {
+      return switch (await _channel.invokeMethod<String>(
+        'notificationPermissionState',
+      )) {
+        'notRequested' => NotificationPermissionState.notRequested,
+        'granted' => NotificationPermissionState.granted,
+        'denied' => NotificationPermissionState.denied,
+        'dismissed' => NotificationPermissionState.dismissed,
+        'revoked' => NotificationPermissionState.revoked,
+        'disabled' => NotificationPermissionState.disabled,
+        _ => NotificationPermissionState.unavailable,
+      };
+    } on PlatformException {
+      return NotificationPermissionState.unavailable;
+    } on MissingPluginException {
+      return NotificationPermissionState.unavailable;
+    }
+  }
+
+  @override
+  Future<NotificationPermissionRequestResult> request() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return NotificationPermissionRequestResult.unavailable;
+    }
+    try {
+      return switch (await _channel.invokeMethod<String>(
+        'requestNotificationPermission',
+      )) {
+        'granted' => NotificationPermissionRequestResult.granted,
+        'denied' => NotificationPermissionRequestResult.denied,
+        'dismissed' => NotificationPermissionRequestResult.dismissed,
+        'settingsRequired' =>
+          NotificationPermissionRequestResult.settingsRequired,
+        _ => NotificationPermissionRequestResult.unavailable,
+      };
+    } on PlatformException {
+      return NotificationPermissionRequestResult.unavailable;
+    } on MissingPluginException {
+      return NotificationPermissionRequestResult.unavailable;
+    }
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openNotificationSettings') ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+}
+
+final notificationPermissionControllerProvider =
+    Provider<NotificationPermissionController>(
+      (ref) => AndroidNotificationPermissionController(),
+    );
+
 /// Platform request derived from a committed, timed canonical occurrence.
 /// Visible copy is intentionally generic and contains no reminder title.
 @immutable

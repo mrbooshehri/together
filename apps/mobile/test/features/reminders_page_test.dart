@@ -46,6 +46,11 @@ void main() {
 
     expect(find.text('Plan a small surprise'), findsWidgets);
     expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.textContaining('Dec 17, 2026'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Dec 17, 2026'), findsOneWidget);
     final reminders = await app.scheduling.watchReminderDefinitions().first;
     expect(reminders, hasLength(1));
@@ -128,6 +133,11 @@ void main() {
     );
     expect(find.text('Synthetic reminder'), findsWidgets);
     expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.textContaining('Dec 23, 2026'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Dec 23, 2026'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Reminder options'));
@@ -219,6 +229,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Earlier reminder'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Coming up'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('Coming up'));
     await tester.pumpAndSettle();
     final earlier = tester.getTopLeft(find.textContaining('Dec 18, 2026'));

@@ -680,16 +680,11 @@ void main() {
     );
     scrollToEnd(tester, settingsScroll);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Notifications'));
-    await tester.tap(find.text('Notifications'));
-    await tester.pumpAndSettle();
-    expect(find.text('Delivery is disabled.'), findsOneWidget);
     expect(
-      find.textContaining('Reminder delivery is not scheduled.'),
+      find.byKey(const ValueKey('notification-permission-panel')),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Back').last);
-    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
     await tester.ensureVisible(find.text('Data management'));
     await tester.tap(find.text('Data management'));
     await tester.pumpAndSettle();

@@ -15,6 +15,7 @@ import '../../domain/value_types.dart';
 import '../calendar/calendar_scheduled_records.dart';
 import 'scheduling_data_providers.dart';
 import 'reminder_notification_scheduler.dart';
+import 'notification_permission_panel.dart';
 
 final class RemindersPage extends ConsumerWidget {
   const RemindersPage({
@@ -64,6 +65,8 @@ final class RemindersPage extends ConsumerWidget {
               'Keep occasion reminders and gentle, user-authored reminders together. Delivery is not scheduled yet.',
             ),
             const SizedBox(height: TogetherSpacing.x24),
+            const NotificationPermissionPanel(),
+            const SizedBox(height: TogetherSpacing.x12),
             TogetherButton(
               label: 'Add a general reminder',
               onPressed: () => unawaited(_createGeneral(context, ref)),

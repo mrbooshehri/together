@@ -4,7 +4,7 @@
 
 **Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/scheduler.md`, `quickstart.md`.
 
-**Tests**: Required by the user. Use isolated synthetic data, fake time and recording scheduler doubles. Never invoke real notification posting or permission prompts.
+**Tests**: Use isolated synthetic data, fake time, recording scheduler doubles and permission-controller fakes. Real permission UI is verified only through the explicit Settings action with the owner choosing the dialog result. Never invoke real notification posting.
 
 ## Phase 1: Setup
 
@@ -58,7 +58,7 @@
 
 **Purpose**: Verify the deliverable at the accepted gated boundary and record remaining activation evidence.
 
-- [X] T018 Build and install `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` through the managed workflow without clearing app data; verify Settings and Reminders, no permission prompt or delivery, application lock still disabled, Jalali preference retained, and no runtime errors on the visible emulator.
+- [X] T018 Build and install `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` through the managed workflow without clearing app data; verify Settings and Reminders, no implicit permission prompt or delivery, application lock still disabled, Jalali preference retained, and no runtime errors on the visible emulator.
 - [X] T019 Update `docs/development/DEVELOPMENT_PLAN.md`, `PROGRESS.md`, `docs/development/HANDOVER.md`, and `docs/product/ROADMAP.md` with implementation evidence, runtime evidence, and separate production activation/delivery gates.
 - [X] T020 Run bounded Spec Kit convergence against `specs/006-local-notifications/spec.md`, `plan.md`, and `tasks.md`; append only evidenced in-scope gaps, allow one correction attempt, and stop after accepted or blocked status.
 
@@ -68,3 +68,15 @@
 - User Stories 1–3 are sequential because they share one scheduler and gate boundary; each remains independently testable with the recording scheduler.
 - T018 depends on completion of focused story checks; T019 and T020 close out only this C3 deliverable.
 - Production activation, actual notification delivery, and any feature beyond C3 are outside this stopping point.
+
+## Phase 7: Explicit Android notification permission
+
+**Purpose**: Let the user manage Android notification permission without changing the production delivery gate.
+
+- [X] T021 Add a permission controller contract and focused tests proving status reads do not request permission, explicit requests are one-shot, and the delivery-gate wrapper remains unchanged.
+- [X] T022 Implement native `POST_NOTIFICATIONS` request/result handling, dismissed/denied/granted/revoked status, and Android notification-settings navigation using the existing MethodChannel.
+- [X] T023 Replace the Settings Notifications placeholder and add the same permission status/action to Reminders; refresh status after returning from Android settings and state clearly that permission does not activate gated delivery.
+- [X] T024 Verify denial/dismissal feedback, no second prompt after a recorded refusal, Android settings action, revoked-state feedback, and no scheduler activation with the production gate closed using isolated controller/UI tests.
+- [X] T025 Build and install through the existing managed session without clearing app data; verify the native permission dialog appears only after explicit user action, record the owner-selected result, confirm OS permission state, and verify no reminder alarm or notification is created while the production gate remains closed.
+
+T021–T024 extend C3's explicit user action path only. Permission-state collection and requests are independent from production persistence and notification-delivery gates.

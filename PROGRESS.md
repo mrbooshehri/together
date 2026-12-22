@@ -1,5 +1,15 @@
 # Together development progress
 
+## C3 explicit Android notification permission — 2026-12-22
+
+**Current deliverable:** Added a one-time, user-triggered Android notification permission flow to Settings and Reminders. Android permission state is separate from the production delivery gate. Permission state refreshes on app resume; denial/dismissal does not trigger another prompt and provides an Android settings action. This work did not modify the supervisor or its run record.
+
+**Verification:** Eight focused C3 suites passed (41 tests): permission controller/panel, reminder scheduler/reconciliation/lifecycle/privacy, Reminders page and app shell. Scoped Dart analysis and `git diff --check` passed. The native debug APK built and installed through the existing managed Flutter session without clearing app data. Normal launch showed no implicit permission prompt. After the owner selected Allow from the real Android dialog, `dumpsys package` reported `POST_NOTIFICATIONS: granted=true`; `dumpsys alarm` and notification records showed no Together reminder work. Managed session remains running with no Flutter exception or overflow in captured logs.
+
+**Boundary:** Permission is granted, but notification scheduling and delivery remain disabled behind the unchanged production security gate. Denied, dismissed, settings routing and revoked-state UI are covered by isolated tests; the owner left permission granted, so actual revocation was not exercised. No synthetic reminder or personal data was created or cleared. Unchanged C2, SEC-008, holiday licensing, Calendar Provider and physical-device blockers remain as recorded.
+
+**Stopping point:** C3 permission acceptance is complete at the explicit user-action boundary. Actual reminder delivery remains gated. The emulator and managed Flutter session remain available.
+
 ## Active bounded mission checkpoint — 2026-12-22
 
 **Current deliverable:** Isolate task-local supervisor failures. A `SUPERVISOR-RESULT: failed` now preserves the task summary/evidence, leaves dependents ineligible, and allows independent pending work to continue. Process-level Codex failures still stop the run. Unchanged task failures stay failed until their task definition or watched evidence changes.

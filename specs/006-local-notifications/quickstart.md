@@ -19,18 +19,19 @@ From `apps/mobile` run the feature’s focused scheduler/reconciliation unit and
 3. Edit, disable, delete or change recurrence/occasion date and verify obsolete IDs are canceled while unrelated IDs remain.
 4. Simulate process start, reboot, time-zone change, permission grant/denial/revocation and scheduling failure with fake clock/state. Verify reconciliation and no duplicate work.
 5. Simulate Cycle consent absent/withdrawn and concealment enabled; dependent work remains unscheduled/canceled and payloads contain only generic text.
-6. With the production gate closed, verify the normal app adapter returns disabled and never invokes the native scheduler or permission prompt.
+6. With the production gate closed, verify the normal app adapter returns disabled and never invokes the native scheduler. Permission-state reads must not request permission.
 
-Use the test names created by the implementation tasks; do not broaden to unrelated repository suites. No real notification or Android notification permission request is part of these tests.
+Use the test names created by the implementation tasks; do not broaden to unrelated repository suites. Unit/widget tests use a permission-controller fake and never invoke the Android system dialog or post notifications.
 
 ## Android build and runtime check
 
 1. Build the debug APK using the managed development workflow and install it with the existing data-preserving path on the current emulator.
-2. Confirm no notification permission prompt appears and no real notification is scheduled or delivered.
-3. Open existing Reminders and Settings destinations; verify current delivery-disabled messaging remains accurate and no new navigation was added.
-4. Confirm application lock remains off and the previously selected Jalali calendar remains selected after relaunch.
-5. Inspect managed Flutter logs for runtime exceptions and confirm the emulator remains visible.
+2. Before any explicit action, confirm no notification permission prompt appears and no real notification is scheduled or delivered.
+3. Open Settings → Notifications or Reminders → Enable notifications. Verify the genuine Android permission dialog. The owner chooses Allow or Don't allow; Together reports the resulting state and must not schedule/deliver notifications because the security gate remains closed.
+4. If refused or dismissed, confirm a subsequent page refresh offers Android notification settings instead of requesting the dialog again. Revoke a granted permission only when the owner elects to do so in Android settings; verify revoked-state feedback on return.
+5. Confirm application lock remains off and the previously selected Jalali calendar remains selected after relaunch.
+6. Inspect managed Flutter logs for runtime exceptions and confirm the emulator remains visible.
 
 ## Reporting boundary
 
-Passing synthetic scheduler/adapter and APK checks can accept implementation at its gated boundary. They do not activate production persistence, request notification permission, or verify actual notification delivery. Reboot/time-zone/permission scheduling against encrypted production data and actual device delivery remain gated until the existing security prerequisites pass.
+Passing synthetic scheduler/adapter and APK checks can accept implementation at its gated boundary. The owner-selected Android permission result verifies only the standard permission workflow; it does not activate production persistence or notification delivery. Reboot/time-zone scheduling against encrypted production data and actual notification delivery remain gated until the existing security prerequisites pass.

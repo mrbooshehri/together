@@ -4,9 +4,11 @@
 
 **Created**: 2026-12-22
 
-**Status**: Implemented — gated synthetic boundary verified; production activation and actual delivery remain gated
+**Status**: Implemented — gated scheduler and explicit Android permission flow verified; production activation and actual delivery remain gated
 
 **Input**: User description: "$speckit-specify Start C3 — Local notification implementation. Baseline: 99aca3b. Follow the approved Together constitution and Spec Kit methodology. Complete the approved local notification implementation behind the existing production security gate. Reuse canonical reminder definitions, durable occurrence records and existing reconciliation logic. Implement Android local notification scheduling and cancellation. Support reminder edits, deletion, enable/disable, recurrence, reboot, time-zone changes and relevant permission changes. Prevent duplicate and obsolete notifications. Preserve approved notification privacy defaults and Cycle consent. Keep notifications consistent with canonical reminder occurrences. Reuse existing Settings and Reminders destinations. Verify with synthetic records and isolated scheduler test doubles. Build and install an updated APK. Keep production persistence and normal notification delivery disabled; do not schedule actual notifications or request notification permissions in normal application mode. Preserve owner’s disabled application-lock preference and Gregorian/Jalali behavior. Report implementation acceptance separately from production activation and actual delivery verification. Update progress and remaining-work records. Stop after this deliverable; do not start C4."
+
+**C3 follow-up input**: The owner authorized a standard Android notification permission workflow. Permission may be requested after an explicit user action in Settings or Reminders, independent from the production delivery gate. No automatic or repeated request is allowed; actual scheduling/delivery remains gated.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -55,6 +57,7 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 1. **Given** a notification is prepared for an eligible synthetic occurrence, **When** it is scheduled, **Then** its visible content follows the approved discreet default and does not expose sensitive reminder or Cycle details.
 2. **Given** Cycle consent is absent, withdrawn or Cycle information is concealed, **When** reconciliation runs, **Then** dependent pending/scheduled work is canceled or remains unscheduled according to canonical eligibility and no sensitive payload is produced.
 3. **Given** the production security gate is closed, **When** Together runs in normal application mode, **Then** it neither requests notification permission nor schedules or delivers real notifications.
+4. **Given** the user explicitly selects Enable notifications in Settings or Reminders, **When** Android has not previously answered the request, **Then** Together shows the native permission dialog and reports granted, denied, or dismissed without changing delivery-gate state. After denial or dismissal, Together offers Android notification settings instead of repeatedly prompting.
 
 ### Edge Cases
 
@@ -80,10 +83,11 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **FR-006**: Scheduling MUST use the current local time-zone rules when resolving canonical local occurrence dates and times, and MUST handle nonexistent or repeated local times deterministically under existing domain rules.
 - **FR-007**: Notification presentation MUST follow approved discreet defaults and MUST NOT expose sensitive reminder content on the lock screen by default.
 - **FR-008**: Cycle-dependent scheduling MUST obey current Cycle enabled, explicit-consent, concealment and withdrawal rules, and MUST cancel newly ineligible pending/scheduled work during reconciliation.
-- **FR-009**: With the production security gate closed, normal application mode MUST NOT request notification permission, schedule real notifications or deliver notifications.
+- **FR-009**: With the production security gate closed, Together MUST NOT schedule or deliver notifications. It MUST NOT request permission implicitly; it MAY show the native permission dialog only after the user explicitly selects Enable notifications.
 - **FR-010**: The user MUST continue to manage reminders and see reminder status through existing Settings and Reminders destinations without a new navigation destination.
 - **FR-011**: Permission denial, revocation, platform scheduling failure, unavailable storage or a closed security gate MUST leave canonical reminder data intact and MUST be reported without falsely claiming a notification was scheduled.
 - **FR-012**: The deliverable MUST provide isolated synthetic verification of scheduling, cancellation, idempotency, privacy and lifecycle reconciliation without invoking real notification delivery.
+- **FR-013**: Android notification permission MUST be independent from the production delivery gate. An explicit user action MAY request permission through Android's native system dialog; Together MUST report granted, denied, dismissed, disabled, and subsequently revoked states, MUST NOT request again after denial or dismissal, and MUST provide a route to Android notification settings when permission needs changing.
 
 ### Key Entities
 
@@ -99,15 +103,16 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **SC-001**: In synthetic reconciliation scenarios, 100% of eligible occurrences within the configured horizon map to exactly one pending work item, and 100% of obsolete items are canceled after the relevant change.
 - **SC-002**: Repeating any reconciliation scenario at least three times produces no additional duplicate work items and leaves the same desired scheduler state.
 - **SC-003**: Synthetic reboot, time-zone, recurrence and permission transitions converge to the expected scheduler state in every specified scenario without changing unrelated reminder occurrences.
-- **SC-004**: Privacy checks find no sensitive reminder or Cycle detail in default visible notification content, and no notification permission prompt or real scheduled notification in normal mode while the security gate is closed.
+- **SC-004**: Privacy checks find no sensitive reminder or Cycle detail in default visible notification content, no implicit permission prompt, and no real scheduled notification in normal mode while the security gate is closed.
 - **SC-005**: The updated app can be installed on the existing emulator without clearing app data, and preserves the disabled application-lock preference and saved Gregorian/Jalali preference.
+- **SC-006**: The existing emulator displays the genuine Android permission dialog only after the explicit user action. Granting permission changes the reported OS permission state but leaves notification scheduling and delivery disabled while the production security gate is closed.
 
 ## Assumptions
 
 - Existing desired-state reconciliation and canonical occurrence records remain authoritative; this deliverable connects them to a local Android scheduler without changing domain semantics.
 - The approved notification privacy default is discreet content that avoids exposing personal reminder details on the lock screen.
-- Production persistence and normal notification delivery stay disabled because mandatory security requirements remain open. Synthetic tests may exercise scheduler behavior through isolated doubles only.
+- Production persistence and normal notification delivery stay disabled because mandatory security requirements remain open. Synthetic scheduler tests use isolated doubles; explicit Android permission UI is verified through the normal installed app and owner-selected system dialog.
 - Only a canonical occurrence with a resolved local date/time/time-zone decision is eligible for a notification. Date-only or unresolved occurrences remain unscheduled until canonical scheduling logic resolves them.
-- OS permission is not requested in normal application mode while the production gate is closed; settings or messaging must not imply real delivery is active.
+- OS permission is requested only after an explicit user action; requesting/granting permission never changes the production delivery gate or implies real reminder delivery is active.
 - Reboot, time-zone and permission observers may run only when Android/platform lifecycle permits; reconciliation is eventual and bounded by OS execution constraints.
 - No changes to application-lock behavior, calendar presentation, holiday data or Gregorian/Jalali date identities are in scope.

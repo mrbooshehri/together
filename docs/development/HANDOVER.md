@@ -1,5 +1,13 @@
 # Together Handover
 
+## C3 explicit Android notification permission — 2026-12-22
+
+The focused permission flow is implemented in the existing Settings and Reminders destinations. The native Android dialog launches only after Enable notifications; permission status and notification settings access are separate from the closed production delivery gate. Android permission state refreshes on resume. A denial or dismissal is remembered locally as non-sensitive outcome metadata and routes subsequent user actions to Android settings.
+
+On the existing API 36 / 16 KB emulator, the updated debug APK was installed by the managed Flutter session without clearing app data. The owner selected Allow in Android's native dialog. Android reports `POST_NOTIFICATIONS` granted; the app created no Together reminder alarm or posted reminder. The normal launch did not show a permission prompt. Application lock and calendar preferences were not changed. The managed session remains running.
+
+Eight focused C3 suites passed (41 tests), covering the new permission controller/panel and existing reminder scheduler, reconciliation, lifecycle, privacy, Reminders and app-shell behavior. Scoped analyzer and `git diff --check` passed. Tests cover denied, dismissed, settings routing and revoked status. Actual revocation/settings return was not exercised because the owner left permission granted. Production persistence and normal notification delivery remain gated; this permission flow does not alter either gate. No supervisor code or run record was changed.
+
 ## Active bounded mission checkpoint — 2026-12-22
 
 **Supervisor task failure correction:** A child that exits successfully but emits `SUPERVISOR-RESULT: failed` is now isolated to its deliverable. The supervisor records failure summary/evidence and leaves dependencies blocked, then selects other independent eligible work. Nonzero Codex process exits remain supervisor-wide failures and stop the run. Failure fingerprints and watched evidence hashes prevent unchanged failed work from being retried on later runs; task-definition or watched-evidence changes make it eligible again.

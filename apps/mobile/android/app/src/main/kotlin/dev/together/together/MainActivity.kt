@@ -33,6 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingBackupFile: MethodChannel.Result? = null
     private var pendingBackupBytes: ByteArray? = null
     private var pendingBackupSave = false
+    private var pendingNotificationPermission: MethodChannel.Result? = null
     private var activityEventSink: EventChannel.EventSink? = null
     @Volatile private var deviceLockedSinceCheck = false
     private var screenReceiverRegistered = false
@@ -60,6 +61,8 @@ class MainActivity : FlutterFragmentActivity() {
         // torn down so the Dart lock cannot remain indefinitely busy.
         finishAuthentication("cancelled")
         finishBackupFile(null, null)
+        pendingNotificationPermission?.success("dismissed")
+        pendingNotificationPermission = null
         if (screenReceiverRegistered) {
             unregisterReceiver(screenReceiver)
             screenReceiverRegistered = false
@@ -119,6 +122,15 @@ class MainActivity : FlutterFragmentActivity() {
                     "permissionState" -> result.success(
                         reminderNotificationScheduler.permissionState(),
                     )
+                    "notificationPermissionState" -> result.success(
+                        notificationPermissionState(),
+                    )
+                    "requestNotificationPermission" ->
+                        beginNotificationPermissionRequest(result)
+                    "openNotificationSettings" -> {
+                        openNotificationSettings()
+                        result.success(true)
+                    }
                     "schedule" -> {
                         val arguments = call.arguments as? Map<*, *>
                             ?: throw IllegalArgumentException("Invalid reminder request")
@@ -503,6 +515,25 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST) {
+            val result = pendingNotificationPermission ?: return
+            pendingNotificationPermission = null
+            val outcome = when {
+                grantResults.isEmpty() || permissions.isEmpty() -> "dismissed"
+                grantResults[0] == PackageManager.PERMISSION_GRANTED -> "granted"
+                else -> "denied"
+            }
+            notificationPermissionPreferences().edit()
+                .putString(PERMISSION_LAST_OUTCOME, outcome)
+                .apply()
+            if (outcome == "granted") {
+                notificationPermissionPreferences().edit()
+                    .putBoolean(PERMISSION_PREVIOUSLY_GRANTED, true)
+                    .apply()
+            }
+            result.success(outcome)
+            return
+        }
         if (requestCode != CALENDAR_PERMISSION_REQUEST) return
         val pending = pendingCalendarDiscovery ?: return
         pendingCalendarDiscovery = null
@@ -666,6 +697,74 @@ class MainActivity : FlutterFragmentActivity() {
         return AndroidDatabaseKeyVault(applicationContext, namespace)
     }
 
+    private fun notificationPermissionPreferences() =
+        getSharedPreferences(NOTIFICATION_PERMISSION_PREFERENCES, Context.MODE_PRIVATE)
+
+    private fun notificationPermissionState(): String {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return if (manager.areNotificationsEnabled()) "granted" else "disabled"
+        }
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionPreferences().edit()
+                .putBoolean(PERMISSION_PREVIOUSLY_GRANTED, true)
+                .apply()
+            return if (manager.areNotificationsEnabled()) "granted" else "disabled"
+        }
+        val preferences = notificationPermissionPreferences()
+        if (preferences.getBoolean(PERMISSION_PREVIOUSLY_GRANTED, false)) return "revoked"
+        return when (preferences.getString(PERMISSION_LAST_OUTCOME, null)) {
+            "denied" -> "denied"
+            "dismissed", "pending" -> "dismissed"
+            else -> "notRequested"
+        }
+    }
+
+    private fun beginNotificationPermissionRequest(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            result.success("settingsRequired")
+            return
+        }
+        if (pendingNotificationPermission != null) {
+            result.success("settingsRequired")
+            return
+        }
+        when (notificationPermissionState()) {
+            "granted" -> {
+                result.success("granted")
+                return
+            }
+            "denied", "dismissed", "revoked", "disabled" -> {
+                result.success("settingsRequired")
+                return
+            }
+        }
+        pendingNotificationPermission = result
+        notificationPermissionPreferences().edit()
+            .putString(PERMISSION_LAST_OUTCOME, "pending")
+            .apply()
+        requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            NOTIFICATION_PERMISSION_REQUEST,
+        )
+    }
+
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(Uri.parse("package:$packageName")),
+            )
+        }
+    }
+
     private fun requireDebugSyntheticNamespace(namespace: String?) {
         check(applicationContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             "Synthetic storage operations are debug-only"
@@ -684,6 +783,10 @@ class MainActivity : FlutterFragmentActivity() {
         const val APP_ACTIVITY_CHANNEL = "dev.together.together/app_activity_v1"
         const val REMINDER_NOTIFICATIONS_CHANNEL =
             "dev.together.together/reminder_notifications_v1"
+        const val NOTIFICATION_PERMISSION_REQUEST = 7315
+        const val NOTIFICATION_PERMISSION_PREFERENCES = "notification_permission_state"
+        const val PERMISSION_PREVIOUSLY_GRANTED = "previously_granted"
+        const val PERMISSION_LAST_OUTCOME = "last_outcome"
         const val DEVICE_CREDENTIAL_REQUEST = 7313
         const val BACKUP_CHANNEL = "dev.together.together/backup_v1"
         const val BACKUP_DOCUMENT_REQUEST = 7314

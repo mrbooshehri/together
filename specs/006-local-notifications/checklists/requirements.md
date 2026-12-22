@@ -32,4 +32,4 @@
 ## Notes
 
 - Requirements quality reviewed against the active C3 local notification deliverable. This checklist does not claim implementation completion or production activation.
-- The approved production security gate remains closed; normal-mode permission requests and notification delivery are explicitly prohibited by this scope.
+- The approved production security gate remains closed; implicit permission requests and notification delivery remain prohibited. The active explicit-permission task allows only a user-initiated Android request.

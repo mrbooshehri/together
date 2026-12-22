@@ -4,7 +4,7 @@
 
 ## Summary
 
-Connect existing canonical reminder occurrences to an Android local notification scheduler using an internal Dart scheduler contract and an Android platform adapter. Reconciliation remains the source of desired state. The adapter is behind the existing production persistence/security gate and remains inert in normal app mode; tests use synthetic records and isolated scheduler doubles. No new runtime package, exact-alarm permission, real permission request, or actual notification delivery is introduced in this deliverable.
+Connect existing canonical reminder occurrences to an Android local notification scheduler using an internal Dart scheduler contract and an Android platform adapter. Reconciliation remains the source of desired state. Delivery stays behind the existing production persistence/security gate. A separate permission controller may show Android's `POST_NOTIFICATIONS` dialog only after an explicit user action; permission status and settings access remain independent of delivery. No new runtime package, exact-alarm permission, or actual notification delivery is introduced.
 
 ## Technical Context
 
@@ -14,7 +14,7 @@ Connect existing canonical reminder occurrences to an Android local notification
 
 **Storage**: Existing canonical reminder definitions and SQLCipher-backed durable occurrence records remain authoritative. Platform scheduling state is derived from these records; no personal schedule copy is stored in unencrypted app preferences.
 
-**Testing**: Focused Flutter unit/provider/widget tests with fake clock and scheduler double; focused Android host tests where supported by existing Gradle configuration; normal app-mode APK build/install and runtime check for no permission prompt or delivery. Existing lock and Gregorian/Jalali values are read back without changing them.
+**Testing**: Focused Flutter unit/provider/widget tests with fake clock, scheduler double and permission-controller fake; focused Android host tests where supported by existing Gradle configuration; normal app-mode APK build/install and runtime checks for no implicit permission prompt, the explicit native permission dialog, and closed-gate no-delivery behavior. Existing lock and Gregorian/Jalali values are read back without changing them.
 
 **Target Platform**: Android only; existing project min/target SDK settings are retained.
 
@@ -22,7 +22,7 @@ Connect existing canonical reminder occurrences to an Android local notification
 
 **Performance Goals**: Reconciliation is bounded by the existing occurrence horizon and scheduling limits; repeated reconciliation is idempotent and does not add duplicate scheduled work.
 
-**Constraints**: Production persistence and normal delivery remain disabled; no real notifications or notification-permission prompts in normal mode. Preserve Cycle eligibility and discreet defaults. Do not store personal schedule metadata in plaintext. Do not use exact alarms or claim precise background execution. Preserve application-lock disabled state and saved Gregorian/Jalali preference. No cloud services, app networking, CI, extra runtime package or unrelated refactor.
+**Constraints**: Production persistence and normal delivery remain disabled. No implicit permission prompts; an explicit user action may request Android notification permission without opening the delivery gate. Preserve Cycle eligibility and discreet defaults. Do not store personal schedule metadata in plaintext; non-sensitive permission outcome metadata may be stored locally to avoid repeated prompts and report revocation. Do not use exact alarms or claim precise background execution. Preserve application-lock disabled state and saved Gregorian/Jalali preference. No cloud services, app networking, CI, extra runtime package or unrelated refactor.
 
 **Scale/Scope**: One bounded local scheduling horizon using existing reminder definitions/occurrences and current destinations. No notification history, remote scheduling, additional reminder UI, new navigation, or changes to canonical occurrence semantics.
 
@@ -30,7 +30,7 @@ Connect existing canonical reminder occurrences to an Android local notification
 
 - **One deliverable / bounded scope**: PASS — C3 local reminder notifications only; stop before C4.
 - **Existing architecture**: PASS — canonical repositories, occurrence records, reconciliation and Settings/Reminders destinations remain owners; native code is an adapter only.
-- **Privacy and security**: PASS — security gate remains closed; normal-mode scheduler is inert; no permission request or actual notification; synthetic tests only; Cycle consent/concealment is required input.
+- **Privacy and security**: PASS — security gate remains closed; normal-mode scheduler is inert; explicit permission request is separate and user initiated; no actual notification delivery; Cycle consent/concealment is required input.
 - **Runtime and evidence**: PASS — focused tests plus build/install/runtime verification are planned; implementation acceptance is distinct from production activation and actual delivery verification.
 - **Dependencies**: PASS — use existing SDK/platform APIs; no added runtime dependency.
 - **Data protection**: PASS — do not duplicate reminder content or schedule metadata in plaintext storage; default payload is discreet.

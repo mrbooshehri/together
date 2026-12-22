@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../design_system/design_system.dart';
+import 'reminder_notification_scheduler.dart';
+
+final class NotificationPermissionPanel extends ConsumerStatefulWidget {
+  const NotificationPermissionPanel({super.key});
+
+  @override
+  ConsumerState<NotificationPermissionPanel> createState() =>
+      _NotificationPermissionPanelState();
+}
+
+final class _NotificationPermissionPanelState
+    extends ConsumerState<NotificationPermissionPanel>
+    with WidgetsBindingObserver {
+  NotificationPermissionState? _state;
+  bool _working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    final value = await ref
+        .read(notificationPermissionControllerProvider)
+        .state();
+    if (mounted) setState(() => _state = value);
+  }
+
+  Future<void> _act() async {
+    if (_working) return;
+    setState(() => _working = true);
+    final controller = ref.read(notificationPermissionControllerProvider);
+    try {
+      final current = _state ?? await controller.state();
+      if (current == NotificationPermissionState.notRequested) {
+        final result = await controller.request();
+        if (!mounted) return;
+        setState(() {
+          _state = switch (result) {
+            NotificationPermissionRequestResult.granted =>
+              NotificationPermissionState.granted,
+            NotificationPermissionRequestResult.denied =>
+              NotificationPermissionState.denied,
+            NotificationPermissionRequestResult.dismissed =>
+              NotificationPermissionState.dismissed,
+            NotificationPermissionRequestResult.settingsRequired =>
+              NotificationPermissionState.denied,
+            NotificationPermissionRequestResult.unavailable =>
+              NotificationPermissionState.unavailable,
+          };
+        });
+      } else if (current == NotificationPermissionState.unavailable) {
+        final refreshed = await controller.state();
+        if (mounted) setState(() => _state = refreshed);
+      } else {
+        await controller.openSettings();
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _state;
+    final details = switch (state) {
+      null => ('Checking Android notification permission…', 'Checking…'),
+      NotificationPermissionState.notRequested => (
+        'Choose Enable notifications to see Android’s permission dialog. This only grants OS permission; Together reminder delivery remains behind its security gate.',
+        'Enable notifications',
+      ),
+      NotificationPermissionState.granted => (
+        'Android allows notifications. Reminder delivery remains disabled until Together’s security checks pass.',
+        'Manage Android settings',
+      ),
+      NotificationPermissionState.denied => (
+        'Notifications were not allowed. Together will not ask again here; you can change this in Android settings.',
+        'Open Android settings',
+      ),
+      NotificationPermissionState.dismissed => (
+        'The permission prompt was dismissed. Together will not repeat it; you can manage notifications in Android settings.',
+        'Open Android settings',
+      ),
+      NotificationPermissionState.revoked => (
+        'Notification permission was turned off in Android settings. Reminder delivery remains disabled until Together’s security checks pass.',
+        'Open Android settings',
+      ),
+      NotificationPermissionState.disabled => (
+        'Notifications are turned off for Together in Android settings.',
+        'Open Android settings',
+      ),
+      NotificationPermissionState.unavailable => (
+        'Android notification permission is unavailable right now.',
+        'Check again',
+      ),
+    };
+
+    return TogetherCard(
+      key: const ValueKey('notification-permission-panel'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: TogetherSpacing.x8),
+          Text(details.$1),
+          const SizedBox(height: TogetherSpacing.x12),
+          TogetherButton(
+            label: details.$2,
+            variant: TogetherButtonVariant.secondary,
+            onPressed: _working || state == null ? null : _act,
+          ),
+        ],
+      ),
+    );
+  }
+}
