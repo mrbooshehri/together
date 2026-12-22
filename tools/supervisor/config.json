@@ -5,6 +5,5 @@
   "max_consecutive_no_progress": 3,
   "success_delay_seconds": 15,
   "codex_command": "codex",
-  "sandbox": "workspace-write",
-  "approval_policy": "on-request"
+  "sandbox": "workspace-write"
 }

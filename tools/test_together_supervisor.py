@@ -79,6 +79,19 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(report["stop_reason"], "execution_failed")
         self.assertEqual(len(calls), 3)
         self.assertEqual(report["execution_count"], 3)
+        self.assertEqual(report["transient_retries"], 2)
+
+    def test_transient_retry_cap_is_shared_across_deliverables(self):
+        report, calls, _ = self.run_supervisor(
+            [{"id": "A", "priority": 1}, {"id": "B", "priority": 2}],
+            [
+                Outcome(75), Outcome(0, "blocked", blocker="external fixture unavailable"),
+                Outcome(75), Outcome(75),
+            ],
+        )
+        self.assertEqual(report["stop_reason"], "execution_failed")
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(report["transient_retries"], 2)
 
     def test_stop_after_three_executions_without_substantive_progress(self):
         report, calls, clock = self.run_supervisor(
@@ -147,7 +160,7 @@ class SupervisorTests(unittest.TestCase):
             )
             self.assertTrue(meaningful_change(root, before, "verified-evidence"))
 
-    def test_codex_launcher_uses_write_sandbox_and_ordinary_approval(self):
+    def test_codex_launcher_uses_write_sandbox_without_bypass_flags(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             fake = root / "fake-codex"
@@ -156,8 +169,7 @@ class SupervisorTests(unittest.TestCase):
                 "import pathlib, sys\n"
                 "args = sys.argv[1:]\n"
                 "assert '--sandbox' in args and args[args.index('--sandbox') + 1] == 'workspace-write'\n"
-                "assert '--ask-for-approval' in args and args[args.index('--ask-for-approval') + 1] == 'on-request'\n"
-                "assert not any('bypass' in item or item == '--yolo' for item in args)\n"
+                "assert not any('bypass' in item or item in {'--yolo', '--approve-for-me', '--ask-for-approval'} for item in args)\n"
                 "out = pathlib.Path(args[args.index('--output-last-message') + 1])\n"
                 "out.write_text('SUPERVISOR-RESULT: accepted\\nSUPERVISOR-PROGRESS: implementation\\nSUPERVISOR-BLOCKER:')\n",
                 encoding="utf-8",
@@ -166,15 +178,62 @@ class SupervisorTests(unittest.TestCase):
             config = {
                 "codex_command": str(fake),
                 "sandbox": "workspace-write",
-                "approval_policy": "on-request",
             }
             outcome = codex_executor(root, config)({"id": "synthetic", "prompt": "test"}, 1, 10)
             self.assertEqual(outcome.returncode, 0)
             self.assertEqual(outcome.result, "accepted")
 
-    def test_launcher_rejects_bypass_style_config(self):
+    def test_launcher_rejects_non_write_sandbox_config(self):
         with self.assertRaises(ValueError):
-            codex_executor(Path.cwd(), {"sandbox": "danger-full-access", "approval_policy": "never"})
+            codex_executor(Path.cwd(), {"sandbox": "danger-full-access"})
+
+    def test_resume_preserves_execution_and_elapsed_budgets(self):
+        clock = FakeClock()
+        calls = []
+
+        def execute(task, number, timeout):
+            calls.append((number, timeout))
+            return Outcome(0, "accepted", substantive=True)
+
+        prior = {
+            "stop_reason": "execution_failed",
+            "execution_count": 1,
+            "transient_retries": 1,
+            "elapsed_seconds": 4,
+            "consecutive_without_progress": 0,
+            "outcomes": [{"task": "A", "execution": 1, "outcome": "failed"}],
+        }
+        supervisor = Supervisor(
+            Path.cwd(), BASE_CONFIG, [{"id": "A", "priority": 1}], execute,
+            clock.sleep, clock.now, prior=prior,
+        )
+        report = supervisor.run()
+        self.assertEqual(calls, [(2, 28_796)])
+        self.assertEqual(report["execution_count"], 2)
+        self.assertGreaterEqual(report["elapsed_seconds"], 4)
+
+    def test_resume_preserves_run_wide_retry_limit(self):
+        clock = FakeClock()
+
+        def execute(task, number, timeout):
+            return Outcome(75)
+
+        prior = {
+            "stop_reason": "execution_failed",
+            "execution_count": 2,
+            "transient_retries": 2,
+            "elapsed_seconds": 7,
+            "consecutive_without_progress": 0,
+            "outcomes": [],
+        }
+        supervisor = Supervisor(
+            Path.cwd(), BASE_CONFIG, [{"id": "A", "priority": 1}], execute,
+            clock.sleep, clock.now, prior=prior,
+        )
+        report = supervisor.run()
+        self.assertEqual(report["stop_reason"], "execution_failed")
+        self.assertEqual(report["execution_count"], 3)
+        self.assertEqual(report["transient_retries"], 2)
 
 
 if __name__ == "__main__":

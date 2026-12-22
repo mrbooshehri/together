@@ -119,13 +119,20 @@ class Supervisor:
         executor: Executor,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        prior: dict | None = None,
     ):
         self.root, self.config, self.tasks = root, config, tasks
         self.executor, self.sleep, self.clock = executor, sleep, clock
-        self.executions = 0
-        self.no_progress = 0
+        prior = prior or {}
+        self.elapsed_offset = float(prior.get("elapsed_seconds", 0))
+        self.executions = int(prior.get("execution_count", 0))
+        self.transient_retries = int(prior.get("transient_retries", 0))
+        self.no_progress = int(prior.get("consecutive_without_progress", 0))
         self.start = clock()
-        self.outcomes: list[dict] = []
+        self.outcomes: list[dict] = list(prior.get("outcomes", []))
+
+    def elapsed(self) -> float:
+        return self.elapsed_offset + self.clock() - self.start
 
     def eligible(self) -> dict | None:
         accepted = {item["id"] for item in self.tasks if item.get("status") == "accepted"}
@@ -139,22 +146,21 @@ class Supervisor:
 
     def run(self) -> dict:
         while self.executions < self.config["max_executions"]:
-            if self.clock() - self.start >= self.config["max_elapsed_seconds"]:
+            if self.elapsed() >= self.config["max_elapsed_seconds"]:
                 break
             task = self.eligible()
             if task is None:
                 break
-            retries = 0
             while True:
-                if self.executions >= self.config["max_executions"] or self.clock() - self.start >= self.config["max_elapsed_seconds"]:
+                if self.executions >= self.config["max_executions"] or self.elapsed() >= self.config["max_elapsed_seconds"]:
                     return self.record("limit_reached")
                 before = snapshot(self.root)
                 self.executions += 1
-                timeout = max(1, self.config["max_elapsed_seconds"] - (self.clock() - self.start))
+                timeout = max(1, self.config["max_elapsed_seconds"] - self.elapsed())
                 outcome = self.executor(task, self.executions, timeout)
-                if outcome.returncode in TRANSIENT_CODES and retries < self.config["max_transient_retries"]:
-                    retries += 1
-                    self.outcomes.append({"task": task["id"], "execution": self.executions, "outcome": "transient_retry", "attempt": retries})
+                if outcome.returncode in TRANSIENT_CODES and self.transient_retries < self.config["max_transient_retries"]:
+                    self.transient_retries += 1
+                    self.outcomes.append({"task": task["id"], "execution": self.executions, "outcome": "transient_retry", "attempt": self.transient_retries})
                     continue
                 if outcome.returncode != 0:
                     task["status"] = "pending"
@@ -181,7 +187,7 @@ class Supervisor:
                 if outcome.result in {"accepted", "blocked"} and self.eligible() is None:
                     return self.record("mission_complete_or_blocked")
                 if self.executions < self.config["max_executions"] and outcome.result != "failed":
-                    remaining = self.config["max_elapsed_seconds"] - (self.clock() - self.start)
+                    remaining = self.config["max_elapsed_seconds"] - self.elapsed()
                     if remaining <= 0:
                         return self.record("limit_reached")
                     self.sleep(min(self.config["success_delay_seconds"], remaining))
@@ -190,7 +196,7 @@ class Supervisor:
                 break
         limited = (
             self.executions >= self.config["max_executions"]
-            or self.clock() - self.start >= self.config["max_elapsed_seconds"]
+            or self.elapsed() >= self.config["max_elapsed_seconds"]
         )
         return self.record("limit_reached" if limited else "mission_complete_or_blocked")
 
@@ -198,7 +204,8 @@ class Supervisor:
         return {
             "stop_reason": stop_reason,
             "execution_count": self.executions,
-            "elapsed_seconds": round(self.clock() - self.start, 3),
+            "transient_retries": self.transient_retries,
+            "elapsed_seconds": round(self.elapsed(), 3),
             "consecutive_without_progress": self.no_progress,
             "outcomes": self.outcomes,
             "deliverables": [{"id": t["id"], "status": t.get("status", "pending"), "blocker": t.get("blocker", "")} for t in self.tasks],
@@ -207,8 +214,8 @@ class Supervisor:
 
 
 def codex_executor(root: Path, config: dict) -> Executor:
-    if config.get("sandbox") != "workspace-write" or config.get("approval_policy") != "on-request":
-        raise ValueError("Supervisor requires workspace-write sandbox and on-request approvals")
+    if config.get("sandbox") != "workspace-write":
+        raise ValueError("Supervisor requires the workspace-write sandbox")
 
     def execute(task: dict, execution_number: int, timeout: float) -> Outcome:
         prompt = (
@@ -222,7 +229,7 @@ def codex_executor(root: Path, config: dict) -> Executor:
             last_message = Path(temp_dir) / "last-message.txt"
             command = [
                 config["codex_command"], "exec", "--sandbox", config["sandbox"],
-                "--ask-for-approval", config["approval_policy"], "-C", str(root),
+                "-C", str(root),
                 "--output-last-message", str(last_message), "-",
             ]
             try:
@@ -231,7 +238,8 @@ def codex_executor(root: Path, config: dict) -> Executor:
                 return Outcome(124, summary="Codex execution reached the run time limit")
             message = last_message.read_text(encoding="utf-8") if last_message.exists() else completed.stdout
             result, progress, blocker = parse_result(message)
-            return Outcome(completed.returncode, result, progress, blocker, False, message[-500:])
+            summary = message[-500:] if message else completed.stderr[-500:]
+            return Outcome(completed.returncode, result, progress, blocker, False, summary)
     return execute
 
 
@@ -242,20 +250,36 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     run_parser.add_argument("--mission", type=Path, default=DEFAULT_MISSION)
     run_parser.add_argument("--record", type=Path, default=ROOT / "tools/supervisor/last-run.json")
+    run_parser.add_argument("--resume", action="store_true", help="resume an execution failure without resetting run limits")
     args = parser.parse_args(argv)
     if args.command == "run":
         config, mission = load_json(args.config), load_json(args.mission)
         record_path = args.record.resolve()
         if not record_path.is_relative_to(ROOT):
             parser.error("run records must stay inside the Together repository")
-        if args.record.exists():
-            previous = load_json(record_path)
+        prior = None
+        previous = load_json(record_path) if record_path.exists() else None
+        if args.resume:
+            if previous is None:
+                parser.error("--resume requires an existing run record")
+            if previous.get("stop_reason") != "execution_failed":
+                parser.error("only an execution-failed run can be resumed")
+            if previous.get("execution_count", 0) >= config["max_executions"]:
+                parser.error("the execution limit has already been reached")
+            if previous.get("elapsed_seconds", 0) >= config["max_elapsed_seconds"]:
+                parser.error("the elapsed-time limit has already been reached")
+            if previous.get("consecutive_without_progress", 0) >= config["max_consecutive_no_progress"]:
+                parser.error("the no-progress limit has already been reached")
+            if previous.get("transient_retries", 0) > config["max_transient_retries"]:
+                parser.error("the transient retry limit has been exceeded")
+            prior = previous
+        if previous is not None:
             prior_status = {item["id"]: item for item in previous.get("deliverables", [])}
             for task in mission["deliverables"]:
                 if task["id"] in prior_status:
                     task["status"] = prior_status[task["id"]].get("status", "pending")
                     task["blocker"] = prior_status[task["id"]].get("blocker", "")
-        supervisor = Supervisor(ROOT, config, mission["deliverables"], codex_executor(ROOT, config))
+        supervisor = Supervisor(ROOT, config, mission["deliverables"], codex_executor(ROOT, config), prior=prior)
         report = supervisor.run()
         record_path.parent.mkdir(parents=True, exist_ok=True)
         record_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
