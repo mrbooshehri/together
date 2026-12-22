@@ -2,9 +2,9 @@
 
 This constitution governs Spec Kit work in the existing Together application. It records existing approved requirements; it does not authorize product, architecture, privacy, security, or release-policy changes. When documents overlap, applicable product and security requirements remain binding. This constitution controls development method and traceability.
 
-## I. Deliverable-Bounded Work
+## I. Bounded Executions and Supervisor Runs
 
-Work on one active deliverable at a time. Every deliverable must state its scope, user or project value, acceptance criteria, dependencies, blockers, and stopping point before implementation. Do not expand scope, add unnecessary subtasks or abstractions, or continue into another deliverable without an explicit instruction. Preserve accepted deliverables and do not reopen them without evidence of a genuine defect or regression.
+Every individual execution works on one active deliverable and states its scope, user or project value, acceptance criteria, dependencies, blockers, verification and stopping point before implementation. A bounded supervisor run may sequence multiple deliverables after independent acceptance, or after recording a precise blocker and identifying independent eligible work. Do not expand scope, add unnecessary subtasks or abstractions. Preserve accepted deliverables and do not reopen them without evidence of a genuine defect or regression. A supervisor run may not start another run automatically.
 
 ## II. Requirements and Traceability
 
@@ -16,7 +16,7 @@ Together remains an Android-only, offline-first, privacy-first Flutter applicati
 
 ## IV. Verification and Honest Status
 
-Use verification proportional to the deliverable's risk and scope. Runtime verification is required for every user-facing implementation milestone; Dart tests alone are insufficient. Apply all approved Android, device, synthetic-data, and security verification requirements. Allow at most one convergence assessment and one correction attempt per acceptance gap unless new evidence changes the diagnosis; stop when acceptance passes or a blocker is established. Report results and limitations accurately.
+Use verification proportional to the deliverable's risk and scope. Runtime verification is required for every user-facing implementation milestone; Dart tests alone are insufficient. Apply all approved Android, device, synthetic-data, and security verification requirements. Allow at most one convergence assessment and one correction attempt per acceptance gap unless new evidence changes the diagnosis; stop when acceptance passes or a blocker is established. Documentation-only checkpoint changes are not meaningful progress by themselves; substantive implementation, verified evidence, or closure of a previously outstanding requirement is required. Report results and limitations accurately.
 
 Use status terms precisely: **implemented** means code or documentation exists; **verified** means the stated checks actually passed; **accepted** means the owner-approved acceptance boundary is satisfied; **gated** means a mandatory prerequisite prevents activation or acceptance; **deferred** means explicitly postponed work. These terms are not interchangeable. Never claim acceptance without actual evidence.
 
@@ -26,6 +26,6 @@ Reuse existing Together code, architecture, design system, and approved requirem
 
 ## Governance
 
-This constitution supplements `AGENTS.md`, `AUTONOMOUS_DEVELOPMENT.md`, `DEVELOPMENT_STRATEGY.md`, product requirements, approved architecture, and `docs/development/SECURITY_BACKLOG.md`. It cannot weaken or replace them. The owner alone may approve changes to product, architecture, privacy, security, platform, or release policy. Methodology reconciliation may update governance documents to remove conflicting autonomous continuation language while preserving approved authority and requirements.
+This constitution supplements `AGENTS.md`, `AUTONOMOUS_DEVELOPMENT.md`, `DEVELOPMENT_STRATEGY.md`, product requirements, approved architecture, and `docs/development/SECURITY_BACKLOG.md`. It cannot weaken or replace them. The owner alone may approve changes to product, architecture, privacy, security, platform, or release policy. The owner explicitly approved bounded supervisor progression and this methodology reconciliation on 2026-12-22; no product or security gate authority is expanded.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
+**Version**: 1.1.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22

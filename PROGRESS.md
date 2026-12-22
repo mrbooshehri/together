@@ -83,6 +83,18 @@ No new emulator/instrumentation test was run because that exact control point is
 
 Production persistence and notifications remain disabled. SEC-002, SEC-004, SEC-009, SEC-019 and all other requirement states remain unchanged; C1 and the integrated C2 lifecycle evidence were not reopened. The shortest remaining actions are enumerated in `SECURITY_BACKLOG.md` and the feature research record.
 
+# Supervisor and mission checkpoint — 2026-12-22
+
+**Current deliverable:** Local execution supervisor, accepted at the simulated acceptance boundary. **Next eligible deliverable:** C2 production persistence readiness; initial bounded work is SEC-008 dependency artifact provenance.
+
+**Accepted:** D0–D4 and their preserved checkpoints; local supervisor behavior at the tested simulated boundary. **Remaining:** C2 (gated), C3 (open/gated for delivery), remaining C4, C5 localization/UI, and C6 integrated acceptance. Do not reopen accepted work without a demonstrated defect.
+
+**Supervisor validation:** 11 simulated tests pass. They cover execution and elapsed limits, two transient retries, three consecutive no-progress executions, 15-second delay, priority/dependencies, continuation after a precise blocker, documentation-only progress rejection, verified evidence detection, exact workspace-write/on-request Codex argv, and rejection of bypass-style configuration. Independent review passed. No actual Codex execution has started yet. The future command is `python3 tools/together_supervisor.py run`; it does not start another run automatically.
+
+**C2 blockers:** SEC-002 exact in-operation interruption hooks; SEC-004 actual Android backup/data transfer; SEC-005 and SEC-019 production-path evidence behind the closed gate; SEC-008 unresolved exact upstream artifacts; SEC-009 ARM64; SEC-012 physical-device evidence. Production persistence and normal notification delivery remain disabled. Physical-device requirements are deferred until hardware is available.
+
+**Active agents:** none. **Run executions / elapsed:** 0 / not started. **Latest Git checkpoint:** `72444cc` (supervisor/governance changes are the current uncommitted worktree). **Next action:** start the single bounded C2-first run after committing this accepted supervisor checkpoint.
+
 ## C2 integrated encrypted data lifecycle — 2026-12-21
 
 **Emulator/synthetic lifecycle sub-scope: VERIFIED.** On the existing API 36 x86_64 emulator (16 KB runtime pages), the C2 process-phase harness reported `C2_LIFECYCLE_SEED_PASS`, `C2_LIFECYCLE_MUTATE_PASS`, and `C2_LIFECYCLE_RESTART_CLEANUP_PASS` across independent app-process launches. It exercised deletion/retention and unrelated-record preservation across all 12 currently supported persistent repository areas, checked canonical references and foreign-key integrity, and verified Cycle withdrawal, history-only deletion and full deletion rules. State survived process restart as expected. Synthetic database, sidecars and key-envelope artifacts were absent after cleanup.

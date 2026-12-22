@@ -1,0 +1,10 @@
+{
+  "max_executions": 20,
+  "max_elapsed_seconds": 28800,
+  "max_transient_retries": 2,
+  "max_consecutive_no_progress": 3,
+  "success_delay_seconds": 15,
+  "codex_command": "codex",
+  "sandbox": "workspace-write",
+  "approval_policy": "on-request"
+}

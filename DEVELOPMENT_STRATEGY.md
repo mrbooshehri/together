@@ -1,6 +1,6 @@
 # Together Development Strategy
 
-**Authority:** Binding development methodology for all agents and contributors. Product requirements, approved architecture, privacy guarantees and security constraints remain binding. Changes to this strategy require explicit owner approval.
+**Authority:** Binding development methodology for all agents and contributors. Product requirements, approved architecture, privacy guarantees and security constraints remain binding. The owner explicitly approved bounded supervisor progression and this governance amendment on 2026-12-22.
 
 ## Primary objective
 
@@ -20,7 +20,7 @@ Do not perfect isolated infrastructure at the expense of product delivery.
 
 ## Deliverable-driven milestones
 
-Every deliverable defines value, bounded scope, acceptance criteria, dependencies/blockers, and a clear stopping point before implementation. Keep exactly one active deliverable. Avoid recursive subtasks and separate packages for components or minor improvements unless technically necessary. Do not proceed to another deliverable without an explicit instruction. Preserve accepted deliverables; reopen them only for an evidenced defect or regression.
+Every deliverable defines value, bounded scope, acceptance criteria, dependencies/blockers, and a clear stopping point before implementation. Each individual execution handles exactly one active deliverable. A bounded supervisor run may execute multiple deliverables sequentially after independent acceptance, or after recording a precise blocker and selecting independent eligible work. Avoid recursive subtasks and separate packages for components or minor improvements unless technically necessary. Preserve accepted deliverables; reopen them only for an evidenced defect or regression. A supervisor run never starts another supervisor run automatically.
 
 ## Shared component architecture
 
@@ -54,12 +54,12 @@ For user-facing implementation milestones, runtime verification is mandatory; Da
 
 ## Scope and blocker management
 
-Maintain one active implementation objective. Do not expand scope, refactor unrelated functionality or introduce speculative features. Address issues that block security, data integrity or the current deliverable. Record unrelated and non-blocking issues in the authoritative remaining-work checklist. Avoid repeating unsuccessful recovery attempts without new evidence. Report genuine blockers and the shortest reasonable recovery path.
+Maintain one active implementation objective per execution. Do not expand scope, refactor unrelated functionality or introduce speculative features. Address issues that block security, data integrity or the current deliverable. Record unrelated and non-blocking issues in the authoritative remaining-work checklist. Avoid repeating unsuccessful recovery attempts without new evidence. Report genuine blockers and the shortest reasonable recovery path. Progression within the same run requires independent acceptance or a precise blocker plus independent eligibility.
 
 ## Agent efficiency and reporting
 
-Use focused repository inspection, concise implementation plans, existing infrastructure and relevant tests. At deliverable completion, report what changed, verification results, blockers and deferred issues, and Git status when relevant. Stop at the declared stopping point; do not autonomously select or start a next deliverable. Do not claim unverified functionality.
+Use focused repository inspection, concise implementation plans, existing infrastructure and relevant tests. At each accepted checkpoint, update `PROGRESS.md` with the current deliverable, accepted and remaining deliverables, blockers, active agents, run execution count and elapsed time, latest Git checkpoint, and next eligible task. Do not report speculative completion percentages. Documentation-only checkpoint changes do not count as meaningful progress by themselves; require substantive implementation, verified evidence, or closure of a previously outstanding requirement. The supervisor may select the next eligible deliverable in the same bounded run. Stop when the run limit, mission completion, or an owner-intervention blocker is reached; never start another run automatically. Do not claim unverified functionality.
 
 ## Governance
 
-This strategy applies to all agents and contributors. Existing product requirements, approved architecture, privacy guarantees and security constraints remain binding. Changes to this strategy require explicit owner approval. The owner-approved Spec Kit adoption authorizes the methodology reconciliation in this revision only; it does not change product, architecture, privacy, security, or release policy.
+This strategy applies to all agents and contributors. Existing product requirements, approved architecture, privacy guarantees and security constraints remain binding. This amendment changes only bounded development methodology. It does not change product, architecture, privacy, security or release policy.

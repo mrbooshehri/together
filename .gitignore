@@ -18,6 +18,8 @@ key.properties
 /graphify-out/
 **/local.properties
 **/flutter_native_integration.env
+**/__pycache__/
+tools/supervisor/last-run.json
 
 # Personal-data databases and SQLite sidecars
 *.db

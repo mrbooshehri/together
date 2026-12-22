@@ -1,0 +1,16 @@
+{
+  "deliverables": [
+    {
+      "id": "C2",
+      "priority": 1,
+      "depends_on": [],
+      "prompt": "Continue Together C2 production persistence readiness from the current repository checkpoint. Read AGENTS.md, AUTONOMOUS_DEVELOPMENT.md, DEVELOPMENT_STRATEGY.md, the Spec Kit constitution, DEVELOPMENT_PLAN.md, SECURITY_BACKLOG.md, PROGRESS.md, HANDOVER.md, and applicable C2 specifications. First consolidate each remaining C2 requirement into implementation gap, emulator-verifiable work, external/dependency blocker, or physical-device requirement; preserve accepted evidence. Then specify and complete one highest-priority eligible C2 deliverable. Use synthetic data only. Keep production persistence and normal notification delivery disabled. Require independent acceptance review and actual evidence. Stop at acceptance or a precise blocker and emit the required SUPERVISOR result lines. Do not start a later deliverable in this Codex execution."
+    },
+    {
+      "id": "C3",
+      "priority": 2,
+      "depends_on": [],
+      "prompt": "Select the highest-priority eligible remaining C3 scheduling requirement from docs/development/DEVELOPMENT_PLAN.md and docs/development/SECURITY_BACKLOG.md. Do not repeat accepted gated-boundary work. Keep notification delivery disabled until all C2 security prerequisites pass. Define one bounded Spec Kit deliverable, complete it with independent review, and stop at acceptance or a precise blocker. Physical-device requirements remain deferred. Emit the required SUPERVISOR result lines."
+    }
+  ]
+}

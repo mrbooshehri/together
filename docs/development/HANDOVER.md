@@ -1,5 +1,19 @@
 # Together Handover
 
+## Local execution supervisor — 2026-12-22 — accepted at simulated boundary
+
+**Scope:** Minimal local Codex mission runner and the owner-approved governance amendment allowing sequential progression between accepted deliverables or past precisely documented blockers within one bounded run.
+
+**Implementation:** Added `tools/together_supervisor.py`, JSON limits/mission configuration, and the C2-first default mission. Each invocation caps at 20 Codex executions, eight hours, two transient retries, three consecutive executions without substantive progress, and 15 seconds between successful executions. It runs `codex exec` with `--sandbox workspace-write` and `--ask-for-approval on-request`; configuration rejecting those modes fails closed. It persists per-run outcomes, blockers, task statuses, elapsed time and next eligible task under an ignored local JSON record. It does not launch another supervisor run. Documentation-only changes cannot reset progress; implementation changes or qualifying verified evidence/requirement closure are required.
+
+**Verification:** `python3 -m unittest tools.test_together_supervisor -v` passed 11 tests. The suite used deterministic fake executors and a fake Codex executable, never a real Codex mission. It covered configured bounds, retries, progress detection, delay, dependencies, independent work after a blocker, run-record-compatible task selection, normal sandbox/approval argument construction, and rejection of bypass settings. `python3 -m py_compile tools/together_supervisor.py tools/test_together_supervisor.py`, supervisor `run --help`, and `git diff --check` passed. Independent review confirmed the simulated behavior and found no defect. Actual child-Codex execution remains unverified until the C2-first run starts.
+
+**Governance:** `AGENTS.md`, `AUTONOMOUS_DEVELOPMENT.md`, `DEVELOPMENT_STRATEGY.md`, and the Spec Kit constitution now distinguish individual executions from bounded supervisor runs. Owner approval remains required for new product decisions, security gate activation, physical-device intervention and release approval. No product or security gate authority changed.
+
+**Current limits and next work:** Production persistence and normal notification delivery remain disabled. C2 is next, with SEC-008 exact dependency provenance the highest eligible candidate; C2’s remaining SEC-002/004/005/009/019 evidence and physical-device requirements remain as classified in `PROGRESS.md` and `SECURITY_BACKLOG.md`. Future run command: `python3 tools/together_supervisor.py run`. No run has started yet; execution count is 0. Baseline Git checkpoint `72444cc`.
+
+**Stop point:** This supervisor deliverable is accepted at its simulated boundary. Begin one C2-first bounded run now; do not start a second run automatically.
+
 ## C4 integrated Care contextual preference closure — 2026-12-22 — accepted
 
 **Baseline:** `7757103`. Spec Kit feature: [`specs/008-integrated-care-completion/`](../../specs/008-integrated-care-completion/). Feature 008 is accepted at the requested bounded synthetic Care scope. The previous “partial stop point” below is superseded by this verified closure.
