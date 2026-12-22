@@ -20,7 +20,7 @@
 
 ## Acceptance status
 
-The provider correction is covered by session and repository host assertions. Normal UI hot reload is complete; the matching activity screen still needs a fresh readback to confirm that the explicit preference appears after the correction.
+The provider/projection correction is covered by session and repository host assertions. Normal UI hot reload completed, and the matching activity was reopened afterward; its detail still omitted the saved About her preference. The remaining runtime mismatch is unresolved, so this integrated Care deliverable is not accepted. Do not retry the same correction without new evidence.
 
 ## Open questions
 

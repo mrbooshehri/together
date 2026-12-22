@@ -37,7 +37,7 @@ Review and verify one synthetic Care workflow across Care Overview, Care Kit, Ab
 
 ## Current Implementation and Research Decisions
 
-See [research.md](./research.md). At baseline `7757103`, Care Overview rendered `InventorySummary` from the same provider used by Care Kit, linked to the existing Care Activities and About Her destinations, and included the canonical RemindersPage entry. Runtime reproduced an About Her-to-Care omission because the preference provider filtered all `about.*` categories. The targeted correction lets explicitly contextual About Her favorites, likes/dislikes, interests/wishes and boundaries reach the existing matcher while continuing to exclude `about.details`. Normal-app end-to-end acceptance remains to be completed.
+See [research.md](./research.md). At baseline `7757103`, Care Overview rendered `InventorySummary` from the same provider used by Care Kit, linked to the existing Care Activities and About Her destinations, and included the canonical RemindersPage entry. Runtime reproduced an About Her-to-Care omission because the preference provider filtered all `about.*` categories and the Activity Library retained a preference snapshot. One bounded correction now allows explicitly contextual About Her favorites, likes/dislikes, interests/wishes and boundaries to reach the existing matcher, continues to exclude `about.details`, and watches the existing preference/Cycle providers from the mounted Activity Library. Host assertions pass, but after hot reload and reopening the activity, the runtime detail still omitted the saved matching preference. The blocker remains unresolved; do not mark the integrated workflow accepted.
 
 ## Design References
 
