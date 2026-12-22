@@ -1,5 +1,17 @@
 # Together development progress
 
+## C4 integrated Care contextual preference closure — 2026-12-22 — accepted at bounded scope
+
+**Baseline:** `7757103`. Spec Kit feature: `specs/008-integrated-care-completion/`. This closes the only remaining acceptance item for feature 008; C4 remains the broader D6–D8 checklist.
+
+**Root cause:** `AboutHerCollectionPage` writes the canonical preference through `carePersonalDataCommandsProvider(sessions.care)`. Care → Activities passed the same app-owned `CareApplicationSession` to `CareActivitiesPage`. In contrast, `openActivityLibrary()` from Your Space passed only `sessions.care.activities`, leaving `personalDataSession` null and the general Activity Library on its default empty preference list. The correction passes `sessions.care` through that existing route. No new repository, preference collection, or domain rule was introduced.
+
+**Regression:** The app-shell host test creates an activity in the synthetic app-owned Care session, navigates through Your Space → About her → Likes & dislikes, saves a user-authored explicit contextual preference in the About her UI, then opens activity details through Your Space → Activity Library and Care → Activities. It failed before the route correction because the general library omitted the matching preference; it passes with the correction and verifies the preference card in both routes. `care_activity_library_test.dart` also passed its direct checks: matching context is shown; unrelated context and an expired preference are excluded; Cycle preparation context is shown only when `allowCycleContexts` is true.
+
+**Installed-app evidence:** On the existing emulator, created a synthetic Care activity and explicit About her preference through normal UI. Your Space → Activity Library showed the preference on the matching activity; Care → Activities showed the same canonical preference. Both synthetic records were then deleted through the app UI. No unsafe test runner, uninstall, data clear, reset, or screenshot was used. Application lock remained off, Calendar remained Jalali, and `FLAG_SECURE` remained active. Owner settings were not changed. Production persistence and normal notification delivery remain disabled.
+
+**Verification:** Integrated app-shell regression 1/1; active context/expiry/Cycle matcher test 1/1; scoped `dart analyze lib/app/app_shell.dart test/shell/app_shell_test.dart` found no issues. Managed Flutter hot reload completed with no runtime exception in filtered logs. Earlier accepted inventory, reminder, Cycle, and action-reflection evidence was reused, not repeated. Feature 008 is accepted at its specified synthetic integrated Care scope. Stop; do not start C5 or unrelated C4 work.
+
 ## C4 integrated Care — 2026-12-22 — partial; one runtime check remains
 
 **Baseline:** `7757103`. Spec Kit feature: `specs/008-integrated-care-completion/`. This bounded pass is **not accepted** because the matching contextual preference did not appear in the normal installed-app activity details; see the exact remaining check below.

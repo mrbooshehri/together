@@ -412,6 +412,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       name: "/activities/library",
       builder: (_) => CareActivitiesPage(
         session: sessions.care.activities,
+        personalDataSession: sessions.care,
         presentation: ActivityLibraryPresentation.general,
         onProfile: showProfile,
         onBack: back,

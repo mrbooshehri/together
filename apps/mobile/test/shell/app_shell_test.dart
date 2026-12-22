@@ -8,9 +8,13 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/domain/canonical_care_models.dart'
+    show PreferenceAuthor, PreferenceProvenance;
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/care/care_activity_adapter.dart';
+import 'package:together/features/care/care_preferences_model.dart';
 import 'package:together/features/scheduling/planning_overview_page.dart';
 import "package:together/main.dart";
 
@@ -815,6 +819,118 @@ void main() {
     expect(find.text('Little ways to make her feel loved.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'About her contextual preference reaches activity details through both app routes',
+    (tester) async {
+      await tester.pumpWidget(_returningUserApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TogetherAppShell)),
+      );
+      final application = container.read(applicationSessionsProvider).sessions;
+      const activityName = 'Offer synthetic chamomile tea';
+      final now = DateTime(2026, 12, 22);
+      final activity = createCareActivityDefinition(
+        id: '00000000-0000-4000-8000-000000000101',
+        name: activityName,
+        context: CareContext.everydayCare,
+        createdAt: now,
+        lastModifiedAt: now,
+      );
+      expect(application.care.activities.create(activity, now: now), isNull);
+
+      await tester.tap(find.byTooltip('Profile and settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('your-space-about-her')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Likes & dislikes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add detail'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('about-her-title')),
+        'Synthetic chamomile preference',
+      );
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) => widget is DropdownButtonFormField<PreferenceContext>,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Everyday care').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('about-her-save')));
+      await tester.pumpAndSettle();
+
+      final preference = application.care.preferences.single;
+      expect(preference.title, 'Synthetic chamomile preference');
+      expect(preference.canonicalCategoryCode?.value, 'about.likes');
+      expect(preference.contexts, {PreferenceContext.everyday});
+      expect(preference.authoredBy, PreferenceAuthor.user);
+      expect(preference.provenance, PreferenceProvenance.explicit);
+
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pumpAndSettle();
+      final spaceScroll = find
+          .descendant(
+            of: find.byType(YourSpacePage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Activity Library'),
+        180,
+        scrollable: spaceScroll,
+      );
+      await tester.tap(find.text('Activity Library'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(activityName),
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(activityName));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Your recorded preferences for this context'),
+        findsOneWidget,
+      );
+      expect(find.text('like: Synthetic chamomile preference'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('activity-details-close')));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Care').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Activities').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(activityName),
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(activityName));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Your recorded preferences for this context'),
+        findsOneWidget,
+      );
+      expect(find.text('like: Synthetic chamomile preference'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Your Space opens the Saved Ideas collection', (tester) async {
     await tester.pumpWidget(_returningUserApp());

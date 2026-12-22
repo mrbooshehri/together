@@ -19,7 +19,7 @@
 
 **Goal**: Verify the explicit preference/activity connection and existing privacy visibility conditions.
 
-- [ ] T004 **BLOCKED at runtime readback.** About her showed the synthetic “Enjoys chamomile tea” Like with explicit Everyday care context, and the activity had that context, but its detail view omitted the preference in the observed workflow. The provider/projection correction and focused host checks pass; reopen the matching activity after hot reload and confirm its preference card before marking this task complete. Reuse accepted Cycle evidence unless this workflow reveals a defect.
+- [x] T004 Save a synthetic explicit preference through About her, then verify its matching activity details through both Care → Activities and Your Space → Activity Library. Only active matching context is displayed; unrelated, expired and Cycle-specific context remains excluded unless Cycle eligibility is active and visible. Confirm with the integrated app-shell regression and normal installed-app UI; reuse accepted Cycle evidence.
 
 ## Phase 4: User Story 3 - User-authored Care reminder
 
@@ -29,4 +29,4 @@
 
 ## Phase 5: Bounded closeout
 
-- [x] T006 Review logs, read back lock/calendar settings without changing them, record evidence and the remaining blocker in `PROGRESS.md`, `docs/development/DEVELOPMENT_PLAN.md`, and `docs/development/HANDOVER.md`; perform one bounded convergence review and commit/push normally.
+- [x] T006 Review logs, read back lock/calendar settings without changing them, record the accepted scope and evidence in `PROGRESS.md`, `docs/development/DEVELOPMENT_PLAN.md`, and `docs/development/HANDOVER.md`; commit/push normally and stop at feature 008.

@@ -1,5 +1,19 @@
 # Together Handover
 
+## C4 integrated Care contextual preference closure — 2026-12-22 — accepted
+
+**Baseline:** `7757103`. Spec Kit feature: [`specs/008-integrated-care-completion/`](../../specs/008-integrated-care-completion/). Feature 008 is accepted at the requested bounded synthetic Care scope. The previous “partial stop point” below is superseded by this verified closure.
+
+**Root cause:** `openActivityLibrary()` supplied `sessions.care.activities` to `CareActivitiesPage` but omitted the app-owned `personalDataSession`. Care → Activities did supply `sessions.care`. Since About her saves through the canonical preference command on `sessions.care`, the generic library had no subscribed preference state. `app_shell.dart` now passes the existing `sessions.care` into `personalDataSession`; no second store was added. Existing category, explicit-context, expiry, consent and concealment rules remain in force.
+
+**Regression evidence:** `app_shell_test.dart` navigates the app, creates a preference through About her, and verifies the matching activity detail through both Your Space → Activity Library and Care → Activities. The integrated case failed before the route fix and passed afterward. `care_activity_library_test.dart` passed: explicit matching preferences appear; unrelated contexts and expired preferences do not; preparation/Cycle context appears only when the caller allows Cycle contexts.
+
+**Emulator evidence:** In the existing installed Together app and managed Flutter session, created a synthetic Care activity and a synthetic About her preference through the normal UI. Your Space → Activity Library displayed the matching note; Care → Activities displayed it too. Both synthetic records were deleted through Together UI. Lock remained off; Calendar remained Jalali; `FLAG_SECURE` remained active. No test runner was pointed at the emulator. No app data was cleared, app uninstalled, emulator reset, notification permission requested, or owner preference changed. Production persistence and normal notification delivery remain disabled.
+
+**Verification:** focused app-shell integration test 1/1, context/expiry/Cycle matcher test 1/1, scoped analysis no issues, managed Flutter hot reload and filtered logs showed no runtime exception. Reused accepted inventory, reminder, Cycle and C4 action-reflection evidence without repeating those workflows.
+
+**Stop point:** feature 008 is closed. Do not start C5 or unrelated C4 work without a new explicit request.
+
 ## C4 integrated Care — 2026-12-22 — partial stop point
 
 **Baseline:** `7757103`. Spec Kit feature: [`specs/008-integrated-care-completion/`](../../specs/008-integrated-care-completion/). Do not mark this integrated Care deliverable accepted yet.

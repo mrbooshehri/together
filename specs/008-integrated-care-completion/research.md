@@ -20,7 +20,7 @@
 
 ## Acceptance status
 
-The provider/projection correction is covered by session and repository host assertions. Normal UI hot reload completed, and the matching activity was reopened afterward; its detail still omitted the saved About her preference. The remaining runtime mismatch is unresolved, so this integrated Care deliverable is not accepted. Do not retry the same correction without new evidence.
+The provider/projection correction did not resolve the original route. The confirmed root cause was that `openActivityLibrary()` in `app_shell.dart` constructed `CareActivitiesPage` without `personalDataSession`; the Care → Activities route supplied it. Both routes use the same app-owned Care session and canonical preference source. The generic route now receives that same session and listens to the existing preference/Cycle state. A red/green app-shell regression saves a preference through the About her UI and verifies matching details through both navigation routes. The existing matcher test passes for unrelated context, expired preference and Cycle-specific context while eligibility is absent. The normal installed-app flow also showed the preference through both routes. Synthetic preference and activity records were deleted through Together UI. Feature 008 is accepted at its bounded synthetic workflow scope.
 
 ## Open questions
 
