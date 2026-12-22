@@ -15,6 +15,8 @@ import '../../domain/value_types.dart';
 import '../../storage/database_providers.dart';
 import '../../storage/repository_providers.dart';
 import 'scheduling_sessions.dart';
+import 'reminder_notification_reconciliation.dart';
+import 'reminder_notification_scheduler.dart';
 
 final planningPlansProvider =
     StreamProvider.family<List<MomentPlan>, ApplicationSessions>((ref, app) {
@@ -195,7 +197,7 @@ final reminderOccurrenceReconciliationProvider =
       final start = key.$2;
       final end = reminderOccurrenceWindowEndInclusive(start, key.$3);
       final cycle = cycleState.asData!.value.session;
-      return ref
+      final result = await ref
           .read(schedulingCommandsProvider(application))
           .reconcileOccurrenceWindow(
             startInclusive: start,
@@ -203,7 +205,30 @@ final reminderOccurrenceReconciliationProvider =
             cycleConsentGranted:
                 cycle.enabled && cycle.consent && !cycle.hidden,
           );
+      final query = ReminderOccurrenceQuery(
+        dateRange: RepositoryDateRange(start, end),
+      );
+      final occurrences = _useSession(ref, application)
+          ? await application.scheduling.watchReminderOccurrences(query).first
+          : await ref
+                .read(reminderRepositoryProvider)
+                .watchOccurrences(query)
+                .first;
+      await ref
+          .read(reminderNotificationReconciliationProvider(application))
+          .syncCurrent(occurrences);
+      return result;
     });
+
+final reminderNotificationReconciliationProvider =
+    Provider.family<ReminderNotificationReconciliation, ApplicationSessions>(
+      (ref, application) => ReminderNotificationReconciliation(
+        scheduler: ref.read(reminderNotificationSchedulerProvider),
+        persistOccurrence: ref
+            .read(schedulingCommandsProvider(application))
+            .updateOccurrence,
+      ),
+    );
 
 final reminderOutcomeHistoryProvider =
     StreamProvider.family<

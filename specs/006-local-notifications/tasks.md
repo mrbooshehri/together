@@ -1,0 +1,70 @@
+# Tasks: Local Reminder Notifications
+
+**Input**: Design documents in `specs/006-local-notifications/`.
+
+**Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/scheduler.md`, `quickstart.md`.
+
+**Tests**: Required by the user. Use isolated synthetic data, fake time and recording scheduler doubles. Never invoke real notification posting or permission prompts.
+
+## Phase 1: Setup
+
+**Purpose**: Establish focused test and build baseline without changing user state.
+
+- [X] T001 Record focused existing reminder reconciliation test commands and current Android target/min SDK in `specs/006-local-notifications/research.md`.
+- [X] T002 Confirm normal app mode keeps notification scheduling disabled and preserve application lock/Jalali settings on the existing emulator; record baseline in `specs/006-local-notifications/quickstart.md`.
+
+## Phase 2: Foundational scheduler boundary
+
+**Purpose**: Define a testable adapter whose closed-gate behavior cannot perform real Android work.
+
+- [X] T003 Add the injectable scheduler request/result and no-prompt platform contract in `apps/mobile/lib/features/scheduling/reminder_notification_scheduler.dart`.
+- [X] T004 Add a recording fake and focused contract tests for stable identity, idempotent replacement/cancel, errors and closed-gate no-op behavior in `apps/mobile/test/features/scheduling/reminder_notification_scheduler_test.dart`.
+
+## Phase 3: User Story 1 - Reconcile reminder changes (Priority: P1)
+
+**Goal**: Keep scheduled work aligned with committed canonical occurrences after reminder changes.
+
+**Independent Test**: Synthetic repository results and fake clock produce exactly the desired notification identifiers; repeated reconciliation is stable and obsolete work is canceled without touching unrelated items.
+
+- [X] T005 [US1] Add failing tests for eligible occurrences, three repeated reconciliations, edits, deletion, enable/disable, recurrence/occasion changes and unrelated IDs in `apps/mobile/test/features/scheduling/reminder_notification_reconciliation_test.dart`.
+- [X] T006 [US1] Implement a bounded occurrence-to-scheduler reconciliation service using existing canonical definitions, committed occurrence results and Cycle eligibility in `apps/mobile/lib/features/scheduling/reminder_notification_reconciliation.dart`.
+- [X] T007 [US1] Persist stable notification ID and scheduled/cancelled/failed delivery transitions through existing scheduling commands and repository contracts in `apps/mobile/lib/features/scheduling/scheduling_sessions.dart` and `apps/mobile/lib/features/scheduling/scheduling_data_providers.dart`.
+- [X] T008 [US1] Add the Android inexact one-shot schedule/cancel adapter with generic private payload, channel eligibility and closed production-gate handling in `apps/mobile/android/app/src/main/kotlin/dev/together/together/notifications/AndroidReminderNotificationScheduler.kt`.
+- [X] T009 [US1] Register the internal notification method channel without changing unrelated Android host behavior in `apps/mobile/android/app/src/main/kotlin/dev/together/together/MainActivity.kt`.
+- [X] T010 [US1] Verify synthetic tests for duplicate prevention, cancellation, failure results, generic payload and canonical-state consistency in `apps/mobile/test/features/scheduling/reminder_notification_reconciliation_test.dart`.
+
+## Phase 4: User Story 2 - Reconcile recurrence and lifecycle changes (Priority: P1)
+
+**Goal**: Recompute eligible work after startup, recurrence horizon, reboot/time-zone signals and permission changes without relying on stale platform state.
+
+**Independent Test**: Simulated lifecycle events and permission states trigger the same bounded canonical reconciliation using fake time, with no duplicate or unrelated schedule changes.
+
+- [X] T011 [US2] Add failing fake-lifecycle tests for app start/resume, reboot, time-zone change, permission grant/denial/revocation and scheduling limits in `apps/mobile/test/features/scheduling/reminder_notification_lifecycle_test.dart`; add local-time gap/overlap tests in `apps/mobile/android/app/src/test/kotlin/dev/together/together/notifications/LocalReminderTimeResolverTest.kt`.
+- [X] T012 [US2] Implement lifecycle-driven reconciliation requests and permission-state checks without prompting or persisting personal schedule data outside encrypted canonical storage in `apps/mobile/lib/features/scheduling/reminder_notification_reconciliation.dart` and `apps/mobile/android/app/src/main/kotlin/dev/together/together/notifications/ReminderNotificationLifecycleReceiver.kt`.
+- [X] T013 [US2] Add only the manifest declarations required for the gated Android lifecycle adapter in `apps/mobile/android/app/src/main/AndroidManifest.xml`; verify the closed normal-mode gate cannot schedule alarms or post notifications.
+- [X] T014 [US2] Verify recurrence, restart/reboot simulation, time-zone changes, permission changes and fail-closed behavior with the recording scheduler in `apps/mobile/test/features/scheduling/reminder_notification_lifecycle_test.dart`.
+
+## Phase 5: User Story 3 - Preserve privacy and gate behavior (Priority: P1)
+
+**Goal**: Keep discreet defaults, Cycle consent/concealment rules and normal-mode delivery disabled.
+
+**Independent Test**: Synthetic Cycle states and notification requests prove ineligible work stays canceled/unscheduled, visible payloads are generic, and normal mode produces neither permission prompt nor real notification.
+
+- [X] T015 [US3] Add Cycle consent, concealment, withdrawal and generic-payload tests in `apps/mobile/test/features/scheduling/reminder_notification_privacy_test.dart`.
+- [X] T016 [US3] Integrate current Cycle eligibility and security-gate checks at the canonical reconciliation boundary in `apps/mobile/lib/features/scheduling/reminder_notification_reconciliation.dart`.
+- [X] T017 [US3] Verify focused privacy tests and Settings/Reminders status copy accurately states that normal delivery remains disabled in `apps/mobile/test/features/scheduling/reminder_notification_privacy_test.dart` and `apps/mobile/test/shell/app_shell_test.dart`.
+
+## Phase 6: Verification and closeout
+
+**Purpose**: Verify the deliverable at the accepted gated boundary and record remaining activation evidence.
+
+- [X] T018 Build and install `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` through the managed workflow without clearing app data; verify Settings and Reminders, no permission prompt or delivery, application lock still disabled, Jalali preference retained, and no runtime errors on the visible emulator.
+- [X] T019 Update `docs/development/DEVELOPMENT_PLAN.md`, `PROGRESS.md`, `docs/development/HANDOVER.md`, and `docs/product/ROADMAP.md` with implementation evidence, runtime evidence, and separate production activation/delivery gates.
+- [X] T020 Run bounded Spec Kit convergence against `specs/006-local-notifications/spec.md`, `plan.md`, and `tasks.md`; append only evidenced in-scope gaps, allow one correction attempt, and stop after accepted or blocked status.
+
+## Dependencies and stopping point
+
+- T003–T004 establish the fakeable platform boundary before any story work.
+- User Stories 1–3 are sequential because they share one scheduler and gate boundary; each remains independently testable with the recording scheduler.
+- T018 depends on completion of focused story checks; T019 and T020 close out only this C3 deliverable.
+- Production activation, actual notification delivery, and any feature beyond C3 are outside this stopping point.

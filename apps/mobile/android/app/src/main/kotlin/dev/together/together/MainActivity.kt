@@ -2,6 +2,7 @@ package dev.together.together
 
 import dev.together.together.storage.AndroidDatabaseKeyVault
 import dev.together.together.storage.DatabaseKeyFailure
+import dev.together.together.notifications.AndroidReminderNotificationScheduler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -102,6 +103,50 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        val reminderNotificationScheduler =
+            AndroidReminderNotificationScheduler(applicationContext)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            REMINDER_NOTIFICATIONS_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "consumeReconciliationRequest" -> result.success(
+                        AndroidReminderNotificationScheduler.consumeReconciliationNeeded(
+                            applicationContext,
+                        ),
+                    )
+                    "permissionState" -> result.success(
+                        reminderNotificationScheduler.permissionState(),
+                    )
+                    "schedule" -> {
+                        val arguments = call.arguments as? Map<*, *>
+                            ?: throw IllegalArgumentException("Invalid reminder request")
+                        result.success(reminderNotificationScheduler.schedule(arguments))
+                    }
+                    "cancel" -> {
+                        val arguments = call.arguments as? Map<*, *>
+                            ?: throw IllegalArgumentException("Invalid cancellation request")
+                        val notificationId = (arguments["notificationId"] as? Number)?.toInt()
+                            ?: throw IllegalArgumentException("Invalid notification ID")
+                        result.success(
+                            if (reminderNotificationScheduler.cancel(notificationId)) {
+                                "cancelled"
+                            } else {
+                                "failed"
+                            },
+                        )
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (_: Exception) {
+                result.error(
+                    "ReminderNotificationFailed",
+                    "Reminder scheduling operation was not completed",
+                    null,
+                )
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, KEY_VAULT_CHANNEL)
             .setMethodCallHandler { call, result ->
                 try {
@@ -637,6 +682,8 @@ class MainActivity : FlutterFragmentActivity() {
         const val CALENDAR_PERMISSION_REQUEST = 7312
         const val APP_LOCK_CHANNEL = "dev.together.together/app_lock_v1"
         const val APP_ACTIVITY_CHANNEL = "dev.together.together/app_activity_v1"
+        const val REMINDER_NOTIFICATIONS_CHANNEL =
+            "dev.together.together/reminder_notifications_v1"
         const val DEVICE_CREDENTIAL_REQUEST = 7313
         const val BACKUP_CHANNEL = "dev.together.together/backup_v1"
         const val BACKUP_DOCUMENT_REQUEST = 7314

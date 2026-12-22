@@ -1,5 +1,17 @@
 # Together Calendar Handover
 
+## C3 local reminder notification implementation — 2026-12-22
+
+**Baseline:** `99aca3b`. Spec Kit feature: [`specs/006-local-notifications/`](../../specs/006-local-notifications/). This delivery is accepted at its gated synthetic boundary; production activation and actual notification delivery remain gated and unverified.
+
+**Implementation:** Added an injectable Dart scheduler and a closed-gate wrapper, committed-occurrence upsert/cancellation reconciliation, stable platform IDs, generic private payloads, and an Android inexact one-shot alarm/notification adapter. Permission/channel state is checked without prompting. Boot, wall-clock, time-zone and package-replacement broadcasts set a nonpersonal reconciliation-needed flag; canonical reconciliation is requested when Together starts/resumes. Normal app mode never schedules or posts real notifications because `databasePersistenceGateProvider` remains false. SQLCipher canonical records remain the only source of personal scheduling state. No additional application runtime package was introduced.
+
+**Verification:** Eleven focused Dart scheduler/reconciliation/lifecycle/privacy tests passed, including three repeated reconciliations and stable-ID replacement after an occurrence time edit. The focused scheduling provider and app shell tests passed in the preceding 40-test run. Four Kotlin resolver tests passed for normal IANA-zone conversion and the approved DST gap/overlap policy. The focused application-lock suite passed 8/8. `flutter analyze --no-pub` from `apps/mobile` reported no errors and 22 existing info-level unnecessary-`const` diagnostics. Managed Flutter built and installed the updated debug APK on the existing visible API 36 emulator without clearing app data. Settings readback showed lock off and 30 seconds; Calendar showed Jalali selected; Reminders continued to state delivery is not scheduled. There was no application-auth screen or notification permission prompt. `FLAG_SECURE` remained set, and ADB found no Together alarm or notification record. Managed logs showed no exception or overflow.
+
+**Limitations:** Occurrences without a canonical local date/time/time-zone decision remain unscheduled; no default time is invented. Real reboot restoration from production encrypted records, permission interaction and notification delivery are not activated or verified while the security gate remains closed. The OS may delay inexact alarms. Two pre-existing standalone `calendar_page_storage_test.dart` cases fail because their fixture taps `Unlock Together` without rendering the app lock gate; unchanged from baseline and unrelated. Actual runtime Jalali readback passed.
+
+**Owner state and stop point:** Application lock remains disabled; Jalali preference is retained; production persistence and normal notification delivery remain disabled. No permission was requested, no notification was scheduled, no app data was cleared, and no C4 work started. Stop this deliverable here.
+
 ## Owner-reported application-lock persistence follow-up — 2026-12-21
 
 **Starting checkpoint:** `e13b615`. This follow-up temporarily paused Calendar closeout to check the owner-reported disabled-lock persistence issue.

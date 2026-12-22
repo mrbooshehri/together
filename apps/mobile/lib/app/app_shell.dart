@@ -33,6 +33,10 @@ import "../features/space/your_space_page.dart";
 import "../features/space/data_management_page.dart";
 import "../features/space/about_her_collection.dart";
 import "../features/care/care_personal_data_providers.dart";
+import "../domain/value_types.dart";
+import "../features/scheduling/scheduling_data_providers.dart";
+import "../features/scheduling/reminder_notification_scheduler.dart";
+import "../storage/database_providers.dart";
 
 class TogetherAppShell extends ConsumerStatefulWidget {
   const TogetherAppShell({super.key});
@@ -40,7 +44,8 @@ class TogetherAppShell extends ConsumerStatefulWidget {
   ConsumerState<TogetherAppShell> createState() => _TogetherAppShellState();
 }
 
-class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
+class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
+    with WidgetsBindingObserver {
   AppDestination selected = AppDestination.today;
   final navigators = {
     for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
@@ -51,6 +56,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   bool planningVisible = false;
   bool planningInitialized = false;
   bool spaceVisible = false;
+  bool _checkingReminderReconciliation = false;
   bool spaceInitialized = false;
   bool spaceInitializationPending = false;
   final List<VoidCallback> _afterSpaceInitialization = [];
@@ -66,11 +72,50 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_reconcileRemindersAfterResume());
     _planningEditorObserver = _PlanningEditorObserver((visible) {
       if (mounted && planningEditorVisible != visible) {
         setState(() => planningEditorVisible = visible);
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_reconcileRemindersAfterResume());
+    }
+  }
+
+  Future<void> _reconcileRemindersAfterResume() async {
+    if (_checkingReminderReconciliation || !mounted) return;
+    _checkingReminderReconciliation = true;
+    try {
+      final scheduler = ref.read(reminderNotificationSchedulerProvider);
+      final lifecycleRequested = await scheduler
+          .consumeLifecycleReconciliationRequest();
+      if (!mounted) return;
+      if (!lifecycleRequested && !ref.read(databasePersistenceGateProvider)) {
+        return;
+      }
+      final application = ref.read(applicationSessionsProvider).sessions;
+      final now = application.clock();
+      final start = LocalDate(now.year, now.month, now.day);
+      final key = (application, start, 30);
+      ref.invalidate(reminderOccurrenceReconciliationProvider(key));
+      await ref.read(reminderOccurrenceReconciliationProvider(key).future);
+    } catch (_) {
+      debugPrint('Reminder lifecycle reconciliation was unavailable.');
+    } finally {
+      _checkingReminderReconciliation = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   void sessionChanged() =>

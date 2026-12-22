@@ -14,6 +14,7 @@ import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import '../calendar/calendar_scheduled_records.dart';
 import 'scheduling_data_providers.dart';
+import 'reminder_notification_scheduler.dart';
 
 final class RemindersPage extends ConsumerWidget {
   const RemindersPage({
@@ -174,6 +175,21 @@ final class RemindersPage extends ConsumerWidget {
                                         );
                                       }
                                       if (value == 'delete') {
+                                        final scheduler = ref.read(
+                                          reminderNotificationSchedulerProvider,
+                                        );
+                                        for (final occurrence
+                                            in occurrences.asData?.value ??
+                                                const <ReminderOccurrence>[]) {
+                                          if (occurrence.reminderId ==
+                                                  reminder.id &&
+                                              occurrence.notificationId !=
+                                                  null) {
+                                            await scheduler.cancel(
+                                              occurrence.notificationId!,
+                                            );
+                                          }
+                                        }
                                         await commands.deleteReminderAndHistory(
                                           reminder.id,
                                         );
