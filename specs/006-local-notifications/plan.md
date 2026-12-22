@@ -4,7 +4,7 @@
 
 ## Summary
 
-Connect existing canonical reminder occurrences to an Android local notification scheduler using an internal Dart scheduler contract and an Android platform adapter. Reconciliation remains the source of desired state. Delivery stays behind the existing production persistence/security gate. A separate permission controller may show Android's `POST_NOTIFICATIONS` dialog only after an explicit user action; permission status and settings access remain independent of delivery. No new runtime package, exact-alarm permission, or actual notification delivery is introduced.
+Connect existing canonical reminder occurrences to an Android local notification scheduler using an internal Dart scheduler contract and an Android platform adapter. Reconciliation remains the source of desired state. Delivery stays behind the existing production persistence/security gate. A separate permission controller may show Android's `POST_NOTIFICATIONS` dialog only after an explicit user action; permission status and settings access remain independent of delivery. D5 also persists message-linked reminder metadata and occurrence state in the existing SQLCipher foundation schema and routes those occurrences through the same scheduler service. No new runtime package, exact-alarm permission, normal-mode delivery, or message sending is introduced.
 
 ## Technical Context
 
@@ -12,7 +12,7 @@ Connect existing canonical reminder occurrences to an Android local notification
 
 **Primary Dependencies**: Existing Flutter/Riverpod/scheduling repositories and providers; Android SDK `AlarmManager`, `NotificationManager`, notification channels and broadcast receivers; existing Flutter platform-channel support. No new application runtime dependency.
 
-**Storage**: Existing canonical reminder definitions and SQLCipher-backed durable occurrence records remain authoritative. Platform scheduling state is derived from these records; no personal schedule copy is stored in unencrypted app preferences.
+**Storage**: Existing canonical reminder definitions and SQLCipher-backed durable occurrence records remain authoritative. Message reminders use a dedicated encrypted table and occurrence table because their canonical parent is a Personal Message, not a general ReminderDefinition. Platform scheduling state is derived from these records; no personal schedule copy is stored in unencrypted app preferences.
 
 **Testing**: Focused Flutter unit/provider/widget tests with fake clock, scheduler double and permission-controller fake; focused Android host tests where supported by existing Gradle configuration; normal app-mode APK build/install and runtime checks for no implicit permission prompt, the explicit native permission dialog, and closed-gate no-delivery behavior. Existing lock and Gregorian/Jalali values are read back without changing them.
 

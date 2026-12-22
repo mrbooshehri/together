@@ -91,3 +91,15 @@ T021–T024 extend C3's explicit user action path only. Permission-state collect
 - [X] T029 Complete the C3 acceptance record for isolated synthetic delivery while preserving the separately gated production activation and unrelated Calendar, holiday and external blockers in `docs/development/DEVELOPMENT_PLAN.md`.
 
 T026–T029 apply only to the separate `dev.together.together.syntheticnotificationtest` debug identity. They do not open the production database or notification-delivery gates and do not alter the normal Together application identity.
+
+## Phase 9: D5 message-linked reminder persistence and scheduling
+
+**Purpose**: Connect approved Message Treasury reminders to encrypted persistence and the existing shared occurrence/scheduler path without changing authored-message behavior or production gates.
+
+- [X] T030 Add schema v15 tables and migration for encrypted message reminder metadata and occurrence state, with canonical Personal Message foreign-key cascade and no duplicated authored content.
+- [X] T031 Route persistent Message Details/editor and Message Treasury lifecycle commands through the message reminder repository; preserve session behavior, occasion suspension, sent completion, archive choice, cancellation and deletion semantics.
+- [X] T032 Project eligible message reminders to the existing `ReminderOccurrence` domain and shared notification reconciler, preserving stable IDs and cancelling obsolete work before message deletion.
+- [ ] T033 Extend the isolated synthetic test app to create/edit/restart/reconcile/cancel/delete a message-linked reminder with synthetic encrypted data and actual generic Android notification delivery; verify the v14→v15 migration and repeated-reconciliation idempotence without running the Flutter integration runner on the owner emulator.
+- [ ] T034 Run focused validation and independent review, record actual evidence and remaining gates, and stop at this D5 deliverable.
+
+T030–T034 remain within D5. They do not activate normal production persistence or delivery, start D6, change owner settings, send authored messages, or revisit accepted C2/C3 evidence.

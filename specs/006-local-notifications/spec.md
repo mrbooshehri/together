@@ -6,6 +6,8 @@
 
 **Status**: Implemented — gated production scheduler, explicit Android permission flow, and isolated synthetic delivery verification
 
+**D5 MessageReminder follow-up**: Schema/repository/application integration implemented; isolated runtime acceptance remains pending until synthetic reminder delivery, process-restart recovery, cancellation and cleanup are verified.
+
 **Input**: User description: "$speckit-specify Start C3 — Local notification implementation. Baseline: 99aca3b. Follow the approved Together constitution and Spec Kit methodology. Complete the approved local notification implementation behind the existing production security gate. Reuse canonical reminder definitions, durable occurrence records and existing reconciliation logic. Implement Android local notification scheduling and cancellation. Support reminder edits, deletion, enable/disable, recurrence, reboot, time-zone changes and relevant permission changes. Prevent duplicate and obsolete notifications. Preserve approved notification privacy defaults and Cycle consent. Keep notifications consistent with canonical reminder occurrences. Reuse existing Settings and Reminders destinations. Verify with synthetic records and isolated scheduler test doubles. Build and install an updated APK. Keep production persistence and normal notification delivery disabled; do not schedule actual notifications or request notification permissions in normal application mode. Preserve owner’s disabled application-lock preference and Gregorian/Jalali behavior. Report implementation acceptance separately from production activation and actual delivery verification. Update progress and remaining-work records. Stop after this deliverable; do not start C4."
 
 **C3 follow-up input**: The owner authorized a standard Android notification permission workflow. Permission may be requested after an explicit user action in Settings or Reminders, independent from the production delivery gate. No automatic or repeated request is allowed; actual scheduling/delivery remains gated.
@@ -60,6 +62,20 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 4. **Given** the user explicitly selects Enable notifications in Settings or Reminders, **When** Android has not previously answered the request, **Then** Together shows the native permission dialog and reports granted, denied, or dismissed without changing delivery-gate state. After denial or dismissal, Together offers Android notification settings instead of repeatedly prompting.
 5. **Given** the isolated synthetic notification test app has permission, **When** it schedules, edits, restarts, cancels and deletes synthetic reminders, **Then** the shared Android scheduler delivers only generic notification content once, removes obsolete work, and leaves the normal Together app and its closed production gate unchanged.
 
+### User Story 4 - Schedule message-linked reminders (Priority: P1)
+
+As a Together user, I want my reminders linked to authored Message Treasury items to survive restart and use the shared reminder scheduler so edits and lifecycle changes do not create stale or duplicate notifications.
+
+**Independent Test**: In the isolated encrypted synthetic application, create a synthetic authored message and linked reminder through repository/application commands; edit it, reopen the encrypted store, reconcile twice, then cancel and delete it while inspecting shared scheduler requests and occurrence rows.
+
+**Acceptance Scenarios**:
+
+1. **Given** an authored synthetic message and an active linked reminder, **When** the reminder is created and the app process is restarted, **Then** encrypted persistence recovers the same reminder ID, message relationship, civil schedule and stable occurrence identity.
+2. **Given** a scheduled linked reminder is edited, **When** shared occurrence reconciliation runs, **Then** the old request is replaced or cancelled and at most one current notification uses generic private content.
+3. **Given** a linked reminder is paused, resumed, cancelled, archived with cancellation, completed by the user's sent confirmation, or deleted with its message, **When** reconciliation or deletion completes, **Then** obsolete platform work is cancelled while existing Message Treasury lifecycle choices remain intact.
+4. **Given** a message-linked reminder is stored, **When** the database is inspected through its domain repository, **Then** it references the canonical authored message and does not duplicate message title, body or private note.
+5. **Given** reconciliation runs repeatedly or the app restarts, **When** the same linked reminder remains eligible, **Then** the existing occurrence and Android notification identity are reused and no authored message is automatically sent.
+
 ### Edge Cases
 
 - Multiple reconciliation triggers occur for the same occurrence before or after process restart.
@@ -89,6 +105,9 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **FR-011**: Permission denial, revocation, platform scheduling failure, unavailable storage or a closed security gate MUST leave canonical reminder data intact and MUST be reported without falsely claiming a notification was scheduled.
 - **FR-012**: The deliverable MUST provide isolated synthetic verification of scheduling, cancellation, idempotency, privacy and lifecycle reconciliation. Actual Android notification delivery MAY be exercised only from a separately identified debug test app with independent synthetic encrypted data and permission; normal Together application mode MUST remain unable to schedule or deliver while the production gate is closed.
 - **FR-013**: Android notification permission MUST be independent from the production delivery gate. An explicit user action MAY request permission through Android's native system dialog; Together MUST report granted, denied, dismissed, disabled, and subsequently revoked states, MUST NOT request again after denial or dismissal, and MUST provide a route to Android notification settings when permission needs changing.
+- **FR-014**: Message-linked reminders MUST persist their schedule and lifecycle metadata in the encrypted repository, retain a canonical relationship to the authored message, and MUST NOT copy message content into reminder or occurrence records.
+- **FR-015**: Message-linked reminders MUST use the existing bounded occurrence reconciliation and notification scheduler. Edits and lifecycle transitions MUST prevent obsolete or duplicate work, and deleting the message MUST cancel currently scheduled work before cascading linked encrypted records.
+- **FR-016**: Message-linked reminder notifications MUST use approved generic content and MUST NOT send an authored message automatically.
 
 ### Key Entities
 
@@ -108,6 +127,7 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **SC-005**: The updated app can be installed on the existing emulator without clearing app data, and preserves the disabled application-lock preference and saved Gregorian/Jalali preference.
 - **SC-006**: The existing emulator displays the genuine Android permission dialog only after the explicit user action. Granting permission changes the reported OS permission state but leaves notification scheduling and delivery disabled while the production security gate is closed.
 - **SC-007**: On the existing emulator, the separate synthetic test app delivers one generic Android reminder after edit and process restart, delivers none for cancelled/deleted reminders or the obsolete edited time, and cleans its synthetic encrypted records and scheduled/visible notifications without changing Together state.
+- **SC-008**: In the isolated encrypted synthetic application, linked reminder create/edit/reopen/reconcile/cancel/delete retains canonical message relationships and stable occurrence identity; repeated reconciliation leaves at most one current generic Android notification and deletion cancels platform work before encrypted rows cascade.
 
 ## Assumptions
 

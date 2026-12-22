@@ -161,7 +161,7 @@ void main() {
     },
   );
 
-  test('v13 to v14 migration preserves existing plans and links', () async {
+  test('v13 to v15 migration preserves existing plans and links', () async {
     final plan = MomentPlan(
       id: _id(10),
       title: 'Existing synthetic plan',
@@ -185,6 +185,8 @@ void main() {
     );
     await planning.addPlanInspirationLink(link);
 
+    await database.customStatement('DROP TABLE message_reminder_occurrences');
+    await database.customStatement('DROP TABLE message_reminders');
     await database.customStatement('DROP TABLE personal_messages');
     await database.customStatement('DROP TABLE message_categories');
     await database.customStatement('PRAGMA user_version = 13');
@@ -203,11 +205,11 @@ void main() {
       DriftRecordedActionRepository(database, guard),
     );
 
-    expect(foundationSchemaVersion, 14);
+    expect(foundationSchemaVersion, 15);
     expect(
       (await database.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      14,
+      15,
     );
     expect((await planning.findPlan(plan.id))?.title, plan.title);
     final migratedLink =

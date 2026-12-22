@@ -283,7 +283,7 @@ void main() {
         verifiedArchive,
         passphrase,
       );
-      expect(preview.schemaVersion, 14);
+      expect(preview.schemaVersion, 15);
       expect(preview.domains, contains('Saved Ideas and Message Treasury'));
       final afterPreview = target.state.database! as TogetherFoundationDatabase;
       expect(

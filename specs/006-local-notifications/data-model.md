@@ -2,6 +2,14 @@
 
 ## Canonical entities (existing)
 
+### MessageReminder
+
+Message reminder metadata is encrypted in `message_reminders` and references one canonical `PersonalMessage` ID with cascade deletion. It stores only reminder identity, specific-date or occasion-relative schedule inputs, local time/time-zone, status and timestamps. It never stores authored content. Occasion IDs are retained without a foreign key so deleting an occasion can suspend a reminder while retaining the approved reference.
+
+### MessageReminderOccurrence
+
+Message-linked schedule occurrences are encrypted in `message_reminder_occurrences`, uniquely keyed by reminder and recurrence date. Each row stores a stable occurrence ID, selected civil date/time/time-zone decision, optional Android notification ID and existing delivery-state code. This separate table is necessary because general `ReminderOccurrences` references `ReminderDefinitions`; message reminders do not become general reminder definitions. The rows are projected to the existing `ReminderOccurrence` domain type and reconciled by the shared notification service.
+
 ### ReminderDefinition
 
 Owned by the existing scheduling domain/repository. Relevant fields: `id`, `title`, `trigger`, `recurrence`, and `enabled`. An occasion trigger references its canonical occasion and stage rules. Cycle-dependent trigger conditions retain their current consent dependency.

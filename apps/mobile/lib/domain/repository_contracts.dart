@@ -10,6 +10,7 @@ import 'planning_budget.dart';
 import 'personal_message.dart';
 import 'plan_inspiration_link.dart';
 import 'recorded_actions.dart';
+import 'message_reminder.dart';
 import 'reminder_models.dart';
 import 'reminder_reconciliation.dart';
 import 'saved_idea.dart';
@@ -428,6 +429,26 @@ abstract interface class MessageTreasuryRepository {
   Future<void> saveCustomCategory(MessageCategory category);
   Future<void> save(PersonalMessage message, {required bool isNew});
   Future<void> delete(UuidV4 id);
+}
+
+/// Durable, content-free message reminder metadata. Authored content remains
+/// owned exclusively by [MessageTreasuryRepository].
+abstract interface class MessageReminderRepository {
+  Future<MessageReminder?> findById(UuidV4 id);
+  Stream<List<MessageReminder>> watchAll();
+  Stream<List<MessageReminder>> watchForMessage(UuidV4 messageId);
+  Future<void> save(MessageReminder reminder, {required bool isNew});
+  Future<void> deleteForMessage(UuidV4 messageId);
+  Future<void> suspendForOccasion(UuidV4 occasionId, UtcInstant at);
+  Future<List<ReminderOccurrence>> occurrences(ReminderOccurrenceQuery query);
+  Future<void> reconcile({
+    required Iterable<MessageReminder> reminders,
+    required Map<UuidV4, LocalDate> occasionDates,
+    required LocalDate startInclusive,
+    required LocalDate endInclusive,
+    required UtcInstant now,
+  });
+  Future<void> updateOccurrence(ReminderOccurrence occurrence);
 }
 
 /// Raw availability inputs are observed as one consistent configuration

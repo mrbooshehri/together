@@ -16964,6 +16964,1152 @@ class PersonalMessagesCompanion extends UpdateCompanion<PersonalMessageRow> {
   }
 }
 
+class $MessageRemindersTable extends MessageReminders
+    with TableInfo<$MessageRemindersTable, MessageReminderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageRemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  @override
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES personal_messages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _scheduleKindCodeMeta = const VerificationMeta(
+    'scheduleKindCode',
+  );
+  @override
+  late final GeneratedColumn<String> scheduleKindCode = GeneratedColumn<String>(
+    'schedule_kind_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localDateMeta = const VerificationMeta(
+    'localDate',
+  );
+  @override
+  late final GeneratedColumn<String> localDate = GeneratedColumn<String>(
+    'local_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occasionIdMeta = const VerificationMeta(
+    'occasionId',
+  );
+  @override
+  late final GeneratedColumn<String> occasionId = GeneratedColumn<String>(
+    'occasion_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _offsetDaysMeta = const VerificationMeta(
+    'offsetDays',
+  );
+  @override
+  late final GeneratedColumn<int> offsetDays = GeneratedColumn<int>(
+    'offset_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localTimeMeta = const VerificationMeta(
+    'localTime',
+  );
+  @override
+  late final GeneratedColumn<String> localTime = GeneratedColumn<String>(
+    'local_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timeZoneIdMeta = const VerificationMeta(
+    'timeZoneId',
+  );
+  @override
+  late final GeneratedColumn<String> timeZoneId = GeneratedColumn<String>(
+    'time_zone_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusCodeMeta = const VerificationMeta(
+    'statusCode',
+  );
+  @override
+  late final GeneratedColumn<String> statusCode = GeneratedColumn<String>(
+    'status_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMicrosMeta = const VerificationMeta(
+    'createdAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMicros = GeneratedColumn<int>(
+    'created_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedAtMicrosMeta = const VerificationMeta(
+    'modifiedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> modifiedAtMicros = GeneratedColumn<int>(
+    'modified_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    messageId,
+    scheduleKindCode,
+    localDate,
+    occasionId,
+    offsetDays,
+    localTime,
+    timeZoneId,
+    statusCode,
+    createdAtMicros,
+    modifiedAtMicros,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageReminderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('schedule_kind_code')) {
+      context.handle(
+        _scheduleKindCodeMeta,
+        scheduleKindCode.isAcceptableOrUnknown(
+          data['schedule_kind_code']!,
+          _scheduleKindCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleKindCodeMeta);
+    }
+    if (data.containsKey('local_date')) {
+      context.handle(
+        _localDateMeta,
+        localDate.isAcceptableOrUnknown(data['local_date']!, _localDateMeta),
+      );
+    }
+    if (data.containsKey('occasion_id')) {
+      context.handle(
+        _occasionIdMeta,
+        occasionId.isAcceptableOrUnknown(data['occasion_id']!, _occasionIdMeta),
+      );
+    }
+    if (data.containsKey('offset_days')) {
+      context.handle(
+        _offsetDaysMeta,
+        offsetDays.isAcceptableOrUnknown(data['offset_days']!, _offsetDaysMeta),
+      );
+    }
+    if (data.containsKey('local_time')) {
+      context.handle(
+        _localTimeMeta,
+        localTime.isAcceptableOrUnknown(data['local_time']!, _localTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localTimeMeta);
+    }
+    if (data.containsKey('time_zone_id')) {
+      context.handle(
+        _timeZoneIdMeta,
+        timeZoneId.isAcceptableOrUnknown(
+          data['time_zone_id']!,
+          _timeZoneIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timeZoneIdMeta);
+    }
+    if (data.containsKey('status_code')) {
+      context.handle(
+        _statusCodeMeta,
+        statusCode.isAcceptableOrUnknown(data['status_code']!, _statusCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusCodeMeta);
+    }
+    if (data.containsKey('created_at_micros')) {
+      context.handle(
+        _createdAtMicrosMeta,
+        createdAtMicros.isAcceptableOrUnknown(
+          data['created_at_micros']!,
+          _createdAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMicrosMeta);
+    }
+    if (data.containsKey('modified_at_micros')) {
+      context.handle(
+        _modifiedAtMicrosMeta,
+        modifiedAtMicros.isAcceptableOrUnknown(
+          data['modified_at_micros']!,
+          _modifiedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedAtMicrosMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageReminderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageReminderRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      scheduleKindCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule_kind_code'],
+      )!,
+      localDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_date'],
+      ),
+      occasionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occasion_id'],
+      ),
+      offsetDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}offset_days'],
+      ),
+      localTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_time'],
+      )!,
+      timeZoneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_zone_id'],
+      )!,
+      statusCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_code'],
+      )!,
+      createdAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_micros'],
+      )!,
+      modifiedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}modified_at_micros'],
+      )!,
+    );
+  }
+
+  @override
+  $MessageRemindersTable createAlias(String alias) {
+    return $MessageRemindersTable(attachedDatabase, alias);
+  }
+}
+
+class MessageReminderRow extends DataClass
+    implements Insertable<MessageReminderRow> {
+  final String id;
+  final String messageId;
+  final String scheduleKindCode;
+  final String? localDate;
+  final String? occasionId;
+  final int? offsetDays;
+  final String localTime;
+  final String timeZoneId;
+  final String statusCode;
+  final int createdAtMicros;
+  final int modifiedAtMicros;
+  const MessageReminderRow({
+    required this.id,
+    required this.messageId,
+    required this.scheduleKindCode,
+    this.localDate,
+    this.occasionId,
+    this.offsetDays,
+    required this.localTime,
+    required this.timeZoneId,
+    required this.statusCode,
+    required this.createdAtMicros,
+    required this.modifiedAtMicros,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['message_id'] = Variable<String>(messageId);
+    map['schedule_kind_code'] = Variable<String>(scheduleKindCode);
+    if (!nullToAbsent || localDate != null) {
+      map['local_date'] = Variable<String>(localDate);
+    }
+    if (!nullToAbsent || occasionId != null) {
+      map['occasion_id'] = Variable<String>(occasionId);
+    }
+    if (!nullToAbsent || offsetDays != null) {
+      map['offset_days'] = Variable<int>(offsetDays);
+    }
+    map['local_time'] = Variable<String>(localTime);
+    map['time_zone_id'] = Variable<String>(timeZoneId);
+    map['status_code'] = Variable<String>(statusCode);
+    map['created_at_micros'] = Variable<int>(createdAtMicros);
+    map['modified_at_micros'] = Variable<int>(modifiedAtMicros);
+    return map;
+  }
+
+  MessageRemindersCompanion toCompanion(bool nullToAbsent) {
+    return MessageRemindersCompanion(
+      id: Value(id),
+      messageId: Value(messageId),
+      scheduleKindCode: Value(scheduleKindCode),
+      localDate: localDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localDate),
+      occasionId: occasionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occasionId),
+      offsetDays: offsetDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(offsetDays),
+      localTime: Value(localTime),
+      timeZoneId: Value(timeZoneId),
+      statusCode: Value(statusCode),
+      createdAtMicros: Value(createdAtMicros),
+      modifiedAtMicros: Value(modifiedAtMicros),
+    );
+  }
+
+  factory MessageReminderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageReminderRow(
+      id: serializer.fromJson<String>(json['id']),
+      messageId: serializer.fromJson<String>(json['messageId']),
+      scheduleKindCode: serializer.fromJson<String>(json['scheduleKindCode']),
+      localDate: serializer.fromJson<String?>(json['localDate']),
+      occasionId: serializer.fromJson<String?>(json['occasionId']),
+      offsetDays: serializer.fromJson<int?>(json['offsetDays']),
+      localTime: serializer.fromJson<String>(json['localTime']),
+      timeZoneId: serializer.fromJson<String>(json['timeZoneId']),
+      statusCode: serializer.fromJson<String>(json['statusCode']),
+      createdAtMicros: serializer.fromJson<int>(json['createdAtMicros']),
+      modifiedAtMicros: serializer.fromJson<int>(json['modifiedAtMicros']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'messageId': serializer.toJson<String>(messageId),
+      'scheduleKindCode': serializer.toJson<String>(scheduleKindCode),
+      'localDate': serializer.toJson<String?>(localDate),
+      'occasionId': serializer.toJson<String?>(occasionId),
+      'offsetDays': serializer.toJson<int?>(offsetDays),
+      'localTime': serializer.toJson<String>(localTime),
+      'timeZoneId': serializer.toJson<String>(timeZoneId),
+      'statusCode': serializer.toJson<String>(statusCode),
+      'createdAtMicros': serializer.toJson<int>(createdAtMicros),
+      'modifiedAtMicros': serializer.toJson<int>(modifiedAtMicros),
+    };
+  }
+
+  MessageReminderRow copyWith({
+    String? id,
+    String? messageId,
+    String? scheduleKindCode,
+    Value<String?> localDate = const Value.absent(),
+    Value<String?> occasionId = const Value.absent(),
+    Value<int?> offsetDays = const Value.absent(),
+    String? localTime,
+    String? timeZoneId,
+    String? statusCode,
+    int? createdAtMicros,
+    int? modifiedAtMicros,
+  }) => MessageReminderRow(
+    id: id ?? this.id,
+    messageId: messageId ?? this.messageId,
+    scheduleKindCode: scheduleKindCode ?? this.scheduleKindCode,
+    localDate: localDate.present ? localDate.value : this.localDate,
+    occasionId: occasionId.present ? occasionId.value : this.occasionId,
+    offsetDays: offsetDays.present ? offsetDays.value : this.offsetDays,
+    localTime: localTime ?? this.localTime,
+    timeZoneId: timeZoneId ?? this.timeZoneId,
+    statusCode: statusCode ?? this.statusCode,
+    createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+    modifiedAtMicros: modifiedAtMicros ?? this.modifiedAtMicros,
+  );
+  MessageReminderRow copyWithCompanion(MessageRemindersCompanion data) {
+    return MessageReminderRow(
+      id: data.id.present ? data.id.value : this.id,
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      scheduleKindCode: data.scheduleKindCode.present
+          ? data.scheduleKindCode.value
+          : this.scheduleKindCode,
+      localDate: data.localDate.present ? data.localDate.value : this.localDate,
+      occasionId: data.occasionId.present
+          ? data.occasionId.value
+          : this.occasionId,
+      offsetDays: data.offsetDays.present
+          ? data.offsetDays.value
+          : this.offsetDays,
+      localTime: data.localTime.present ? data.localTime.value : this.localTime,
+      timeZoneId: data.timeZoneId.present
+          ? data.timeZoneId.value
+          : this.timeZoneId,
+      statusCode: data.statusCode.present
+          ? data.statusCode.value
+          : this.statusCode,
+      createdAtMicros: data.createdAtMicros.present
+          ? data.createdAtMicros.value
+          : this.createdAtMicros,
+      modifiedAtMicros: data.modifiedAtMicros.present
+          ? data.modifiedAtMicros.value
+          : this.modifiedAtMicros,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageReminderRow(')
+          ..write('id: $id, ')
+          ..write('messageId: $messageId, ')
+          ..write('scheduleKindCode: $scheduleKindCode, ')
+          ..write('localDate: $localDate, ')
+          ..write('occasionId: $occasionId, ')
+          ..write('offsetDays: $offsetDays, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZoneId: $timeZoneId, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('modifiedAtMicros: $modifiedAtMicros')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    messageId,
+    scheduleKindCode,
+    localDate,
+    occasionId,
+    offsetDays,
+    localTime,
+    timeZoneId,
+    statusCode,
+    createdAtMicros,
+    modifiedAtMicros,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageReminderRow &&
+          other.id == this.id &&
+          other.messageId == this.messageId &&
+          other.scheduleKindCode == this.scheduleKindCode &&
+          other.localDate == this.localDate &&
+          other.occasionId == this.occasionId &&
+          other.offsetDays == this.offsetDays &&
+          other.localTime == this.localTime &&
+          other.timeZoneId == this.timeZoneId &&
+          other.statusCode == this.statusCode &&
+          other.createdAtMicros == this.createdAtMicros &&
+          other.modifiedAtMicros == this.modifiedAtMicros);
+}
+
+class MessageRemindersCompanion extends UpdateCompanion<MessageReminderRow> {
+  final Value<String> id;
+  final Value<String> messageId;
+  final Value<String> scheduleKindCode;
+  final Value<String?> localDate;
+  final Value<String?> occasionId;
+  final Value<int?> offsetDays;
+  final Value<String> localTime;
+  final Value<String> timeZoneId;
+  final Value<String> statusCode;
+  final Value<int> createdAtMicros;
+  final Value<int> modifiedAtMicros;
+  final Value<int> rowid;
+  const MessageRemindersCompanion({
+    this.id = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.scheduleKindCode = const Value.absent(),
+    this.localDate = const Value.absent(),
+    this.occasionId = const Value.absent(),
+    this.offsetDays = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZoneId = const Value.absent(),
+    this.statusCode = const Value.absent(),
+    this.createdAtMicros = const Value.absent(),
+    this.modifiedAtMicros = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageRemindersCompanion.insert({
+    required String id,
+    required String messageId,
+    required String scheduleKindCode,
+    this.localDate = const Value.absent(),
+    this.occasionId = const Value.absent(),
+    this.offsetDays = const Value.absent(),
+    required String localTime,
+    required String timeZoneId,
+    required String statusCode,
+    required int createdAtMicros,
+    required int modifiedAtMicros,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       messageId = Value(messageId),
+       scheduleKindCode = Value(scheduleKindCode),
+       localTime = Value(localTime),
+       timeZoneId = Value(timeZoneId),
+       statusCode = Value(statusCode),
+       createdAtMicros = Value(createdAtMicros),
+       modifiedAtMicros = Value(modifiedAtMicros);
+  static Insertable<MessageReminderRow> custom({
+    Expression<String>? id,
+    Expression<String>? messageId,
+    Expression<String>? scheduleKindCode,
+    Expression<String>? localDate,
+    Expression<String>? occasionId,
+    Expression<int>? offsetDays,
+    Expression<String>? localTime,
+    Expression<String>? timeZoneId,
+    Expression<String>? statusCode,
+    Expression<int>? createdAtMicros,
+    Expression<int>? modifiedAtMicros,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (messageId != null) 'message_id': messageId,
+      if (scheduleKindCode != null) 'schedule_kind_code': scheduleKindCode,
+      if (localDate != null) 'local_date': localDate,
+      if (occasionId != null) 'occasion_id': occasionId,
+      if (offsetDays != null) 'offset_days': offsetDays,
+      if (localTime != null) 'local_time': localTime,
+      if (timeZoneId != null) 'time_zone_id': timeZoneId,
+      if (statusCode != null) 'status_code': statusCode,
+      if (createdAtMicros != null) 'created_at_micros': createdAtMicros,
+      if (modifiedAtMicros != null) 'modified_at_micros': modifiedAtMicros,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageRemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? messageId,
+    Value<String>? scheduleKindCode,
+    Value<String?>? localDate,
+    Value<String?>? occasionId,
+    Value<int?>? offsetDays,
+    Value<String>? localTime,
+    Value<String>? timeZoneId,
+    Value<String>? statusCode,
+    Value<int>? createdAtMicros,
+    Value<int>? modifiedAtMicros,
+    Value<int>? rowid,
+  }) {
+    return MessageRemindersCompanion(
+      id: id ?? this.id,
+      messageId: messageId ?? this.messageId,
+      scheduleKindCode: scheduleKindCode ?? this.scheduleKindCode,
+      localDate: localDate ?? this.localDate,
+      occasionId: occasionId ?? this.occasionId,
+      offsetDays: offsetDays ?? this.offsetDays,
+      localTime: localTime ?? this.localTime,
+      timeZoneId: timeZoneId ?? this.timeZoneId,
+      statusCode: statusCode ?? this.statusCode,
+      createdAtMicros: createdAtMicros ?? this.createdAtMicros,
+      modifiedAtMicros: modifiedAtMicros ?? this.modifiedAtMicros,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (scheduleKindCode.present) {
+      map['schedule_kind_code'] = Variable<String>(scheduleKindCode.value);
+    }
+    if (localDate.present) {
+      map['local_date'] = Variable<String>(localDate.value);
+    }
+    if (occasionId.present) {
+      map['occasion_id'] = Variable<String>(occasionId.value);
+    }
+    if (offsetDays.present) {
+      map['offset_days'] = Variable<int>(offsetDays.value);
+    }
+    if (localTime.present) {
+      map['local_time'] = Variable<String>(localTime.value);
+    }
+    if (timeZoneId.present) {
+      map['time_zone_id'] = Variable<String>(timeZoneId.value);
+    }
+    if (statusCode.present) {
+      map['status_code'] = Variable<String>(statusCode.value);
+    }
+    if (createdAtMicros.present) {
+      map['created_at_micros'] = Variable<int>(createdAtMicros.value);
+    }
+    if (modifiedAtMicros.present) {
+      map['modified_at_micros'] = Variable<int>(modifiedAtMicros.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageRemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('messageId: $messageId, ')
+          ..write('scheduleKindCode: $scheduleKindCode, ')
+          ..write('localDate: $localDate, ')
+          ..write('occasionId: $occasionId, ')
+          ..write('offsetDays: $offsetDays, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZoneId: $timeZoneId, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('createdAtMicros: $createdAtMicros, ')
+          ..write('modifiedAtMicros: $modifiedAtMicros, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MessageReminderOccurrencesTable extends MessageReminderOccurrences
+    with
+        TableInfo<
+          $MessageReminderOccurrencesTable,
+          MessageReminderOccurrenceRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageReminderOccurrencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reminderIdMeta = const VerificationMeta(
+    'reminderId',
+  );
+  @override
+  late final GeneratedColumn<String> reminderId = GeneratedColumn<String>(
+    'reminder_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES message_reminders (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _recurrenceDateMeta = const VerificationMeta(
+    'recurrenceDate',
+  );
+  @override
+  late final GeneratedColumn<String> recurrenceDate = GeneratedColumn<String>(
+    'recurrence_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _decisionJsonMeta = const VerificationMeta(
+    'decisionJson',
+  );
+  @override
+  late final GeneratedColumn<String> decisionJson = GeneratedColumn<String>(
+    'decision_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notificationIdMeta = const VerificationMeta(
+    'notificationId',
+  );
+  @override
+  late final GeneratedColumn<int> notificationId = GeneratedColumn<int>(
+    'notification_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deliveryStateCodeMeta = const VerificationMeta(
+    'deliveryStateCode',
+  );
+  @override
+  late final GeneratedColumn<String> deliveryStateCode =
+      GeneratedColumn<String>(
+        'delivery_state_code',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    reminderId,
+    recurrenceDate,
+    decisionJson,
+    notificationId,
+    deliveryStateCode,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_reminder_occurrences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageReminderOccurrenceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('reminder_id')) {
+      context.handle(
+        _reminderIdMeta,
+        reminderId.isAcceptableOrUnknown(data['reminder_id']!, _reminderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reminderIdMeta);
+    }
+    if (data.containsKey('recurrence_date')) {
+      context.handle(
+        _recurrenceDateMeta,
+        recurrenceDate.isAcceptableOrUnknown(
+          data['recurrence_date']!,
+          _recurrenceDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recurrenceDateMeta);
+    }
+    if (data.containsKey('decision_json')) {
+      context.handle(
+        _decisionJsonMeta,
+        decisionJson.isAcceptableOrUnknown(
+          data['decision_json']!,
+          _decisionJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notification_id')) {
+      context.handle(
+        _notificationIdMeta,
+        notificationId.isAcceptableOrUnknown(
+          data['notification_id']!,
+          _notificationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('delivery_state_code')) {
+      context.handle(
+        _deliveryStateCodeMeta,
+        deliveryStateCode.isAcceptableOrUnknown(
+          data['delivery_state_code']!,
+          _deliveryStateCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_deliveryStateCodeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageReminderOccurrenceRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageReminderOccurrenceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      reminderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_id'],
+      )!,
+      recurrenceDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurrence_date'],
+      )!,
+      decisionJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}decision_json'],
+      ),
+      notificationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notification_id'],
+      ),
+      deliveryStateCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delivery_state_code'],
+      )!,
+    );
+  }
+
+  @override
+  $MessageReminderOccurrencesTable createAlias(String alias) {
+    return $MessageReminderOccurrencesTable(attachedDatabase, alias);
+  }
+}
+
+class MessageReminderOccurrenceRow extends DataClass
+    implements Insertable<MessageReminderOccurrenceRow> {
+  final String id;
+  final String reminderId;
+  final String recurrenceDate;
+  final String? decisionJson;
+  final int? notificationId;
+  final String deliveryStateCode;
+  const MessageReminderOccurrenceRow({
+    required this.id,
+    required this.reminderId,
+    required this.recurrenceDate,
+    this.decisionJson,
+    this.notificationId,
+    required this.deliveryStateCode,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['reminder_id'] = Variable<String>(reminderId);
+    map['recurrence_date'] = Variable<String>(recurrenceDate);
+    if (!nullToAbsent || decisionJson != null) {
+      map['decision_json'] = Variable<String>(decisionJson);
+    }
+    if (!nullToAbsent || notificationId != null) {
+      map['notification_id'] = Variable<int>(notificationId);
+    }
+    map['delivery_state_code'] = Variable<String>(deliveryStateCode);
+    return map;
+  }
+
+  MessageReminderOccurrencesCompanion toCompanion(bool nullToAbsent) {
+    return MessageReminderOccurrencesCompanion(
+      id: Value(id),
+      reminderId: Value(reminderId),
+      recurrenceDate: Value(recurrenceDate),
+      decisionJson: decisionJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decisionJson),
+      notificationId: notificationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notificationId),
+      deliveryStateCode: Value(deliveryStateCode),
+    );
+  }
+
+  factory MessageReminderOccurrenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageReminderOccurrenceRow(
+      id: serializer.fromJson<String>(json['id']),
+      reminderId: serializer.fromJson<String>(json['reminderId']),
+      recurrenceDate: serializer.fromJson<String>(json['recurrenceDate']),
+      decisionJson: serializer.fromJson<String?>(json['decisionJson']),
+      notificationId: serializer.fromJson<int?>(json['notificationId']),
+      deliveryStateCode: serializer.fromJson<String>(json['deliveryStateCode']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'reminderId': serializer.toJson<String>(reminderId),
+      'recurrenceDate': serializer.toJson<String>(recurrenceDate),
+      'decisionJson': serializer.toJson<String?>(decisionJson),
+      'notificationId': serializer.toJson<int?>(notificationId),
+      'deliveryStateCode': serializer.toJson<String>(deliveryStateCode),
+    };
+  }
+
+  MessageReminderOccurrenceRow copyWith({
+    String? id,
+    String? reminderId,
+    String? recurrenceDate,
+    Value<String?> decisionJson = const Value.absent(),
+    Value<int?> notificationId = const Value.absent(),
+    String? deliveryStateCode,
+  }) => MessageReminderOccurrenceRow(
+    id: id ?? this.id,
+    reminderId: reminderId ?? this.reminderId,
+    recurrenceDate: recurrenceDate ?? this.recurrenceDate,
+    decisionJson: decisionJson.present ? decisionJson.value : this.decisionJson,
+    notificationId: notificationId.present
+        ? notificationId.value
+        : this.notificationId,
+    deliveryStateCode: deliveryStateCode ?? this.deliveryStateCode,
+  );
+  MessageReminderOccurrenceRow copyWithCompanion(
+    MessageReminderOccurrencesCompanion data,
+  ) {
+    return MessageReminderOccurrenceRow(
+      id: data.id.present ? data.id.value : this.id,
+      reminderId: data.reminderId.present
+          ? data.reminderId.value
+          : this.reminderId,
+      recurrenceDate: data.recurrenceDate.present
+          ? data.recurrenceDate.value
+          : this.recurrenceDate,
+      decisionJson: data.decisionJson.present
+          ? data.decisionJson.value
+          : this.decisionJson,
+      notificationId: data.notificationId.present
+          ? data.notificationId.value
+          : this.notificationId,
+      deliveryStateCode: data.deliveryStateCode.present
+          ? data.deliveryStateCode.value
+          : this.deliveryStateCode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageReminderOccurrenceRow(')
+          ..write('id: $id, ')
+          ..write('reminderId: $reminderId, ')
+          ..write('recurrenceDate: $recurrenceDate, ')
+          ..write('decisionJson: $decisionJson, ')
+          ..write('notificationId: $notificationId, ')
+          ..write('deliveryStateCode: $deliveryStateCode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    reminderId,
+    recurrenceDate,
+    decisionJson,
+    notificationId,
+    deliveryStateCode,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageReminderOccurrenceRow &&
+          other.id == this.id &&
+          other.reminderId == this.reminderId &&
+          other.recurrenceDate == this.recurrenceDate &&
+          other.decisionJson == this.decisionJson &&
+          other.notificationId == this.notificationId &&
+          other.deliveryStateCode == this.deliveryStateCode);
+}
+
+class MessageReminderOccurrencesCompanion
+    extends UpdateCompanion<MessageReminderOccurrenceRow> {
+  final Value<String> id;
+  final Value<String> reminderId;
+  final Value<String> recurrenceDate;
+  final Value<String?> decisionJson;
+  final Value<int?> notificationId;
+  final Value<String> deliveryStateCode;
+  final Value<int> rowid;
+  const MessageReminderOccurrencesCompanion({
+    this.id = const Value.absent(),
+    this.reminderId = const Value.absent(),
+    this.recurrenceDate = const Value.absent(),
+    this.decisionJson = const Value.absent(),
+    this.notificationId = const Value.absent(),
+    this.deliveryStateCode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageReminderOccurrencesCompanion.insert({
+    required String id,
+    required String reminderId,
+    required String recurrenceDate,
+    this.decisionJson = const Value.absent(),
+    this.notificationId = const Value.absent(),
+    required String deliveryStateCode,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       reminderId = Value(reminderId),
+       recurrenceDate = Value(recurrenceDate),
+       deliveryStateCode = Value(deliveryStateCode);
+  static Insertable<MessageReminderOccurrenceRow> custom({
+    Expression<String>? id,
+    Expression<String>? reminderId,
+    Expression<String>? recurrenceDate,
+    Expression<String>? decisionJson,
+    Expression<int>? notificationId,
+    Expression<String>? deliveryStateCode,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (reminderId != null) 'reminder_id': reminderId,
+      if (recurrenceDate != null) 'recurrence_date': recurrenceDate,
+      if (decisionJson != null) 'decision_json': decisionJson,
+      if (notificationId != null) 'notification_id': notificationId,
+      if (deliveryStateCode != null) 'delivery_state_code': deliveryStateCode,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageReminderOccurrencesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? reminderId,
+    Value<String>? recurrenceDate,
+    Value<String?>? decisionJson,
+    Value<int?>? notificationId,
+    Value<String>? deliveryStateCode,
+    Value<int>? rowid,
+  }) {
+    return MessageReminderOccurrencesCompanion(
+      id: id ?? this.id,
+      reminderId: reminderId ?? this.reminderId,
+      recurrenceDate: recurrenceDate ?? this.recurrenceDate,
+      decisionJson: decisionJson ?? this.decisionJson,
+      notificationId: notificationId ?? this.notificationId,
+      deliveryStateCode: deliveryStateCode ?? this.deliveryStateCode,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (reminderId.present) {
+      map['reminder_id'] = Variable<String>(reminderId.value);
+    }
+    if (recurrenceDate.present) {
+      map['recurrence_date'] = Variable<String>(recurrenceDate.value);
+    }
+    if (decisionJson.present) {
+      map['decision_json'] = Variable<String>(decisionJson.value);
+    }
+    if (notificationId.present) {
+      map['notification_id'] = Variable<int>(notificationId.value);
+    }
+    if (deliveryStateCode.present) {
+      map['delivery_state_code'] = Variable<String>(deliveryStateCode.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageReminderOccurrencesCompanion(')
+          ..write('id: $id, ')
+          ..write('reminderId: $reminderId, ')
+          ..write('recurrenceDate: $recurrenceDate, ')
+          ..write('decisionJson: $decisionJson, ')
+          ..write('notificationId: $notificationId, ')
+          ..write('deliveryStateCode: $deliveryStateCode, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   _$TogetherFoundationDatabase(QueryExecutor e) : super(e);
   $TogetherFoundationDatabaseManager get managers =>
@@ -17033,6 +18179,11 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
   late final $PersonalMessagesTable personalMessages = $PersonalMessagesTable(
     this,
   );
+  late final $MessageRemindersTable messageReminders = $MessageRemindersTable(
+    this,
+  );
+  late final $MessageReminderOccurrencesTable messageReminderOccurrences =
+      $MessageReminderOccurrencesTable(this);
   late final Index idxActivityDefinitionsCategory = Index(
     'idx_activity_definitions_category',
     'CREATE INDEX idx_activity_definitions_category ON activity_definitions (category_code)',
@@ -17189,6 +18340,14 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     'idx_personal_messages_occasion',
     'CREATE INDEX idx_personal_messages_occasion ON personal_messages (occasion_id)',
   );
+  late final Index idxMessageRemindersMessage = Index(
+    'idx_message_reminders_message',
+    'CREATE INDEX idx_message_reminders_message ON message_reminders (message_id)',
+  );
+  late final Index idxMessageReminderOccurrencesDate = Index(
+    'idx_message_reminder_occurrences_date',
+    'CREATE INDEX idx_message_reminder_occurrences_date ON message_reminder_occurrences (recurrence_date, reminder_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -17228,6 +18387,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     planInspirationLinks,
     messageCategories,
     personalMessages,
+    messageReminders,
+    messageReminderOccurrences,
     idxActivityDefinitionsCategory,
     idxActivityDefinitionsCareCategory,
     idxActivityContextsContext,
@@ -17267,6 +18428,8 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
     idxPlanInspirationPlan,
     idxPersonalMessagesStatusModified,
     idxPersonalMessagesOccasion,
+    idxMessageRemindersMessage,
+    idxMessageReminderOccurrencesDate,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -17439,6 +18602,22 @@ abstract class _$TogetherFoundationDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('plan_inspiration_links', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'personal_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('message_reminders', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'message_reminders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('message_reminder_occurrences', kind: UpdateKind.delete),
+      ],
     ),
   ]);
 }
@@ -31334,6 +32513,41 @@ typedef $$PersonalMessagesTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
+final class $$PersonalMessagesTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $PersonalMessagesTable,
+          PersonalMessageRow
+        > {
+  $$PersonalMessagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$MessageRemindersTable, List<MessageReminderRow>>
+  _messageRemindersRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.messageReminders,
+        aliasName: 'personal_messages__id__message_reminders__message_id',
+      );
+
+  $$MessageRemindersTableProcessedTableManager get messageRemindersRefs {
+    final manager = $$MessageRemindersTableTableManager(
+      $_db,
+      $_db.messageReminders,
+    ).filter((f) => f.messageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _messageRemindersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$PersonalMessagesTableFilterComposer
     extends Composer<_$TogetherFoundationDatabase, $PersonalMessagesTable> {
   $$PersonalMessagesTableFilterComposer({
@@ -31402,6 +32616,31 @@ class $$PersonalMessagesTableFilterComposer
     column: $table.archivedFromStatusCode,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> messageRemindersRefs(
+    Expression<bool> Function($$MessageRemindersTableFilterComposer f) f,
+  ) {
+    final $$MessageRemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messageReminders,
+      getReferencedColumn: (t) => t.messageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessageRemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.messageReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PersonalMessagesTableOrderingComposer
@@ -31536,6 +32775,31 @@ class $$PersonalMessagesTableAnnotationComposer
     column: $table.archivedFromStatusCode,
     builder: (column) => column,
   );
+
+  Expression<T> messageRemindersRefs<T extends Object>(
+    Expression<T> Function($$MessageRemindersTableAnnotationComposer a) f,
+  ) {
+    final $$MessageRemindersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messageReminders,
+      getReferencedColumn: (t) => t.messageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessageRemindersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messageReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PersonalMessagesTableTableManager
@@ -31549,16 +32813,9 @@ class $$PersonalMessagesTableTableManager
           $$PersonalMessagesTableAnnotationComposer,
           $$PersonalMessagesTableCreateCompanionBuilder,
           $$PersonalMessagesTableUpdateCompanionBuilder,
-          (
-            PersonalMessageRow,
-            BaseReferences<
-              _$TogetherFoundationDatabase,
-              $PersonalMessagesTable,
-              PersonalMessageRow
-            >,
-          ),
+          (PersonalMessageRow, $$PersonalMessagesTableReferences),
           PersonalMessageRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool messageRemindersRefs})
         > {
   $$PersonalMessagesTableTableManager(
     _$TogetherFoundationDatabase db,
@@ -31639,15 +32896,43 @@ class $$PersonalMessagesTableTableManager
                   e.readTable<$PersonalMessagesTable, PersonalMessageRow>(
                     table,
                   ),
-                  BaseReferences<
-                    _$TogetherFoundationDatabase,
-                    $PersonalMessagesTable,
-                    PersonalMessageRow
-                  >(db, table, e),
+                  $$PersonalMessagesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({messageRemindersRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (messageRemindersRefs) db.messageReminders,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (messageRemindersRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PersonalMessageRow,
+                      $PersonalMessagesTable,
+                      MessageReminderRow,
+                      $MessageRemindersTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PersonalMessagesTableReferences
+                          ._messageRemindersRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PersonalMessagesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).messageRemindersRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'message_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -31662,16 +32947,969 @@ typedef $$PersonalMessagesTableProcessedTableManager =
       $$PersonalMessagesTableAnnotationComposer,
       $$PersonalMessagesTableCreateCompanionBuilder,
       $$PersonalMessagesTableUpdateCompanionBuilder,
-      (
-        PersonalMessageRow,
+      (PersonalMessageRow, $$PersonalMessagesTableReferences),
+      PersonalMessageRow,
+      PrefetchHooks Function({bool messageRemindersRefs})
+    >;
+typedef $$MessageRemindersTableCreateCompanionBuilder =
+    MessageRemindersCompanion Function({
+      required String id,
+      required String messageId,
+      required String scheduleKindCode,
+      Value<String?> localDate,
+      Value<String?> occasionId,
+      Value<int?> offsetDays,
+      required String localTime,
+      required String timeZoneId,
+      required String statusCode,
+      required int createdAtMicros,
+      required int modifiedAtMicros,
+      Value<int> rowid,
+    });
+typedef $$MessageRemindersTableUpdateCompanionBuilder =
+    MessageRemindersCompanion Function({
+      Value<String> id,
+      Value<String> messageId,
+      Value<String> scheduleKindCode,
+      Value<String?> localDate,
+      Value<String?> occasionId,
+      Value<int?> offsetDays,
+      Value<String> localTime,
+      Value<String> timeZoneId,
+      Value<String> statusCode,
+      Value<int> createdAtMicros,
+      Value<int> modifiedAtMicros,
+      Value<int> rowid,
+    });
+
+final class $$MessageRemindersTableReferences
+    extends
         BaseReferences<
           _$TogetherFoundationDatabase,
-          $PersonalMessagesTable,
-          PersonalMessageRow
-        >,
+          $MessageRemindersTable,
+          MessageReminderRow
+        > {
+  $$MessageRemindersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PersonalMessagesTable _messageIdTable(
+    _$TogetherFoundationDatabase db,
+  ) => db.personalMessages.createAlias(
+    'message_reminders__message_id__personal_messages__id',
+  );
+
+  $$PersonalMessagesTableProcessedTableManager get messageId {
+    final $_column = $_itemColumn<String>('message_id')!;
+
+    final manager = $$PersonalMessagesTableTableManager(
+      $_db,
+      $_db.personalMessages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_messageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $MessageReminderOccurrencesTable,
+    List<MessageReminderOccurrenceRow>
+  >
+  _messageReminderOccurrencesRefsTable(_$TogetherFoundationDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.messageReminderOccurrences,
+        aliasName:
+            'message_reminders__id__message_reminder_occurrences__reminder_id',
+      );
+
+  $$MessageReminderOccurrencesTableProcessedTableManager
+  get messageReminderOccurrencesRefs {
+    final manager = $$MessageReminderOccurrencesTableTableManager(
+      $_db,
+      $_db.messageReminderOccurrences,
+    ).filter((f) => f.reminderId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _messageReminderOccurrencesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MessageRemindersTableFilterComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageRemindersTable> {
+  $$MessageRemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduleKindCode => $composableBuilder(
+    column: $table.scheduleKindCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localDate => $composableBuilder(
+    column: $table.localDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get offsetDays => $composableBuilder(
+    column: $table.offsetDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timeZoneId => $composableBuilder(
+    column: $table.timeZoneId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PersonalMessagesTableFilterComposer get messageId {
+    final $$PersonalMessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.personalMessages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PersonalMessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.personalMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> messageReminderOccurrencesRefs(
+    Expression<bool> Function($$MessageReminderOccurrencesTableFilterComposer f)
+    f,
+  ) {
+    final $$MessageReminderOccurrencesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageReminderOccurrences,
+          getReferencedColumn: (t) => t.reminderId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageReminderOccurrencesTableFilterComposer(
+                $db: $db,
+                $table: $db.messageReminderOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$MessageRemindersTableOrderingComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageRemindersTable> {
+  $$MessageRemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduleKindCode => $composableBuilder(
+    column: $table.scheduleKindCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localDate => $composableBuilder(
+    column: $table.localDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get offsetDays => $composableBuilder(
+    column: $table.offsetDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timeZoneId => $composableBuilder(
+    column: $table.timeZoneId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PersonalMessagesTableOrderingComposer get messageId {
+    final $$PersonalMessagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.personalMessages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PersonalMessagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.personalMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MessageRemindersTableAnnotationComposer
+    extends Composer<_$TogetherFoundationDatabase, $MessageRemindersTable> {
+  $$MessageRemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get scheduleKindCode => $composableBuilder(
+    column: $table.scheduleKindCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localDate =>
+      $composableBuilder(column: $table.localDate, builder: (column) => column);
+
+  GeneratedColumn<String> get occasionId => $composableBuilder(
+    column: $table.occasionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get offsetDays => $composableBuilder(
+    column: $table.offsetDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localTime =>
+      $composableBuilder(column: $table.localTime, builder: (column) => column);
+
+  GeneratedColumn<String> get timeZoneId => $composableBuilder(
+    column: $table.timeZoneId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMicros => $composableBuilder(
+    column: $table.createdAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get modifiedAtMicros => $composableBuilder(
+    column: $table.modifiedAtMicros,
+    builder: (column) => column,
+  );
+
+  $$PersonalMessagesTableAnnotationComposer get messageId {
+    final $$PersonalMessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.personalMessages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PersonalMessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.personalMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> messageReminderOccurrencesRefs<T extends Object>(
+    Expression<T> Function(
+      $$MessageReminderOccurrencesTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$MessageReminderOccurrencesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageReminderOccurrences,
+          getReferencedColumn: (t) => t.reminderId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageReminderOccurrencesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.messageReminderOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$MessageRemindersTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $MessageRemindersTable,
+          MessageReminderRow,
+          $$MessageRemindersTableFilterComposer,
+          $$MessageRemindersTableOrderingComposer,
+          $$MessageRemindersTableAnnotationComposer,
+          $$MessageRemindersTableCreateCompanionBuilder,
+          $$MessageRemindersTableUpdateCompanionBuilder,
+          (MessageReminderRow, $$MessageRemindersTableReferences),
+          MessageReminderRow,
+          PrefetchHooks Function({
+            bool messageId,
+            bool messageReminderOccurrencesRefs,
+          })
+        > {
+  $$MessageRemindersTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $MessageRemindersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageRemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MessageRemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MessageRemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> messageId = const Value.absent(),
+                Value<String> scheduleKindCode = const Value.absent(),
+                Value<String?> localDate = const Value.absent(),
+                Value<String?> occasionId = const Value.absent(),
+                Value<int?> offsetDays = const Value.absent(),
+                Value<String> localTime = const Value.absent(),
+                Value<String> timeZoneId = const Value.absent(),
+                Value<String> statusCode = const Value.absent(),
+                Value<int> createdAtMicros = const Value.absent(),
+                Value<int> modifiedAtMicros = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageRemindersCompanion(
+                id: id,
+                messageId: messageId,
+                scheduleKindCode: scheduleKindCode,
+                localDate: localDate,
+                occasionId: occasionId,
+                offsetDays: offsetDays,
+                localTime: localTime,
+                timeZoneId: timeZoneId,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                modifiedAtMicros: modifiedAtMicros,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String messageId,
+                required String scheduleKindCode,
+                Value<String?> localDate = const Value.absent(),
+                Value<String?> occasionId = const Value.absent(),
+                Value<int?> offsetDays = const Value.absent(),
+                required String localTime,
+                required String timeZoneId,
+                required String statusCode,
+                required int createdAtMicros,
+                required int modifiedAtMicros,
+                Value<int> rowid = const Value.absent(),
+              }) => MessageRemindersCompanion.insert(
+                id: id,
+                messageId: messageId,
+                scheduleKindCode: scheduleKindCode,
+                localDate: localDate,
+                occasionId: occasionId,
+                offsetDays: offsetDays,
+                localTime: localTime,
+                timeZoneId: timeZoneId,
+                statusCode: statusCode,
+                createdAtMicros: createdAtMicros,
+                modifiedAtMicros: modifiedAtMicros,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MessageRemindersTable, MessageReminderRow>(
+                    table,
+                  ),
+                  $$MessageRemindersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({messageId = false, messageReminderOccurrencesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (messageReminderOccurrencesRefs)
+                      db.messageReminderOccurrences,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (messageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.messageId,
+                            referencedTable: $$MessageRemindersTableReferences
+                                ._messageIdTable(db),
+                            referencedColumn: $$MessageRemindersTableReferences
+                                ._messageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (messageReminderOccurrencesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MessageReminderRow,
+                          $MessageRemindersTable,
+                          MessageReminderOccurrenceRow,
+                          $MessageReminderOccurrencesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MessageRemindersTableReferences
+                              ._messageReminderOccurrencesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MessageRemindersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messageReminderOccurrencesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'reminder_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MessageRemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $MessageRemindersTable,
+      MessageReminderRow,
+      $$MessageRemindersTableFilterComposer,
+      $$MessageRemindersTableOrderingComposer,
+      $$MessageRemindersTableAnnotationComposer,
+      $$MessageRemindersTableCreateCompanionBuilder,
+      $$MessageRemindersTableUpdateCompanionBuilder,
+      (MessageReminderRow, $$MessageRemindersTableReferences),
+      MessageReminderRow,
+      PrefetchHooks Function({
+        bool messageId,
+        bool messageReminderOccurrencesRefs,
+      })
+    >;
+typedef $$MessageReminderOccurrencesTableCreateCompanionBuilder =
+    MessageReminderOccurrencesCompanion Function({
+      required String id,
+      required String reminderId,
+      required String recurrenceDate,
+      Value<String?> decisionJson,
+      Value<int?> notificationId,
+      required String deliveryStateCode,
+      Value<int> rowid,
+    });
+typedef $$MessageReminderOccurrencesTableUpdateCompanionBuilder =
+    MessageReminderOccurrencesCompanion Function({
+      Value<String> id,
+      Value<String> reminderId,
+      Value<String> recurrenceDate,
+      Value<String?> decisionJson,
+      Value<int?> notificationId,
+      Value<String> deliveryStateCode,
+      Value<int> rowid,
+    });
+
+final class $$MessageReminderOccurrencesTableReferences
+    extends
+        BaseReferences<
+          _$TogetherFoundationDatabase,
+          $MessageReminderOccurrencesTable,
+          MessageReminderOccurrenceRow
+        > {
+  $$MessageReminderOccurrencesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MessageRemindersTable _reminderIdTable(
+    _$TogetherFoundationDatabase db,
+  ) => db.messageReminders.createAlias(
+    'message_reminder_occurrences__reminder_id__message_reminders__id',
+  );
+
+  $$MessageRemindersTableProcessedTableManager get reminderId {
+    final $_column = $_itemColumn<String>('reminder_id')!;
+
+    final manager = $$MessageRemindersTableTableManager(
+      $_db,
+      $_db.messageReminders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reminderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MessageReminderOccurrencesTableFilterComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $MessageReminderOccurrencesTable
+        > {
+  $$MessageReminderOccurrencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurrenceDate => $composableBuilder(
+    column: $table.recurrenceDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get decisionJson => $composableBuilder(
+    column: $table.decisionJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deliveryStateCode => $composableBuilder(
+    column: $table.deliveryStateCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MessageRemindersTableFilterComposer get reminderId {
+    final $$MessageRemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reminderId,
+      referencedTable: $db.messageReminders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessageRemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.messageReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MessageReminderOccurrencesTableOrderingComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $MessageReminderOccurrencesTable
+        > {
+  $$MessageReminderOccurrencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recurrenceDate => $composableBuilder(
+    column: $table.recurrenceDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get decisionJson => $composableBuilder(
+    column: $table.decisionJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deliveryStateCode => $composableBuilder(
+    column: $table.deliveryStateCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MessageRemindersTableOrderingComposer get reminderId {
+    final $$MessageRemindersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reminderId,
+      referencedTable: $db.messageReminders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessageRemindersTableOrderingComposer(
+            $db: $db,
+            $table: $db.messageReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MessageReminderOccurrencesTableAnnotationComposer
+    extends
+        Composer<
+          _$TogetherFoundationDatabase,
+          $MessageReminderOccurrencesTable
+        > {
+  $$MessageReminderOccurrencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get recurrenceDate => $composableBuilder(
+    column: $table.recurrenceDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get decisionJson => $composableBuilder(
+    column: $table.decisionJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deliveryStateCode => $composableBuilder(
+    column: $table.deliveryStateCode,
+    builder: (column) => column,
+  );
+
+  $$MessageRemindersTableAnnotationComposer get reminderId {
+    final $$MessageRemindersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reminderId,
+      referencedTable: $db.messageReminders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessageRemindersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messageReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MessageReminderOccurrencesTableTableManager
+    extends
+        RootTableManager<
+          _$TogetherFoundationDatabase,
+          $MessageReminderOccurrencesTable,
+          MessageReminderOccurrenceRow,
+          $$MessageReminderOccurrencesTableFilterComposer,
+          $$MessageReminderOccurrencesTableOrderingComposer,
+          $$MessageReminderOccurrencesTableAnnotationComposer,
+          $$MessageReminderOccurrencesTableCreateCompanionBuilder,
+          $$MessageReminderOccurrencesTableUpdateCompanionBuilder,
+          (
+            MessageReminderOccurrenceRow,
+            $$MessageReminderOccurrencesTableReferences,
+          ),
+          MessageReminderOccurrenceRow,
+          PrefetchHooks Function({bool reminderId})
+        > {
+  $$MessageReminderOccurrencesTableTableManager(
+    _$TogetherFoundationDatabase db,
+    $MessageReminderOccurrencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageReminderOccurrencesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MessageReminderOccurrencesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MessageReminderOccurrencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> reminderId = const Value.absent(),
+                Value<String> recurrenceDate = const Value.absent(),
+                Value<String?> decisionJson = const Value.absent(),
+                Value<int?> notificationId = const Value.absent(),
+                Value<String> deliveryStateCode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageReminderOccurrencesCompanion(
+                id: id,
+                reminderId: reminderId,
+                recurrenceDate: recurrenceDate,
+                decisionJson: decisionJson,
+                notificationId: notificationId,
+                deliveryStateCode: deliveryStateCode,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String reminderId,
+                required String recurrenceDate,
+                Value<String?> decisionJson = const Value.absent(),
+                Value<int?> notificationId = const Value.absent(),
+                required String deliveryStateCode,
+                Value<int> rowid = const Value.absent(),
+              }) => MessageReminderOccurrencesCompanion.insert(
+                id: id,
+                reminderId: reminderId,
+                recurrenceDate: recurrenceDate,
+                decisionJson: decisionJson,
+                notificationId: notificationId,
+                deliveryStateCode: deliveryStateCode,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MessageReminderOccurrencesTable,
+                    MessageReminderOccurrenceRow
+                  >(table),
+                  $$MessageReminderOccurrencesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({reminderId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (reminderId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.reminderId,
+                        referencedTable:
+                            $$MessageReminderOccurrencesTableReferences
+                                ._reminderIdTable(db),
+                        referencedColumn:
+                            $$MessageReminderOccurrencesTableReferences
+                                ._reminderIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MessageReminderOccurrencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TogetherFoundationDatabase,
+      $MessageReminderOccurrencesTable,
+      MessageReminderOccurrenceRow,
+      $$MessageReminderOccurrencesTableFilterComposer,
+      $$MessageReminderOccurrencesTableOrderingComposer,
+      $$MessageReminderOccurrencesTableAnnotationComposer,
+      $$MessageReminderOccurrencesTableCreateCompanionBuilder,
+      $$MessageReminderOccurrencesTableUpdateCompanionBuilder,
+      (
+        MessageReminderOccurrenceRow,
+        $$MessageReminderOccurrencesTableReferences,
       ),
-      PersonalMessageRow,
-      PrefetchHooks Function()
+      MessageReminderOccurrenceRow,
+      PrefetchHooks Function({bool reminderId})
     >;
 
 class $TogetherFoundationDatabaseManager {
@@ -31761,4 +33999,12 @@ class $TogetherFoundationDatabaseManager {
       $$MessageCategoriesTableTableManager(_db, _db.messageCategories);
   $$PersonalMessagesTableTableManager get personalMessages =>
       $$PersonalMessagesTableTableManager(_db, _db.personalMessages);
+  $$MessageRemindersTableTableManager get messageReminders =>
+      $$MessageRemindersTableTableManager(_db, _db.messageReminders);
+  $$MessageReminderOccurrencesTableTableManager
+  get messageReminderOccurrences =>
+      $$MessageReminderOccurrencesTableTableManager(
+        _db,
+        _db.messageReminderOccurrences,
+      );
 }

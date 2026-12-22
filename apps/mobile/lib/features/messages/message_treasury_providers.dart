@@ -7,6 +7,7 @@ import '../../domain/personal_message.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_sessions.dart';
+import '../scheduling/scheduling_data_providers.dart';
 import 'message_treasury_session.dart';
 
 final messagesProvider =
@@ -45,6 +46,9 @@ final messageTreasuryCommandsProvider =
         repository: useSession
             ? null
             : () => ref.read(messageTreasuryRepositoryProvider),
+        persistentScheduling: useSession
+            ? null
+            : ref.read(schedulingCommandsProvider(app)),
       );
     });
 
@@ -72,11 +76,26 @@ final class MessageTreasuryCommands {
     this.session,
     this.scheduling, {
     this.repository,
+    this.persistentScheduling,
   });
 
   final MessageTreasurySession session;
   final SchedulingApplicationSession scheduling;
   final MessageTreasuryRepository Function()? repository;
+  final SchedulingCommands? persistentScheduling;
+
+  Future<void> _completeReminders(UuidV4 id, UtcInstant at) =>
+      _completeWithCancellation(id, at);
+
+  Future<void> _completeWithCancellation(UuidV4 id, UtcInstant at) async {
+    await (persistentScheduling?.completeMessageReminders(id, at) ??
+        scheduling.completeMessageReminders(id, at));
+  }
+
+  Future<void> _cancelReminders(UuidV4 id, UtcInstant at) async {
+    await (persistentScheduling?.cancelMessageReminders(id, at) ??
+        scheduling.cancelMessageReminders(id, at));
+  }
 
   Future<void> save(PersonalMessage message, {required bool isNew}) async {
     final repo = repository?.call();
@@ -100,7 +119,7 @@ final class MessageTreasuryCommands {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
     if (completePendingReminders) {
-      await scheduling.completeMessageReminders(id, at);
+      await _completeReminders(id, at);
     }
     if (repo == null) {
       session.markSent(id, at);
@@ -141,7 +160,7 @@ final class MessageTreasuryCommands {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
     if (cancelPendingReminders) {
-      await scheduling.cancelMessageReminders(id, at);
+      await _cancelReminders(id, at);
     }
     if (message.status == MessageStatus.archived) return;
     final archived = message.copyWith(
@@ -185,7 +204,7 @@ final class MessageTreasuryCommands {
     if (message == null) {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
-    await scheduling.cancelMessageReminders(id, at);
+    await _cancelReminders(id, at);
     if (repo == null) {
       session.delete(id);
     } else {

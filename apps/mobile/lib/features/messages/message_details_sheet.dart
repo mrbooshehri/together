@@ -366,6 +366,18 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
             now: _now(),
             currentTimeZone: timezone ?? reminder.timeZoneId,
           );
+      final nowLocal = DateTime.now();
+      final reconciliationKey = (
+        widget.application,
+        LocalDate(nowLocal.year, nowLocal.month, nowLocal.day),
+        30,
+      );
+      ref.invalidate(
+        reminderOccurrenceReconciliationProvider(reconciliationKey),
+      );
+      await ref.read(
+        reminderOccurrenceReconciliationProvider(reconciliationKey).future,
+      );
       if (mounted) setState(() => _busy = false);
     } on RepositoryFailure {
       if (mounted) {

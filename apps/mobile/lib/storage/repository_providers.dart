@@ -6,6 +6,7 @@ import 'care_idea_repositories.dart';
 import 'database_providers.dart';
 import 'personal_goal_repository.dart';
 import 'message_treasury_repository.dart';
+import 'message_reminder_repository.dart';
 import 'repository_access.dart';
 import 'scheduling_planning_repositories.dart';
 import 'together_foundation_database.dart';
@@ -94,6 +95,12 @@ final messageTreasuryRepositoryProvider = Provider<MessageTreasuryRepository>((
 ) {
   final (database, guard) = _readyDatabase(ref);
   return DriftMessageTreasuryRepository(database, guard);
+});
+final messageReminderRepositoryProvider = Provider<MessageReminderRepository>((
+  ref,
+) {
+  final (database, guard) = _readyDatabase(ref);
+  return DriftMessageReminderRepository(database, guard);
 });
 
 (TogetherFoundationDatabase, RepositoryAccessGuard) _readyDatabase(Ref ref) {

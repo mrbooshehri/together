@@ -149,9 +149,9 @@ final messageRemindersProvider =
         if (_useSession(ref, key.$1)) {
           return key.$1.scheduling.watchMessageReminders(key.$2);
         }
-        return Stream.error(
-          const RepositoryFailure(RepositoryFailureCode.unsupportedOperation),
-        );
+        return ref
+            .watch(messageReminderRepositoryProvider)
+            .watchForMessage(key.$2);
       },
     );
 
@@ -214,9 +214,39 @@ final reminderOccurrenceReconciliationProvider =
                 .read(reminderRepositoryProvider)
                 .watchOccurrences(query)
                 .first;
+      var scheduledOccurrences = occurrences;
+      if (!_useSession(ref, application)) {
+        final messageReminderRepository = ref.read(
+          messageReminderRepositoryProvider,
+        );
+        final messageReminders = await messageReminderRepository
+            .watchAll()
+            .first;
+        final occasions = occasionState.asData!.value;
+        await messageReminderRepository.reconcile(
+          reminders: messageReminders,
+          occasionDates: {
+            for (final occasion in occasions) occasion.id: occasion.date,
+          },
+          startInclusive: start,
+          endInclusive: end,
+          now: UtcInstant.fromDateTime(DateTime.now()),
+        );
+        scheduledOccurrences = [
+          ...occurrences,
+          ...await messageReminderRepository.occurrences(
+            ReminderOccurrenceQuery(
+              dateRange: RepositoryDateRange(
+                LocalDate(1, 1, 1),
+                LocalDate(9999, 12, 31),
+              ),
+            ),
+          ),
+        ];
+      }
       await ref
           .read(reminderNotificationReconciliationProvider(application))
-          .syncCurrent(occurrences);
+          .syncCurrent(scheduledOccurrences);
       return result;
     });
 
@@ -224,9 +254,21 @@ final reminderNotificationReconciliationProvider =
     Provider.family<ReminderNotificationReconciliation, ApplicationSessions>(
       (ref, application) => ReminderNotificationReconciliation(
         scheduler: ref.read(reminderNotificationSchedulerProvider),
-        persistOccurrence: ref
-            .read(schedulingCommandsProvider(application))
-            .updateOccurrence,
+        persistOccurrence: (occurrence) async {
+          if (!_useSession(ref, application)) {
+            final messageRepository = ref.read(
+              messageReminderRepositoryProvider,
+            );
+            if (await messageRepository.findById(occurrence.reminderId) !=
+                null) {
+              await messageRepository.updateOccurrence(occurrence);
+              return;
+            }
+          }
+          await ref
+              .read(schedulingCommandsProvider(application))
+              .updateOccurrence(occurrence);
+        },
       ),
     );
 
@@ -306,6 +348,10 @@ final schedulingCommandsProvider =
         reminderRepository: useSession
             ? null
             : () => ref.read(reminderRepositoryProvider),
+        messageReminderRepository: useSession
+            ? null
+            : () => ref.read(messageReminderRepositoryProvider),
+        notificationScheduler: ref.read(reminderNotificationSchedulerProvider),
         availabilityRepository: useSession
             ? null
             : () => ref.read(availabilityRepositoryProvider),
@@ -323,6 +369,8 @@ final class SchedulingCommands {
     required this.messageExists,
     required this.planningRepository,
     required this.reminderRepository,
+    this.messageReminderRepository,
+    this.notificationScheduler,
     required this.availabilityRepository,
     required this.calendarSourceRepository,
   });
@@ -331,6 +379,8 @@ final class SchedulingCommands {
   final bool Function(UuidV4 id) messageExists;
   final PlanningRepository Function()? planningRepository;
   final ReminderRepository Function()? reminderRepository;
+  final MessageReminderRepository Function()? messageReminderRepository;
+  final ReminderNotificationScheduler? notificationScheduler;
   final AvailabilityRepository Function()? availabilityRepository;
   final CalendarSourceRepository Function()? calendarSourceRepository;
 
@@ -653,7 +703,19 @@ final class SchedulingCommands {
   Future<void> deleteOccasion(UuidV4 id, {required UtcInstant at}) async {
     final repository = planningRepository?.call();
     if (repository == null) return session.deleteOccasion(id, at: at);
+    final messageRepository = messageReminderRepository?.call();
+    final linked = messageRepository == null
+        ? const <MessageReminder>[]
+        : (await messageRepository.watchAll().first)
+              .where((reminder) => reminder.occasionId == id)
+              .toList(growable: false);
+    if (messageRepository != null) {
+      await _cancelMessageOccurrences(messageRepository, linked);
+    }
     await repository.deleteOccasion(id);
+    if (messageRepository != null) {
+      await messageRepository.suspendForOccasion(id, at);
+    }
   }
 
   Future<void> saveReminder(ReminderDefinition reminder) async {
@@ -667,11 +729,13 @@ final class SchedulingCommands {
     required UtcInstant now,
     required TimeZoneId currentTimeZone,
   }) async {
-    if (!messageExists(reminder.messageId)) {
+    final repository = messageReminderRepository?.call();
+    if (repository == null && !messageExists(reminder.messageId)) {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
-    if (reminderRepository != null) {
-      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    if (repository != null) {
+      await _validatePersistentMessageReminder(reminder, now, currentTimeZone);
+      return repository.save(reminder, isNew: true);
     }
     await session.saveMessageReminder(
       reminder,
@@ -685,11 +749,13 @@ final class SchedulingCommands {
     required UtcInstant now,
     required TimeZoneId currentTimeZone,
   }) async {
-    if (!messageExists(reminder.messageId)) {
+    final repository = messageReminderRepository?.call();
+    if (repository == null && !messageExists(reminder.messageId)) {
       throw const RepositoryFailure(RepositoryFailureCode.notFound);
     }
-    if (reminderRepository != null) {
-      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    if (repository != null) {
+      await _validatePersistentMessageReminder(reminder, now, currentTimeZone);
+      return repository.save(reminder, isNew: false);
     }
     await session.updateMessageReminder(
       reminder,
@@ -699,17 +765,91 @@ final class SchedulingCommands {
   }
 
   Future<void> cancelMessageReminders(UuidV4 messageId, UtcInstant at) async {
-    if (reminderRepository != null) {
-      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    final repository = messageReminderRepository?.call();
+    if (repository != null) {
+      final values = await repository.watchForMessage(messageId).first;
+      await _cancelMessageOccurrences(repository, values);
+      for (final value in values.where((value) => value.isPending)) {
+        await repository.save(value.cancel(at), isNew: false);
+      }
+      return;
     }
     await session.cancelMessageReminders(messageId, at);
   }
 
   Future<void> completeMessageReminders(UuidV4 messageId, UtcInstant at) async {
-    if (reminderRepository != null) {
-      throw const RepositoryFailure(RepositoryFailureCode.unsupportedOperation);
+    final repository = messageReminderRepository?.call();
+    if (repository != null) {
+      final values = await repository.watchForMessage(messageId).first;
+      await _cancelMessageOccurrences(repository, values);
+      for (final value in values.where((value) => value.isPending)) {
+        await repository.save(value.complete(at), isNew: false);
+      }
+      return;
     }
     await session.completeMessageReminders(messageId, at);
+  }
+
+  Future<void> _cancelMessageOccurrences(
+    MessageReminderRepository repository,
+    List<MessageReminder> reminders,
+  ) async {
+    final scheduler = notificationScheduler;
+    if (scheduler == null || reminders.isEmpty) return;
+    final ids = reminders.map((reminder) => reminder.id).toSet();
+    final occurrences = await repository.occurrences(
+      ReminderOccurrenceQuery(
+        dateRange: RepositoryDateRange(
+          LocalDate(1, 1, 1),
+          LocalDate(9999, 12, 31),
+        ),
+      ),
+    );
+    for (final occurrence in occurrences.where(
+      (occurrence) => ids.contains(occurrence.reminderId),
+    )) {
+      final notificationId = occurrence.notificationId;
+      if (notificationId != null) await scheduler.cancel(notificationId);
+    }
+  }
+
+  Future<void> _validatePersistentMessageReminder(
+    MessageReminder reminder,
+    UtcInstant now,
+    TimeZoneId currentTimeZone,
+  ) async {
+    if (reminder.status != MessageReminderStatus.active) return;
+    if (reminder.timeZoneId.value != currentTimeZone.value) {
+      throw const RepositoryFailure(
+        RepositoryFailureCode.temporarilyUnavailable,
+      );
+    }
+    LocalDate? occasionDate;
+    if (reminder.occasionId case final occasionId?) {
+      final repository = planningRepository?.call();
+      if (repository == null) {
+        throw const RepositoryFailure(RepositoryFailureCode.storageNotReady);
+      }
+      final occasions = await repository.watchOccasions().first;
+      final occasion = occasions
+          .where((value) => value.id == occasionId)
+          .firstOrNull;
+      if (occasion == null) {
+        throw const RepositoryFailure(RepositoryFailureCode.notFound);
+      }
+      occasionDate = occasion.date;
+    }
+    final date = reminder.resolveDate(occasionDate);
+    final target = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      reminder.time.hour,
+      reminder.time.minute,
+    );
+    if (!target.isAfter(now.toDateTime().toLocal())) {
+      throw const RepositoryFailure(RepositoryFailureCode.constraintViolation);
+    }
   }
 
   Future<void> disableReminder(UuidV4 id) async {

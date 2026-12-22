@@ -60,3 +60,19 @@ On startup, the harness reopens the existing synthetic SQLCipher store and runs 
 ## Reporting boundary
 
 Passing synthetic scheduler/adapter, permission, and isolated test-app delivery checks can accept implementation at its gated boundary. Actual posting from the isolated synthetic test identity does not activate production persistence or normal notification delivery. Reboot/time-zone scheduling against production records remains gated until the existing security prerequisites pass.
+# D5 message-linked reminder follow-up
+
+Schema v15 adds encrypted message reminder metadata and occurrence rows. The accepted C3 general reminder scheduler, SQLCipher lifecycle, Android permission and generic notification evidence remains reused without repeating those checks.
+
+Focused source checks:
+
+```bash
+cd apps/mobile
+dart format --output=none --set-exit-if-changed lib/domain/repository_contracts.dart lib/storage/message_reminder_repository.dart lib/storage/message_treasury_tables.dart lib/storage/together_foundation_database.dart lib/features/scheduling/scheduling_data_providers.dart lib/features/messages/message_treasury_providers.dart lib/features/messages/message_details_sheet.dart lib/features/messages/message_reminder_editor_sheet.dart integration_test/notifications/synthetic_notification_harness.dart
+flutter analyze --no-pub
+flutter test test/domain/message_reminder_test.dart
+```
+
+On the existing emulator, build/install only the isolated `syntheticNotificationTest` identity with `adb install -r`; do not use Flutter's integration runner on the owner's installed application. Tap message-linked create, edit and encrypted-store reopen. The encrypted-store button is not a process restart: after the owner confirms these actions, force-stop and relaunch only `dev.together.together.syntheticnotificationtest`, then confirm startup recovers and reconciles the linked reminder. Inspect actual delivery for generic content and confirm the edited schedule replaces the prior request. Then tap cancel, delete and cleanup and confirm no synthetic alarms, records or active notifications remain. Read back the Together package and owner settings before/after any permitted install. Production persistence and normal notification delivery remain gated throughout.
+
+Do not reset, uninstall or clear app data. Actual runtime evidence and the result of the v14→v15 migration must be recorded here after verification; until then the D5 message-reminder follow-up remains implemented but not accepted.
