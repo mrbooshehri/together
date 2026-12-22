@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: In progress — integrated repository lifecycle and application-composition integration are verified at the isolated synthetic boundary; production-path acceptance remains gated
 
 **Input**: User description: "Complete the outstanding emulator-verifiable integrated data lifecycle work required by SEC-019, including the related SEC-005 and SEC-006 diagnostic and lifecycle evidence. Reuse existing SQLCipher repositories, canonical data ownership, lifecycle coordinator and isolated synthetic verification harness. Verify approved deletion and retention rules for every currently supported persistent personal-data domain, canonical relationships and foreign-key integrity following deletion and retention, unrelated-record isolation, Cycle consent/concealment/withdrawal/deletion rules, process-restart integrity, sensitive-content-safe diagnostics, and synthetic database/storage-artifact cleanup. Preserve completed backup/restore evidence, keep production persistence and notifications disabled, and leave all other security gates separately tracked."
 
@@ -22,6 +22,7 @@ The owner needs evidence that approved synthetic domain changes remain coherent 
 
 1. **Given** a fresh isolated namespace and explicit synthetic verification authorization, **When** representative records and canonical links are written through their current repositories and the app process is restarted, **Then** the records and links reopen unchanged and remain encrypted.
 2. **Given** an encrypted synthetic database with supported domain records, **When** approved edits, deletion and retention operations run and the process is restarted, **Then** the post-restart repository state matches each domain's approved behavior and foreign-key checks report no violations.
+3. **Given** Plans, Reminders, Recorded Actions and Message Treasury are accessed through their application provider and command boundaries in an isolated synthetic repository scope, **When** records are created and edited across distinct app-process launches, **Then** later application reads recover the edits and preserve their canonical links; application-command deletion removes the linked records and cleanup removes only the synthetic namespace.
 
 ---
 
@@ -78,6 +79,8 @@ The owner needs evidence that successful and failed encrypted lifecycle operatio
 - **FR-009**: Synthetic cleanup MUST remove the current namespace's encrypted database and applicable sidecars, envelope/backup/temporary storage artifacts, and verification markers; it MUST preserve unrelated namespaces and installed application data.
 - **FR-010**: Previously accepted backup/restore, authentication, and unrelated security evidence MUST be reused rather than rerun or reopened without a directly related defect. No new backup/restore workflow is in scope.
 - **FR-011**: SEC-002, SEC-004, SEC-008, SEC-009, physical-device requirements, and other separately tracked gates MUST retain their existing status. Evidence in this deliverable MUST NOT be used to infer their completion or open the production persistence gate.
+- **FR-012**: Application integration evidence MUST exercise normal read/write provider and command boundaries for Plans, Reminders, Recorded Actions and Message Treasury against the existing encrypted repositories, using only an isolated synthetic key-vault namespace and test-scoped persistence authorization.
+- **FR-013**: The default Together application persistence gate MUST remain false. Repository integration evidence from the isolated synthetic test scope MUST NOT imply that normal workflows are already durable or open the production persistence gate.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -98,6 +101,7 @@ The owner needs evidence that successful and failed encrypted lifecycle operatio
 - **SC-005**: Relevant success and failure log buffers contain none of the synthetic sensitive sentinels or key/passphrase/envelope values.
 - **SC-006**: Cleanup leaves no current-namespace database, sidecar, envelope, backup, temporary, or marker artifacts and does not remove another namespace.
 - **SC-007**: Existing production persistence and notification gates remain closed, and separately tracked security requirements retain their prior statuses.
+- **SC-008**: One representative Plans–Reminders–Recorded Actions–Message Treasury workflow can create, edit, recover after actual app-process restart, validate canonical relationships, and delete records through application-facing providers/commands in isolated encrypted synthetic storage; the default production gate remains closed.
 
 ## Assumptions
 

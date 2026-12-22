@@ -1,5 +1,11 @@
 # Together Handover
 
+## C2 application-facing encrypted persistence integration — 2026-12-22
+
+The focused target `apps/mobile/integration_test/storage/sqlcipher_application_integration_app.dart` exercises Plans, Reminders, Recorded Actions and Message Treasury through their application providers and commands. On the existing emulator, seed, edit, and verify/delete phases ran after distinct force-stop/relaunch cycles using only package `dev.together.together.syntheticnotificationtest`, the validated synthetic namespace `c3-test-c2-provider-workflow-v1`, and a test-scoped gate override. Read providers recovered edited values and canonical Occasion/PlanStep/ReminderOccurrence relationships; application-command deletion was confirmed from fresh provider snapshots. A separate cleanup-only launch removed the test namespace. Scoped analysis and synthetic-flavor APK build passed; independent review confirmed isolation and sanitized failure logging.
+
+The normal app composition and persistence gate remain unchanged and closed. `MessageReminder` remains session-only because no encrypted repository contract exists. This does not accept production persistence or alter SEC-008, physical-device, system-backup, or other mandatory blockers. C3 evidence was reused without rerun. The runtime harness emitted safe phase markers in logs; screenshot capture produced a black secure-window surface, so no visual-page assertion is claimed. Both app packages remain installed, and the managed Flutter session remains running.
+
 ## C3 isolated synthetic Android notification lifecycle — 2026-12-22
 
 The focused test-only build uses package `dev.together.together.syntheticnotificationtest`; it did not replace or clear `dev.together.together`. The owner selected Allow in the test package’s native Android permission dialog. Its encrypted synthetic reminder was created, edited, and reconciled after process-only restart. Android posted one notification under the test package at the edited time with `Together reminder` / `You have a reminder.` content and no stored sentinel. The original time and separately cancelled/deleted reminders produced no notification.

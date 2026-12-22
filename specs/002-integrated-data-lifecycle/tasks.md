@@ -41,8 +41,15 @@
 - [X] T010 Update `docs/development/SECURITY_BACKLOG.md`, `docs/development/DEVELOPMENT_PLAN.md`, `PROGRESS.md`, and `docs/development/HANDOVER.md` with concrete SEC-005/006/019 evidence and remaining production/device gates.
 - [X] T011 Run one bounded Spec Kit convergence assessment against this feature's `spec.md`, `plan.md`, and `tasks.md`; append only directly required gaps if found and stop after the bounded correction attempt. No remaining specified gap was found; tasks remain unchanged beyond completion status.
 
+## Phase 7: Application-facing C2 integration
+
+- [X] T012 Review application composition and canonical state ownership for Plans, Reminders, Recorded Actions, and Message Treasury; document the session-only default and MessageReminder's unsupported persistent path without changing production policy.
+- [X] T013 Add an isolated provider/command integration target using the existing synthetic encrypted-storage namespace mechanism and a test-scoped persistence gate override; leave normal app composition unchanged.
+- [X] T014 Verify a representative cross-domain create/edit/restart/retrieve/delete workflow through application-facing providers and commands, including canonical links, on the existing emulator with data-preserving test-package-only process restarts. Seed, edit, and final verification/deletion phases completed after distinct process force-stops; fresh provider reads confirmed deletion; cleanup-only launch removed the test namespace.
+- [X] T015 Perform independent review of the focused implementation, update applicable acceptance evidence and preserve all outstanding production security blockers. Independent review found no concrete isolation or relationship/deletion-order issue; provider snapshot readback was adjusted to wait past invalidation's cached value.
+
 ## Dependencies and stopping point
 
 - T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011.
 - Tasks share one namespace and emulator and are sequential; no parallel work is appropriate.
-- Stop after T011 and C2 lifecycle closeout. Do not start notification implementation, repeat accepted backup/restore, close unrelated security requirements, or open production persistence.
+- Original Phase 6 stopping point: stop after T011 and C2 lifecycle closeout. Phase 7 is the only subsequently authorized extension for application-facing integration; do not start notification implementation, repeat accepted backup/restore, close unrelated security requirements, or open production persistence.

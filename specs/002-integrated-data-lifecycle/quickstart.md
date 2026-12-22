@@ -29,3 +29,11 @@
 ## Expected outcome
 
 Every scoped repository lifecycle assertion passes across process restart, unrelated sentinels remain, referential-integrity checks are empty, reviewed logs contain no sensitive synthetic values, and cleanup is limited to the dedicated namespace. Failure at a named security boundary remains a blocker; it does not authorize weakening encryption, bypassing consent, or opening production persistence.
+
+## Application composition integration (isolated evidence)
+
+The normal app composition keeps `databasePersistenceGateProvider` false, so Plans, Reminders, Recorded Actions, and Message Treasury providers/commands use `ApplicationSessions` and are session-only. This workflow explicitly overrides that gate only inside a `ProviderContainer` with `MethodChannelDatabaseKeyVault.synthetic(namespace: 'c3-test-c2-provider-workflow-v1')` and `DemoSettings()`; it does not touch the production root or notification scheduler.
+
+Use the isolated package `dev.together.together.syntheticnotificationtest` and `integration_test/storage/sqlcipher_application_integration_app.dart`. Run the app once to seed, force-stop and relaunch to edit, then force-stop and relaunch to verify read-provider recovery, canonical relationships and command deletion. The test target decides seed/edit/verify from the encrypted synthetic records. Finally rebuild with `--dart-define=C2_APP_CLEANUP_ONLY=true`, launch once to clean only this synthetic namespace, and relaunch `dev.together.together` to leave the existing app visible. Use data-preserving installs only; never clear data or alter owner settings.
+
+The app-facing flow edits Plan, Reminder and Message records, verifies their canonical Occasion/PlanStep/ReminderOccurrence relationships plus a Recorded Action across actual process restarts, then deletes through the application command boundary and checks fresh provider snapshots. `MessageReminder` itself remains session-only and outside encrypted persistence. These results establish application integration in the isolated synthetic scope only; they do not enable or accept production persistence. Existing SEC-008, physical-device, system-backup and other unavailable evidence retains its existing mandatory status.

@@ -1,5 +1,11 @@
 # Together development progress
 
+## C2 application-facing encrypted persistence integration — 2026-12-22
+
+**Verified at the isolated synthetic boundary:** Plans, Reminders, Recorded Actions, and Message Treasury application providers/commands selected the existing encrypted repositories inside a test-only gated ProviderContainer. A shared Occasion, Plan/PlanStep, Reminder/Occurrence, Message, and Recorded Action were created, edits were applied through the command layer, and records/links recovered after actual process-only force-stop/relaunch cycles. Application commands deleted the records; fresh provider snapshots returned no matching records; the dedicated synthetic namespace cleanup completed.
+
+**Boundary:** Normal Together still defaults to the closed persistence gate. This is application-integration evidence in isolated storage, not production-path acceptance. `MessageReminder` remains session-only without an encrypted repository. Existing SEC-008, physical-device, system-backup and other unavailable evidence retains its mandatory status. C3 notification verification was not repeated.
+
 ## C3 isolated synthetic Android notification lifecycle — 2026-12-22
 
 **Current deliverable:** Added only the `syntheticNotificationTest` debug identity and an interactive integration harness. It reuses the SQLCipher synthetic key vault, reminder repository, reconciliation service, scheduler, and permission controller. The production package/provider/gate were not changed.
