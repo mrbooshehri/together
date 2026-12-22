@@ -1,16 +1,651 @@
 {
   "deliverables": [
     {
-      "id": "C2",
+      "id": "C2-SEC008-offline-graph",
       "priority": 1,
+      "status": "accepted",
       "depends_on": [],
-      "prompt": "Continue Together C2 production persistence readiness from the current repository checkpoint. Read AGENTS.md, AUTONOMOUS_DEVELOPMENT.md, DEVELOPMENT_STRATEGY.md, the Spec Kit constitution, DEVELOPMENT_PLAN.md, SECURITY_BACKLOG.md, PROGRESS.md, HANDOVER.md, and applicable C2 specifications. First consolidate each remaining C2 requirement into implementation gap, emulator-verifiable work, external/dependency blocker, or physical-device requirement; preserve accepted evidence. Then specify and complete one highest-priority eligible C2 deliverable. Use synthetic data only. Keep production persistence and normal notification delivery disabled. Require independent acceptance review and actual evidence. Stop at acceptance or a precise blocker and emit the required SUPERVISOR result lines. Do not start a later deliverable in this Codex execution."
+      "acceptance_evidence": [
+        "specs/003-dependency-provenance/tasks.md",
+        "specs/003-dependency-provenance/settings-plugin-graph.csv",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/003-dependency-provenance/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T009 Capture"
+        },
+        {
+          "path": "specs/003-dependency-provenance/settings-plugin-graph.csv",
+          "pattern": "androidx.databinding,databinding-common,9.1.0"
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "112 unique coordinates"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-008 remains \\*\\*OPEN\\*\\*"
+        }
+      ],
+      "evidence_paths": [
+        "specs/003-dependency-provenance/tasks.md",
+        "specs/003-dependency-provenance/settings-plugin-graph.csv",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the accepted SEC-008 T009 offline graph inventory only. Do not reopen or repeat T009; SEC-008 remains open at its recorded evidence boundary."
     },
     {
-      "id": "C3",
+      "id": "C2-SEC008-prior-evidence",
+      "priority": 1,
+      "status": "accepted",
+      "depends_on": [],
+      "acceptance_evidence": [
+        "specs/003-dependency-provenance/evidence.csv",
+        "specs/003-dependency-provenance/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/003-dependency-provenance/evidence.csv",
+          "pattern": "com.google.guava:failureaccess.*PASS"
+        },
+        {
+          "path": "specs/003-dependency-provenance/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T015 Compared"
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "failureaccess:1.0.2"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "T015 compared.*independent review passed"
+        }
+      ],
+      "evidence_paths": [
+        "specs/003-dependency-provenance/evidence.csv",
+        "specs/003-dependency-provenance/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the accepted SEC-008 evidence state only. Do not execute or reopen T015. Its acceptance remains valid only while its exact evidence.csv row and checked tasks.md entry match the manifest acceptance checks."
+    },
+    {
+      "id": "C2-SEC008-batch",
       "priority": 2,
       "depends_on": [],
-      "prompt": "Select the highest-priority eligible remaining C3 scheduling requirement from docs/development/DEVELOPMENT_PLAN.md and docs/development/SECURITY_BACKLOG.md. Do not repeat accepted gated-boundary work. Keep notification delivery disabled until all C2 security prerequisites pass. Define one bounded Spec Kit deliverable, complete it with independent review, and stop at acceptance or a precise blocker. Physical-device requirements remain deferred. Emit the required SUPERVISOR result lines."
+      "evidence_paths": [
+        "specs/003-dependency-provenance/evidence.csv",
+        "specs/003-dependency-provenance/settings-plugin-graph.csv",
+        "specs/003-dependency-provenance/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/003-dependency-provenance/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T016 "
+        },
+        {
+          "path": "specs/003-dependency-provenance/evidence.csv",
+          "pattern": "(?m)^Maven graph artifact,"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "T016.*independent review passed"
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C2 SEC-008 batch.*accepted"
+        }
+      ],
+      "prompt": "Complete only the next SEC-008 exact-artifact comparison batch. Read AGENTS.md, AUTONOMOUS_DEVELOPMENT.md, DEVELOPMENT_STRATEGY.md, .specify/memory/constitution.md, docs/development/DEVELOPMENT_PLAN.md, docs/development/SECURITY_BACKLOG.md, PROGRESS.md, docs/development/HANDOVER.md, and specs/003-dependency-provenance/. Compare at most five unresolved cached files through exact, previously untried official routes. Never retry recorded failed endpoints, use mirrors, infer publisher signatures, or alter dependency configuration. Record hashes, exact URL/result, limitations and per-file status. Obtain independent review. Update task, evidence and authoritative progress records. Preserve the C2 NO-GO gate. Acceptance requires T016 checked, evidence rows recorded, review recorded, and C2 SEC-008 accepted at this bounded batch only. Do not start another deliverable in this execution."
+    },
+    {
+      "id": "C2-SEC002-interruption-gap",
+      "priority": 3,
+      "status": "blocked",
+      "blocker": "A deterministic test-only interruption mechanism inside FileDescriptor.sync() and AtomicFile.finishWrite() is unavailable.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "deterministic platform fault/interruption mechanism"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-002 \\| P0.*PARTIAL"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "specs/004-atomic-envelope-interruption/plan.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only the outstanding SEC-002 interruptions inside FileDescriptor.sync() and AtomicFile.finishWrite(). Use docs/development/DEVELOPMENT_PLAN.md, docs/development/SECURITY_BACKLOG.md and specs/004-atomic-envelope-interruption/. Do not add a production storage seam, use timing-based force-stop claims, alter app storage, or claim power-loss durability. If no deterministic test-only mechanism exists, verify and cite the current blocker, then stop."
+    },
+    {
+      "id": "C2-SEC004-system-transfer",
+      "priority": 4,
+      "status": "blocked",
+      "blocker": "Android system backup/data-transfer capability is unavailable under the approved allowBackup=false policy.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "allowBackup=false"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-004 \\| P0.*PARTIAL"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only SEC-004 Android system backup/data-transfer acceptance using existing synthetic canary evidence. Preserve allowBackup=false and all emulator/app data. Do not equate SAF backup tests with Android system transfer. If the required system capability is still unavailable, verify the documented blocker and stop."
+    },
+    {
+      "id": "C2-SEC005-production-diagnostics",
+      "priority": 5,
+      "status": "blocked",
+      "blocker": "Full production-path diagnostics review is gated until the P0 security prerequisites pass.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Gated by the production persistence gate"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-005 \\| P0.*PARTIAL"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only the remaining SEC-005 production-path diagnostics review. Preserve all synthetic evidence. The review stays gated until all applicable P0 prerequisites pass; do not enable production storage. Verify and cite the current requirement blocker, then stop."
+    },
+    {
+      "id": "C2-SEC009-physical",
+      "priority": 5,
+      "status": "blocked",
+      "blocker": "ARM64 and physical-device security evidence requires hardware that is not available in the approved environment.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Hardware is unavailable"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-009 \\| P0.*BLOCKED"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only the remaining SEC-009 ARM64 and SEC-012 physical-device evidence. Do not infer it from x86_64 emulator results or start physical-device intervention. Verify the current hardware blocker and stop."
+    },
+    {
+      "id": "C2-SEC006-production-lifecycle",
+      "priority": 6,
+      "status": "blocked",
+      "blocker": "Production-path SEC-006 acceptance depends on the security gate and Android system-transfer evidence.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Production-path checks depend on security-gate prerequisites"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-006 \\| P0.*PARTIAL"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only remaining SEC-006 production-path and Android system-transfer acceptance. Preserve accepted synthetic lifecycle evidence; do not rerun it or enable production persistence. Verify and cite the current blockers, then stop."
+    },
+    {
+      "id": "C2-production-gate",
+      "priority": 6,
+      "status": "blocked",
+      "blocker": "Production persistence requires all applicable P0 evidence and separate owner approval; the security gate remains NO-GO.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "production persistence remains NO-GO"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-008 \\| P0.*OPEN"
+        }
+      ],
+      "depends_on": [
+        "C2-SEC002-interruption-gap",
+        "C2-SEC004-system-transfer",
+        "C2-SEC008-batch",
+        "C2-SEC009-physical"
+      ],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Do not activate production persistence. This task remains blocked until all applicable P0 security evidence passes and the owner separately approves gate activation. Verify the exact current gate state and stop; never infer or self-grant owner approval."
+    },
+    {
+      "id": "C2-SEC019-gated-production-path",
+      "priority": 7,
+      "status": "blocked",
+      "blocker": "SEC-019 production-path acceptance remains gated; system backup/data-transfer evidence is separate and unavailable.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Production-path work is gated"
+        },
+        {
+          "path": "docs/development/SECURITY_BACKLOG.md",
+          "pattern": "SEC-019 \\| P0.*PARTIAL"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only SEC-019 production-path and Android system backup/data-transfer acceptance. Preserve the accepted synthetic repository lifecycle sub-scope. Do not activate production persistence. Verify and cite the current blockers, then stop."
+    },
+    {
+      "id": "C3-calendar-core",
+      "priority": 10,
+      "status": "accepted",
+      "depends_on": [],
+      "acceptance_evidence": [
+        "specs/005-gregorian-jalali-calendar/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/005-gregorian-jalali-calendar/tasks.md",
+          "pattern": "(?m)^- \\[[Xx]\\] T012 "
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Gregorian/Jalali preference and Month/Year navigation are implemented"
+        }
+      ],
+      "evidence_paths": [
+        "specs/005-gregorian-jalali-calendar/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the existing accepted Gregorian/Jalali calendar core. Do not reopen or redesign it. The granted-source Calendar Provider fixture is tracked separately."
+    },
+    {
+      "id": "C3-scheduler-gated-boundary",
+      "priority": 10,
+      "status": "accepted",
+      "acceptance_evidence": [
+        "specs/006-local-notifications/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/006-local-notifications/tasks.md",
+          "pattern": "(?m)^- \\[[Xx]\\] T020 "
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "local scheduler implementation is accepted at its gated synthetic boundary"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/006-local-notifications/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the existing accepted C3 local scheduler implementation at its gated synthetic boundary. Do not activate notification delivery, request normal-mode permission, or reopen accepted work."
+    },
+    {
+      "id": "C3-calendar-provider-fixture",
+      "priority": 11,
+      "status": "blocked",
+      "blocker": "Granted-source Calendar Provider acceptance needs a safe synthetic provider fixture; shell insertion was rejected and no fixture is available.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "safe synthetic provider fixture"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Assess only granted-source Calendar Provider projection acceptance. Use synthetic data and preserve the existing emulator, app package and owner settings. Do not write provider rows through shell, bypass sync-adapter protections, or enable unrelated permissions. If no safe fixture is available, defer only this requirement and continue selection of independent C2\u2013C6 work."
+    },
+    {
+      "id": "C3-licensed-holiday-evidence",
+      "priority": 12,
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/005-gregorian-jalali-calendar/tasks.md",
+        "specs/005-gregorian-jalali-calendar/research.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/005-gregorian-jalali-calendar/tasks.md",
+          "pattern": "(?m)^- \\\\[x\\\\] T013 "
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C3 licensed holiday data.*accepted"
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "holiday coverage beyond Solar Hijri 1405.*verified"
+        }
+      ],
+      "prompt": "Assess only whether the already-approved licensed offline holiday source now provides verified dates beyond Solar Hijri 1405. Read specs/005-gregorian-jalali-calendar/, docs/development/DEVELOPMENT_PLAN.md, docs/development/SECURITY_BACKLOG.md, PROGRESS.md and docs/development/HANDOVER.md. Create one bounded Spec Kit T013. Add dates only when the exact licensed source verifies them; preserve attribution and test calendar boundaries. Do not copy unlicensed dates or infer from reproductions. If the source does not verify new dates, record the exact external/license/source blocker and stop this task; the Calendar Provider fixture does not block this work. Obtain independent review and update authoritative records."
+    },
+    {
+      "id": "C3-notification-delivery",
+      "priority": 12,
+      "status": "blocked",
+      "blocker": "Production notification delivery remains disabled until C2 security prerequisites pass and owner approval is obtained.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Actual notification permission interaction and notification delivery are explicitly unverified and remain disabled"
+        }
+      ],
+      "depends_on": [
+        "C2-production-gate"
+      ],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Do not schedule real notifications or request normal-mode permissions. Actual delivery remains gated by C2 mandatory evidence and owner approval. Confirm the current gate and stop; do not reopen the accepted gated scheduler implementation."
+    },
+    {
+      "id": "C4-D6-care-workflow",
+      "priority": 20,
+      "status": "accepted",
+      "depends_on": [],
+      "acceptance_evidence": [
+        "specs/008-integrated-care-completion/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/008-integrated-care-completion/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T006 "
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "Feature 008\u2019s integrated synthetic Care workflow is \\*\\*accepted"
+        }
+      ],
+      "evidence_paths": [
+        "specs/008-integrated-care-completion/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the accepted bounded C4 Care workflow evidence in feature 008. Do not reopen accepted Care behavior or add unrelated work."
+    },
+    {
+      "id": "C4-D7-goals-history",
+      "priority": 20,
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/010-goals-history-integration/tasks.md",
+        "specs/010-goals-history-integration/checklists/requirements.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/010-goals-history-integration/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T[0-9]{3} "
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C4-D7-goals/history.*ACCEPTED"
+        }
+      ],
+      "prompt": "Select one unaccepted approved D7 goals/history/report requirement from docs/development/DEVELOPMENT_PLAN.md, docs/design/UI_COMPLETENESS_AUDIT.md and docs/product/USER_JOURNEY_MAP.md. Create one bounded Spec Kit deliverable under specs/010-goals-history-integration/. Reuse canonical state and preserve accepted D7 action-reflection work. Use synthetic data, do not activate production persistence or notifications, and stop after this one deliverable with independent review and Android runtime evidence if user-facing code changes."
+    },
+    {
+      "id": "C4-D7-action-reflection",
+      "priority": 21,
+      "status": "accepted",
+      "depends_on": [],
+      "acceptance_evidence": [
+        "specs/007-integrated-action-reflection/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/007-integrated-action-reflection/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T005 "
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "bounded D7 action-reflection slice is \\*\\*accepted"
+        }
+      ],
+      "evidence_paths": [
+        "specs/007-integrated-action-reflection/tasks.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Preserve the accepted bounded D7 action-reflection evidence in feature 007. Do not reopen accepted behavior; future D7 task selection must target only the documented remaining goals/history integration gaps."
+    },
+    {
+      "id": "C4-D8-settings-readiness",
+      "priority": 23,
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/013-d8-settings-readiness/tasks.md",
+        "specs/013-d8-settings-readiness/checklists/requirements.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/013-d8-settings-readiness/tasks.md",
+          "pattern": "(?m)^- \\\\[x\\\\] T[0-9]{3} "
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C4-D8-settings.*ACCEPTED"
+        }
+      ],
+      "prompt": "Select one unaccepted approved D8 essential settings/readiness requirement from docs/development/DEVELOPMENT_PLAN.md, docs/design/UI_COMPLETENESS_AUDIT.md and docs/product/USER_JOURNEY_MAP.md. Create one bounded Spec Kit deliverable under specs/013-d8-settings-readiness/. Do not reopen accepted D8 work, change the owner lock/calendar preferences, or activate production persistence/notifications. Use synthetic data, focused tests and runtime verification for user-facing changes; obtain independent review and stop after this deliverable."
+    },
+    {
+      "id": "C5-essential-accessibility",
+      "priority": 30,
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/011-essential-ui-accessibility/tasks.md",
+        "specs/011-essential-ui-accessibility/checklists/requirements.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/011-essential-ui-accessibility/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T[0-9]{3} "
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C5-accessibility.*ACCEPTED"
+        }
+      ],
+      "prompt": "Choose one bounded, already-approved essential UI accessibility gap from docs/development/DEVELOPMENT_PLAN.md, docs/design/UI_COMPLETENESS_AUDIT.md, docs/product/USER_JOURNEY_MAP.md and AGENTS.md. Create the active Spec Kit deliverable under specs/011-essential-ui-accessibility/. Do not introduce Persian or other language scope, redesign approved UI, or reopen accepted features. Implement and verify only that gap, with emulator runtime acceptance for user-facing changes and independent review."
+    },
+    {
+      "id": "C5-localization-scope",
+      "priority": 31,
+      "status": "blocked",
+      "blocker": "Application-wide translation requires an owner decision on supported language/localization scope.",
+      "blocker_evidence": [
+        "docs/development/DEVELOPMENT_PLAN.md"
+      ],
+      "blocker_checks": [
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "exact language/localization scope"
+        }
+      ],
+      "depends_on": [],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "prompt": "Do not choose or implement a new language scope. Verify the owner-decision blocker for application-wide translation and leave unrelated accessibility work eligible."
+    },
+    {
+      "id": "C6-release-build-config",
+      "priority": 40,
+      "depends_on": [],
+      "evidence_paths": [
+        "specs/012-release-build-hygiene/tasks.md",
+        "specs/012-release-build-hygiene/checklists/requirements.md",
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "specs/012-release-build-hygiene/tasks.md",
+          "pattern": "(?m)^- \\[x\\] T[0-9]{3} "
+        },
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C6-release-build-config.*ACCEPTED"
+        }
+      ],
+      "prompt": "Resolve only the documented stale development-only IntegrationTestPlugin release-build reference using approved pinned dependencies and existing local tooling. Read docs/development/DEVELOPMENT_PLAN.md and its linked build evidence. Do not publish, distribute, modify dependency versions/mirrors, or run a release. Create one bounded Spec Kit deliverable under specs/012-release-build-hygiene/ and stop after verification."
+    },
+    {
+      "id": "C6-integrated-release-readiness",
+      "priority": 50,
+      "depends_on": [
+        "C2-production-gate",
+        "C2-SEC005-production-diagnostics",
+        "C2-SEC006-production-lifecycle",
+        "C2-SEC019-gated-production-path",
+        "C3-notification-delivery",
+        "C4-D7-goals-history",
+        "C4-D8-settings-readiness",
+        "C5-essential-accessibility",
+        "C5-localization-scope",
+        "C6-release-build-config"
+      ],
+      "evidence_paths": [
+        "docs/development/DEVELOPMENT_PLAN.md",
+        "docs/development/SECURITY_BACKLOG.md",
+        "PROGRESS.md",
+        "docs/development/HANDOVER.md"
+      ],
+      "acceptance_checks": [
+        {
+          "path": "PROGRESS.md",
+          "pattern": "C6 integrated acceptance.*ACCEPTED"
+        },
+        {
+          "path": "docs/development/DEVELOPMENT_PLAN.md",
+          "pattern": "C6 integrated acceptance.*accepted"
+        }
+      ],
+      "prompt": "Perform only C6 integrated acceptance after all explicit dependencies are independently accepted. Preserve all security gates and the manual release boundary. Release/public distribution needs separate owner approval; do not publish or distribute."
     }
   ]
 }

@@ -35,6 +35,7 @@ class Outcome:
     blocker: str = ""
     substantive: bool = False
     summary: str = ""
+    evidence_paths: list[str] | None = None
 
 
 def load_json(path: Path) -> dict:
@@ -55,6 +56,112 @@ def parse_result(message: str) -> tuple[str, str, str]:
     return result, progress, values["SUPERVISOR-BLOCKER"][:500]
 
 
+def parse_evidence_paths(message: str) -> list[str]:
+    match = re.search(r"(?m)^SUPERVISOR-EVIDENCE:\s*(.*?)\s*$", message)
+    if not match or not match.group(1):
+        return []
+    return [item.strip() for item in re.split(r"[,;]", match.group(1)) if item.strip()]
+
+
+def evidence_check_matches(root: Path, check: dict) -> bool:
+    relative = Path(check.get("path", ""))
+    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+        return False
+    try:
+        path = (root / relative).resolve()
+        if not path.is_relative_to(root.resolve()) or not path.is_file():
+            return False
+        return re.search(check["pattern"], path.read_text(encoding="utf-8"), re.MULTILINE) is not None
+    except (OSError, KeyError, re.error, UnicodeError):
+        return False
+
+
+def valid_evidence_paths(root: Path, task: dict, evidence_paths: list[str] | None) -> bool:
+    if not evidence_paths:
+        return False
+    allowed = set(task.get("evidence_paths", []))
+    for raw in evidence_paths:
+        relative = Path(raw)
+        if raw not in allowed or relative.is_absolute() or ".." in relative.parts:
+            return False
+        try:
+            path = (root / relative).resolve()
+            if not path.is_relative_to(root.resolve()) or not path.is_file() or path.stat().st_size == 0:
+                return False
+        except (OSError, RuntimeError):
+            return False
+    return True
+
+
+def acceptance_evidence_valid(root: Path, task: dict, evidence_paths: list[str] | None) -> bool:
+    checks = task.get("acceptance_checks", [])
+    return (
+        bool(checks)
+        and valid_evidence_paths(root, task, evidence_paths)
+        and all(evidence_check_matches(root, check) for check in checks)
+        and {check["path"] for check in checks}.issubset(set(evidence_paths or []))
+    )
+
+
+def blocker_evidence_valid(root: Path, task: dict, blocker: str, evidence_paths: list[str] | None) -> bool:
+    if not blocker or not valid_evidence_paths(root, task, evidence_paths):
+        return False
+    checks = task.get("blocker_checks", [])
+    if checks and all(evidence_check_matches(root, check) for check in checks):
+        return {check["path"] for check in checks}.issubset(set(evidence_paths or []))
+    normalized = blocker.casefold()
+    try:
+        return any(
+            normalized in (root / relative).read_text(encoding="utf-8").casefold()
+            for relative in (evidence_paths or [])
+        )
+    except (OSError, UnicodeError):
+        return False
+
+
+def reconcile_tasks(tasks: list[dict], previous: dict | None, root: Path) -> None:
+    """Restore only states still supported by the current bounded evidence."""
+    prior = {
+        item.get("id"): item
+        for item in (previous or {}).get("deliverables", [])
+        if item.get("id")
+    }
+    for task in tasks:
+        saved = prior.get(task["id"], {})
+        baseline = task.get("status", "pending")
+        baseline_blocker = task.get("blocker", "")
+        task.pop("blocker", None)
+        task.pop("_acceptance_evidence", None)
+        task.pop("_blocker_evidence", None)
+        if saved.get("status") == "accepted":
+            paths = saved.get("acceptance_evidence", [])
+            if acceptance_evidence_valid(root, task, paths):
+                task["status"] = "accepted"
+                task["_acceptance_evidence"] = paths
+                continue
+        if saved.get("status") == "blocked":
+            blocker = saved.get("blocker", "")
+            paths = saved.get("blocker_evidence", [])
+            if blocker_evidence_valid(root, task, blocker, paths):
+                task["status"] = "blocked"
+                task["blocker"] = blocker
+                task["_blocker_evidence"] = paths
+                continue
+        # A stale saved state or execution failure cannot override current mission evidence.
+        if baseline == "accepted" and acceptance_evidence_valid(root, task, task.get("acceptance_evidence", [])):
+            task["status"] = "accepted"
+            task["_acceptance_evidence"] = task.get("acceptance_evidence", [])
+        elif baseline == "blocked" and blocker_evidence_valid(
+            root, task, baseline_blocker, task.get("blocker_evidence", [])
+        ):
+            task["status"] = "blocked"
+            task["blocker"] = baseline_blocker
+            task["_blocker_evidence"] = task.get("blocker_evidence", [])
+        else:
+            # Execution failures are transient run outcomes, never requirement blockers.
+            task["status"] = "pending"
+
+
 def snapshot(root: Path) -> tuple[str, set[str]]:
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True
@@ -68,6 +175,21 @@ def snapshot(root: Path) -> tuple[str, set[str]]:
     ).stdout
     paths = {line[3:] for line in status.splitlines() if len(line) > 3}
     return head, paths
+
+
+def changed_paths(root: Path, before: tuple[str, set[str]]) -> set[str]:
+    after = snapshot(root)
+    changed = set(after[1] - before[1])
+    if after[0] != before[0]:
+        diff = subprocess.run(
+            ["git", "diff", "--name-only", f"{before[0]}..{after[0]}"],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+        changed.update(line for line in diff.splitlines() if line)
+    return changed
 
 
 def meaningful_change(root: Path, before: tuple[str, set[str]], progress: str) -> bool:
@@ -149,13 +271,18 @@ class Supervisor:
         ]
         return sorted(candidates, key=lambda item: (item.get("priority", 999), item["id"]))[0] if candidates else None
 
+    def stop_reason_when_idle(self) -> str:
+        if all(item.get("status", "pending") == "accepted" for item in self.tasks):
+            return "mission_complete"
+        return "blocked_work_remaining"
+
     def run(self) -> dict:
         while self.executions < self.config["max_executions"]:
             if self.elapsed() >= self.config["max_elapsed_seconds"]:
                 break
             task = self.eligible()
             if task is None:
-                break
+                return self.record(self.stop_reason_when_idle())
             while True:
                 if self.executions >= self.config["max_executions"] or self.elapsed() >= self.config["max_elapsed_seconds"]:
                     return self.record("limit_reached")
@@ -171,39 +298,58 @@ class Supervisor:
                     task["status"] = "pending"
                     self.outcomes.append({"task": task["id"], "execution": self.executions, "outcome": "failed", "summary": outcome.summary[:300]})
                     return self.record("execution_failed")
+                changed = changed_paths(self.root, before)
                 meaningful = outcome.substantive or meaningful_change(self.root, before, outcome.progress)
-                self.no_progress = 0 if meaningful else self.no_progress + 1
-                if outcome.result == "accepted":
-                    task["status"] = "accepted"
-                elif outcome.result == "blocked":
-                    task["status"] = "blocked"
-                    task["blocker"] = outcome.blocker
-                elif outcome.result == "failed":
+                result = outcome.result
+                if result == "accepted":
+                    accepted = (
+                        outcome.progress in {"verified-evidence", "requirement-closure"}
+                        and acceptance_evidence_valid(self.root, task, outcome.evidence_paths)
+                        and {check["path"] for check in task.get("acceptance_checks", [])}.issubset(changed)
+                    )
+                    if accepted:
+                        meaningful = True
+                        task["status"] = "accepted"
+                        task["_acceptance_evidence"] = outcome.evidence_paths or []
+                    else:
+                        task["status"] = "pending"
+                        result = "in_progress"
+                elif result == "blocked":
+                    if blocker_evidence_valid(self.root, task, outcome.blocker, outcome.evidence_paths):
+                        task["status"] = "blocked"
+                        task["blocker"] = outcome.blocker
+                        task["_blocker_evidence"] = outcome.evidence_paths or []
+                    else:
+                        task["status"] = "pending"
+                        result = "in_progress"
+                elif result == "failed":
                     task["status"] = "failed"
                 else:
                     task["status"] = "pending"
+                self.no_progress = 0 if meaningful else self.no_progress + 1
                 self.outcomes.append({
                     "task": task["id"], "execution": self.executions,
-                    "outcome": outcome.result, "progress": outcome.progress if meaningful else "none",
-                    "blocker": outcome.blocker, "summary": outcome.summary[:300],
+                    "outcome": result, "progress": outcome.progress if meaningful else "none",
+                    "blocker": outcome.blocker if result == "blocked" else "", "summary": outcome.summary[:300],
+                    "evidence": outcome.evidence_paths or [],
                 })
                 if self.no_progress >= self.config["max_consecutive_no_progress"]:
                     return self.record("no_progress_limit")
-                if outcome.result in {"accepted", "blocked"} and self.eligible() is None:
-                    return self.record("mission_complete_or_blocked")
-                if self.executions < self.config["max_executions"] and outcome.result != "failed":
+                if result in {"accepted", "blocked"} and self.eligible() is None:
+                    return self.record(self.stop_reason_when_idle())
+                if self.executions < self.config["max_executions"] and result != "failed":
                     remaining = self.config["max_elapsed_seconds"] - self.elapsed()
                     if remaining <= 0:
                         return self.record("limit_reached")
                     self.sleep(min(self.config["success_delay_seconds"], remaining))
-                if outcome.result == "failed":
+                if result == "failed":
                     return self.record("task_failed")
                 break
         limited = (
             self.executions >= self.config["max_executions"]
             or self.elapsed() >= self.config["max_elapsed_seconds"]
         )
-        return self.record("limit_reached" if limited else "mission_complete_or_blocked")
+        return self.record("limit_reached" if limited else self.stop_reason_when_idle())
 
     def record(self, stop_reason: str) -> dict:
         return {
@@ -215,7 +361,19 @@ class Supervisor:
             "elapsed_seconds": round(self.elapsed(), 3),
             "consecutive_without_progress": self.no_progress,
             "outcomes": self.outcomes,
-            "deliverables": [{"id": t["id"], "status": t.get("status", "pending"), "blocker": t.get("blocker", "")} for t in self.tasks],
+            "deliverables": [
+                {
+                    "id": t["id"], "status": t.get("status", "pending"),
+                    "blocker": t.get("blocker", ""),
+                    "acceptance_evidence": t.get("_acceptance_evidence", []),
+                    "blocker_evidence": t.get("_blocker_evidence", []),
+                }
+                for t in self.tasks
+            ],
+            "remaining_deliverables": [
+                {"id": t["id"], "status": t.get("status", "pending"), "depends_on": t.get("depends_on", [])}
+                for t in self.tasks if t.get("status", "pending") != "accepted"
+            ],
             "next_eligible": (self.eligible() or {}).get("id"),
         }
 
@@ -226,12 +384,21 @@ def codex_executor(root: Path, config: dict, codex_home_source: Path | None = No
     source_home = codex_home_source or (Path.home() / ".codex")
 
     def execute(task: dict, execution_number: int, timeout: float) -> Outcome:
+        validation = {
+            "allowed_evidence_paths": task.get("evidence_paths", []),
+            "acceptance_checks": task.get("acceptance_checks", []),
+            "blocker_checks": task.get("blocker_checks", []),
+        }
         prompt = (
             task["prompt"]
+            + "\n\nSupervisor evidence validation for this deliverable:\n"
+            + json.dumps(validation, indent=2)
+            + "\nCite the repository-relative paths for all evidence checks you satisfy. Acceptance requires every configured acceptance check to pass and each acceptance-check file to change in this execution. A blocker requires current authoritative evidence. Do not claim acceptance or a blocker without these conditions.\n"
             + "\n\nAt the end, emit exactly these machine-readable lines (blocker may be blank):\n"
             + "SUPERVISOR-RESULT: accepted|blocked|in_progress|failed\n"
             + "SUPERVISOR-PROGRESS: implementation|verified-evidence|requirement-closure|none\n"
-            + "SUPERVISOR-BLOCKER: concise blocker without sensitive content"
+            + "SUPERVISOR-BLOCKER: concise blocker without sensitive content\n"
+            + "SUPERVISOR-EVIDENCE: comma-separated repository-relative evidence paths"
         )
         supervisor_temp = root / "tools" / "supervisor"
         supervisor_temp.mkdir(parents=True, exist_ok=True)
@@ -261,7 +428,7 @@ def codex_executor(root: Path, config: dict, codex_home_source: Path | None = No
             message = last_message.read_text(encoding="utf-8") if last_message.exists() else completed.stdout
             result, progress, blocker = parse_result(message)
             summary = message[-500:] if message else completed.stderr[-500:]
-            return Outcome(completed.returncode, result, progress, blocker, False, summary)
+            return Outcome(completed.returncode, result, progress, blocker, False, summary, parse_evidence_paths(message))
     return execute
 
 
@@ -295,12 +462,7 @@ def main(argv: list[str] | None = None) -> int:
             if previous.get("transient_retries", 0) > config["max_transient_retries"]:
                 parser.error("the transient retry limit has been exceeded")
             prior = previous
-        if previous is not None:
-            prior_status = {item["id"]: item for item in previous.get("deliverables", [])}
-            for task in mission["deliverables"]:
-                if task["id"] in prior_status:
-                    task["status"] = prior_status[task["id"]].get("status", "pending")
-                    task["blocker"] = prior_status[task["id"]].get("blocker", "")
+        reconcile_tasks(mission["deliverables"], previous, ROOT)
         supervisor = Supervisor(ROOT, config, mission["deliverables"], codex_executor(ROOT, config), prior=prior)
         report = supervisor.run()
         record_path.parent.mkdir(parents=True, exist_ok=True)

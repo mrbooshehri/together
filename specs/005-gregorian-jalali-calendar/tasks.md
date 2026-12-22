@@ -29,3 +29,4 @@ T001 precedes T002. T003 is required before Calendar integration. T004–T007 im
 ## Phase 4: Convergence
 
 - [X] T012 [US1/US2/US3] After Android authentication is available, reopen Calendar following a data-preserving process restart, verify the saved Jalali preference and Month/Year behavior, inspect logs, and finish emulator acceptance evidence and closeout per T010–T011 (completed in owner-reported persistence regression follow-up; lock remains disabled).
+- [ ] T013 Verify the next supported licensed holiday-data period beyond Solar Hijri 1405 against the existing approved source; add only source-verified dates and boundary tests, or record the exact source/license blocker. Preserve attribution and do not infer/copy unlicensed dates.

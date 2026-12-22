@@ -43,12 +43,19 @@ The owner can see outcomes and blockers, and eligible independent work can conti
 - **FR-007**: Documentation-only checkpoint edits MUST NOT count as progress by themselves.
 - **FR-008**: Simulation MUST validate stopping, retry, selection, and progress-detection behavior without launching Codex.
 - **FR-009**: A supervisor invocation MUST stop at its limits and MUST NOT launch another invocation automatically.
+- **FR-010**: Mission entries MUST represent individual bounded deliverables; package-level statuses MUST NOT suppress independent requirements.
+- **FR-011**: On fresh runs and resumes, persisted accepted/blocker states MUST be reconciled against current authoritative development, security and evidence records. Execution failures MUST return to pending and MUST NOT become requirement blockers.
+- **FR-012**: A deliverable MUST NOT be marked accepted without cited, repository-relative evidence paths that exist, satisfy its configured acceptance checks, and include evidence changed during that execution.
+- **FR-013**: The supervisor MUST distinguish a fully accepted mission from unresolved work that is blocked or dependency-ineligible.
 
 ## Success Criteria
 
 - **SC-001**: Simulated verification covers the execution cap, elapsed cap, retry cap, three-execution no-progress stop, successful-execution delay, and task eligibility.
 - **SC-002**: Simulation completes without invoking the Codex executable or modifying repository mission records.
 - **SC-003**: Each run leaves a machine-readable record of executions, outcomes, blockers, elapsed time, and next eligible task.
+- **SC-004**: A fresh run with stale package-level blocker records still selects the highest-priority current individual deliverable; obsolete blockers recover to pending while current blockers and valid accepted evidence remain intact.
+- **SC-005**: An accepted result without verified current evidence is not recorded as accepted, and the run continues to an independent eligible deliverable when one exists.
+- **SC-006**: No eligible work reports `mission_complete` only when all deliverables are accepted; otherwise the stop reason identifies blocked work remaining.
 
 ## Assumptions
 

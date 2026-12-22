@@ -16,3 +16,12 @@
 
 - [x] T007 Give each child a temporary workspace-local `CODEX_HOME`, link only the existing auth/config/user-instruction/skill inputs, and keep it ephemeral so app-server `installation_id` initialization does not write into the parent read-only Codex home. The existing auth/config values are linked, never copied; the supervisor ignores abandoned temporary homes.
 - [x] T008 Verify launcher environment and cleanup with a fake Codex executable; the resumed existing bounded run then started real child executions 3 and 4 without changing workspace-write or approval defaults or using bypass flags.
+
+## Task selection and state reconciliation correction (2026-12-22)
+
+- [x] T009 Replace package-level C2/C3 manifest entries with individual bounded deliverables across C2–C6, preserving accepted C2/C3/C4 evidence and isolating provider, hardware, security-gate, and owner-decision blockers. Correct all documentation references to repository-relative `docs/development/` paths.
+- [x] T010 Reconcile both fresh-run and explicit-resume statuses against current per-deliverable acceptance evidence and documented blocker evidence. Recover stale blockers and execution failures to pending while preserving current blockers and valid accepted states.
+- [x] T011 Require repository-relative cited evidence, configured authoritative acceptance checks, and changed evidence in the current execution before recording an accepted result. Record accepted/blocker evidence in the run report.
+- [x] T012 Consolidate SEC-008 work into batches of at most five exact artifact files, distinguish `mission_complete` from `blocked_work_remaining`, and preserve all existing execution/time/retry/progress limits and security policy.
+- [x] T013 Add regressions for the zero-execution stale-package failure, stale and current blocker recovery, independent progression, rejected acceptance without evidence, current manifest reconciliation, and mission stop-state distinction.
+- [x] T014 Validate current repository reconciliation selects `C2-SEC008-batch` after preserving current accepted evidence and requirement blockers; verify the corrected mission without launching a development run.
