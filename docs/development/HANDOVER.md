@@ -1,5 +1,11 @@
 # Together Handover
 
+## C3 isolated synthetic Android notification lifecycle — 2026-12-22
+
+The focused test-only build uses package `dev.together.together.syntheticnotificationtest`; it did not replace or clear `dev.together.together`. The owner selected Allow in the test package’s native Android permission dialog. Its encrypted synthetic reminder was created, edited, and reconciled after process-only restart. Android posted one notification under the test package at the edited time with `Together reminder` / `You have a reminder.` content and no stored sentinel. The original time and separately cancelled/deleted reminders produced no notification.
+
+The harness cleanup completed. Post-checks found no active test alarm or notification and no synthetic database directory. Together remained installed and its OS permission remained granted. Scoped Dart analysis and the synthetic flavor APK build passed; independent review confirmed package and synthetic namespace isolation. Normal Together delivery and persistence gates remain unchanged and closed. Calendar/holiday, SEC-008, external Provider and physical-device blockers remain as recorded. The supervisor was not modified or run.
+
 ## C3 explicit Android notification permission — 2026-12-22
 
 The focused permission flow is implemented in the existing Settings and Reminders destinations. The native Android dialog launches only after Enable notifications; permission status and notification settings access are separate from the closed production delivery gate. Android permission state refreshes on resume. A denial or dismissal is remembered locally as non-sensitive outcome metadata and routes subsequent user actions to Android settings.

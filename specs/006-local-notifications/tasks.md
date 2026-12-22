@@ -4,7 +4,7 @@
 
 **Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/scheduler.md`, `quickstart.md`.
 
-**Tests**: Use isolated synthetic data, fake time, recording scheduler doubles and permission-controller fakes. Real permission UI is verified only through the explicit Settings action with the owner choosing the dialog result. Never invoke real notification posting.
+**Tests**: Use isolated synthetic data, fake time, recording scheduler doubles and permission-controller fakes. The normal Together identity never invokes real notification posting. Actual posting is allowed only from the separate debug test identity described in the final phase, after the owner grants its independent Android permission.
 
 ## Phase 1: Setup
 
@@ -80,3 +80,14 @@
 - [X] T025 Build and install through the existing managed session without clearing app data; verify the native permission dialog appears only after explicit user action, record the owner-selected result, confirm OS permission state, and verify no reminder alarm or notification is created while the production gate remains closed.
 
 T021–T024 extend C3's explicit user action path only. Permission-state collection and requests are independent from production persistence and notification-delivery gates.
+
+## Phase 8: Isolated synthetic Android delivery
+
+**Purpose**: Verify the shared Android scheduler end to end using only a separately identified debug app and synthetic encrypted records.
+
+- [X] T026 Add the `syntheticNotificationTest` Android flavor and an interactive harness that uses the existing SQLCipher synthetic key vault, reminder repository, reconciliation service, scheduler, and permission controller in `apps/mobile/android/app/build.gradle.kts`, `apps/mobile/android/app/src/syntheticNotificationTest/AndroidManifest.xml`, and `apps/mobile/integration_test/notifications/synthetic_notification_harness.dart`.
+- [X] T027 Build/install the distinct test package on the existing emulator; have the owner grant its notification permission; verify generic actual delivery, edited request replacement, restart reconciliation without duplicates, and cancelled/deleted reminders do not deliver using `apps/mobile/integration_test/notifications/synthetic_notification_harness.dart` and the focused Android quickstart.
+- [X] T028 Remove all test alarms, visible test notifications, and synthetic encrypted records; independently review that production package, preferences, permissions, and delivery gate remain unchanged, recording evidence in `specs/006-local-notifications/quickstart.md`.
+- [X] T029 Complete the C3 acceptance record for isolated synthetic delivery while preserving the separately gated production activation and unrelated Calendar, holiday and external blockers in `docs/development/DEVELOPMENT_PLAN.md`.
+
+T026–T029 apply only to the separate `dev.together.together.syntheticnotificationtest` debug identity. They do not open the production database or notification-delivery gates and do not alter the normal Together application identity.

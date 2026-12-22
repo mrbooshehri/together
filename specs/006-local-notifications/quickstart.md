@@ -32,6 +32,31 @@ Use the test names created by the implementation tasks; do not broaden to unrela
 5. Confirm application lock remains off and the previously selected Jalali calendar remains selected after relaunch.
 6. Inspect managed Flutter logs for runtime exceptions and confirm the emulator remains visible.
 
+## Isolated synthetic Android delivery
+
+This procedure uses the distinct debug package `dev.together.together.syntheticnotificationtest`. It does not replace, stop, clear, or modify `dev.together.together`; its permission and app data are independent. Build and install only this test flavor:
+
+```sh
+cd apps/mobile
+flutter build apk --debug --flavor syntheticNotificationTest \
+  --target integration_test/notifications/synthetic_notification_harness.dart
+adb install -r build/app/outputs/flutter-apk/app-syntheticnotificationtest-debug.apk
+adb shell monkey -p dev.together.together.syntheticnotificationtest 1
+```
+
+The harness initializes only its `c3-test-synthetic-notification-lifecycle-v1` encrypted namespace. The owner selects **Enable test notifications** and grants the native permission dialog. The test app then creates a reminder whose stored title is a synthetic sensitive sentinel, schedules it at +2 minutes, edits the same occurrence/request to +4 minutes, and separately schedules then cancels and deletes records due at +3 minutes.
+
+Before the edited occurrence is due, restart only the synthetic app process:
+
+```sh
+adb shell am force-stop dev.together.together.syntheticnotificationtest
+adb shell monkey -p dev.together.together.syntheticnotificationtest 1
+```
+
+On startup, the harness reopens the existing synthetic SQLCipher store and runs the existing reconciliation service. Verify that one pending request exists for the edited occurrence; the original +2 minute time, cancelled +3 minute reminder and deleted +3 minute reminder produce no notification. At the edited time, verify Android displays exactly one notification with only `Together reminder` / `You have a reminder.` content and no synthetic sentinel. Allow for Android's documented inexact alarm window when waiting. After observation, tap **Clean synthetic test data and notifications** and confirm no harness-owned alarm or active notification remains and the synthetic key/database namespace has been removed. Do not use the test app to change production preferences or gate state.
+
+**Recorded runtime evidence (2026-12-22, existing API 36 emulator):** The test package was installed separately and the owner selected Allow in its native dialog. Before restart, one pending edited request was present and two other request IDs were recorded as cancelled. After process-only restart, Android showed one recreated request for the same 22:30 local trigger. The original, cancelled and deleted times elapsed without notification. Android then recorded one active notification at 22:30:04.827 local under the synthetic package, with title `Together reminder` and text `You have a reminder.`; the stored sentinel did not appear. After harness cleanup, there were no active alarms or notifications for either app package, and the synthetic app had no `databases` directory. The original Together package remained installed and `POST_NOTIFICATIONS` remained granted. A no-flavor debug build still produced `applicationId=dev.together.together`. No owner lock/calendar preference was changed. The Android screenshot capture was black because the existing secure window hides app pixels; no security flag was changed, and the owner operated the UI directly.
+
 ## Reporting boundary
 
-Passing synthetic scheduler/adapter and APK checks can accept implementation at its gated boundary. The owner-selected Android permission result verifies only the standard permission workflow; it does not activate production persistence or notification delivery. Reboot/time-zone scheduling against encrypted production data and actual notification delivery remain gated until the existing security prerequisites pass.
+Passing synthetic scheduler/adapter, permission, and isolated test-app delivery checks can accept implementation at its gated boundary. Actual posting from the isolated synthetic test identity does not activate production persistence or normal notification delivery. Reboot/time-zone scheduling against production records remains gated until the existing security prerequisites pass.

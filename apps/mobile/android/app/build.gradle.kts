@@ -76,6 +76,14 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "verification"
+    productFlavors {
+        create("syntheticNotificationTest") {
+            dimension = "verification"
+            applicationIdSuffix = ".syntheticnotificationtest"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

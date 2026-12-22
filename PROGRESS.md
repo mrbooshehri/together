@@ -1,5 +1,15 @@
 # Together development progress
 
+## C3 isolated synthetic Android notification lifecycle — 2026-12-22
+
+**Current deliverable:** Added only the `syntheticNotificationTest` debug identity and an interactive integration harness. It reuses the SQLCipher synthetic key vault, reminder repository, reconciliation service, scheduler, and permission controller. The production package/provider/gate were not changed.
+
+**Verified:** The owner selected Allow for the test package’s native permission dialog. A synthetic reminder was scheduled, edited to a new time, recovered after process-only restart, and delivered once with generic title/body. Android held one active notification record for the test package; the synthetic sentinel was absent. Separate scheduled reminders were cancelled and deleted before their due time and produced no notification. Harness cleanup removed its active notification, alarms, encrypted database, and synthetic key. The original Together package remained installed and its OS notification permission stayed granted. Targeted Dart analysis and the test-flavor APK build passed.
+
+**Boundary:** Test-only delivery evidence does not activate normal Together notification delivery or production persistence. Unchanged C2, SEC-008, holiday licensing, external Calendar Provider and physical-device blockers remain open.
+
+**Stopping point:** The focused isolated notification lifecycle acceptance is complete. The test app remains installed with its independent permission; its synthetic records and scheduled/visible notifications are clean. The emulator remains visible and the managed Together Flutter session was not stopped.
+
 ## C3 explicit Android notification permission — 2026-12-22
 
 **Current deliverable:** Added a one-time, user-triggered Android notification permission flow to Settings and Reminders. Android permission state is separate from the production delivery gate. Permission state refreshes on app resume; denial/dismissal does not trigger another prompt and provides an Android settings action. This work did not modify the supervisor or its run record.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Implemented — gated scheduler and explicit Android permission flow verified; production activation and actual delivery remain gated
+**Status**: Implemented — gated production scheduler, explicit Android permission flow, and isolated synthetic delivery verification
 
 **Input**: User description: "$speckit-specify Start C3 — Local notification implementation. Baseline: 99aca3b. Follow the approved Together constitution and Spec Kit methodology. Complete the approved local notification implementation behind the existing production security gate. Reuse canonical reminder definitions, durable occurrence records and existing reconciliation logic. Implement Android local notification scheduling and cancellation. Support reminder edits, deletion, enable/disable, recurrence, reboot, time-zone changes and relevant permission changes. Prevent duplicate and obsolete notifications. Preserve approved notification privacy defaults and Cycle consent. Keep notifications consistent with canonical reminder occurrences. Reuse existing Settings and Reminders destinations. Verify with synthetic records and isolated scheduler test doubles. Build and install an updated APK. Keep production persistence and normal notification delivery disabled; do not schedule actual notifications or request notification permissions in normal application mode. Preserve owner’s disabled application-lock preference and Gregorian/Jalali behavior. Report implementation acceptance separately from production activation and actual delivery verification. Update progress and remaining-work records. Stop after this deliverable; do not start C4."
 
@@ -58,6 +58,7 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 2. **Given** Cycle consent is absent, withdrawn or Cycle information is concealed, **When** reconciliation runs, **Then** dependent pending/scheduled work is canceled or remains unscheduled according to canonical eligibility and no sensitive payload is produced.
 3. **Given** the production security gate is closed, **When** Together runs in normal application mode, **Then** it neither requests notification permission nor schedules or delivers real notifications.
 4. **Given** the user explicitly selects Enable notifications in Settings or Reminders, **When** Android has not previously answered the request, **Then** Together shows the native permission dialog and reports granted, denied, or dismissed without changing delivery-gate state. After denial or dismissal, Together offers Android notification settings instead of repeatedly prompting.
+5. **Given** the isolated synthetic notification test app has permission, **When** it schedules, edits, restarts, cancels and deletes synthetic reminders, **Then** the shared Android scheduler delivers only generic notification content once, removes obsolete work, and leaves the normal Together app and its closed production gate unchanged.
 
 ### Edge Cases
 
@@ -86,7 +87,7 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **FR-009**: With the production security gate closed, Together MUST NOT schedule or deliver notifications. It MUST NOT request permission implicitly; it MAY show the native permission dialog only after the user explicitly selects Enable notifications.
 - **FR-010**: The user MUST continue to manage reminders and see reminder status through existing Settings and Reminders destinations without a new navigation destination.
 - **FR-011**: Permission denial, revocation, platform scheduling failure, unavailable storage or a closed security gate MUST leave canonical reminder data intact and MUST be reported without falsely claiming a notification was scheduled.
-- **FR-012**: The deliverable MUST provide isolated synthetic verification of scheduling, cancellation, idempotency, privacy and lifecycle reconciliation without invoking real notification delivery.
+- **FR-012**: The deliverable MUST provide isolated synthetic verification of scheduling, cancellation, idempotency, privacy and lifecycle reconciliation. Actual Android notification delivery MAY be exercised only from a separately identified debug test app with independent synthetic encrypted data and permission; normal Together application mode MUST remain unable to schedule or deliver while the production gate is closed.
 - **FR-013**: Android notification permission MUST be independent from the production delivery gate. An explicit user action MAY request permission through Android's native system dialog; Together MUST report granted, denied, dismissed, disabled, and subsequently revoked states, MUST NOT request again after denial or dismissal, and MUST provide a route to Android notification settings when permission needs changing.
 
 ### Key Entities
@@ -106,6 +107,7 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - **SC-004**: Privacy checks find no sensitive reminder or Cycle detail in default visible notification content, no implicit permission prompt, and no real scheduled notification in normal mode while the security gate is closed.
 - **SC-005**: The updated app can be installed on the existing emulator without clearing app data, and preserves the disabled application-lock preference and saved Gregorian/Jalali preference.
 - **SC-006**: The existing emulator displays the genuine Android permission dialog only after the explicit user action. Granting permission changes the reported OS permission state but leaves notification scheduling and delivery disabled while the production security gate is closed.
+- **SC-007**: On the existing emulator, the separate synthetic test app delivers one generic Android reminder after edit and process restart, delivers none for cancelled/deleted reminders or the obsolete edited time, and cleans its synthetic encrypted records and scheduled/visible notifications without changing Together state.
 
 ## Assumptions
 
@@ -114,5 +116,6 @@ As a user, I want notification content and Cycle-related scheduling to respect T
 - Production persistence and normal notification delivery stay disabled because mandatory security requirements remain open. Synthetic scheduler tests use isolated doubles; explicit Android permission UI is verified through the normal installed app and owner-selected system dialog.
 - Only a canonical occurrence with a resolved local date/time/time-zone decision is eligible for a notification. Date-only or unresolved occurrences remain unscheduled until canonical scheduling logic resolves them.
 - OS permission is requested only after an explicit user action; requesting/granting permission never changes the production delivery gate or implies real reminder delivery is active.
+- The isolated debug test app uses a distinct Android application ID, its own synthetic SQLCipher namespace and its own notification permission. Its harness entrypoint is not connected to the normal Together scheduler provider or production security gate.
 - Reboot, time-zone and permission observers may run only when Android/platform lifecycle permits; reconciliation is eventual and bounded by OS execution constraints.
 - No changes to application-lock behavior, calendar presentation, holiday data or Gregorian/Jalali date identities are in scope.
