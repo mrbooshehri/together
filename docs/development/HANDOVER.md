@@ -1,12 +1,12 @@
 # Together Handover
 
-## D5 Availability and working hours — focused behavior verified; runtime acceptance blocked — 2026-12-23
+## D5 Availability and working hours — focused and runtime acceptance complete — 2026-12-23
 
 Reviewed the existing canonical Availability owner and normal-user Your Space page. The page already provides personal recurring working-hour management, manually shared partner working-hour management, unavailable-date exception creation/edit/deletion, and known commitment creation/deletion. Added commitment editing through the same command owner, retaining canonical ID, subject, provenance and expiry while allowing date, time and time-zone edits. No partner values are inferred. Resolution tests cover known busy, likely free and uncertain outcomes, including missing partner information; Today’s approved planning thought is suppressed only by an explicit full-day user unavailability. Existing approved requirements do not require new Calendar or Planning availability projections.
 
-From `apps/mobile`, Availability UI, resolver and Today suggestion suites passed **14 tests**. Analysis reported no errors; it continues to report 22 existing `unnecessary_const` infos in unrelated files. Independent review found no blocking code findings. `scripts/flutter-dev reload` was sent to the existing managed session. Runtime visual/interaction acceptance is **BLOCKED** because the computer-use provider returned no exposed apps or emulator window; the hot reload command alone is not claimed as runtime acceptance. Normal Together and its owner data/preferences remain preserved. Production persistence and normal notification delivery remain gated.
+From `apps/mobile`, Availability UI, resolver and Today suggestion suites passed **14 tests**. Targeted analysis reported no issues. Independent review found no blocking code findings. The owner then confirmed on the existing emulator that a Known Commitment could be created, edited and deleted through Availability. This supplies runtime evidence for the changed commitment workflow; no emulator reset, data clear, install or owner-setting change was needed. Production persistence and normal notification delivery remain gated.
 
-Exact remaining D5 requirements: (1) read/discover a usable native Calendar Provider source with safe fixture/evidence; (2) verified, licensed holiday coverage beyond Solar Hijri 1405; (3) runtime acceptance of this current Availability page, including the new commitment edit flow, after the emulator window is accessible. SEC-008 and the existing system-backup, physical-device and other security backlog entries retain their mandatory status and are unchanged.
+Exact remaining D5 functional requirements: (1) read/discover a usable native Calendar Provider source with safe fixture/evidence; (2) verified, licensed holiday coverage beyond Solar Hijri 1405. SEC-008 and the existing system-backup, physical-device and other security backlog entries retain their mandatory status and are unchanged.
 
 ## D5 MessageReminder persistence and scheduling — accepted at isolated synthetic runtime boundary — 2026-12-23
 
