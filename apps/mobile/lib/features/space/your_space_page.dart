@@ -677,6 +677,12 @@ final class AvailabilityPage extends ConsumerWidget {
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Edit commitment',
+                                onPressed: () =>
+                                    _addCommitment(context, ref, editing: item),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
                                 tooltip: 'Delete commitment',
                                 onPressed: () => ref
                                     .read(
@@ -792,70 +798,65 @@ final class AvailabilityPage extends ConsumerWidget {
         );
   }
 
-  Future<void> _addCommitment(BuildContext context, WidgetRef ref) async {
+  Future<void> _addCommitment(
+    BuildContext context,
+    WidgetRef ref, {
+    KnownCommitment? editing,
+  }) async {
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
-      initialDate: application.clock(),
+      initialDate: editing == null
+          ? application.clock()
+          : DateTime(editing.date.year, editing.date.month, editing.date.day),
     );
     if (date == null || !context.mounted) return;
     final start = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      initialTime: editing == null
+          ? const TimeOfDay(hour: 9, minute: 0)
+          : TimeOfDay(
+              hour: editing.startTime.hour,
+              minute: editing.startTime.minute,
+            ),
     );
     if (start == null || !context.mounted) return;
     final end = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 10, minute: 0),
+      initialTime: editing == null
+          ? const TimeOfDay(hour: 10, minute: 0)
+          : TimeOfDay(
+              hour: editing.endTime.hour,
+              minute: editing.endTime.minute,
+            ),
     );
     if (end == null || !context.mounted) return;
-    final timezone = TextEditingController(text: 'UTC');
-    final confirmed = await showTogetherModal<bool>(
+    final timezone = await showTogetherModal<String>(
       context,
-      (_) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Known commitment',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Confirm ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} · ${start.format(context)}–${end.format(context)}',
-            ),
-            TextField(
-              controller: timezone,
-              decoration: const InputDecoration(
-                labelText: 'Timezone identifier',
-              ),
-            ),
-            const SizedBox(height: 16),
-            TogetherButton(
-              label: 'Save commitment',
-              onPressed: () =>
-                  Navigator.of(context, rootNavigator: true).pop(true),
-            ),
-          ],
-        ),
+      (_) => _KnownCommitmentEditor(
+        date: date,
+        start: start,
+        end: end,
+        initialTimezone: editing?.timeZoneId.value ?? 'UTC',
+        isEditing: editing != null,
       ),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (timezone == null || !context.mounted) return;
     try {
       await ref
           .read(schedulingCommandsProvider(application))
           .saveCommitment(
             KnownCommitment(
-              id: SecureUuidV4Generator().next(),
-              subject: AvailabilitySubject.user,
-              provenance: AvailabilityProvenance.userEntered,
+              id: editing?.id ?? SecureUuidV4Generator().next(),
+              subject: editing?.subject ?? AvailabilitySubject.user,
+              provenance:
+                  editing?.provenance ?? AvailabilityProvenance.userEntered,
               date: LocalDate(date.year, date.month, date.day),
               startTime: LocalTime(start.hour, start.minute),
               endTime: LocalTime(end.hour, end.minute),
-              timeZoneId: TimeZoneId.parse(timezone.text.trim()),
+              timeZoneId: TimeZoneId.parse(timezone),
+              expiresOn: editing?.expiresOn,
             ),
           );
     } on ArgumentError {
@@ -870,6 +871,68 @@ final class AvailabilityPage extends ConsumerWidget {
       }
     }
   }
+}
+
+final class _KnownCommitmentEditor extends StatefulWidget {
+  const _KnownCommitmentEditor({
+    required this.date,
+    required this.start,
+    required this.end,
+    required this.initialTimezone,
+    required this.isEditing,
+  });
+
+  final DateTime date;
+  final TimeOfDay start;
+  final TimeOfDay end;
+  final String initialTimezone;
+  final bool isEditing;
+
+  @override
+  State<_KnownCommitmentEditor> createState() => _KnownCommitmentEditorState();
+}
+
+final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
+  late final TextEditingController _timezone = TextEditingController(
+    text: widget.initialTimezone,
+  );
+
+  @override
+  void dispose() {
+    _timezone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          widget.isEditing ? 'Edit commitment' : 'Known commitment',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Confirm ${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')} · ${widget.start.format(context)}–${widget.end.format(context)}',
+        ),
+        TextField(
+          controller: _timezone,
+          decoration: const InputDecoration(labelText: 'Timezone identifier'),
+        ),
+        const SizedBox(height: 16),
+        TogetherButton(
+          label: widget.isEditing ? 'Update commitment' : 'Save commitment',
+          onPressed: () => Navigator.of(
+            context,
+            rootNavigator: true,
+          ).pop(_timezone.text.trim()),
+        ),
+      ],
+    ),
+  );
 }
 
 final class _WorkingHoursEditor extends StatefulWidget {

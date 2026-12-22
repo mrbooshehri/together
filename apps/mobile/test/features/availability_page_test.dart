@@ -5,6 +5,7 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/availability_models.dart';
+import 'package:together/domain/value_types.dart';
 import 'package:together/features/space/your_space_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
@@ -57,6 +58,16 @@ void main() {
       clock: () => DateTime.utc(2026, 12, 17),
       demoSettings: const DemoSettings(),
     );
+    final commitment = KnownCommitment(
+      id: SecureUuidV4Generator().next(),
+      subject: AvailabilitySubject.user,
+      provenance: AvailabilityProvenance.userEntered,
+      date: LocalDate(2026, 12, 17),
+      startTime: LocalTime(9, 0),
+      endTime: LocalTime(10, 0),
+      timeZoneId: TimeZoneId.parse('UTC'),
+    );
+    app.scheduling.saveCommitment(commitment);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
@@ -134,5 +145,28 @@ void main() {
     values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(2));
     expect(values.exceptions, hasLength(1));
+
+    await tester.ensureVisible(find.byTooltip('Edit commitment'));
+    await tester.tap(find.byTooltip('Edit commitment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asia/Tehran');
+    await tester.tap(find.text('Update commitment'));
+    await tester.pumpAndSettle();
+    values = await app.scheduling.watchAvailability().first;
+    expect(values.commitments, hasLength(1));
+    expect(values.commitments.single.id, commitment.id);
+    expect(values.commitments.single.timeZoneId.value, 'Asia/Tehran');
+
+    await tester.ensureVisible(find.byTooltip('Delete commitment'));
+    await tester.tap(find.byTooltip('Delete commitment'));
+    await tester.pumpAndSettle();
+    values = await app.scheduling.watchAvailability().first;
+    expect(values.commitments, isEmpty);
   });
 }
