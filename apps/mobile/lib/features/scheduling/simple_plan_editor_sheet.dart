@@ -311,30 +311,16 @@ final class _SimplePlanEditorSheetState
                       TogetherSpacing.x24,
                       TogetherSpacing.x16,
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TogetherButton(
-                            key: const ValueKey('simple-plan-cancel'),
-                            label: 'Cancel',
-                            variant: TogetherButtonVariant.outlined,
-                            onPressed: _saving ? null : _requestClose,
-                            fullWidth: true,
-                          ),
-                        ),
-                        const SizedBox(width: TogetherSpacing.x12),
-                        Expanded(
-                          child: TogetherButton(
-                            key: const ValueKey('simple-plan-save'),
-                            label: widget.initialPlan == null
-                                ? 'Save plan'
-                                : 'Save changes',
-                            onPressed: _saving ? null : _save,
-                            loading: _saving,
-                            fullWidth: true,
-                          ),
-                        ),
-                      ],
+                    child: TogetherEditorActionFooter(
+                      secondaryKey: const ValueKey('simple-plan-cancel'),
+                      secondaryLabel: 'Cancel',
+                      onSecondary: _requestClose,
+                      primaryKey: const ValueKey('simple-plan-save'),
+                      primaryLabel: widget.initialPlan == null
+                          ? 'Save plan'
+                          : 'Save changes',
+                      onPrimary: _save,
+                      saving: _saving,
                     ),
                   ),
                 ],

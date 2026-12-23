@@ -205,4 +205,36 @@ void main() {
     expect(saved, 1);
     expect(cancelled, 0);
   });
+
+  testWidgets('editor footer keeps two normal-scale actions equal width', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(24),
+            child: TogetherEditorActionFooter(
+              secondaryKey: const ValueKey('cancel'),
+              secondaryLabel: 'Cancel',
+              onSecondary: () {},
+              primaryKey: const ValueKey('save'),
+              primaryLabel: 'Save changes',
+              onPrimary: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final cancel = tester.getRect(find.byKey(const ValueKey('cancel')));
+    final save = tester.getRect(find.byKey(const ValueKey('save')));
+    expect(cancel.width, closeTo(save.width, 0.1));
+    expect(cancel.center.dy, closeTo(save.center.dy, 0.1));
+    expect(cancel.right, lessThan(save.left));
+    expect(cancel.height, greaterThanOrEqualTo(48));
+    expect(save.height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+  });
 }

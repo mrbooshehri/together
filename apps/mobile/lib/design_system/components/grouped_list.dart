@@ -314,9 +314,8 @@ class TogetherSheetFrame extends StatelessWidget {
   );
 }
 
-/// A responsive footer for focused editors. When text scaling or a narrow
-/// viewport prevents the actions fitting side by side, Wrap places them on
-/// separate lines without clipping labels or reducing touch targets.
+/// A responsive footer for focused editors. Two actions share equal widths at
+/// ordinary sizes and stack when a narrow viewport or larger text needs room.
 class TogetherEditorActionFooter extends StatelessWidget {
   const TogetherEditorActionFooter({
     super.key,
@@ -340,24 +339,49 @@ class TogetherEditorActionFooter extends StatelessWidget {
   final Key? secondaryKey;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.end,
-    spacing: TogetherSpacing.x12,
-    runSpacing: TogetherSpacing.x8,
-    children: [
-      if (secondaryLabel != null)
-        TogetherButton(
-          key: secondaryKey,
-          label: secondaryLabel!,
-          variant: TogetherButtonVariant.secondary,
-          onPressed: saving ? null : onSecondary,
-        ),
-      TogetherButton(
-        key: primaryKey,
-        label: saving ? savingLabel ?? primaryLabel : primaryLabel,
-        loading: saving,
-        onPressed: saving ? null : onPrimary,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final secondary = secondaryLabel;
+    final primary = TogetherButton(
+      key: primaryKey,
+      label: saving ? savingLabel ?? primaryLabel : primaryLabel,
+      loading: saving,
+      onPressed: saving ? null : onPrimary,
+      fullWidth: secondary != null,
+    );
+    if (secondary == null) {
+      return Align(alignment: AlignmentDirectional.centerEnd, child: primary);
+    }
+
+    final cancel = TogetherButton(
+      key: secondaryKey,
+      label: secondary,
+      variant: TogetherButtonVariant.secondary,
+      onPressed: saving ? null : onSecondary,
+      fullWidth: true,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 360 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              cancel,
+              const SizedBox(height: TogetherSpacing.x8),
+              primary,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: cancel),
+            const SizedBox(width: TogetherSpacing.x12),
+            Expanded(child: primary),
+          ],
+        );
+      },
+    );
+  }
 }

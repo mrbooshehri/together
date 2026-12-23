@@ -677,33 +677,12 @@ class _ActivityFormFooter extends StatelessWidget {
     return Padding(
       key: const ValueKey('activity-form-footer'),
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final stacked =
-              constraints.maxWidth < 360 ||
-              MediaQuery.textScalerOf(context).scale(14) > 18;
-          final cancel = OutlinedButton(
-            onPressed: saving ? null : onCancel,
-            child: Text(strings.careActivityCancel),
-          );
-          final save = FilledButton(
-            onPressed: saving ? null : onSave,
-            child: Text(strings.careActivitySave),
-          );
-          if (stacked) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [cancel, const SizedBox(height: 8), save],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: cancel),
-              const SizedBox(width: 12),
-              Expanded(child: save),
-            ],
-          );
-        },
+      child: TogetherEditorActionFooter(
+        secondaryLabel: strings.careActivityCancel,
+        onSecondary: onCancel,
+        primaryLabel: strings.careActivitySave,
+        onPrimary: onSave,
+        saving: saving,
       ),
     );
   }

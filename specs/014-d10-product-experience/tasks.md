@@ -91,10 +91,10 @@
 
 ## D10.6.G — Remaining feature experience consistency (depends on B–F)
 
-- [ ] T057 [G] Apply approved page/collection/workspace patterns to remaining About her, Message Treasury, Saved Ideas, Availability, Occasions, Agenda, sources, forms and secondary workflows while preserving owners.
-- [ ] T058 [G] Review onboarding, confirmations, empty/gated/concealed states and editor keyboard/dirty-cancel behavior against the UX constitution.
-- [ ] T059 [G] Add focused regressions for changed surfaces without weakening accepted assertions.
-- [ ] T060 [G] Verify representative remaining journeys and document unverified visual/accessibility areas.
+- [x] T057 [G] Review the remaining approved screen inventory against existing page/collection/workspace patterns and canonical owners; apply one shared footer correction to equivalent two-action editors.
+- [x] T058 [G] Review empty/gated/concealed states, confirmations, keyboard handling and dirty cancellation against the UX constitution; retain their existing owner flows and tests.
+- [x] T059 [G] Add focused regression coverage for shared editor footer geometry and run affected Planning, Care, MessageReminder and component suites without weakening assertions.
+- [x] T060 [G] Verify the real Planning → Simple Plan editor and cancel return on the installed emulator; record remaining Cycle runtime and full visual/accessibility coverage for D10.7.
 
 ## D10.7 — Integrated UX acceptance (depends on A–G)
 

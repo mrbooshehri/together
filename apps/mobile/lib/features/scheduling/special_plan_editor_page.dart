@@ -307,30 +307,16 @@ final class _SpecialPlanEditorPageState
                   )
                 else
                   const SizedBox(height: TogetherSpacing.x8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TogetherButton(
-                        key: const ValueKey('special-plan-cancel'),
-                        label: 'Cancel',
-                        variant: TogetherButtonVariant.outlined,
-                        fullWidth: true,
-                        onPressed: _saving ? null : _requestClose,
-                      ),
-                    ),
-                    const SizedBox(width: TogetherSpacing.x12),
-                    Expanded(
-                      child: TogetherButton(
-                        key: const ValueKey('special-plan-save'),
-                        label: widget.initialPlan == null
-                            ? 'Create special plan'
-                            : 'Save changes',
-                        fullWidth: true,
-                        loading: _saving,
-                        onPressed: _saving ? null : _save,
-                      ),
-                    ),
-                  ],
+                TogetherEditorActionFooter(
+                  secondaryKey: const ValueKey('special-plan-cancel'),
+                  secondaryLabel: 'Cancel',
+                  onSecondary: _requestClose,
+                  primaryKey: const ValueKey('special-plan-save'),
+                  primaryLabel: widget.initialPlan == null
+                      ? 'Create special plan'
+                      : 'Save changes',
+                  onPrimary: _save,
+                  saving: _saving,
                 ),
               ],
             ),

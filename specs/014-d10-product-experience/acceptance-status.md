@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.F — Today, Planning and Insights
+**Active package:** D10.7 — Integrated UX acceptance
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -14,7 +14,7 @@
 **D10.6.D status:** Implemented; focused tests and root/secondary runtime paths pass; Cycle-record runtime states remain unverified
 **D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
 **D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
-**D10.6.G status:** Pending
+**D10.6.G status:** Implemented, focused-tested and runtime-verified at focused boundary
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -44,8 +44,8 @@
 | D10.6.D Care and Cycle | **Implemented, partially verified** | Care hub, dedicated Care Kit and Activity Library routes, and existing Cycle privacy/ownership paths are retained. The isolated runtime Cycle-record state sequence (empty/visible/concealed/deletion) remains outstanding under T047; do not claim package acceptance yet. |
 | D10.6.E Your Space and Settings | **Implemented, focused/runtime boundary** | Grouped destination cards and the four Settings group labels are in source. 143 combined shell/Care tests passed; the live app showed grouped Your Space and allowed entry to Settings without changing preferences. Full runtime traversal remains for D10.7. |
 | D10.6.F Today, Planning and Insights | **Pass, focused/runtime boundary** | Day-first Today order, focused Planning collection/empty state and summary-first Insights are implemented. Five focused suites pass 80 tests; analyzer is clean. Runtime verified Today → Agenda, Planning, Activity History and Insights with the dock only on roots. No synthetic data or preferences changed. |
-| D10.6.G Remaining feature experience consistency | **Pending** | Remaining screen-category review and shared-pattern corrections are next. |
-| D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
+| D10.6.G Remaining feature experience consistency | **Pass, focused/runtime boundary** | Existing feature patterns and canonical ownership were reviewed; inconsistent two-action editor footers now use one equal-width, large-text responsive shared component. |
+| D10.7 Integrated acceptance | **In progress** | Full regression, analysis, formatting, build and integrated journey verification are underway. FLAG_SECURE limits screenshot-based visual acceptance. |
 
 ## D10.2 acceptance criteria
 
@@ -152,6 +152,25 @@ The explicit authorization in the current owner request accepts the approved dec
 | F-AC-004 Insights is summary-first and retains truthful metrics and secondary destinations | **Pass, focused/runtime** | Removed the duplicate tagline above the “Your thoughtfulness” summary. Period controls, calculations, unavailable/zero distinction, Goals, Activity History and Reports remain. Focused Insights tests pass; emulator showed period controls then summary and navigated to Activity History. |
 | F-AC-005 Focused suite, analysis, formatting and diff checks | **Pass** | Today demo/integrity, Today suggestions, Planning overview, app shell and Insights suites passed **80 tests, 0 failures**; flutter analyze reported no issues; changed Dart files formatted and git diff --check passed. |
 | F-AC-006 Installed integrated paths | **Pass, synthetic/empty runtime** | On existing emulator-5554, actual Today → Agenda → Back, Today → Planning → Back, Today → Activity History and dock → Insights transitions were exercised through taps/Android Back and accessibility hierarchy. Secondary destinations had Back and no dock; root destinations restored the dock. No records, settings or permissions were changed. |
+
+## D10.6.G acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| G-AC-001 Remaining feature surfaces retain approved page/collection/workspace patterns and canonical owners | **Pass, source review** | Reviewed the approved screen inventory against feature sources and D0–D9 acceptance records. Existing routes and canonical owners remain; no new navigation, repository or user capability was needed. |
+| G-AC-002 Equivalent two-action editors use one shared, consistent footer | **Pass** | Simple Plan, Special Plan, Care Activity and MessageReminder editors use `TogetherEditorActionFooter`. Labels, save/cancel callbacks, dirty confirmation and validation behavior remain owner-local. |
+| G-AC-003 Footer presentation preserves equal actions at normal scale and reflows at large text/narrow width | **Pass, focused** | Grouped-list widget tests assert equal-width/touch-target actions at normal scale and stacked, reachable controls at 2× text. Care, planning and reminder focused suites cover form operation. |
+| G-AC-004 Empty, populated, validation, cancellation and keyboard states remain intact | **Pass, focused/retained** | Planning and Care suites verify populated/empty, validation and dirty-cancel behavior; reminder tests retain message ownership/editor entry. Shared action footer keyboard placement remains covered by the Care form regression. |
+| G-AC-005 Representative installed workflow opens the revised editor and returns without writing | **Pass, runtime** | Existing emulator: Today → Your plans → New plan → Simple plan opened the real editor, showed Cancel/Save, and Cancel returned to the unchanged Planning empty state (0 plans). No record or preference changed. Screenshot/pixel review remains blocked by FLAG_SECURE and requires owner visual review under D10.7. |
+
+## D10.7 integrated UX acceptance status
+
+| Criterion group | Status | Evidence / limitation |
+|---|---|---|
+| Full Flutter regression, repository formatting and analysis | **Pending** | Final suite and static checks have not yet completed. |
+| Debug and release-mode APK builds | **Pending** | D10.7 normal builds remain to run. |
+| Integrated journeys, states and accessibility | **In progress** | D10.6 runtime evidence is reused; D10.7 must close remaining root/secondary journeys and classify unavailable runtime states. |
+| Full visual acceptance in light/dark and screenshots | **Blocked without owner visual review** | FLAG_SECURE remains enabled. No screenshot workaround is permitted; passing widget tests do not substitute for visual review. |
 
 ## Preserved status
 

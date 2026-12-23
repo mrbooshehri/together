@@ -334,22 +334,15 @@ class _MessageReminderEditorSheetState
 
   Widget _footer() => Padding(
     padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-    child: Row(
-      children: [
-        Expanded(
-          child: OutlinedButton(
-            onPressed: _saving ? null : _requestClose,
-            child: const Text('Cancel'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Save reminder'),
-          ),
-        ),
-      ],
+    child: TogetherEditorActionFooter(
+      secondaryKey: const ValueKey('message-reminder-cancel'),
+      secondaryLabel: 'Cancel',
+      onSecondary: _requestClose,
+      primaryKey: const ValueKey('message-reminder-save'),
+      primaryLabel: 'Save reminder',
+      savingLabel: 'Saving…',
+      onPrimary: _save,
+      saving: _saving,
     ),
   );
 
