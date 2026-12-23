@@ -108,7 +108,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         24,
         12,
         24,
-        MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+        MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
         TogetherSecondaryPageHeader(
@@ -224,7 +224,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         24,
         12,
         24,
-        MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+        MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
         TogetherSecondaryPageHeader(
@@ -814,9 +814,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                       24,
                       12,
                       24,
-                      MediaQuery.paddingOf(context).bottom +
-                          ShellTokens.dockHeight +
-                          48,
+                      MediaQuery.paddingOf(context).bottom + 24,
                     ),
                     children: [
                       TogetherSecondaryPageHeader(

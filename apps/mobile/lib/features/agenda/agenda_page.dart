@@ -72,11 +72,7 @@ class _AgendaPageState extends State<AgendaPage> {
             24,
             math.max(
               widget.bottomPadding,
-              MediaQuery.paddingOf(context).bottom +
-                  (MediaQuery.textScalerOf(context).scale(10) > 14
-                      ? 120
-                      : ShellTokens.dockHeight) +
-                  48,
+              MediaQuery.paddingOf(context).bottom + 24,
             ),
           ),
           children: [

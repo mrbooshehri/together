@@ -22,9 +22,7 @@ import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
 import "../domain/planning_models.dart";
 import "../features/ideas/saved_ideas_page.dart";
-import "../features/ideas/saved_idea_form_sheet.dart";
 import "../features/messages/message_treasury_page.dart";
-import "../features/messages/message_treasury_editor_sheet.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/reminders_page.dart";
@@ -49,6 +47,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   AppDestination selected = AppDestination.today;
   final navigators = {
     for (final d in AppDestination.values) d: GlobalKey<NavigatorState>(),
+  };
+  late final Map<AppDestination, NavigatorObserver> _destinationObservers = {
+    for (final destination in AppDestination.values)
+      destination: _DestinationStackObserver(_syncActiveRootDepth),
   };
   final planningNavigator = GlobalKey<NavigatorState>();
   final spaceNavigator = GlobalKey<NavigatorState>();
@@ -128,6 +130,14 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       planningVisible = false;
       selected = destination;
       nested = navigators[selected]!.currentState?.canPop() ?? false;
+    });
+  }
+
+  void _syncActiveRootDepth() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final next = navigators[selected]?.currentState?.canPop() ?? false;
+      if (nested != next) setState(() => nested = next);
     });
   }
 
@@ -291,8 +301,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         category: category,
         onBack: back,
         onProfile: showProfile,
-        bottomPadding:
-            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+        bottomPadding: MediaQuery.paddingOf(context).bottom + 24,
       ),
     );
   }
@@ -339,10 +348,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
             application: sessions,
             onBack: back,
             onProfile: showProfile,
-            bottomPadding:
-                MediaQuery.paddingOf(context).bottom +
-                ShellTokens.dockHeight +
-                48,
+            bottomPadding: MediaQuery.paddingOf(context).bottom + 24,
           ),
         ),
       );
@@ -405,12 +411,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     }
   }
 
-  void openPlaceholder(String title) => _pushContextPage(
-    name: '/placeholder/$title',
-    builder: (_) =>
-        PlaceholderPage(title: title, onProfile: showProfile, onBack: back),
-  );
-
   void openActivityLibrary() {
     _pushContextPage(
       name: "/activities/library",
@@ -427,7 +427,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   void openAgenda(DateTime date, AgendaSession? session) {
     final navigator = navigators[selected]!.currentState!;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => AgendaPage(
@@ -436,7 +435,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
           onSessionChanged: sessionChanged,
           onBack: back,
           onProfile: showProfile,
-          bottomPadding: bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+          bottomPadding: bottom + 24,
         ),
       ),
     );
@@ -459,60 +458,15 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void _handleQuickAction(QuickAction result) {
     if (!mounted) return;
-    final s = AppLocalizations.of(context)!;
-    if (result == QuickAction.logGesture) {
-      openActionCapture();
-      return;
-    }
-    if (result == QuickAction.writeMessage) {
-      unawaited(
-        showTogetherModal<void>(
-          context,
-          (_) => MessageTreasuryEditorSheet(application: sessions),
-          isDismissible: false,
-          enableDrag: false,
-        ),
-      );
-      return;
-    }
-    if (result == QuickAction.saveIdea) {
-      unawaited(_openSaveIdea());
-      return;
-    }
-    if (result == QuickAction.rememberSomething) {
-      unawaited(_openRememberSomething());
-      return;
-    }
-    if (result == QuickAction.addOccasion) {
-      openOccasions();
-      return;
-    }
-    if (result == QuickAction.createReminder) {
-      openReminders();
-      return;
-    }
-    if (result == QuickAction.planMoment) {
-      unawaited(openPlanTypeSelection(returnToOriginOnCancel: true));
-      return;
-    }
-    openPlaceholder(switch (result) {
-      QuickAction.logGesture => s.logGesture,
-      QuickAction.createReminder => s.createReminder,
-      QuickAction.planMoment => s.planMoment,
-      QuickAction.saveIdea => s.saveIdea,
-      QuickAction.writeMessage => 'Write a message',
-      QuickAction.rememberSomething => 'Remember something',
-      QuickAction.addOccasion => 'Add an occasion',
-    });
-  }
-
-  Future<void> _openSaveIdea() async {
-    final saved = await sheet<bool>(
-      (_) => SavedIdeaFormSheet(application: sessions),
-    );
-    if (saved == true && mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(const SnackBar(content: Text('Idea saved')));
+    switch (result) {
+      case QuickAction.logGesture:
+        openActionCapture();
+      case QuickAction.createReminder:
+        unawaited(createGeneralReminderFromQuickAction(context, ref, sessions));
+      case QuickAction.planMoment:
+        unawaited(openPlanTypeSelection(returnToOriginOnCancel: true));
+      case QuickAction.rememberSomething:
+        unawaited(_openRememberSomething());
     }
   }
 
@@ -575,7 +529,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openActionHistory() {
     final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     _pushContextPage(
       name: '/actions/history',
       builder: (_) => RecordedActionsPage(
@@ -584,8 +537,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         onProfile: showProfile,
         onCapture: openActionCapture,
         onCorrect: (action) => openActionCapture(correction: action),
-        bottomPadding:
-            safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        bottomPadding: safe.bottom + 24,
       ),
     );
   }
@@ -593,7 +545,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   void openPersonalGoals() {
     final navigator = navigators[selected]!.currentState!;
     final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     navigator.push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/goals'),
@@ -601,8 +552,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
           application: sessions,
           onBack: back,
           onProfile: showProfile,
-          bottomPadding:
-              safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+          bottomPadding: safe.bottom + 24,
         ),
       ),
     );
@@ -611,39 +561,35 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openInsightsReports() {
     final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     _pushContextPage(
       name: '/insights/reports',
       builder: (_) => InsightsReportsPage(
         sessions: sessions,
         clock: sessions.clock,
         onBack: back,
-        bottomPadding:
-            safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+        bottomPadding: safe.bottom + 24,
       ),
     );
   }
 
   void openSavedIdeas({bool returnToProfile = false}) {
     final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     Widget builder(BuildContext _) => SavedIdeasPage(
       application: sessions,
       onBack: back,
       onProfile: showProfile,
-      bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+      bottomPadding: safe.bottom + 24,
     );
     _pushContextPage(name: '/ideas/saved', builder: builder);
   }
 
   void openMessageTreasury({bool returnToProfile = false}) {
     final safe = MediaQuery.paddingOf(context);
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
     Widget builder(BuildContext _) => MessageTreasuryPage(
       application: sessions,
       onBack: back,
       onProfile: showProfile,
-      bottomPadding: safe.bottom + (scaled ? 120 : ShellTokens.dockHeight) + 48,
+      bottomPadding: safe.bottom + 24,
     );
     _pushContextPage(name: '/messages/treasury', builder: builder);
   }
@@ -653,11 +599,15 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     final sessionSnapshot = ref.watch(applicationSessionsProvider);
     sessions = sessionSnapshot.sessions;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final scaled = MediaQuery.textScalerOf(context).scale(10) > 14;
-    final dockHeight = scaled ? 120.0 : ShellTokens.dockHeight;
-    final safePadding = MediaQuery.paddingOf(context);
-    final bottom = safePadding.bottom;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final activeRootHasChildren =
+        navigators[selected]?.currentState?.canPop() ?? nested;
+    final showRootNavigation =
+        !keyboard &&
+        !planningVisible &&
+        !spaceVisible &&
+        !planningEditorVisible &&
+        !activeRootHasChildren;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: PopScope<Object?>(
@@ -670,6 +620,17 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
           if (!didPop) back();
         },
         child: Scaffold(
+          bottomNavigationBar: showRootNavigation
+              ? SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: TogetherNavigationDock(
+                    selected: selected,
+                    onSelect: select,
+                    onQuickActions: showQuickActions,
+                  ),
+                )
+              : null,
           body: Stack(
             children: [
               IndexedStack(
@@ -680,12 +641,13 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                       enabled: selected == destination,
                       child: Navigator(
                         key: navigators[destination],
+                        observers: [_destinationObservers[destination]!],
                         onGenerateRoute: (_) => MaterialPageRoute<void>(
                           settings: RouteSettings(name: destination.path),
                           builder: (_) => destination == AppDestination.today
                               ? TodayPage(
                                   onProfile: showProfile,
-                                  bottomPadding: bottom + dockHeight + 48,
+                                  bottomPadding: 24,
                                   onAgenda: openAgenda,
                                   agendaSession: sessions.demoSettings.agenda
                                       ? sessions.agenda
@@ -707,7 +669,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   onOpenOccasions: () => openOccasions(),
                                   onOpenReminders: () => openReminders(),
                                   onProfile: showProfile,
-                                  bottomPadding: bottom + dockHeight + 48,
+                                  bottomPadding: 24,
                                   clock: sessions.clock,
                                   demoSettings: sessions.demoSettings,
                                   sessions: sessions,
@@ -717,7 +679,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   onProfile: showProfile,
                                   onAboutHer: openAboutHerContextual,
                                   onOpenReminders: openReminders,
-                                  bottomPadding: bottom + dockHeight + 48,
+                                  bottomPadding: 24,
                                   clock: sessions.clock,
                                   sessions: sessions.care,
                                   onSessionChanged: sessionChanged,
@@ -725,7 +687,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                               : destination == AppDestination.insights
                               ? InsightsPage(
                                   onProfile: showProfile,
-                                  bottomPadding: bottom + dockHeight + 48,
+                                  bottomPadding: 24,
                                   clock: sessions.clock,
                                   demoFixture: sessions.insightsDemo,
                                   goalSession: sessions.goals,
@@ -737,7 +699,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                               : DestinationPage(
                                   destination: destination,
                                   onProfile: showProfile,
-                                  bottomPadding: bottom + dockHeight + 48,
+                                  bottomPadding: 24,
                                 ),
                         ),
                       ),
@@ -773,26 +735,32 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                   ),
                 ),
               ),
-              if (!keyboard && !planningEditorVisible)
-                Positioned(
-                  left: 16 + safePadding.left,
-                  right: 16 + safePadding.right,
-                  bottom: bottom + 12,
-                  child: TogetherNavigationDock(
-                    // Your Space is a retained secondary context, not one
-                    // of the four permanent destinations. Keep the origin
-                    // selected in shell state, but do not highlight it while
-                    // the independent Space stack is foregrounded.
-                    selected: spaceVisible ? null : selected,
-                    onSelect: select,
-                    onQuickActions: showQuickActions,
-                  ),
-                ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+final class _DestinationStackObserver extends NavigatorObserver {
+  _DestinationStackObserver(this.onChange);
+
+  final VoidCallback onChange;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChange();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChange();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    onChange();
   }
 }
 
@@ -989,28 +957,10 @@ class QuickActionsSheet extends StatelessWidget {
           onTap: () => _select(context, QuickAction.planMoment),
         ),
         TogetherActionRow(
-          title: 'Write a message',
-          description: 'Return to your own words.',
-          icon: Icons.edit_note_rounded,
-          onTap: () => _select(context, QuickAction.writeMessage),
-        ),
-        TogetherActionRow(
-          title: s.saveIdea,
-          description: s.saveIdeaDescription,
-          icon: Icons.lightbulb_outline_rounded,
-          onTap: () => _select(context, QuickAction.saveIdea),
-        ),
-        TogetherActionRow(
           title: 'Remember something',
           description: 'Save a detail to your About her collection.',
           icon: Icons.bookmark_add_outlined,
           onTap: () => _select(context, QuickAction.rememberSomething),
-        ),
-        TogetherActionRow(
-          title: 'Add an occasion',
-          description: 'Add an important date to your Together calendar.',
-          icon: Icons.celebration_outlined,
-          onTap: () => _select(context, QuickAction.addOccasion),
         ),
       ],
     );

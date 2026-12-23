@@ -31,15 +31,7 @@ enum AppDestination {
   };
 }
 
-enum QuickAction {
-  logGesture,
-  createReminder,
-  planMoment,
-  saveIdea,
-  writeMessage,
-  rememberSomething,
-  addOccasion,
-}
+enum QuickAction { logGesture, createReminder, planMoment, rememberSomething }
 
 enum ProfileDestination {
   preferences,

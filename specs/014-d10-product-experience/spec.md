@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.1 UX audit complete; D10.2–D10.7 not started  
+**Status**: D10.5 owner decisions accepted; D10.6.A implemented and verified; later implementation packages pending
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing

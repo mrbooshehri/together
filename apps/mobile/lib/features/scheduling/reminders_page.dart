@@ -54,7 +54,7 @@ final class RemindersPage extends ConsumerWidget {
             24,
             12,
             24,
-            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+            MediaQuery.paddingOf(context).bottom + 24,
           ),
           children: [
             TogetherSecondaryPageHeader(onBack: onBack),
@@ -437,31 +437,7 @@ final class RemindersPage extends ConsumerWidget {
   }
 
   Future<void> _createGeneral(BuildContext context, WidgetRef ref) async {
-    final draft = await showTogetherModal<(String, int)>(
-      context,
-      (_) => const _GeneralReminderEditor(),
-    );
-    if (draft == null || !context.mounted) return;
-    final date = DateUtils.dateOnly(application.clock());
-    final now = UtcInstant.fromDateTime(application.clock());
-    final reminder = ReminderDefinition(
-      id: SecureUuidV4Generator().next(),
-      title: draft.$1,
-      trigger: SpontaneousReminderTrigger(
-        minimumIntervalDays: draft.$2,
-        maximumIntervalDays: draft.$2,
-        eligibleContexts: const [],
-      ),
-      recurrence: ReminderRecurrenceRule.daily(
-        anchorDate: LocalDate(date.year, date.month, date.day),
-        interval: draft.$2,
-      ),
-      createdAt: now,
-      modifiedAt: now,
-    );
-    await ref
-        .read(schedulingCommandsProvider(application))
-        .saveReminder(reminder);
+    await createGeneralReminderFromQuickAction(context, ref, application);
   }
 
   Future<void> _editGeneral(
@@ -628,6 +604,42 @@ final class _OccasionReminderEditorState
       ],
     ),
   );
+}
+
+/// Opens the canonical general-reminder editor and saves through Scheduling.
+///
+/// Quick Actions uses the same modal and command path as the Reminders page,
+/// returning to the route from which the user invoked Quick Actions.
+Future<void> createGeneralReminderFromQuickAction(
+  BuildContext context,
+  WidgetRef ref,
+  ApplicationSessions application,
+) async {
+  final draft = await showTogetherModal<(String, int)>(
+    context,
+    (_) => const _GeneralReminderEditor(),
+  );
+  if (draft == null || !context.mounted) return;
+  final date = DateUtils.dateOnly(application.clock());
+  final now = UtcInstant.fromDateTime(application.clock());
+  final reminder = ReminderDefinition(
+    id: SecureUuidV4Generator().next(),
+    title: draft.$1,
+    trigger: SpontaneousReminderTrigger(
+      minimumIntervalDays: draft.$2,
+      maximumIntervalDays: draft.$2,
+      eligibleContexts: const [],
+    ),
+    recurrence: ReminderRecurrenceRule.daily(
+      anchorDate: LocalDate(date.year, date.month, date.day),
+      interval: draft.$2,
+    ),
+    createdAt: now,
+    modifiedAt: now,
+  );
+  await ref
+      .read(schedulingCommandsProvider(application))
+      .saveReminder(reminder);
 }
 
 final class _GeneralReminderEditor extends StatefulWidget {

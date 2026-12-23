@@ -2,12 +2,13 @@
 
 **Date:** 2026-12-23  
 **D10 milestone:** Established; in progress  
-**Active package:** D10.5 — owner review of prepared design concepts
+**Active package:** D10.6.B — shared design-system foundations
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
 **D10.4 status:** Owner accepted at checkpoint 7d1926a; no design selected
-**D10.5 status:** Concrete concepts and interaction flows prepared for review; selection and approval pending
+**D10.5 status:** Owner-approved; DD-01–DD-13 and the UX constitution are normative
+**D10.6.A status:** Implemented and focused/runtime verified
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -30,9 +31,11 @@
 | D10.2 Scenario-driven journeys | **Owner accepted at 7d1926a; supplemental Cycle journey added** | Original seven journeys preserved; J8 Cycle management adds the owner-requested optional and sensitive domain to the journey record. |
 | D10.3 IA/navigation review | **Owner accepted at 7d1926a; backlog refined** | Cycle restored in candidate Care IA; Quick Actions alternatives and grouped Your Space/Settings candidates added. No final model selected. |
 | D10.4 Design-system/interaction review | **Owner accepted at 7d1926a; concepts prepared** | New specific review concepts build on accepted rules; no final design selected. |
-| D10.5 Concepts and owner approval | **Concept preparation complete; owner selection pending** | design-concepts.md offers concrete visual/flow alternatives in the requested priority order. Owner approval is still required before implementation. |
-| D10.6 Approved design implementation | **Not started** | Bounded implementation only after D10.5 approval. |
-| D10.7 Integrated acceptance | **Not started** | Runtime and cross-feature acceptance after implementation. |
+| D10.5 Concepts and owner approval | **Accepted** | Owner explicitly approved consolidated decisions DD-01–DD-13, constitution, and implementation sequence in current authorization. |
+| D10.6.A Shell, navigation and Quick Actions | **Accepted at focused runtime boundary** | See criteria below; package source/test/runtime evidence recorded in progress and handover. |
+| D10.6.B Shared design-system foundations | **Active** | Existing shared components and token behavior are being assessed for the specified common patterns. |
+| D10.6.C–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
+| D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
 
 ## D10.2 acceptance criteria
 
@@ -63,7 +66,7 @@
 | DS-AC-004 Identity and established behavior preserved | **Pass** | Rules retain Together’s established visual identity, offline/privacy constraints, canonical ownership, accepted D0–D9 outcomes and security gates. |
 | DS-AC-005 Visual limitations disclosed | **Pass** | No screenshot/pixel review was made while FLAG_SECURE remains enabled; design rules are proposals, not pixel-verified findings. |
 
-## D10.5 preparation criteria (selection not accepted)
+## D10.5 preparation and owner decision criteria
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
@@ -71,8 +74,23 @@
 | C5-AC-002 Cycle management is represented | **Pass** | J8, candidate Care IA, Cycle states, record/history/settings flow and independent deletion are documented without weakening consent or concealment. |
 | C5-AC-003 Quick Actions has real alternatives | **Pass** | Four-action candidate and capture-first, broad-four, seven-grouped and contextual alternatives are compared; none is an approved inventory. |
 | C5-AC-004 Your Space and Settings grouping is actionable | **Pass** | Two Your Space grouping concepts and the four requested Settings groups are sketched with all current features/controls accounted for. |
-| C5-AC-005 No final concept is selected | **Pass** | All alternatives are explicitly review-only. D10.5 owner decisions remain open; D10.6 is not started. |
+| C5-AC-005 Owner-approved decision register is normative | **Pass** | The owner explicitly approved DD-01–DD-13, the UX constitution, sequence and additional direct-open reminder rule; D10.6 implementation is authorized. |
 | C5-AC-006 Additional observations are traceable | **Pass** | DS-10–DS-12 record Cycle placement, global Quick Actions scope and grouped Your Space/Settings as owner observations, separate from D10.1 findings. |
+
+## D10.5 owner decision acceptance
+
+The explicit authorization in the current owner request accepts the approved decision register and UX constitution as normative. DD-01 through DD-13 and the additional direct-open rule for Quick Actions → Create reminder take precedence over older candidate concepts. This acceptance does not waive later visual review or any D0–D9 security/persistence boundary.
+
+## D10.6.A acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| A-AC-001 Dock and global FAB visible only at four root destinations | **Pass** | Focused shell suite verifies route entry/back visibility; live emulator hierarchy showed Today/Calendar/Care/Insights and Quick actions at root, with the dock absent on Care Activity Library. |
+| A-AC-002 Floating dock has reserved safe-area layout; hidden pages do not retain dock padding | **Pass, focused** | Shell Scaffold reserves bottomNavigationBar space; affected secondary page insets were changed to safe-area + 24 dp. Live hierarchy bounds place dock above Android system navigation. Full-screen pixel review is unavailable under FLAG_SECURE. |
+| A-AC-003 Exactly four global actions; reminder opens canonical general editor | **Pass** | Widget suite checks four rows and removed shortcuts; live tap opened General reminder editor and disclosed it would not send automatically. Cancelled with Android Back; no record created. |
+| A-AC-004 Removed global shortcuts remain locally reachable | **Pass** | App-shell tests tap local Add message, Add idea and Add occasion paths. |
+| A-AC-005 Modal, Back, root state and origin behavior | **Pass, focused** | App-shell tests cover modal occlusion, editor save/cancel, secondary Back and origin return; live Back returned from Activity Library to Care root. |
+| A-AC-006 Keyboard hides global navigation and focused controls remain usable | **Pass, focused** | On the emulator the reminder name field opened Android IME (`mInputShown=true`); the root modal resized above it and accessibility hierarchy contained no dock/FAB destinations. Android Back dismissed keyboard/editor and restored Care root/dock. |
 
 ## Preserved status
 

@@ -34,7 +34,7 @@
 - [x] T021 Record D10.4 criteria, no-selection boundary and visual coverage limitations in acceptance-status.md.
 - [x] T022 Update D10 roadmap and development records and validate documentation-only scope for this analysis checkpoint.
 
-## D10.5 — Prepare concepts for owner review (no selection)
+## D10.5 — Owner-approved decisions
 
 - [x] T023 Restore optional Cycle management as a supplemental journey, candidate Care information-architecture subtree, and privacy-preserving state/record/settings flow in journeys.md and information-architecture.md.
 - [x] T024 Compare the owner-proposed four-action global Quick Actions candidate with alternative inventories and destination-local replacements in information-architecture.md and design-concepts.md.
@@ -42,6 +42,68 @@
 - [x] T026 Prepare concrete visual sketches and interaction flows in the owner-prioritized sequence in design-concepts.md.
 - [x] T027 Update Spec Kit status and roadmap/progress/handover records; preserve D0–D9 and all owner/security boundaries.
 
+## D10.6.A — Global shell, navigation and Quick Actions
+
+- [x] T028 [A] Implement roots-only dock/FAB visibility using route-root state for all four permanent destinations in apps/mobile/lib/app/app_shell.dart.
+- [x] T029 [A] Reserve safe-area-aware layout space for the floating dock and remove dock overlap/insets from secondary routes in apps/mobile/lib/app/app_shell.dart and affected page constructors.
+- [x] T030 [A] Reduce QuickActionsSheet to the four approved actions and directly invoke the existing general reminder editor in apps/mobile/lib/app/app_shell.dart and apps/mobile/lib/features/scheduling/reminders_page.dart.
+- [x] T031 [A] Preserve local Write message, Save idea and Add occasion actions in Message Treasury, Saved Ideas and Occasions pages.
+- [x] T032 [A] Add focused shell/widget regressions for root vs secondary visibility, four-action inventory, direct reminder editor, modal/keyboard blocking, origin save/cancel and local shortcut reachability in apps/mobile/test/shell/.
+- [x] T033 [A] Verify actual root taps, secondary entry, Back, Android Back, cancellation, modal blocking, root state restoration, keyboard behavior and content reachability; record package acceptance.
+
+## D10.6.B — Shared design-system foundations (depends on A)
+
+- [ ] T034 [B] Implement reusable context headers, grouped-list cards, destination/settings/status/control/destructive rows and section/divider patterns in apps/mobile/lib/design_system/.
+- [ ] T035 [B] Implement reusable collection/empty/unavailable presentations, local creation affordance and editor action-footer patterns using existing design tokens in apps/mobile/lib/design_system/.
+- [ ] T036 [B] Add focused component tests for light/dark live updates, semantics, selected/disabled states, widths, large text, RTL, keyboard and modal behavior in apps/mobile/test/design_system/.
+- [ ] T037 [B] Verify shared patterns on the installed app and record acceptance evidence.
+
+## D10.6.C — Calendar and unified Reminders (depends on A–B)
+
+- [ ] T038 [C] Replace Calendar’s two large selectors with compact Month/Year plus lower-emphasis settings while retaining date-system/source owners and selected-date mapping in apps/mobile/lib/features/calendar/.
+- [ ] T039 [C] Add a canonical-owner unified reminder read projection for general and message-linked records without a merged repository or duplicated content in apps/mobile/lib/features/scheduling/.
+- [ ] T040 [C] Implement unified Reminders filters/types/owner-specific open routes with deterministic occurrence projection and truthful delivery status in apps/mobile/lib/features/scheduling/reminders_page.dart.
+- [ ] T041 [C] Preserve local general reminder creation and message-linked authored-message creation semantics; add focused synthetic edit/delete/no-duplicate tests in apps/mobile/test/features/scheduling/.
+- [ ] T042 [C] Verify Calendar and unified reminder journeys with actual app navigation and record focused acceptance evidence.
+
+## D10.6.D — Care and Cycle (depends on A–B)
+
+- [ ] T043 [D] Replace Care’s segmented page-navigation mismatch with a unified hub and dedicated contextual feature destinations in apps/mobile/lib/features/care/ and app navigation.
+- [ ] T044 [D] Preserve canonical shared Activity Library and existing Care Kit/preferences/reminder paths while adding local creation/access affordances where required.
+- [ ] T045 [D] Integrate the optional Cycle overview/details/history/settings states without exposing concealed content or changing consent/retention/deletion in apps/mobile/lib/features/care/.
+- [ ] T046 [D] Add focused Care navigation and Cycle state/privacy regressions in apps/mobile/test/features/care/.
+- [ ] T047 [D] Verify disabled, empty, visible, concealed and deletion synthetic journeys at runtime.
+
+## D10.6.E — Your Space and Settings (depends on A–B)
+
+- [ ] T048 [E] Implement approved grouped Your Space cards for all seven destinations with accessible rows and preserved return state in apps/mobile/lib/features/space/.
+- [ ] T049 [E] Group Settings into the four approved categories, retaining all direct controls, native permission flows and gate disclosures in apps/mobile/lib/features/space/.
+- [ ] T050 [E] Add focused grouping/navigation/control regressions in apps/mobile/test/features/space/.
+- [ ] T051 [E] Verify every destination/control path and Back state on the existing app.
+
+## D10.6.F — Today, Planning and Insights (depends on A–B)
+
+- [ ] T052 [F] Apply day-first hierarchy to Today without changing canonical Agenda, suggestions or Recorded Action semantics in apps/mobile/lib/features/today/.
+- [ ] T053 [F] Apply focused collection/workspace patterns to Planning while preserving canonical task/progress/budget and origin-aware save/cancel behavior in apps/mobile/lib/features/scheduling/.
+- [ ] T054 [F] Apply summary-first hierarchy to Insights while preserving calculations, periods, goals, history and reports in apps/mobile/lib/features/insights/.
+- [ ] T055 [F] Add focused tests for projections, empty states, correction/deletion consistency and action truthfulness in apps/mobile/test/features/.
+- [ ] T056 [F] Verify Today → Agenda/Planning → action history/Insights workflows in the installed app.
+
+## D10.6.G — Remaining feature experience consistency (depends on B–F)
+
+- [ ] T057 [G] Apply approved page/collection/workspace patterns to remaining About her, Message Treasury, Saved Ideas, Availability, Occasions, Agenda, sources, forms and secondary workflows while preserving owners.
+- [ ] T058 [G] Review onboarding, confirmations, empty/gated/concealed states and editor keyboard/dirty-cancel behavior against the UX constitution.
+- [ ] T059 [G] Add focused regressions for changed surfaces without weakening accepted assertions.
+- [ ] T060 [G] Verify representative remaining journeys and document unverified visual/accessibility areas.
+
+## D10.7 — Integrated UX acceptance (depends on A–G)
+
+- [ ] T061 [7] Run the complete Flutter suite, analyze, repository Dart format check and diff checks; classify all failures.
+- [ ] T062 [7] Build normal Together debug and release-mode APKs, preserving development signing policy and resolving supported Flutter registrant generation.
+- [ ] T063 [7] Verify all four roots, root-only dock, local shortcuts, Back/modal/origin/state behavior and seven original plus supplemental Cycle journeys with synthetic data.
+- [ ] T064 [7] Verify light/dark, overlays, compact widths, large text, keyboard, semantics, RTL readiness and unobscured content; record FLAG_SECURE-safe visual acceptance or exact limitation.
+- [ ] T065 [7] Complete decision-to-evidence traceability and requirement-level accepted/verified/unverified/missing/gated/deferred matrix; stop before security activation or public release.
+
 ## Explicit stop point
 
-D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 concept materials are prepared for owner selection, but no concept has been selected or approved. Stop at the design-review boundary. No D10.6 source work or D10.7 integrated acceptance begins here.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A is active; remaining package dependencies are recorded above. D10.7 is final integration and acceptance. Stop at the D10 acceptance boundary; do not activate production gates or release.

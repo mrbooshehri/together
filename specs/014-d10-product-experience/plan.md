@@ -4,16 +4,16 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1 was accepted and D10.2–D10.4 were owner-accepted at checkpoint 7d1926a. The current bounded D10.5 work adds accepted owner observations and prepares concrete design concepts and interaction flows for review. It does not select or approve a final design. D10.6 implementation and D10.7 integrated acceptance remain unstarted.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.4 are accepted. D10.5 decisions are accepted by the owner in this execution. D10.6 proceeds in bounded dependency order; D10.6.A roots-only shell and four Quick Actions are implemented and verified. D10.6.B–G and D10.7 remain pending.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
 ## Technical Context
 
-**Language/Version**: N/A; documentation/design analysis only
-**Primary Dependencies**: Existing Together source and product/design evidence; no new dependencies  
-**Storage**: No application storage access or mutation  
-**Verification**: Current route/component source review against D10.1 and accepted D0–D9 records; documentation consistency and diff review. No app test, build or runner is appropriate; no runtime UX claims are added.
+**Language/Version**: Dart / Flutter (existing project toolchain)
+**Primary Dependencies**: Existing Together navigation, scheduling, session, and design-system components; no new dependencies
+**Storage**: Existing canonical session/repository owners; production persistence remains gated
+**Verification**: Focused shell widget suite; actual root/secondary/action taps through managed Android runtime and read-only accessibility hierarchy; scoped analyzer/format/diff.
 **Target Platform**: Existing Android application, inspected non-destructively  
 **Project Type**: Flutter Android application; D10.1–D10.4 change product/design documentation only
 **Performance Goals**: No performance behavior changed or measured
@@ -37,9 +37,11 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.2 | Scenario-driven user journey analysis | D10.1 findings; bounded journey scenarios | Owner accepted at 7d1926a |
 | D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Owner accepted at 7d1926a |
 | D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Owner accepted at 7d1926a |
-| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals; owner decision required | Concepts prepared; selection pending |
-| D10.6 | Incremental implementation of approved designs | Only explicitly approved D10.5 concepts, each in bounded work | Not started |
-| D10.7 | Integrated product-experience acceptance | Approved implementations, preserved gates and emulator runtime checks | Not started |
+| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals | **Owner decisions accepted** |
+| D10.6.A | Shell, navigation and Quick Actions | D10.5 DD-01–03 | **Implemented; verified** |
+| D10.6.B | Shared design-system foundations | D10.6.A | Pending |
+| D10.6.C–G | Feature experience packages | B; D/E/F dependencies as task list | Pending |
+| D10.7 | Integrated product-experience acceptance | D10.6.A–G | Pending |
 
 ## Phase 0 — Research findings
 

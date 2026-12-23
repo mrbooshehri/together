@@ -261,7 +261,10 @@ void main() {
     );
     expect(find.text('A small shared adventure'), findsOneWidget);
     expect(find.text('Showing 1 of 1 plans'), findsOneWidget);
-    await tester.tap(find.text('Today').last);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.textContaining('1 saved plans'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -300,7 +303,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Today').last);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     expect(find.textContaining('1 saved plans'), findsOneWidget);
@@ -321,13 +326,7 @@ void main() {
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
     expect(find.text('Your Space'), findsOneWidget);
-    expect(find.byType(TogetherNavigationDock).hitTestable(), findsOneWidget);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      isNull,
-    );
+    expect(find.byType(TogetherNavigationDock), findsNothing);
     final spaceScroll = find
         .descendant(
           of: find.byType(YourSpacePage),
@@ -344,12 +343,7 @@ void main() {
     await tester.tap(find.text('Saved Ideas'));
     await tester.pumpAndSettle();
     expect(find.text('Saved ideas.'), findsOneWidget);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      isNull,
-    );
+    expect(find.byType(TogetherNavigationDock), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.drag(spaceScroll, const Offset(0, 1000));
@@ -450,7 +444,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('goals-create')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(TogetherNavigationDock), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
     await tester.tap(find.byKey(const ValueKey('goal-cancel')));
     await tester.pumpAndSettle();
@@ -512,7 +506,7 @@ void main() {
     expect(find.text('The little things add up.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets("quick actions and appearance work", (tester) async {
+  testWidgets("four Quick Actions and appearance work", (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
@@ -520,19 +514,17 @@ void main() {
     await tester.tap(find.byTooltip("Quick actions"));
     await tester.pumpAndSettle();
     expect(find.text("Log an action"), findsOneWidget);
-    expect(find.text("Save an idea"), findsOneWidget);
+    expect(find.text("Create a reminder"), findsOneWidget);
+    expect(find.text("Plan a moment"), findsOneWidget);
+    expect(find.text("Remember something"), findsOneWidget);
+    expect(find.byType(TogetherActionRow), findsNWidgets(4));
+    expect(find.text("Write a message"), findsNothing);
+    expect(find.text("Save an idea"), findsNothing);
+    expect(find.text("Add an occasion"), findsNothing);
     expect(
       find.text(
         'Save a reminder for later; notification delivery is not scheduled.',
       ),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Save a detail to your About her collection.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Add an important date to your Together calendar.'),
       findsOneWidget,
     );
     expect(find.textContaining('workflow is not available yet.'), findsNothing);
@@ -586,6 +578,77 @@ void main() {
       Theme.of(tester.element(find.text("Appearance"))).brightness,
       Brightness.dark,
     );
+  });
+
+  testWidgets(
+    'Quick Action opens the general reminder editor directly and preserves origin',
+    (tester) async {
+      await tester.pumpWidget(_returningUserApp());
+      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Quick actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create a reminder'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('General reminder'), findsOneWidget);
+      expect(find.text('Reminders'), findsNothing);
+      await tester.enterText(
+        find.byType(TextField),
+        'Synthetic quick reminder',
+      );
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save reminder'));
+      await tester.pumpAndSettle();
+
+      final application = ProviderScope.containerOf(
+        tester.element(find.byType(TogetherAppShell)),
+      ).read(applicationSessionsProvider).sessions;
+      final reminders = await application.scheduling
+          .watchReminderDefinitions()
+          .first;
+      expect(reminders, hasLength(1));
+      expect(reminders.single.title, 'Synthetic quick reminder');
+      expect(find.text('Make the little things count.'), findsOneWidget);
+      expect(find.byTooltip('Quick actions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('secondary route hides root dock and Back restores it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('navigation-dock-surface')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('navigation-dock-surface')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Occasions'));
+    await tester.pumpAndSettle();
+    expect(find.text('No occasions yet.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-dock-surface')), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('navigation-dock-surface')),
+      findsOneWidget,
+    );
+    expect(find.text('Calendar'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Your Space connects About her and Settings', (tester) async {
@@ -795,36 +858,92 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Quick Action saves an idea without leaving its origin', (
+  testWidgets(
+    'Saved Ideas retains local idea creation after shortcut removal',
+    (tester) async {
+      await tester.pumpWidget(_returningUserApp());
+      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Profile and settings'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Saved Ideas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved Ideas'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('idea-add')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What are you thinking?'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('idea-title-field')),
+        'A synthetic idea',
+      );
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('idea-save')));
+      await tester.pumpAndSettle();
+
+      final application = ProviderScope.containerOf(
+        tester.element(find.byType(TogetherAppShell)),
+      ).read(applicationSessionsProvider).sessions;
+      expect(application.savedIdeas.ideas, hasLength(1));
+      expect(application.savedIdeas.ideas.single.title, 'A synthetic idea');
+      expect(find.text('Saved ideas.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Message Treasury and Calendar retain local message and occasion creation',
+    (tester) async {
+      await tester.pumpWidget(_returningUserApp());
+      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Profile and settings'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Message Treasury'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Message Treasury'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('message-add')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('message-add')));
+      await tester.pumpAndSettle();
+      expect(find.text('Write a message').last, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('navigation-dock-surface')),
+        findsNothing,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Message Treasury'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Calendar exposes local occasion creation without the dock', (
     tester,
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Insights').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save an idea'));
+    await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('What are you thinking?'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('idea-title-field')),
-      'A synthetic idea',
-    );
-    tester.testTextInput.hide();
+    final occasionsEntry = find.widgetWithText(ActionChip, 'Occasions');
+    await tester.ensureVisible(occasionsEntry);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('idea-save')));
+    await tester.tap(occasionsEntry);
     await tester.pumpAndSettle();
-
-    final application = ProviderScope.containerOf(
-      tester.element(find.byType(TogetherAppShell)),
-    ).read(applicationSessionsProvider).sessions;
-    expect(application.savedIdeas.ideas, hasLength(1));
-    expect(application.savedIdeas.ideas.single.title, 'A synthetic idea');
-    expect(find.text('The little things add up.'), findsOneWidget);
+    expect(find.text('No occasions yet.'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
+    await tester.tap(find.text('Add an occasion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add an occasion'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

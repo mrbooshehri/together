@@ -49,7 +49,7 @@ final class YourSpacePage extends StatelessWidget {
           24,
           12,
           24,
-          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+          MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: [
           TogetherSecondaryPageHeader(onBack: onBack),
@@ -181,7 +181,7 @@ final class _AboutHerPageState extends ConsumerState<AboutHerPage> {
             24,
             12,
             24,
-            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+            MediaQuery.paddingOf(context).bottom + 24,
           ),
           children: [
             TogetherSecondaryPageHeader(onBack: widget.onBack),
@@ -387,7 +387,7 @@ final class AvailabilityPage extends ConsumerWidget {
             24,
             12,
             24,
-            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+            MediaQuery.paddingOf(context).bottom + 24,
           ),
           children: [
             TogetherSecondaryPageHeader(onBack: onBack),
@@ -1182,7 +1182,7 @@ final class SettingsPage extends ConsumerWidget {
             24,
             12,
             24,
-            MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+            MediaQuery.paddingOf(context).bottom + 24,
           ),
           children: [
             TogetherSecondaryPageHeader(onBack: onBack),
@@ -1385,7 +1385,7 @@ final class UnavailableDestinationPage extends StatelessWidget {
           24,
           12,
           24,
-          MediaQuery.paddingOf(context).bottom + ShellTokens.dockHeight + 48,
+          MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: [
           TogetherSecondaryPageHeader(onBack: onBack),
