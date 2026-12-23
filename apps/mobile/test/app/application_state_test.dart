@@ -183,14 +183,14 @@ void main() {
 
       await tester.pumpWidget(
         TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
           showShowcase: false,
           appearanceStorage: storage,
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -205,14 +205,14 @@ void main() {
         final storage = _MemoryAppearanceStorage();
         await tester.pumpWidget(
           TogetherApp(
-            authenticationPlatform: const TestAuthenticationPlatform(),
+            authenticationPlatform: TestAuthenticationPlatform(),
+            onboardingStorage: CompletedTestOnboardingStorage(),
             showShowcase: false,
             appearanceStorage: storage,
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Profile and settings'));
         await tester.pumpAndSettle();

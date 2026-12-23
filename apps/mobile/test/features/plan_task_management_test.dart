@@ -79,6 +79,21 @@ void main() {
     );
   }
 
+  Future<void> scrollToPreparationHeading(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('special-plan-preparation-heading')),
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byKey(
+              const PageStorageKey<String>('special-plan-workspace'),
+            ),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+
   testWidgets(
     'shared task workflow creates edits completes reopens and deletes',
     (tester) async {
@@ -104,13 +119,9 @@ void main() {
         dependencies: const [],
       );
       await pumpPage(tester, application);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
+      expect(find.text('A garden celebration'), findsOneWidget);
+      expect(find.text('This plan could not be found.'), findsNothing);
+      await scrollToPreparationHeading(tester);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('add-plan-task')));
       await tester.pumpAndSettle();
@@ -270,10 +281,7 @@ void main() {
     );
     await application.scheduling.createPlanMilestone(milestone);
     await pumpPage(tester, application);
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('special-plan-section-tasks')),
-    );
-    await tester.tap(find.byKey(const ValueKey('special-plan-section-tasks')));
+    await scrollToPreparationHeading(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Prepare a detail'));
     await tester.pumpAndSettle();
@@ -468,13 +476,7 @@ void main() {
         dependencies: const [],
       );
       await pumpPage(tester, application);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
+      await scrollToPreparationHeading(tester);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('add-plan-task')));
       await tester.pumpAndSettle();
@@ -585,11 +587,8 @@ void main() {
       ),
     );
     await pumpPage(tester, application);
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('special-plan-section-tasks')),
-    );
+    await scrollToPreparationHeading(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('special-plan-section-tasks')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('plan-task-filter-highPriority')),
@@ -757,12 +756,7 @@ void main() {
         ],
       );
       await pumpPage(tester, application);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('special-plan-section-tasks')),
-      );
+      await scrollToPreparationHeading(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Waiting for prerequisites'), findsOneWidget);
@@ -780,15 +774,17 @@ void main() {
         find.byKey(const ValueKey('toggle-plan-task-status')),
         findsNothing,
       );
-      await tester.ensureVisible(find.text('Close').last);
+      await tester.ensureVisible(find.byTooltip('Close task details'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Close').last);
+      await tester.tap(find.byTooltip('Close task details'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('plan-task-filter-blocked')),
+      final blockedFilter = find.byKey(
+        const ValueKey('plan-task-filter-blocked'),
       );
-      await tester.tap(find.byKey(const ValueKey('plan-task-filter-blocked')));
+      await tester.ensureVisible(blockedFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(blockedFilter);
       await tester.pumpAndSettle();
       expect(blockedCard, findsOneWidget);
       expect(

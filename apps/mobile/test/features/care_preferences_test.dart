@@ -69,8 +69,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await openPreferences(tester);
     expect(find.text('Nothing saved yet.'), findsOneWidget);
     await tester.tap(find.text('Add first preference'));
@@ -120,8 +119,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app(demo: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await openPreferences(tester);
     expect(find.text('3 active preferences'), findsOneWidget);
     await tester.ensureVisible(find.text('Practical help'));
@@ -152,8 +150,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.tap(find.text('Add first preference'));
     await tester.pumpAndSettle();
     final title = find.byKey(const ValueKey('preference-title'));
@@ -183,8 +180,7 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           await tester.pumpWidget(app(demo: true, scale: scale, dark: dark));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Unlock Together'));
-          await tester.pumpAndSettle();
+          await enterTestApplication(tester);
           await openPreferences(tester);
           expect(tester.takeException(), isNull);
           await tester.ensureVisible(find.text('Add preference').first);
@@ -212,8 +208,7 @@ void main() {
           addTearDown(tester.view.resetViewInsets);
           await tester.pumpWidget(app(scale: scale, dark: dark));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Unlock Together'));
-          await tester.pumpAndSettle();
+          await enterTestApplication(tester);
           await openPreferences(tester);
           await tester.ensureVisible(find.text('Add first preference'));
           await tester.pumpAndSettle();
@@ -253,12 +248,12 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           const TogetherApp(
-            authenticationPlatform: const TestAuthenticationPlatform(),
+            authenticationPlatform: TestAuthenticationPlatform(),
+            onboardingStorage: CompletedTestOnboardingStorage(),
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Care').last);
         await tester.pumpAndSettle();

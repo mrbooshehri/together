@@ -15,13 +15,13 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.pumpWidget(
           const TogetherApp(
-            authenticationPlatform: const TestAuthenticationPlatform(),
+            authenticationPlatform: TestAuthenticationPlatform(),
+            onboardingStorage: CompletedTestOnboardingStorage(),
             showShowcase: true,
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         if (dark) {
           await tester.tap(find.byTooltip('Switch to dark theme'));
@@ -108,8 +108,7 @@ void main() {
                 ),
               );
               await tester.pumpAndSettle();
-              await tester.tap(find.text('Unlock Together'));
-              await tester.pumpAndSettle();
+              await enterTestApplication(tester);
               await tester.pump();
               expect(tester.takeException(), isNull);
 

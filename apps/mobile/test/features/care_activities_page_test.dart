@@ -239,8 +239,7 @@ void main() {
     useMobileViewport(tester);
     await tester.pumpWidget(careApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealCare(tester, find.text('Care activities'));
     await tester.drag(
       find.byKey(const PageStorageKey<String>('care')),
@@ -277,8 +276,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text('0').first);
     await revealLibrary(tester, find.text('Nothing saved yet.'));
@@ -302,8 +300,7 @@ void main() {
     );
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text('5').first);
     expect(find.text('5'), findsOneWidget);
@@ -328,8 +325,7 @@ void main() {
     final session = CareActivitySession(activities: activities);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     for (final (category, visibleName) in [
       (ActivityCategory.comfort, 'Make her favorite tea'),
@@ -378,8 +374,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
 
       await revealLibrary(tester, find.text('Legacy activity'));
       expect(find.text('Unclassified'), findsOneWidget);
@@ -421,8 +416,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text('Plan a comforting evening'));
     expect(find.text('Plan a comforting evening'), findsOneWidget);
     expect(find.text('Write a love note'), findsNothing);
@@ -442,8 +436,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
 
       final allFilter = find.byKey(const ValueKey('activity-filter-all'));
       await revealLibrary(tester, allFilter);
@@ -499,8 +492,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final filters = find.byKey(
       const ValueKey('activity-category-filters-scroll'),
     );
@@ -522,8 +514,7 @@ void main() {
     final session = CareActivitySession(activities: [activities.first]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final filter = find.byKey(const ValueKey('activity-filter-preparation'));
     await revealLibrary(tester, filter);
     await tester.tap(filter);
@@ -549,8 +540,7 @@ void main() {
     final session = CareActivitySession(activities: activities);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text('Make her favorite tea'));
     expect(find.text('Available'), findsWidgets);
@@ -578,8 +568,7 @@ void main() {
       libraryApp(session: CareActivitySession(activities: [item]), dark: true),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text(item.name));
     final title = tester.widget<Text>(find.text(item.name));
@@ -619,8 +608,7 @@ void main() {
       libraryApp(session: CareActivitySession(activities: [timed, untimed])),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text(timed.name));
     final duration = find.byKey(const ValueKey('activity-duration-meta'));
@@ -670,8 +658,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(item.name));
     expect(
       find.byKey(const ValueKey('activity-duration-meta')),
@@ -689,8 +676,7 @@ void main() {
     final session = CareActivitySession(activities: activities);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final filter = find.byKey(const ValueKey('activity-filter-comfort'));
     await revealLibrary(tester, filter);
     await tester.tap(filter);
@@ -712,8 +698,7 @@ void main() {
     );
     await tester.pumpWidget(libraryApp(session: session, scale: 2, dark: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text(longName));
     expect(find.text(longName), findsOneWidget);
@@ -837,8 +822,7 @@ void main() {
       useMobileViewport(tester);
       await tester.pumpWidget(libraryApp(session: CareActivitySession()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await openActivityForm(tester);
 
       expect(find.text('Relevant situations'), findsOneWidget);
@@ -925,8 +909,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await openActivityForm(tester);
 
       final general = find.byKey(
@@ -994,8 +977,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.text('Activity library.'), findsOneWidget);
 
@@ -1006,8 +988,7 @@ void main() {
 
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.text('Care activities.'), findsOneWidget);
     expect(find.text('Offer a warm drink'), findsOneWidget);
@@ -1036,8 +1017,7 @@ void main() {
 
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Synthetic thoughtful walk'), findsOneWidget);
@@ -1052,8 +1032,7 @@ void main() {
       final session = CareActivitySession();
       await tester.pumpWidget(libraryApp(session: session));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await openActivityForm(tester);
 
       final preparation = find.byKey(
@@ -1115,8 +1094,7 @@ void main() {
       final session = CareActivitySession(activities: [original]);
       await tester.pumpWidget(libraryApp(session: session));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await revealLibrary(tester, find.text(original.name));
       await tester.tap(find.text(original.name));
       await tester.pumpAndSettle();
@@ -1235,8 +1213,7 @@ void main() {
     final session = CareActivitySession(activities: [original]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(original.name));
     await tester.tap(find.text(original.name));
     await tester.pumpAndSettle();
@@ -1261,8 +1238,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await openActivityForm(tester);
 
     final anyTimePill = find.byKey(
@@ -1398,8 +1374,7 @@ void main() {
     final session = CareActivitySession(activities: [complete, minimal]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     await revealLibrary(tester, find.text(complete.name));
     await tester.tap(find.text(complete.name));
@@ -1430,8 +1405,7 @@ void main() {
     final session = CareActivitySession(activities: [item]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(item.name));
     await tester.tap(find.text(item.name));
     await tester.pumpAndSettle();
@@ -1502,8 +1476,7 @@ void main() {
     final session = CareActivitySession(activities: [item]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(item.name));
     await tester.tap(find.text(item.name));
     await tester.pumpAndSettle();
@@ -1542,8 +1515,7 @@ void main() {
     final session = CareActivitySession(activities: [original]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(original.name));
     await tester.tap(find.text(original.name));
     await tester.pumpAndSettle();
@@ -1682,8 +1654,7 @@ void main() {
       final session = CareActivitySession(activities: [item, other]);
       await tester.pumpWidget(libraryApp(session: session));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await revealLibrary(tester, find.text(item.name));
       await tester.tap(find.text(item.name));
       await tester.pumpAndSettle();
@@ -1722,8 +1693,7 @@ void main() {
     final session = CareActivitySession(activities: [item]);
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final filter = find.byKey(const ValueKey('activity-filter-comfort'));
     await revealLibrary(tester, filter);
     await tester.tap(filter);
@@ -1754,8 +1724,7 @@ void main() {
     );
     await tester.pumpWidget(libraryApp(session: session, scale: 2, dark: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealLibrary(tester, find.text(longTitle));
     await tester.tap(find.text(longTitle));
     await tester.pumpAndSettle();
@@ -1775,8 +1744,7 @@ void main() {
       final session = CareActivitySession();
       await tester.pumpWidget(libraryApp(session: session));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       final comfort = find.byKey(const ValueKey('activity-filter-comfort'));
       await revealLibrary(tester, comfort);
       await tester.tap(comfort);
@@ -1842,8 +1810,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await openActivityForm(tester);
     await tester.enterText(
       find.byKey(const ValueKey('activity-name-field')),
@@ -1873,8 +1840,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(libraryApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await openActivityForm(tester);
     await tester.enterText(
       find.byKey(const ValueKey('activity-name-field')),
@@ -1899,8 +1865,7 @@ void main() {
         libraryApp(session: CareActivitySession(), scale: 2, dark: true),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await openActivityForm(tester);
       final footer = find.byKey(const ValueKey('activity-form-footer'));
       final body = find.byKey(const ValueKey('care-activity-form-scroll'));
@@ -1924,8 +1889,7 @@ void main() {
     useMobileViewport(tester, size: const Size(390, 1200));
     await tester.pumpWidget(careApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealCare(tester, find.text('Care activities'));
     await tester.tap(find.text('Care activities'));
     await tester.pumpAndSettle();
@@ -1954,12 +1918,12 @@ void main() {
     useMobileViewport(tester, size: const Size(390, 2000));
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     tester
         .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))

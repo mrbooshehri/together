@@ -29,8 +29,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Calendar').last);
@@ -52,8 +51,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     final planningHost = find.byWidgetPredicate(
@@ -95,8 +93,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
@@ -207,8 +204,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Quick actions'));
@@ -234,8 +230,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Quick actions'));
@@ -275,8 +270,7 @@ void main() {
   testWidgets('Your plans creation is reflected on Today', (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('today-your-plans')),
@@ -318,8 +312,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
@@ -376,8 +369,7 @@ void main() {
   testWidgets("starts on Today and switches destinations", (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.text("Make the little things count."), findsOneWidget);
     await tester.tap(find.text("Calendar").last);
@@ -399,8 +391,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_returningUserApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calendar').last);
       await tester.pumpAndSettle();
@@ -433,8 +424,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
@@ -477,8 +467,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
@@ -526,8 +515,7 @@ void main() {
   testWidgets("quick actions and appearance work", (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip("Quick actions"));
     await tester.pumpAndSettle();
@@ -603,8 +591,7 @@ void main() {
   testWidgets('Your Space connects About her and Settings', (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -704,8 +691,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -763,8 +749,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Quick actions'));
     await tester.pumpAndSettle();
@@ -815,8 +800,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
@@ -849,8 +833,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_returningUserApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
 
       final container = ProviderScope.containerOf(
@@ -928,8 +911,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -958,8 +940,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_returningUserApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
 
       final container = ProviderScope.containerOf(
@@ -1068,8 +1049,7 @@ void main() {
   testWidgets('Your Space opens the Saved Ideas collection', (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -1196,7 +1176,7 @@ class _TestAppearanceStorage implements AppearanceSettingsStorage {
 }
 
 Widget _returningUserApp() => TogetherApp(
-  authenticationPlatform: const TestAuthenticationPlatform(),
+  authenticationPlatform: TestAuthenticationPlatform(),
   onboardingStorage: _CompletedOnboardingStorage(),
 );
 

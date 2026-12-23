@@ -15,12 +15,12 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(
       tester.getSemantics(find.text('Today').last),
@@ -72,8 +72,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getTopLeft(find.byTooltip('Quick actions')).dx, 16);
@@ -98,25 +97,25 @@ void main() {
           .setMockMethodCallHandler(actionTimeChannel, null),
     );
     for (final label in [
-      'Log a gesture',
+      'Log an action',
       'Create a reminder',
       'Plan a moment',
       'Save an idea',
     ]) {
       await tester.pumpWidget(
         const TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
         ),
       );
       await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Quick actions'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      if (label == 'Log a gesture') {
+      if (label == 'Log an action') {
         expect(find.text('Log an action'), findsOneWidget);
         expect(find.text('No activities available'), findsOneWidget);
         expect(
@@ -125,7 +124,7 @@ void main() {
         );
       } else {
         if (label == 'Save an idea') {
-          expect(find.text('Saved ideas.'), findsOneWidget);
+          expect(find.text('Save idea'), findsOneWidget);
           expect(
             find.text('This feature is awaiting design and implementation.'),
             findsNothing,
@@ -137,16 +136,14 @@ void main() {
             findsNothing,
           );
         } else {
-          expect(find.text(label), findsOneWidget);
+          expect(find.text('Reminders'), findsOneWidget);
           expect(
             find.text('This feature is awaiting design and implementation.'),
-            findsOneWidget,
+            findsNothing,
           );
         }
       }
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
       await tester.pumpAndSettle();
     }
   });
@@ -156,16 +153,39 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('History'));
+    final activityHistory = find.text('Activity History');
+    await tester.scrollUntilVisible(
+      activityHistory,
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('your-space')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final history = activityHistory;
+    for (
+      var attempt = 0;
+      attempt < 8 && tester.getCenter(history).dy > 480;
+      attempt++
+    ) {
+      await tester.drag(
+        find.byKey(const PageStorageKey('your-space')),
+        const Offset(0, -80),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(activityHistory);
     await tester.pumpAndSettle();
 
     expect(find.text('Action history'), findsOneWidget);

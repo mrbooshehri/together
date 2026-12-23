@@ -78,6 +78,9 @@ android {
 
     flavorDimensions += "verification"
     productFlavors {
+        create("together") {
+            dimension = "verification"
+        }
         create("syntheticNotificationTest") {
             dimension = "verification"
             applicationIdSuffix = ".syntheticnotificationtest"

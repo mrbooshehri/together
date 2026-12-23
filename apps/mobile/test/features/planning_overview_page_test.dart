@@ -59,6 +59,7 @@ void main() {
 
     expect(find.byType(SpecialPlanEditorPage), findsOneWidget);
     expect(find.text('Make it memorable.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('special-plan-save')));
     await tester.tap(find.byKey(const ValueKey('special-plan-save')));
     await tester.pumpAndSettle();
     expect(find.text('Enter a plan name.'), findsOneWidget);
@@ -814,6 +815,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('simple-plan-time-toggle')),
+    );
     await tester.tap(find.byKey(const ValueKey('simple-plan-time-toggle')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('simple-plan-time')));

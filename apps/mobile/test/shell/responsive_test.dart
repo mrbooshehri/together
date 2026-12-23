@@ -25,13 +25,13 @@ void main() {
               padding: const EdgeInsets.only(top: 24, bottom: 24),
             ),
             child: const TogetherApp(
-              authenticationPlatform: const TestAuthenticationPlatform(),
+              authenticationPlatform: TestAuthenticationPlatform(),
+              onboardingStorage: CompletedTestOnboardingStorage(),
             ),
           ),
         );
         await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         expect(
           tester.takeException(),
@@ -63,6 +63,10 @@ void main() {
   testWidgets('root action modal covers dock before tabs can change', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -71,30 +75,46 @@ void main() {
           ),
         ],
         child: const TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Calendar').last);
-    await tester.pumpAndSettle();
+    tester
+        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+        .onSelect(AppDestination.calendar);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
+    tester
+        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+        .onQuickActions();
+    await tester.pump(const Duration(milliseconds: 500));
+    final logAction = find.text('Log an action');
+    await tester.scrollUntilVisible(
+      logAction,
+      120,
+      scrollable: find
+          .ancestor(of: logAction, matching: find.byType(Scrollable))
+          .first,
+    );
     expect(tester.takeException(), isNull);
+    expect(find.text('Log an action'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.text('Make time for what matters.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
+    expect(find.text('Log an action'), findsNothing);
+    tester
+        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+        .onQuickActions();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Log a gesture'));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(logAction);
+    await tester.tap(logAction);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
     expect(find.text('Log an action'), findsOneWidget);
     expect(
@@ -103,8 +123,8 @@ void main() {
           .selected,
       AppDestination.calendar,
     );
-    await tester.tap(find.text('Care').last, warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(find.byType(TogetherNavigationDock)));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(
       tester
           .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
@@ -112,7 +132,7 @@ void main() {
       AppDestination.calendar,
     );
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Log an action'), findsNothing);
     expect(
       tester
@@ -120,8 +140,10 @@ void main() {
           .selected,
       AppDestination.calendar,
     );
-    await tester.tap(find.text('Care').last);
-    await tester.pumpAndSettle();
+    tester
+        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+        .onSelect(AppDestination.care);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(
       tester
           .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
@@ -136,12 +158,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

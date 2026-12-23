@@ -51,8 +51,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(CalendarEventDetails)).width, 390);
@@ -116,8 +115,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     Future<void> open() async {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
@@ -169,8 +167,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.text('10:00 AM – 11:30 AM'), findsOneWidget);
     expect(find.text('Location'), findsNothing);
@@ -210,8 +207,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         expect(find.text('Monday · 2026'), findsOneWidget);
         expect(find.text('Monday, November 30, 2026'), findsNothing);
@@ -259,8 +255,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       final slot = find.byKey(
         const ValueKey('calendar-period-navigation-slot'),
@@ -300,8 +295,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Dinner together'),
@@ -330,12 +324,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         const TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calendar').last);
       await tester.pumpAndSettle();
@@ -377,8 +371,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       final outer = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
@@ -443,8 +436,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       tester
@@ -487,8 +479,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('CellContent-2026-11-16')));
         await tester.pumpAndSettle();
@@ -555,8 +546,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Plans'));
       await tester.tap(find.text('Plans'));
@@ -604,8 +594,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final cell = find.byKey(const ValueKey('CellContent-2026-11-15'));
@@ -667,8 +656,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.byType(CalendarEventCard), findsNWidgets(3));
     await tester.tap(find.text('View all →'));
@@ -714,8 +702,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('All day'), findsOneWidget);
@@ -749,8 +736,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     final shortcut = find.byKey(
       const ValueKey('calendar-current-period-button'),
@@ -842,8 +828,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     final shortcut = find.byKey(
       const ValueKey('calendar-current-period-button'),

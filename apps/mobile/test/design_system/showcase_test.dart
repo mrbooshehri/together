@@ -8,13 +8,13 @@ void main() {
   testWidgets('showcase switches sections and theme', (tester) async {
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
         showShowcase: true,
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.text('Development only'), findsOneWidget);
     await tester.tap(find.text('Components'));
@@ -40,14 +40,14 @@ void main() {
         MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
           child: const TogetherApp(
-            authenticationPlatform: const TestAuthenticationPlatform(),
+            authenticationPlatform: TestAuthenticationPlatform(),
+            onboardingStorage: CompletedTestOnboardingStorage(),
             showShowcase: true,
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       for (final name in [

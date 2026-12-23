@@ -51,12 +51,12 @@ void main() {
     if (!DemoConfiguration.today) return;
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
@@ -74,8 +74,7 @@ void main() {
       _app(CalendarPage(onProfile: _noop, bottomPadding: 160)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     final calendarScroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
@@ -104,12 +103,12 @@ void main() {
     if (!DemoConfiguration.today || DemoConfiguration.calendar) return;
     await tester.pumpWidget(
       const TogetherApp(
-        authenticationPlatform: const TestAuthenticationPlatform(),
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.pumpAndSettle();
     final todayScroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)

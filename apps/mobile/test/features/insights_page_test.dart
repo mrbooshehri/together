@@ -22,8 +22,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.byKey(const ValueKey('insights-period-month')), findsOneWidget);
     expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
 
@@ -48,8 +47,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
     expect(find.text('Dec 28, 2026 – Jan 3, 2027'), findsOneWidget);
@@ -69,8 +67,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final currentButton = find.byKey(
       const ValueKey('insights-current-period-button'),
     );
@@ -182,8 +179,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final capsule = find.byKey(
       const ValueKey('insights-period-navigation-capsule'),
     );
@@ -266,8 +262,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final capsule = find.byKey(
       const ValueKey('insights-period-navigation-capsule'),
     );
@@ -297,8 +292,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final capsule = find.byKey(
       const ValueKey('insights-period-navigation-capsule'),
     );
@@ -344,8 +338,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     final shortcut = find.byKey(
       const ValueKey('insights-current-period-button'),
     );
@@ -406,8 +399,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Unlock Together'));
-          await tester.pumpAndSettle();
+          await enterTestApplication(tester);
           expect(
             find.byKey(const ValueKey('insights-reporting-period-heading-row')),
             findsOneWidget,
@@ -455,8 +447,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.tap(find.byKey(const ValueKey('insights-period-quarter')));
     await tester.pumpAndSettle();
     expect(find.text('Oct 1 – Dec 31, 2026'), findsOneWidget);
@@ -481,8 +472,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('Your thoughtfulness'), findsOneWidget);
     expect(find.text('${fixture.report(now: now).totalActions}'), findsWidgets);
     await tester.scrollUntilVisible(
@@ -537,8 +527,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     expect(find.text('Dec 14 – 18, 2026 · 2 actions'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('insights-chart-bucket-0')));
@@ -578,8 +567,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.tap(find.byKey(const ValueKey('insights-period-year')));
     await tester.pumpAndSettle();
 
@@ -631,8 +619,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-category-care-share')),
       300,
@@ -693,8 +680,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-category-communication-share-track')),
       350,
@@ -777,8 +763,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.text('1 action not yet categorized'),
       250,
@@ -802,8 +787,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('Every little thing counts.'), findsOneWidget);
     expect(find.text('Activity history not yet available.'), findsOneWidget);
 
@@ -819,8 +803,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('0'), findsWidgets);
     expect(find.text('Activity history not yet available.'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -831,13 +814,13 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
           clock: () => DateTime(2026, 12, 1, 15),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
@@ -875,8 +858,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.text('Your thoughtfulness'),
       300,
@@ -920,8 +902,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('Dec 1 – 2, 2026 · 1 action'), findsOneWidget);
     final upcoming = find.byKey(const ValueKey('insights-chart-upcoming-1'));
     expect(upcoming, findsOneWidget);
@@ -966,8 +947,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-consistency-day-2026-12-01')),
       350,
@@ -1030,8 +1010,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-consistency-coverage')),
       350,
@@ -1077,8 +1056,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-consistency-day-2026-12-02')),
       350,
@@ -1132,8 +1110,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-self-initiated-metric')),
       400,
@@ -1187,8 +1164,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('insights-consistency-day-2026-12-01')),

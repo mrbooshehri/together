@@ -97,8 +97,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Unlock Together'));
-        await tester.pumpAndSettle();
+        await enterTestApplication(tester);
         expect(find.text('Little ways to care.'), findsOneWidget);
         expect(
           find.text('Simple ideas for everyday thoughtfulness.'),
@@ -148,8 +147,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('Little ways to care.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -169,8 +167,7 @@ void main() {
         careApp(fixture: CareFixture.example(scenario, now)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       expect(find.text(headline), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -185,8 +182,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(careApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('Care, your way.'), findsOneWidget);
     expect(find.textContaining('Estimated next period'), findsNothing);
     expect(find.textContaining('Last recorded'), findsNothing);
@@ -220,8 +216,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(careApp(activitySession: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     final summary = find.byKey(const ValueKey('care-activities-summary'));
     await revealCareOverview(tester, summary);
@@ -273,8 +268,7 @@ void main() {
     );
     await tester.pumpWidget(careApp(activitySession: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     final summary = find.byKey(const ValueKey('care-activities-summary'));
     await revealCareOverview(tester, summary);
@@ -310,8 +304,7 @@ void main() {
     );
     await tester.pumpWidget(careApp(activitySession: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     final summary = find.byKey(const ValueKey('care-activities-summary'));
     await revealCareOverview(tester, summary);
@@ -341,8 +334,7 @@ void main() {
       );
       await tester.pumpWidget(careApp(activitySession: session));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await revealCareOverview(tester, find.text('View care activities'));
       await tester.tap(find.text('View care activities'));
       await tester.pumpAndSettle();
@@ -417,8 +409,7 @@ void main() {
     final session = CareActivitySession(activities: [original]);
     await tester.pumpWidget(careApp(activitySession: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
 
     Future<void> openLibrary() async {
       await revealCareOverview(tester, find.text('View care activities'));
@@ -492,8 +483,7 @@ void main() {
     final session = CareActivitySession();
     await tester.pumpWidget(careApp(activitySession: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     await revealCareOverview(tester, find.text('Build your care library'));
     await tester.tap(find.text('Build your care library'));
     await tester.pumpAndSettle();
@@ -539,8 +529,7 @@ void main() {
         careApp(fixture: const CareFixture(scenario: CareScenario.disabled)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pump();
       await tester.pump();
       final horizontal = find.byKey(
@@ -591,14 +580,12 @@ void main() {
     for (final scenario in [CareScenario.upcoming, CareScenario.ongoing]) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpWidget(
         careApp(fixture: CareFixture.example(scenario, now)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       final today = tester.getCenter(
         find.byKey(const ValueKey('care-cycle-progress-today')),
       );
@@ -649,8 +636,7 @@ void main() {
         careApp(fixture: const CareFixture(scenario: CareScenario.disabled)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pump();
       await tester.pump();
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
@@ -680,8 +666,7 @@ void main() {
       careApp(fixture: CareFixture.example(CareScenario.upcoming, now)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     expect(find.text('In about 5 days.'), findsOneWidget);
     expect(find.text('Estimated next period · December 5'), findsOneWidget);
     expect(find.textContaining('Last recorded'), findsOneWidget);
@@ -725,8 +710,7 @@ void main() {
       careApp(fixture: CareFixture.example(CareScenario.upcoming, now)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     Color segment(int n) =>
         (tester
                     .widget<Container>(
@@ -767,8 +751,7 @@ void main() {
       careApp(fixture: CareFixture.example(CareScenario.upcoming, now)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock Together'));
-    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
     if (const bool.fromEnvironment('SHOW_CARE_DEMO')) {
       expect(find.text('0 of 3'), findsOneWidget);
       expect(
@@ -840,12 +823,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         const TogetherApp(
-          authenticationPlatform: const TestAuthenticationPlatform(),
+          authenticationPlatform: TestAuthenticationPlatform(),
+          onboardingStorage: CompletedTestOnboardingStorage(),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Together'));
-      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Care').last);
       await tester.pumpAndSettle();
@@ -911,8 +894,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Unlock Together'));
-          await tester.pumpAndSettle();
+          await enterTestApplication(tester);
           expect(tester.takeException(), isNull);
           await tester.drag(find.byType(ListView).first, const Offset(0, -700));
           await tester.pumpAndSettle();
