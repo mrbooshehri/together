@@ -44,6 +44,23 @@ Future<void> enterTestApplication(WidgetTester tester) async {
   if (unlockButton.evaluate().isNotEmpty) {
     await tester.ensureVisible(unlockButton);
     await tester.tap(unlockButton);
-    await tester.pump(const Duration(milliseconds: 500));
+    final waitingForAndroid = find.text('Waiting for Android…');
+    for (var attempt = 0; attempt < 20; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (unlockButton.evaluate().isEmpty &&
+          waitingForAndroid.evaluate().isEmpty) {
+        return;
+      }
+    }
+    expect(
+      unlockButton,
+      findsNothing,
+      reason: 'Synthetic auth did not finish.',
+    );
+    expect(
+      find.text('Waiting for Android…'),
+      findsNothing,
+      reason: 'Synthetic auth did not finish.',
+    );
   }
 }

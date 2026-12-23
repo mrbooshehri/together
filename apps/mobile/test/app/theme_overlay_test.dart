@@ -264,18 +264,23 @@ void main() {
     );
     await tester.tap(find.text('Open picker'));
     await tester.pumpAndSettle();
-    Color selectPillColor() =>
+    Color selectedDayBackground(String day) =>
         (tester
-                    .widget<DecoratedBox>(
-                      find.byKey(const ValueKey('date-picker-select-pill')),
+                    .widget<AnimatedContainer>(
+                      find
+                          .ancestor(
+                            of: find.text(day).last,
+                            matching: find.byType(AnimatedContainer),
+                          )
+                          .first,
                     )
                     .decoration
-                as ShapeDecoration)
+                as BoxDecoration)
             .color!;
-    expect(selectPillColor(), TogetherColors.ink);
+    expect(selectedDayBackground('2'), TogetherColors.sage);
     appearance.value = ThemeMode.dark;
     await tester.pumpAndSettle();
-    expect(selectPillColor(), TogetherColors.darkInk);
+    expect(selectedDayBackground('2'), TogetherColors.sage);
     expect(
       tester.widget<Text>(find.text('2').last).style?.color,
       TogetherColors.ink,
@@ -283,7 +288,7 @@ void main() {
     expect(tester.takeException(), isNull);
     appearance.value = ThemeMode.light;
     await tester.pumpAndSettle();
-    expect(selectPillColor(), TogetherColors.ink);
+    expect(selectedDayBackground('2'), TogetherColors.sage);
     await tester.tap(find.text('3').last);
     await tester.pumpAndSettle();
     appearance.value = ThemeMode.dark;
@@ -317,7 +322,8 @@ void main() {
       pickerTheme.dayForegroundColor!.resolve({WidgetState.disabled}),
       TogetherColors.darkMuted,
     );
-    expect(find.text('Thu, Dec 3'), findsOneWidget);
+    expect(find.text('3').last, findsOneWidget);
+    expect(selectedDayBackground('3'), TogetherColors.sage);
     appearance.value = ThemeMode.light;
     await tester.pumpAndSettle();
     final lightPickerTheme = tester
@@ -337,7 +343,8 @@ void main() {
       lightPickerTheme.dayForegroundColor!.resolve({WidgetState.selected}),
       TogetherColors.ink,
     );
-    expect(find.text('Thu, Dec 3'), findsOneWidget);
+    expect(find.text('3').last, findsOneWidget);
+    expect(selectedDayBackground('3'), TogetherColors.sage);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(result, isNull);

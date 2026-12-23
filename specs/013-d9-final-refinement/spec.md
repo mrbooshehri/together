@@ -2,7 +2,7 @@
 
 **Feature Branch**: `013-d9-final-refinement`  
 **Created**: 2026-12-23  
-**Status**: In progress  
+**Status**: Accepted at the approved synthetic/session boundary; production activation, release approval and explicitly deferred requirements remain outside this acceptance.
 **Input**: Complete D9 within the approved synthetic/session boundary, reusing D0–D8 evidence and preserving all mandatory security, physical-device, signing, privacy and release constraints.
 
 ## User stories

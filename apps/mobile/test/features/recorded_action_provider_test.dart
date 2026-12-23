@@ -18,30 +18,33 @@ import 'package:together/storage/repository_providers.dart';
 void main() {
   final instant = UtcInstant.fromDateTime(DateTime.utc(2026, 12, 6, 10));
 
-  test('empty session history is an available source with zero actions', () async {
-    final app = _application();
-    final container = ProviderContainer(
-      overrides: [
-        databasePersistenceGateProvider.overrideWithValue(false),
-        demoSettingsProvider.overrideWithValue(const DemoSettings()),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'empty session history is an available source with zero actions',
+    () async {
+      final app = _application();
+      final container = ProviderContainer(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          demoSettingsProvider.overrideWithValue(const DemoSettings()),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final loaded = Completer<RecordedActionHistorySnapshot>();
-    final subscription = container.listen(
-      recordedActionHistoryProvider(app),
-      (_, next) => next.whenData((value) {
-        if (!loaded.isCompleted) loaded.complete(value);
-      }),
-      fireImmediately: true,
-    );
-    addTearDown(subscription.close);
-    final snapshot = await loaded.future.timeout(const Duration(seconds: 2));
+      final loaded = Completer<RecordedActionHistorySnapshot>();
+      final subscription = container.listen(
+        recordedActionHistoryProvider(app),
+        (_, next) => next.whenData((value) {
+          if (!loaded.isCompleted) loaded.complete(value);
+        }),
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+      final snapshot = await loaded.future.timeout(const Duration(seconds: 2));
 
-    expect(snapshot.history, isNotNull);
-    expect(snapshot.history!.effectiveActions, isEmpty);
-  });
+      expect(snapshot.history, isNotNull);
+      expect(snapshot.history!.effectiveActions, isEmpty);
+    },
+  );
 
   test(
     'closed gate keeps explicit actions in the application session',

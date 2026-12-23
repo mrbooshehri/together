@@ -15,8 +15,8 @@ For runtime acceptance, use the existing visible API 36 emulator and the managed
 Build from `apps/mobile` with the supported Pub-enabled Flutter process:
 
 ```sh
-rtk flutter build apk --debug
-rtk flutter build apk --release
+rtk flutter build apk --debug --flavor together
+rtk flutter build apk --release --flavor together
 ```
 
 The release-mode APK is not a production-signed release. Before any in-place install, verify package identity and signing compatibility. Preserve app data and verify the installed package and owner settings afterward. Do not publicly distribute artifacts.

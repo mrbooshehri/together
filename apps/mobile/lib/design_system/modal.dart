@@ -19,7 +19,6 @@ Future<T?> showTogetherModal<T>(
   showDragHandle: true,
   isDismissible: isDismissible,
   enableDrag: enableDrag,
-  backgroundColor: Theme.of(context).colorScheme.surface,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(
       top: Radius.circular(TogetherRadius.sheet),

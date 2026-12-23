@@ -215,6 +215,27 @@ abstract final class TogetherTheme {
         modalBackgroundColor: surface,
         surfaceTintColor: Colors.transparent,
       ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: surface,
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return TogetherColors.sage;
+          return null;
+        }),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return secondary;
+          if (states.contains(WidgetState.selected)) return TogetherColors.ink;
+          return null;
+        }),
+        todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return TogetherColors.sage;
+          return null;
+        }),
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return secondary;
+          if (states.contains(WidgetState.selected)) return TogetherColors.ink;
+          return null;
+        }),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,

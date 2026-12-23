@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsValidationResult;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,23 +49,82 @@ void main() {
   testWidgets('Special Plan validates name and category before creation', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final application = _application();
-    await tester.pumpWidget(_app(application));
+    await tester.pumpWidget(_app(application, textScale: 1.8));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New plan'));
+    final newPlan = find.text('New plan');
+    await tester.ensureVisible(newPlan);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
+    await tester.tap(newPlan);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
+    final specialType = find.byKey(const ValueKey('plan-type-special'));
+    await tester.ensureVisible(specialType);
+    await tester.pumpAndSettle();
+    await tester.tap(specialType);
+    await tester.pumpAndSettle();
+    final continueButton = find.byKey(const ValueKey('continue-special-plan'));
+    await tester.ensureVisible(continueButton);
+    await tester.pumpAndSettle();
+    await tester.tap(continueButton);
     await tester.pumpAndSettle();
 
     expect(find.byType(SpecialPlanEditorPage), findsOneWidget);
     expect(find.text('Make it memorable.'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('special-plan-save')));
-    await tester.tap(find.byKey(const ValueKey('special-plan-save')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final semantics = tester.ensureSemantics();
+    final saveLabel = find.text('Create special plan');
+    await tester.ensureVisible(saveLabel);
+    await tester.tap(saveLabel);
     await tester.pumpAndSettle();
     expect(find.text('Enter a plan name.'), findsOneWidget);
     expect(find.text('Choose a plan category.'), findsOneWidget);
+    final nameError = find.byKey(const ValueKey('special-plan-name-error'));
+    final categoryError = find.byKey(
+      const ValueKey('special-plan-category-error'),
+    );
+    expect(tester.getRect(nameError).bottom, lessThanOrEqualTo(500));
+    expect(tester.getRect(categoryError).bottom, lessThanOrEqualTo(500));
+    final nameField = find.byKey(const ValueKey('special-plan-name'));
+    await tester.scrollUntilVisible(
+      nameField,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey<String>('special-plan-editor')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(nameField).validationResult,
+      SemanticsValidationResult.invalid,
+    );
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('special-plan-name-error-semantics')),
+          )
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
+    );
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('special-plan-category-error-semantics')),
+          )
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
+    );
+    semantics.dispose();
     expect(
       await application.scheduling.watchPlans(MomentPlanQuery()).first,
       isEmpty,

@@ -648,10 +648,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('High').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('task-deadline')));
+    final deadlineField = find.byKey(const ValueKey('task-deadline'));
+    await tester.ensureVisible(deadlineField);
     await tester.pumpAndSettle();
+    await tester.tap(deadlineField);
+    await tester.pumpAndSettle();
+    expect(find.text('Select'), findsOneWidget);
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
+    await scrollEditorTo(tester, deadlineField);
+    await tester.pumpAndSettle();
+    expect(deadlineField, findsOneWidget);
     expect(
       find.text('This deadline is after the plan date. You can still save it.'),
       findsOneWidget,
@@ -721,7 +728,7 @@ void main() {
   testWidgets(
     'prerequisite readiness is reactive and cycle choices are disabled',
     (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

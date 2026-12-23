@@ -344,7 +344,6 @@ Future<DateTime?> showTogetherDatePicker({
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: Theme.of(rootContext).colorScheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(TogetherRadius.sheet),
@@ -880,7 +879,6 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: Theme.of(root).colorScheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(TogetherRadius.sheet),
@@ -1247,7 +1245,6 @@ Future<TimeOfDay?> showTogetherTimePicker({
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: Theme.of(root).colorScheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(TogetherRadius.sheet),
@@ -1829,7 +1826,6 @@ Future<TogetherTimeInterval?> showTogetherTimeIntervalPicker({
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: Theme.of(root).colorScheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(TogetherRadius.sheet),

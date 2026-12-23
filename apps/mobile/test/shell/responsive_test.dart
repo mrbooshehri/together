@@ -2,11 +2,8 @@ import '../support/test_authentication_platform.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:together/app/app_destinations.dart';
 import 'package:together/app/shell_widgets.dart';
-import 'package:together/domain/value_types.dart';
-import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -63,75 +60,27 @@ void main() {
   testWidgets('root action modal covers dock before tabs can change', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localTimeZoneIdProvider.overrideWith(
-            (_) async => TimeZoneId.parse('Asia/Tehran'),
-          ),
-        ],
-        child: const TogetherApp(
-          authenticationPlatform: TestAuthenticationPlatform(),
-          onboardingStorage: CompletedTestOnboardingStorage(),
-        ),
+      const TogetherApp(
+        authenticationPlatform: TestAuthenticationPlatform(),
+        onboardingStorage: CompletedTestOnboardingStorage(),
       ),
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    tester
-        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-        .onSelect(AppDestination.calendar);
+    await tester.tap(find.text('Calendar').last);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    tester
-        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-        .onQuickActions();
+    await tester.tap(find.byTooltip('Quick actions'));
     await tester.pump(const Duration(milliseconds: 500));
-    final logAction = find.text('Log an action');
-    await tester.scrollUntilVisible(
-      logAction,
-      120,
-      scrollable: find
-          .ancestor(of: logAction, matching: find.byType(Scrollable))
-          .first,
-    );
-    expect(tester.takeException(), isNull);
-    expect(find.text('Log an action'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Log an action'), findsNothing);
-    tester
-        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-        .onQuickActions();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull);
-    await tester.ensureVisible(logAction);
-    await tester.tap(logAction);
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Log an action'), findsOneWidget);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      AppDestination.calendar,
-    );
-    await tester.tapAt(tester.getCenter(find.byType(TogetherNavigationDock)));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      AppDestination.calendar,
-    );
-    await tester.binding.handlePopRoute();
+    final addOccasion = find.text('Add an occasion');
+    await tester.tapAt(tester.getCenter(find.text('Care').last));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Log an action'), findsNothing);
     expect(
@@ -140,9 +89,42 @@ void main() {
           .selected,
       AppDestination.calendar,
     );
-    tester
-        .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-        .onSelect(AppDestination.care);
+    await tester.tap(find.byTooltip('Quick actions'));
+    await tester.pump(const Duration(milliseconds: 500));
+    final addOccasionTopBeforeScroll = tester.getRect(addOccasion).top;
+    await tester.dragFrom(const Offset(400, 650), const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(addOccasion).top,
+      lessThan(addOccasionTopBeforeScroll),
+    );
+    expect(tester.getRect(addOccasion).bottom, lessThanOrEqualTo(800));
+    await tester.tap(addOccasion);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('Keep meaningful dates close, with room to plan ahead.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Keep meaningful dates close, with room to plan ahead.'),
+      findsNothing,
+    );
+    expect(
+      tester
+          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
+          .selected,
+      AppDestination.calendar,
+    );
+    await tester.tap(find.text('Care').last);
     await tester.pump(const Duration(milliseconds: 500));
     expect(
       tester

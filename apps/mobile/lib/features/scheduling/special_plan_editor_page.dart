@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui' show SemanticsValidationResult;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -78,6 +80,7 @@ final class _SpecialPlanEditorPageState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasValidationErrors = _nameError != null || _categoryError != null;
     return PopScope<MomentPlan>(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -129,30 +132,29 @@ final class _SpecialPlanEditorPageState
                       ),
                       const SizedBox(height: TogetherSpacing.x12),
                       _categoryTiles(context),
-                      if (_categoryError != null) ...[
-                        const SizedBox(height: TogetherSpacing.x8),
-                        Text(
-                          _categoryError!,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ],
                       const SizedBox(height: TogetherSpacing.x24),
                       _fieldLabel(context, 'Plan name', required: true),
                       const SizedBox(height: TogetherSpacing.x8),
-                      TextField(
-                        key: const ValueKey('special-plan-name'),
-                        controller: _name,
-                        enabled: !_saving,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.next,
-                        onChanged: (_) => setState(() {
-                          _dirty = true;
-                          _nameError = null;
-                          _saveError = null;
-                        }),
-                        decoration: InputDecoration(
-                          hintText: 'e.g. Celebrate a special day',
-                          errorText: _nameError,
+                      Semantics(
+                        key: const ValueKey('special-plan-name-semantics'),
+                        hint: _nameError,
+                        validationResult: _nameError == null
+                            ? SemanticsValidationResult.none
+                            : SemanticsValidationResult.invalid,
+                        child: TextField(
+                          key: const ValueKey('special-plan-name'),
+                          controller: _name,
+                          enabled: !_saving,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() {
+                            _dirty = true;
+                            _nameError = null;
+                            _saveError = null;
+                          }),
+                          decoration: InputDecoration(
+                            hintText: 'e.g. Celebrate a special day',
+                          ),
                         ),
                       ),
                       const SizedBox(height: TogetherSpacing.x16),
@@ -255,7 +257,56 @@ final class _SpecialPlanEditorPageState
                     ],
                   ),
                 ),
-                const SizedBox(height: TogetherSpacing.x8),
+                if (hasValidationErrors)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_nameError != null)
+                            Semantics(
+                              key: const ValueKey(
+                                'special-plan-name-error-semantics',
+                              ),
+                              container: true,
+                              excludeSemantics: true,
+                              liveRegion: true,
+                              label: 'Plan name error: $_nameError',
+                              child: Text(
+                                _nameError!,
+                                key: const ValueKey('special-plan-name-error'),
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            ),
+                          if (_categoryError != null) ...[
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Semantics(
+                              key: const ValueKey(
+                                'special-plan-category-error-semantics',
+                              ),
+                              container: true,
+                              excludeSemantics: true,
+                              liveRegion: true,
+                              label: 'Plan category error: $_categoryError',
+                              child: Text(
+                                _categoryError!,
+                                key: const ValueKey(
+                                  'special-plan-category-error',
+                                ),
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: TogetherSpacing.x8),
                 Row(
                   children: [
                     Expanded(
