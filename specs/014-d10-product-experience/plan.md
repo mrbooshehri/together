@@ -4,21 +4,21 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. This execution is bounded to D10.1: a read-only, evidence-based whole-app UX audit. D10.2–D10.7 are planned outcomes only; scenario analysis, proposed concepts and application changes do not begin in this execution.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1 completed as a read-only whole-app UX audit. This bounded execution completes D10.2 scenario analysis, D10.3 candidate IA/navigation review and D10.4 interaction/design-system rules. It is documentation/design analysis only. D10.5 concepts remain owner-review material; D10.6 implementation and D10.7 integrated acceptance are unstarted.
 
-The audit deliverable is [ux-audit.md](./ux-audit.md), including current destinations/routes, source-backed or explicitly qualified issues, cross-app patterns, preserved strengths, all seven requested scenarios, prioritized follow-up, approval questions and evidence gaps.
+The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). They contain current journey maps, candidate target journeys, current/proposed IA, a complete dock/Quick Actions visibility matrix, a navigation-model comparison, proposed shared interaction rules, issue traceability and D10.5 concept briefs.
 
 ## Technical Context
 
-**Language/Version**: N/A; documentation-only active deliverable  
+**Language/Version**: N/A; documentation/design analysis only
 **Primary Dependencies**: Existing Together source and product/design evidence; no new dependencies  
 **Storage**: No application storage access or mutation  
-**Testing**: Source/document trace review; read-only existing-emulator hierarchy/status check; no app test or runner required  
+**Verification**: Current route/component source review against D10.1 and accepted D0–D9 records; documentation consistency and diff review. No app test, build or runner is appropriate; no runtime UX claims are added.
 **Target Platform**: Existing Android application, inspected non-destructively  
-**Project Type**: Flutter Android application; D10.1 changes product documentation only  
-**Performance Goals**: No performance behavior changed or measured by D10.1  
+**Project Type**: Flutter Android application; D10.1–D10.4 change product/design documentation only
+**Performance Goals**: No performance behavior changed or measured
 **Constraints**: Preserve D0–D9, normal app installation, app data, owner settings, permissions, `FLAG_SECURE` and all security gates  
-**Scale/Scope**: All normal routes, secondary destinations and shared interaction surfaces identified in current `apps/mobile/lib/` source; seven owner-specified user scenarios
+**Scale/Scope**: Seven owner-specified journeys, current and candidate information architecture, dock/Quick Actions behavior and shared interaction rules
 
 ## Constitution Check
 
@@ -34,10 +34,10 @@ The audit deliverable is [ux-audit.md](./ux-audit.md), including current destina
 | Package | Deliverable | Dependency / gate | Current status |
 |---|---|---|---|
 | D10.1 | Comprehensive product UX audit | Current source and recorded evidence | **Complete** |
-| D10.2 | Scenario-driven user journey analysis | D10.1 findings; bounded journey scenarios | Not started |
-| D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Not started |
-| D10.4 | Design-system and interaction consistency review | D10.1–D10.2 evidence | Not started |
-| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals; owner decision required | Not started; approval gate |
+| D10.2 | Scenario-driven user journey analysis | D10.1 findings; bounded journey scenarios | Analysis complete; acceptance requested |
+| D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Proposal complete; acceptance requested |
+| D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Proposal complete; acceptance requested |
+| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals; owner decision required | Not started; owner review gate |
 | D10.6 | Incremental implementation of approved designs | Only explicitly approved D10.5 concepts, each in bounded work | Not started |
 | D10.7 | Integrated product-experience acceptance | Approved implementations, preserved gates and emulator runtime checks | Not started |
 
@@ -52,6 +52,14 @@ See [research.md](./research.md). This audit requires no library/platform API de
 - `quickstart.md`: read-only validation procedure and stopping boundary.
 - `tasks.md`: bounded D10.1 audit/doc tasks only; future packages remain in the milestone table above.
 - No data model or application contracts are needed for a read-only audit. No application source files are in the change set.
+
+## Phase 2 — D10.2–D10.4 analysis artifacts
+
+- journeys.md: seven source-grounded current journeys and proposed target journeys with uncertainty explicitly labeled.
+- information-architecture.md: current/candidate IA, all four navigation-model comparisons, current and candidate dock/Quick Actions visibility matrices, route/back/architecture implications and owner decisions.
+- interaction-review.md: proposed shared rules, DS-01–DS-09 register, prioritized D10.5 concept shortlist and tradeoffs.
+- acceptance-status.md: separate D10.2, D10.3 and D10.4 criteria and status.
+- No application code, design asset, app data, setting, permission, security control or emulator state is changed.
 
 ## Project Structure
 
@@ -83,4 +91,4 @@ PROGRESS.md
 
 ## Stop condition
 
-Stop when the D10.1 audit, requirement-quality checklist, acceptance record and roadmap/progress/handover links are complete and reviewed for scope/evidence accuracy. Do not start D10.2, select a redesign or modify application source.
+Stop after D10.2, D10.3 and D10.4 are independently recorded as complete for the analysis boundary and their artifacts pass scope/evidence review. Present D10.5 decisions to the owner. Do not implement source or select a final navigation/visual design.

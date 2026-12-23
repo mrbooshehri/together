@@ -115,6 +115,29 @@ As a user, I can move across representative product journeys with consistent nav
 - **AC-006**: No application source files or user data/settings are changed.
 - **AC-007**: D10.2–D10.7 remain planned and unstarted, with owner approval required before concept implementation.
 
+### D10.2 Acceptance Criteria — Scenario-driven journeys
+
+- **J2-AC-001**: Each of the seven owner scenarios documents user intent, expected outcome, current entry points and actual source-backed sequence, required actions/decisions/transitions, discoverability, return behavior, potential cost/terminology, preserved strengths and a proposed target journey.
+- **J2-AC-002**: Source-confirmed facts, previously accepted evidence, hypotheses and unavailable user-research evidence are explicitly distinguished; no invented usability measures or research claims are used.
+- **J2-AC-003**: Target journeys preserve canonical owners, accepted D0–D9 outcomes, explicit consent/privacy and all production gates.
+- **J2-AC-004**: Target journeys are proposals for D10.5 review, not approved designs.
+
+### D10.3 Acceptance Criteria — Information architecture and navigation
+
+- **IA-AC-001**: Current and proposed IA maps show permanent roots, Planning and Your Space contexts, feature entry points and canonical ownership.
+- **IA-AC-002**: The four requested navigation models are compared across discoverability, interaction cost, screen utilization, continuity and accessibility, with tradeoffs.
+- **IA-AC-003**: Current and proposed dock/Quick Actions visibility matrices cover primary destinations, secondary pages, workspaces, details, editors, settings, modals, keyboard, Back/system navigation and safe areas.
+- **IA-AC-004**: Route/state preservation, return-to-origin, scroll insets and shell architecture implications are explained without source changes or owner-setting changes.
+- **IA-AC-005**: A recommendation may be made for concept exploration, but no final model is selected absent D10.5 owner approval.
+
+### D10.4 Acceptance Criteria — Design system and interaction consistency
+
+- **DS-AC-001**: Proposed rules cover page hierarchy, density, segmented controls/tabs, toolbars/configuration, action priority, cards/collections, forms, editor modality, sheets/dialogs, empty/populated states, keyboard/scrolling, semantic color, accessibility, responsiveness and localization readiness.
+- **DS-AC-002**: Every D10.1 finding UX-001 through UX-011 maps to a proposed root-cause rule, affected journey, priority and evidence confidence.
+- **DS-AC-003**: A prioritized set of concrete D10.5 concepts describes alternatives, tradeoffs and accepted behavior affected; concepts remain unselected.
+- **DS-AC-004**: Rules preserve Together’s existing identity and accepted privacy, data-ownership, consent and security requirements.
+- **DS-AC-005**: Missing visual/TalkBack/runtime evidence is recorded; no pixel-verified acceptance is claimed while screenshots remain unavailable under FLAG_SECURE.
+
 ## Success Criteria
 
 ### Measurable Outcomes

@@ -1,0 +1,146 @@
+# D10.3 — Information architecture and navigation review
+
+**Status:** Candidate model for D10.5 owner review; no final model selected.
+**Evidence:** Current state from app_shell.dart, app_destinations.dart, route callbacks and D10.2 journeys. No user study or measured interaction costs are claimed.
+
+## Current information architecture
+
+    App shell
+    ├── Today — permanent
+    │   ├── Daily Agenda
+    │   ├── Your plans → Planning
+    │   └── Quick Actions
+    ├── Calendar — permanent
+    │   ├── Occasions
+    │   ├── General Reminders
+    │   └── Device calendar sources
+    ├── Care — permanent
+    │   ├── Overview
+    │   ├── Care Kit
+    │   ├── Activities segment → pushed Activities page
+    │   └── General Reminders
+    ├── Insights — permanent
+    │   ├── Personal Goals
+    │   ├── Monthly Reports
+    │   └── Recorded Actions projections/history
+    ├── Planning — retained secondary context
+    │   └── Plan → detail → preparation/tasks/milestones/timeline/budget
+    └── Your Space — retained secondary context
+        ├── Availability
+        ├── About her and categories
+        ├── Activity Library
+        ├── Activity History
+        ├── Message Treasury → message detail → message-linked reminder
+        └── Settings → data management
+
+The four permanent destinations are backed by independent destination navigators. Planning and Your Space are separate retained shell contexts. Context pages are pushed onto the currently foreground context, with explicit return state in selected flows. The shell-level dock and Quick Actions are overlaid above these navigators except when the keyboard is open or a Planning editor observer marks an editor visible. Root modal overlays cover the entire shell.
+
+## Candidate information architecture
+
+This organizes by user intent while preserving existing owners. It is a proposal for concept review, not an approved change.
+
+    App shell — keep four accepted permanent destinations unless owner approves a change
+    ├── Today · orient and act today
+    │   └── Agenda / next steps / recent actions
+    ├── Calendar · dates and scheduled records
+    │   └── Month/year navigation / date-system preference / occasions / general reminders / sources
+    ├── Care · prepare and discover
+    │   └── Overview / Care Kit / Activity Library
+    ├── Insights · reflect and review
+    │   └── Goals / reports / history projections
+    ├── Planning workspace · occasion preparation
+    │   └── One plan / tasks / milestones / timeline / budget
+    └── Your Space · personal records and settings
+        └── About her / Availability / Activity History / Message Treasury / Settings
+
+Message-linked reminders remain authored-message-owned. A shared wayfinding surface must preserve that source and type; it must not duplicate records or message content.
+
+## Proposed navigation concepts
+
+- Keep the four accepted permanent destinations unless owner approves a material change.
+- Treat Planning and Your Space as named secondary contexts with an explicit context header/back contract; decide whether the current retained overlay/context behavior is sufficiently legible.
+- Make Care’s three entries behave according to their real type: either in-page sections/tabs or clearly labeled page navigation. The design decision is open.
+- Separate frequent Calendar view navigation from the less-frequent date-system preference in visual priority while retaining both functions. Exact placement is open.
+- Keep general reminders in a general reminder destination and message-linked reminders attached to their authored message. Improve naming/cross-links before considering aggregation.
+- Treat Quick Actions as contextual shortcuts to canonical destinations; ensure “open later/manage” remains discoverable.
+
+## Navigation-model comparison
+
+| Model | Discoverability | Interaction cost | Screen use | Continuity | Accessibility | Together journey fit / tradeoff |
+|---|---|---|---|---|---|---|
+| 1. Persistent floating dock (current baseline) | High visibility for four roots | Low cost to switch roots | Persistent overlay consumes bottom area; secondary-page content reserves dock inset | Strong root switching; can interrupt focused workspace | Current component has semantics and enlarged text mode; modal/keyboard behavior still needs coverage | Quick access helps Today/Calendar/Care/Insights. Planning/Your Space are not represented as peers and nested pages may retain a non-contextual dock. |
+| 2. Dock only at top-level destinations | Secondary pages gain content area and focus | Back or explicit root action needed to switch while nested | Less persistent chrome; page-specific footer may use space | Strong focus and hierarchy; weaker global switching | Need consistent back/close affordance and focus order | Good for detail/editor flows; could increase cost for cross-feature journeys from a nested context. |
+| 3. Context-dependent dock visibility | Can expose relevant navigation where helpful | Varies by page; can be efficient if rules are stable | Saves space on focused screens | Potentially preserves focus and root access | Visibility changes can be hard to predict; accessibility announcement/semantic state needed | Candidate balance for journey-aware navigation, but rules must be simple and discoverable. |
+| 4. Fixed navigation presentation | Familiar anchored bar and stable hit locations | Low repeated motor/visual search cost | Reserves a stable content inset; no floating overlap | Strong continuity | Stable targets; bottom inset and keyboard management remain essential | May suit top-level switching; can make secondary contexts feel like top-level peers if used everywhere. |
+| Floating presentation | Visually distinct and leaves canvas visible | Short reach path | Can overlay content and requires inset/scroll accommodation | Keeps shell accessible | Must not obscure focus, system gesture area or actions; contrast/touch targets matter | Preserves current identity but should be evaluated by context, not assumed universal. |
+
+Fixed versus floating describes presentation independently from when navigation is visible. No model is selected. Proposed concept should compare them together in at least primary, nested, focused-editor and keyboard contexts.
+
+## Current dock and Quick Actions visibility matrix
+
+Source-derived matrix. Visible means the shell widget is rendered; a root modal can obscure it. The table does not claim that a control is useful in that context.
+
+| Screen category / current context | Dock | Quick Actions | Source-backed behavior / concern |
+|---|---|---|---|
+| Today, Calendar, Care, Insights roots | Visible | Visible | Shell overlay is present. |
+| Daily Agenda page | Visible | Visible | Secondary route in the active destination navigator. |
+| Calendar occasions/reminders/source sheet or route | Visible behind route/modal | Visible behind route/modal | General reminders/occasions are opened in context; sheet overlays cover shell. |
+| Care Kit / Care Overview | Visible | Visible | Root Care tab; segment changes local state. |
+| Care Activities full page | Visible | Visible | Care segment pushes route; FAB/dock remain above it. |
+| Activity detail modal | Covered by root modal | Covered by root modal | Root modal helper covers shell; not interactable while modal is active. |
+| Planning overview / plan detail / nested workspaces | Visible | Visible | Independent planning navigator sits below shell controls. |
+| Special Plan editor | Hidden | Hidden | Planning route observer sets planningEditorVisible; shell hides dock. |
+| Simple Plan editor sheet / creation flow | Covered by root modal | Covered by root modal | Modal overlay is root-level. |
+| Your Space root | Visible, no selected dock item | Visible | Retained context without own dock item. |
+| Availability / About her / categories / Activity History | Visible | Visible | Space navigator pages remain under shell controls. |
+| Settings / data management / unavailable destination | Visible | Visible | Secondary pages in Space/context stack. |
+| Message Treasury / message detail | Visible | Visible | Treasury route in Space; detail sheet overlays shell. |
+| Quick Actions menu itself | Covered by root modal | Covered by root modal | Open action is global; menu is modal. |
+| Recorded Action capture / preference / idea editor sheets | Covered by root modal | Covered by root modal | Modal covers shell and docks. |
+| Any page with software keyboard open | Hidden | Hidden | Build condition excludes dock when viewInsets.bottom > 0. |
+| System Back/gesture in primary root | Visible | Visible | PopScope delegates to app back handling unless Today root can exit; platform gesture visual behavior was not runtime-tested here. |
+| System navigation/safe-area boundary | Positioned above safe bottom padding | Same combined row | Bottom uses media padding + 12 dp; content pages reserve dock-related inset. Collision/occlusion under system gesture and display cutouts not measured here. |
+
+## Candidate visibility matrix for D10.5 concepts
+
+This is a candidate policy to review, not final selection. It follows model 3 (context-dependent) as a discussion baseline and keeps a fixed/floating presentation undecided.
+
+| Screen category | Candidate dock behavior | Candidate global Quick Actions behavior | Rationale / open check |
+|---|---|---|---|
+| Four permanent roots | Present | Present | Fast global orientation and capture. Compare fixed/floating. |
+| Daily Agenda | Present only if this is treated as a root-adjacent browse state; otherwise hide with explicit root/back | Present only if action applies to selected day; otherwise hide | Confirm action context and avoid generic interruption. |
+| Calendar secondary lists (Occasions, general Reminders, sources) | Hide while focused, with stable back/context label | Hide unless a directly relevant creation action is offered in-page | Avoid implying these are roots; preserve a visible return path. |
+| Care Kit/Overview sections | Present as one Care root context | Present | These are in-root sections; current actions apply. |
+| Care Activities/library | Show Care context/back and consider root switching; decide whether dock persists | Hide or offer contextual “add activity” only when approved | Resolve segment/page mismatch first; no new action implied. |
+| Detail sheets/dialogs | Hidden/covered | Hidden/covered | Existing root modal behavior already establishes this. |
+| Planning overview | Present with clear Planning context if root switching is retained | Contextual only when action is relevant; no accidental generic action | Compare continuity vs focus and preserve plan state. |
+| Plan detail, timeline, milestones, budget | Hide or collapse to explicit Plan/back context in focused workspaces | Hide by default | Reduce competing actions; ensure easy return and no lost plan state. |
+| Editors (page or sheet) | Hidden | Hidden | Focused task and keyboard needs; explicit save/cancel/back remains. |
+| Your Space and its lists/details | Show clear Space/context identity; root switch affordance is open | Hidden by default or limited to relevant capture | No Space item currently maps to dock selection. Avoid ambiguous global add. |
+| Settings and data management | Hide; provide clear back to Space/origin | Hide | Configuration task; prevent unrelated capture and keep settings hierarchy clear. |
+| Message Treasury list | Keep contextual route/back; dock visibility open | Only message-relevant capture if explicitly contextual | Preserve separation from general reminder and other owners. |
+| Message detail/reminder editor | Hide/covered | Hide/covered | The local authored-message context should remain primary; existing modal coverage applies to sheets. |
+| Keyboard-visible editor | Hidden | Hidden | Current behavior; maintain safe scrolling, focus and submit/cancel access. |
+| Any modal overlay | Covered | Covered | Existing full-shell modal rule. |
+
+## Back, dismiss, state and architecture implications
+
+1. Current shell maintains separate navigators for the four permanent roots plus Planning and Your Space. A selected-root stack is retained while secondary contexts are foregrounded. This supports state continuity but makes route ownership implicit.
+2. back() prioritizes Space, then Planning, then selected root; Space can return to Planning. Quick Action plan cancellation snapshots/restores origin. These are useful behaviors to preserve or intentionally replace with an explicit route contract.
+3. Candidate navigation policy requires explicit state for context identity, dock visibility, Quick Actions visibility, modal coverage, keyboard and editor focus. Existing shell booleans already encode some of this; a D10.6 change may require central policy/route metadata rather than screen-specific exceptions. No code change is authorized here.
+4. Any nav consolidation must keep canonical owners: About her/preferences, Availability, activity library, Recorded Actions, reminders and message Treasury remain distinct. A shared navigation destination is not permission to merge repositories.
+5. Content safe-area insets currently include dock height in many pages. Hiding the dock without a matching inset policy could leave excess blank space; showing it without reserved scroll padding could obscure bottom actions. Each concept must specify viewport and scroll-inset contracts.
+
+## Material owner decisions for D10.5
+
+- Which visibility model (1–3) should be prototyped, and should presentation be fixed, floating or contextually mixed?
+- Should the dock remain visible on nested routes, Planning/Your Space, settings, and focused workspaces? Which contexts justify global Quick Actions?
+- Should Care Activities be an in-page section, a clearly labeled secondary page, or a separately named destination?
+- Should Calendar’s Gregorian/Jalali choice be visibly persistent, and where should it sit relative to month/year navigation?
+- Should general reminders and message-linked reminders merely cross-link or appear in one management index? Any index must retain explicit type and canonical ownership.
+- Should daily Agenda completion/capture actions be scoped to the selected date, and how should Quick Actions behave there?
+- What secure method should later design acceptance use while preserving FLAG_SECURE?
+
+## Tradeoffs and recommendation for discussion
+
+The best discussion candidate is context-dependent visibility with a stable, explicit context/back indicator, while retaining the four permanent roots at top level. It can reduce persistent chrome in focused tasks without making root navigation disappear from ordinary browsing. Its risk is rule complexity: if users cannot predict when the dock appears or a global action changes meaning, discoverability and accessibility worsen. A simpler roots-only model may be more coherent than many exceptions. Owner review should compare both against the seven journeys before choosing; this is a recommendation for concept exploration, not a selected product design.

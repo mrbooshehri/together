@@ -1,5 +1,15 @@
 # Acceptance criteria
 
+## D10.2–D10.4 — Journey, IA/navigation and interaction-pattern analysis
+
+This coordinated execution completes three separate analysis packages under Spec Kit feature 014. Package criteria and evidence are individually recorded in [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). Analysis completion is not approval of any redesign or navigation model.
+
+- D10.2 covers all seven journeys with current entry/route sequences, user intent, decisions, return behavior, costs/terminology, preserved strengths and proposed target journey; facts and hypotheses are distinguished.
+- D10.3 includes current and candidate information architecture, a comparison of the requested navigation models, current and proposed dock/Quick Actions visibility matrices across screen categories, and architecture, Back, state, safe-area and ownership tradeoffs.
+- D10.4 defines proposed shared rules across the requested design and interaction dimensions, maps UX-001–UX-011 into DS-01–DS-09, and supplies concrete D10.5 concept briefs with alternatives.
+- D10.5 remains the explicit owner decision point. D10.6 and D10.7 remain unstarted.
+- No application source or runtime state changed. No screenshot was captured or FLAG_SECURE changed. Production gates and all D0–D9 evidence remain intact.
+
 ## D10.1 — Product Experience & Design System Coherence UX audit (complete at audit boundary)
 
 **Starting baseline:** accepted D0–D9 checkpoint `6a9d69b`. **D10 milestone:** in progress. This D10.1 status records completion of the authorized read-only UX audit only; it is not owner acceptance of a redesign or completion of D10.
@@ -9,9 +19,9 @@
 - [x] Review all seven requested scenarios and document app-wide patterns, preserved design strengths and owner decisions.
 - [x] Record runtime and visual evidence gaps. `FLAG_SECURE` was not changed; no screenshot review is claimed.
 - [x] Preserve accepted D0–D9 records and keep the change read-only for application source and runtime state.
-- D10.2–D10.7 remain unstarted; D10.5 owner approval is required before D10.6.
+- D10.2–D10.4 are now separately recorded as analysis complete; D10.5 owner approval is required before D10.6.
 
-Evidence: [`specs/014-d10-product-experience/ux-audit.md`](../../specs/014-d10-product-experience/ux-audit.md), [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). D10.1 is ready for owner review.
+Evidence: [`specs/014-d10-product-experience/ux-audit.md`](../../specs/014-d10-product-experience/ux-audit.md), [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). D10.1 is the accepted audit foundation.
 
 ## D8 — Product readiness — 2026-12-23
 
