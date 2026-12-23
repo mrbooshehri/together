@@ -11,6 +11,32 @@ import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/l10n/app_localizations.dart';
 
+Future<void> tapCareKitEntry(WidgetTester tester) async {
+  final entry = find.byKey(const ValueKey('care-hub-kit'));
+  await tester.scrollUntilVisible(
+    entry,
+    240,
+    scrollable: find
+        .descendant(
+          of: find.byType(CarePage),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  final scrollable = find
+      .descendant(of: find.byType(CarePage), matching: find.byType(Scrollable))
+      .first;
+  for (var attempt = 0; attempt < 4; attempt++) {
+    final rect = tester.getRect(entry);
+    if (rect.top >= 0 && rect.bottom <= tester.view.physicalSize.height) break;
+    await tester.drag(scrollable, Offset(0, rect.top < 0 ? 180 : -180));
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(entry);
+  await tester.tap(entry);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('inventory form preserves edits after repository failure', (
     tester,
@@ -66,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     expect(find.text('Your care kit is empty.'), findsOneWidget);
     expect(find.text('Add first item'), findsOneWidget);
@@ -188,7 +214,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     expect(find.text('2 items to restock'), findsOneWidget);
     expect(find.text('Restock 2'), findsOneWidget);
@@ -211,11 +237,10 @@ void main() {
     await tester.tap(find.byTooltip('Increase Comfort supplies'));
     await tester.pumpAndSettle();
     expect(find.text('Restock 1'), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, 1800));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Overview').first);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('1 item to restock'));
+    expect(find.byType(CarePage), findsOneWidget);
+    expect(find.byKey(const ValueKey('care-hub-kit')), findsOneWidget);
     expect(find.text('1 item to restock'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -245,7 +270,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
 
     final unknown = find.byTooltip('Increase Extra essentials');
@@ -355,7 +380,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add item').last);
     await tester.pumpAndSettle();
@@ -422,7 +447,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Favorite tea'));
     await tester.tap(find.text('Favorite tea'));
@@ -489,7 +514,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           await enterTestApplication(tester);
-          await tester.tap(find.text('Care kit').first);
+          await tapCareKitEntry(tester);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           await tester.ensureVisible(find.text('Add item'));
@@ -533,7 +558,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await enterTestApplication(tester);
-      await tester.tap(find.text('Care kit').first);
+      await tapCareKitEntry(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Restock 2'));
       await tester.pumpAndSettle();
@@ -573,7 +598,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add item').last);
     await tester.pumpAndSettle();
@@ -609,7 +634,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Care').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Care kit').first);
+      await tapCareKitEntry(tester);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byTooltip('Increase Comfort supplies'));
       await tester.tap(find.byTooltip('Increase Comfort supplies'));
@@ -650,7 +675,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Care kit').first);
+    await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Example medication'));
     await tester.pumpAndSettle();
@@ -701,7 +726,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           await enterTestApplication(tester);
-          await tester.tap(find.text('Care kit').first);
+          await tapCareKitEntry(tester);
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Add item').last);
           await tester.pumpAndSettle();

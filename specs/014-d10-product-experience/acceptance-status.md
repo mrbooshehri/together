@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.D — Care and Cycle
+**Active package:** D10.6.F — Today, Planning and Insights
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -10,7 +10,9 @@
 **D10.5 status:** Owner-approved; DD-01–DD-13 and the UX constitution are normative
 **D10.6.A status:** Implemented and focused/runtime verified
 **D10.6.B status:** Implemented and focused/runtime verified
-**D10.6.C status:** Implemented, focused-tested and runtime-verified at checkpoint pending
+**D10.6.C status:** Implemented, focused-tested and runtime-verified at checkpoint `547997e`
+**D10.6.D status:** Implemented; focused tests and root/secondary runtime paths pass; Cycle-record runtime states remain unverified
+**D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -36,8 +38,10 @@
 | D10.5 Concepts and owner approval | **Accepted** | Owner explicitly approved consolidated decisions DD-01–DD-13, constitution, and implementation sequence in current authorization. |
 | D10.6.A Shell, navigation and Quick Actions | **Accepted at focused runtime boundary** | See criteria below; package source/test/runtime evidence recorded in progress and handover. |
 | D10.6.B Shared design-system foundations | **Accepted at component/runtime boundary** | See criteria below; grouped-row app-wide adoption continues through dependent feature packages. |
-| D10.6.C Calendar and unified Reminders | **Implemented, focused/runtime verified** | Compact Calendar settings and the shared read index preserve separate reminder owners; see C criteria below. |
-| D10.6.D–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
+| D10.6.C Calendar and unified Reminders | **Accepted at focused runtime boundary** | Compact Calendar settings and the shared read index preserve separate reminder owners; see C criteria below. Checkpoint `547997e`. |
+| D10.6.D Care and Cycle | **Implemented, partially verified** | Care hub, dedicated Care Kit and Activity Library routes, and existing Cycle privacy/ownership paths are retained. The isolated runtime Cycle-record state sequence (empty/visible/concealed/deletion) remains outstanding under T047; do not claim package acceptance yet. |
+| D10.6.E Your Space and Settings | **Implemented, focused/runtime boundary** | Grouped destination cards and the four Settings group labels are in source. 143 combined shell/Care tests passed; the live app showed grouped Your Space and allowed entry to Settings without changing preferences. Full runtime traversal remains for D10.7. |
+| D10.6.F–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
 | D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
 
 ## D10.2 acceptance criteria
@@ -115,6 +119,25 @@ The explicit authorization in the current owner request accepts the approved dec
 | C-AC-004 Owner workflows and navigation remain intact | **Pass, focused/runtime** | General editor/actions are unchanged. Message-linked rows open Message Treasury with the canonical authored message details selected. Calendar → Reminders hides root dock/FAB and Android Back returns to Calendar with them restored. |
 | C-AC-005 No duplicate repository, message content or delivery behavior is introduced | **Pass, source review** | No merged repository or occurrence-writing code was added. Index is read-only and has no notification scheduler calls. Production persistence and normal delivery gates remain closed. |
 | C-AC-006 Focused regressions and scoped analysis pass | **Pass** | Reminders, shell, Calendar regression, Gregorian/Jalali and source navigator suites passed; `flutter analyze` passed. Existing focused tests cover Calendar scaling and source navigation. |
+
+## D10.6.D acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| D-AC-001 Care is a hub with dedicated Care Kit and Activity Library destinations | **Pass, focused/runtime** | Segmented page navigation was removed. Focused Care suites passed 117 tests. On the existing emulator, Care → Care Kit and Care → Activity Library opened full pages with Back headers and no global dock; Back returned to Care. |
+| D-AC-002 Contextual preferences, reminders, About her and Cycle remain discoverable through their canonical owners | **Pass, focused** | Care hub provides grouped rows for Contextual preferences, reminders and About her where their existing callbacks are available. Contextual preferences route into the canonical Activity Library and existing detail behavior. Existing Cycle overview/details/settings routes and tests remain unchanged. |
+| D-AC-003 Cycle consent, concealment, retention and deletion semantics are preserved | **Pass, source and existing tests reused** | No Cycle command, state model, retention or deletion implementation changed. Previously accepted Cycle state/privacy tests were retained; this package did not repeat them. |
+| D-AC-004 Integrated runtime Cycle states | **Unverified** | Disabled overview was observed. No isolated installed-session fixture was used to exercise Cycle empty/visible/concealed/history/deletion states at runtime; T047 remains open. |
+| D-AC-005 Care focused suites and analysis pass | **Pass** | 117 focused Care Overview, Activity Library and Care Kit tests passed. Scoped analysis had one test-helper parameter issue, corrected; final analysis result is recorded in the package checkpoint. |
+
+## D10.6.E acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| E-AC-001 Seven Your Space destinations are preserved and grouped | **Pass, focused** | About her, shared library (Message Treasury, Saved Ideas, Activity Library), Time and History (Availability, Activity History), and Settings are represented by grouped rows with the existing callbacks/owners. Existing app-shell tests cover each collection route and origin return. |
+| E-AC-002 Settings organization uses the four approved groups and retains existing controls | **Implemented, source/test** | Personalization, Privacy & security, Notifications & calendar, and Data & information headings are present. Appearance, app lock and timeout, Lock now, notification permission, Calendar and Data management callbacks remain on existing owners. No privacy toggle or gate behavior changed. |
+| E-AC-003 Focused integrated regression passes | **Pass** | Combined shell/Care suite passed 143 tests; scoped analyzer and formatting checks are clean. |
+| E-AC-004 Installed app grouping and Back/return behavior | **Partial runtime** | The existing emulator showed grouped Your Space rows and entered Settings; no settings/permission value was changed. Full traversal of each destination/control and return state remains for D10.7. |
 
 ## Preserved status
 

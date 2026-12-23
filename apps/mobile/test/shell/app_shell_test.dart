@@ -988,7 +988,20 @@ void main() {
 
       await tester.tap(find.text('Care').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('care-segment-activities')));
+      final careLibraryEntry = find.byKey(
+        const ValueKey('care-hub-activities'),
+      );
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byKey(const PageStorageKey('care')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
       expect(find.text('Care activities.'), findsOneWidget);
       await tester.scrollUntilVisible(
@@ -1164,7 +1177,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Care').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Activities').last);
+      final careLibraryEntry = find.byKey(
+        const ValueKey('care-hub-activities'),
+      );
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byKey(const PageStorageKey('care')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text(activityName),

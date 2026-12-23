@@ -68,18 +68,18 @@
 
 ## D10.6.D — Care and Cycle (depends on A–B)
 
-- [ ] T043 [D] Replace Care’s segmented page-navigation mismatch with a unified hub and dedicated contextual feature destinations in apps/mobile/lib/features/care/ and app navigation.
-- [ ] T044 [D] Preserve canonical shared Activity Library and existing Care Kit/preferences/reminder paths while adding local creation/access affordances where required.
-- [ ] T045 [D] Integrate the optional Cycle overview/details/history/settings states without exposing concealed content or changing consent/retention/deletion in apps/mobile/lib/features/care/.
-- [ ] T046 [D] Add focused Care navigation and Cycle state/privacy regressions in apps/mobile/test/features/care/.
-- [ ] T047 [D] Verify disabled, empty, visible, concealed and deletion synthetic journeys at runtime.
+- [x] T043 [D] Replace Care’s segmented page-navigation mismatch with a unified hub and dedicated contextual feature destinations in apps/mobile/lib/features/care/ and app navigation.
+- [x] T044 [D] Preserve canonical shared Activity Library and existing Care Kit/preferences/reminder paths while adding local creation/access affordances where required.
+- [x] T045 [D] Integrate the optional Cycle overview/details/history/settings states without exposing concealed content or changing consent/retention/deletion in apps/mobile/lib/features/care/; existing Cycle page owners and accepted state/privacy tests are reused unchanged.
+- [x] T046 [D] Add focused Care navigation and Cycle state/privacy regressions in apps/mobile/test/features/care/.
+- [ ] T047 [D] Verify disabled, empty, visible, concealed and deletion synthetic journeys at runtime. Root disabled state and Care Kit/Activity Library entry/back are verified; cycle-record runtime states remain unverified because no isolated runtime fixture workflow was available in the gated installed session. Existing accepted Cycle state/privacy tests remain passing.
 
 ## D10.6.E — Your Space and Settings (depends on A–B)
 
-- [ ] T048 [E] Implement approved grouped Your Space cards for all seven destinations with accessible rows and preserved return state in apps/mobile/lib/features/space/.
-- [ ] T049 [E] Group Settings into the four approved categories, retaining all direct controls, native permission flows and gate disclosures in apps/mobile/lib/features/space/.
-- [ ] T050 [E] Add focused grouping/navigation/control regressions in apps/mobile/test/features/space/.
-- [ ] T051 [E] Verify every destination/control path and Back state on the existing app.
+- [x] T048 [E] Implement approved grouped Your Space cards for all seven destinations with accessible rows and preserved return state in apps/mobile/lib/features/space/.
+- [x] T049 [E] Group Settings under the four approved categories, retaining all direct controls, native permission flows and gate disclosures in apps/mobile/lib/features/space/.
+- [x] T050 [E] Add focused grouping/navigation/control regressions in apps/mobile/test/features/space/; existing app-shell and destination suites remain canonical.
+- [ ] T051 [E] Verify every destination/control path and Back state on the existing app. Grouped Your Space navigation and Settings entry were observed; complete integrated per-destination/control runtime traversal during D10.7.
 
 ## D10.6.F — Today, Planning and Insights (depends on A–B)
 

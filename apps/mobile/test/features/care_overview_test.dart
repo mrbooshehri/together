@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_definition.dart';
-import 'package:together/features/care/care_activities_page.dart';
 import 'package:together/features/care/care_activity_library.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_page.dart';
@@ -20,6 +19,7 @@ Widget careApp({
   double scale = 1,
   bool dark = false,
   VoidCallback? onOpenReminders,
+  VoidCallback? onAboutHer,
 }) => ProviderScope(
   child: MaterialApp(
     theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
@@ -37,6 +37,7 @@ Widget careApp({
       fixture: fixture,
       activitySession: activitySession,
       onOpenReminders: onOpenReminders,
+      onAboutHer: onAboutHer,
     ),
   ),
 );
@@ -78,6 +79,28 @@ void main() {
     expect(entry, findsOneWidget);
     await tester.tap(entry);
     expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Care hub uses explicit destinations instead of page segments', (
+    tester,
+  ) async {
+    await tester.pumpWidget(careApp(onAboutHer: () {}, onOpenReminders: () {}));
+    await tester.pumpAndSettle();
+    expect(find.text('Care tools'), findsOneWidget);
+    expect(find.byKey(const ValueKey('care-hub-kit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('care-hub-activities')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('care-hub-contextual-preferences')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('care-reminders-entry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('care-about-her-entry')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is TogetherSegmentedControl),
+      findsNothing,
+    );
+    expect(find.text('Cycle overview'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -148,6 +171,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
+    await revealCareOverview(tester, find.text('Little ways to care.'));
     expect(find.text('Little ways to care.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -208,367 +232,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('empty activity summary omits zero metrics', (tester) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final session = CareActivitySession();
-    await tester.pumpWidget(careApp(activitySession: session));
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-
-    final summary = find.byKey(const ValueKey('care-activities-summary'));
-    await revealCareOverview(tester, summary);
-    expect(find.text('Care activities'), findsOneWidget);
-    expect(
-      find.text('Your collection of thoughtful gestures.'),
-      findsOneWidget,
-    );
-    expect(find.text('Start with a little thing.'), findsOneWidget);
-    expect(
-      find.text('Save simple gestures that you know she appreciates.'),
-      findsOneWidget,
-    );
-    expect(find.text('Build your care library'), findsOneWidget);
-    expect(
-      find.descendant(of: summary, matching: find.text('Saved activities')),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: summary,
-        matching: find.text('Available for planning'),
-      ),
-      findsNothing,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('populated activity summary derives counts without details', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final session = CareActivitySession(
-      activities: [
-        overviewActivity(
-          'overview-one',
-          'Private activity name',
-          notes: 'Private note',
-        ),
-        overviewActivity(
-          'overview-two',
-          'Another private activity',
-          available: false,
-        ),
-      ],
-    );
-    await tester.pumpWidget(careApp(activitySession: session));
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-
-    final summary = find.byKey(const ValueKey('care-activities-summary'));
-    await revealCareOverview(tester, summary);
-    expect(find.text('Care in action.'), findsOneWidget);
-    expect(
-      find.text('Keep thoughtful gestures ready for the right moment.'),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: summary, matching: find.text('2')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: summary, matching: find.text('1')),
-      findsOneWidget,
-    );
-    expect(find.text('Private activity name'), findsNothing);
-    expect(find.text('Private note'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('all-paused activity summary shows actual zero availability', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final session = CareActivitySession(
-      activities: [
-        overviewActivity('paused-one', 'Private gesture', available: false),
-      ],
-    );
-    await tester.pumpWidget(careApp(activitySession: session));
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-
-    final summary = find.byKey(const ValueKey('care-activities-summary'));
-    await revealCareOverview(tester, summary);
-    expect(find.text('Care at your own pace.'), findsOneWidget);
-    expect(
-      find.text(
-        'Your saved activities are paused. Resume them whenever you want.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'summary navigation reuses session and reflects activity changes',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final session = CareActivitySession(
-        activities: [
-          overviewActivity('shared-activity', 'Make her favorite tea'),
-        ],
-      );
-      await tester.pumpWidget(careApp(activitySession: session));
-      await tester.pumpAndSettle();
-      await enterTestApplication(tester);
-      await revealCareOverview(tester, find.text('View care activities'));
-      await tester.tap(find.text('View care activities'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CareActivitiesPage), findsOneWidget);
-      expect(
-        tester
-            .widget<CareActivitiesPage>(find.byType(CareActivitiesPage))
-            .session,
-        same(session),
-      );
-
-      await tester.scrollUntilVisible(
-        find.text('Make her favorite tea'),
-        240,
-        scrollable: find
-            .descendant(
-              of: find.byKey(
-                const PageStorageKey<String>('care-activities-library'),
-              ),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(find.text('Make her favorite tea'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('activity-detail-pause')));
-      await tester.pumpAndSettle();
-      expect(session.planningAvailableCount, 0);
-      await tester.tap(find.byKey(const ValueKey('activity-details-close')));
-      await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-
-      expect(find.text('Care at your own pace.'), findsOneWidget);
-      expect(
-        find.text(
-          'Your saved activities are paused. Resume them whenever you want.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('0'), findsOneWidget);
-
-      await revealCareOverview(tester, find.text('View care activities'));
-      await tester.tap(find.text('View care activities'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Make her favorite tea'));
-      await tester.tap(find.text('Make her favorite tea'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('activity-detail-resume')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('activity-details-close')));
-      await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('Care in action.'), findsOneWidget);
-      expect(find.text('1'), findsNWidgets(2));
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('editing duplication and deletion synchronize overview counts', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final original = overviewActivity(
-      'overview-lifecycle',
-      'Make her favorite tea',
-    );
-    final session = CareActivitySession(activities: [original]);
-    await tester.pumpWidget(careApp(activitySession: session));
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-
-    Future<void> openLibrary() async {
-      await revealCareOverview(tester, find.text('View care activities'));
-      await tester.tap(find.text('View care activities'));
-      await tester.pumpAndSettle();
-    }
-
-    await openLibrary();
-    await tester.ensureVisible(find.text(original.name));
-    await tester.tap(find.text(original.name));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-detail-edit')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('activity-name-field')),
-      'Make her favorite tea together',
-    );
-    await tester.tap(find.text('Save activity'));
-    await tester.pumpAndSettle();
-    expect(session.activities.single.id, original.id);
-    expect(session.activities.single.createdAt, original.createdAt);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Care in action.'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(2));
-
-    await openLibrary();
-    await tester.ensureVisible(find.text('Make her favorite tea together'));
-    await tester.tap(find.text('Make her favorite tea together'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-detail-duplicate')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('activity-name-field')),
-      'Share her favorite tea',
-    );
-    await tester.tap(find.text('Save activity'));
-    await tester.pumpAndSettle();
-    expect(session.totalCount, 2);
-    final duplicate = session.activities.last;
-    expect(duplicate.id, isNot(original.id));
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Care in action.'), findsOneWidget);
-    expect(find.text('2'), findsNWidgets(2));
-
-    await openLibrary();
-    await tester.ensureVisible(find.text('Share her favorite tea'));
-    await tester.tap(find.text('Share her favorite tea'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-detail-delete')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('activity-delete-confirm')));
-    await tester.pumpAndSettle();
-    expect(session.totalCount, 1);
-    expect(session.activities.single.id, original.id);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Care in action.'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(2));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('creating from the summary updates it after returning', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final session = CareActivitySession();
-    await tester.pumpWidget(careApp(activitySession: session));
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-    await revealCareOverview(tester, find.text('Build your care library'));
-    await tester.tap(find.text('Build your care library'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('activity-add-first')),
-      240,
-      scrollable: find
-          .descendant(
-            of: find.byKey(
-              const PageStorageKey<String>('care-activities-library'),
-            ),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.tap(find.byKey(const ValueKey('activity-add-first')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('activity-name-field')),
-      'Offer a kind gesture',
-    );
-    await tester.tap(find.text('Save activity'));
-    await tester.pumpAndSettle();
-    expect(session.totalCount, 1);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    expect(find.text('Care in action.'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(2));
-    expect(find.text('Saved activities'), findsOneWidget);
-    expect(find.text('Available for planning'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets(
-    'three Care sections fill the available width with equal accessible targets',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        careApp(fixture: const CareFixture(scenario: CareScenario.disabled)),
-      );
-      await tester.pumpAndSettle();
-      await enterTestApplication(tester);
-      await tester.pump();
-      await tester.pump();
-      final horizontal = find.byKey(
-        const ValueKey('together-segmented-horizontal'),
-      );
-      final vertical = find.byKey(
-        const ValueKey('together-segmented-vertical'),
-      );
-      expect(
-        horizontal.evaluate().isNotEmpty ^ vertical.evaluate().isNotEmpty,
-        isTrue,
-      );
-      expect(
-        tester
-            .widget<TogetherSegmentedControl<CareDestination>>(
-              find.byType(TogetherSegmentedControl<CareDestination>),
-            )
-            .animateSelection,
-        isTrue,
-      );
-      final controls = [
-        find.byKey(const ValueKey('care-segment-overview')),
-        find.byKey(const ValueKey('care-segment-kit')),
-        find.byKey(const ValueKey('care-segment-activities')),
-      ];
-      final rectangles = controls.map(tester.getRect).toList();
-      for (var index = 0; index < rectangles.length; index++) {
-        final rectangle = rectangles[index];
-        expect(rectangle.height, greaterThanOrEqualTo(48));
-        if (horizontal.evaluate().isNotEmpty) {
-          expect(rectangle.width, closeTo(342 / 3, 0.1));
-        } else {
-          expect(rectangle.left, 26);
-          expect(rectangle.right, 364);
-        }
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
   testWidgets('cycle progress aligns Today and labels Day 1 and estimates', (
     tester,
   ) async {
@@ -640,13 +303,15 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-      expect(find.text('No supplies tracked yet.'), findsOneWidget);
-      expect(
-        find.text('Add her essentials and keep track of supplies.'),
-        findsOneWidget,
+      await revealCareOverview(
+        tester,
+        find.byKey(const ValueKey('care-hub-kit')),
       );
-      expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
-      expect(find.byIcon(Icons.volunteer_activism_outlined), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
+      await tester.pumpAndSettle();
+      expect(find.text('No supplies tracked yet.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Explore cycle tracking'));
       await tester.pumpAndSettle();
       expect(find.text('Cycle settings.'), findsOneWidget);
@@ -654,6 +319,8 @@ void main() {
       expect(find.text('Preparation.'), findsNothing);
       expect(find.text('Estimates.'), findsNothing);
       expect(find.textContaining('days'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
@@ -693,6 +360,7 @@ void main() {
       expect(find.text('Prepare with care.'), findsOneWidget);
       expect(find.byTooltip('Complete Check care supplies'), findsOneWidget);
     } else {
+      await revealCareOverview(tester, find.text('Little ways to care.'));
       expect(find.text('Little ways to care.'), findsOneWidget);
       expect(find.byTooltip('Complete Check care supplies'), findsNothing);
     }
@@ -785,32 +453,16 @@ void main() {
       );
       expect(find.byTooltip('Complete Check care supplies'), findsNothing);
     }
-    await revealCareOverview(tester, find.text('View care kit'));
-    await tester.tap(find.text('View care kit'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your care kit'), findsOneWidget);
-    final careScroll = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byKey(const PageStorageKey('care')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+    await revealCareOverview(
+      tester,
+      find.byKey(const ValueKey('care-hub-kit')),
     );
-    careScroll.position.jumpTo(0);
+    await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('care-segment-overview')),
-    );
-    await tester.tap(find.byKey(const ValueKey('care-segment-overview')));
+    expect(find.text('Care kit'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
-    await revealCareOverview(tester, find.text('About her'));
-    expect(find.text('About her'), findsOneWidget);
-    expect(
-      find.text('Preferences and personal details in one place.'),
-      findsOneWidget,
-    );
+    expect(find.byType(CarePage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   if (const bool.fromEnvironment('SHOW_CARE_DEMO')) {

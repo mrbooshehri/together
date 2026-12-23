@@ -55,87 +55,66 @@ final class YourSpacePage extends StatelessWidget {
           TogetherSecondaryPageHeader(onBack: onBack),
           const SizedBox(height: TogetherSpacing.x24),
           Text('Your Space', style: Theme.of(context).textTheme.displayLarge),
-          const SizedBox(height: TogetherSpacing.x8),
-          Text(
-            'The things you have chosen to remember and keep close.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          const SizedBox(height: TogetherSpacing.x24),
+          TogetherGroupedSection(
+            title: 'About her',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('your-space-about-her'),
+                title: 'About her',
+                leading: const Icon(Icons.favorite_border_rounded),
+                onTap: onAboutHer,
+              ),
+            ],
           ),
-          const SizedBox(height: TogetherSpacing.x32),
-          Text('About her', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            key: const ValueKey('your-space-about-her'),
-            onTap: onAboutHer,
-            child: _SpaceEntry(
-              icon: Icons.favorite_border_rounded,
-              title: 'About her',
-              description:
-                  'Favorites, interests, personal details and boundaries.',
-            ),
+          const SizedBox(height: TogetherSpacing.x24),
+          TogetherGroupedSection(
+            title: 'Your library',
+            rows: [
+              TogetherGroupedRow.destination(
+                title: 'Message Treasury',
+                leading: const Icon(Icons.mail_outline_rounded),
+                onTap: onMessages,
+              ),
+              TogetherGroupedRow.destination(
+                title: 'Saved Ideas',
+                leading: const Icon(Icons.lightbulb_outline_rounded),
+                onTap: onIdeas,
+              ),
+              TogetherGroupedRow.destination(
+                title: 'Activity Library',
+                leading: const Icon(Icons.auto_stories_outlined),
+                onTap: onActivityLibrary,
+              ),
+            ],
           ),
-          const SizedBox(height: TogetherSpacing.x32),
-          Text('Your library', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            onTap: onMessages,
-            child: const _SpaceEntry(
-              icon: Icons.mail_outline_rounded,
-              title: 'Message Treasury',
-              description: 'Your own words, kept close.',
-            ),
+          const SizedBox(height: TogetherSpacing.x24),
+          TogetherGroupedSection(
+            title: 'Time and History',
+            rows: [
+              TogetherGroupedRow.destination(
+                title: 'Availability',
+                leading: const Icon(Icons.schedule_rounded),
+                onTap: onAvailability,
+              ),
+              TogetherGroupedRow.destination(
+                title: 'Activity History',
+                leading: const Icon(Icons.history_rounded),
+                onTap: onActivityHistory,
+              ),
+            ],
           ),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            onTap: onIdeas,
-            child: const _SpaceEntry(
-              icon: Icons.lightbulb_outline_rounded,
-              title: 'Saved Ideas',
-              description: 'Thoughtful ideas you chose to save.',
-            ),
-          ),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            onTap: onActivityLibrary,
-            child: const _SpaceEntry(
-              icon: Icons.auto_stories_outlined,
-              title: 'Activity Library',
-              description: 'Browse the shared activity collection.',
-            ),
-          ),
-          const SizedBox(height: TogetherSpacing.x32),
-          Text('Availability', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            onTap: onAvailability,
-            child: const _SpaceEntry(
-              icon: Icons.schedule_rounded,
-              title: 'Availability',
-              description:
-                  'Schedules, exceptions, shared availability and holidays.',
-            ),
-          ),
-          const SizedBox(height: TogetherSpacing.x32),
-          Text('History', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            onTap: onActivityHistory,
-            child: const _SpaceEntry(
-              icon: Icons.history_rounded,
-              title: 'Activity History',
-              description: 'Review actions you have recorded.',
-            ),
-          ),
-          const SizedBox(height: TogetherSpacing.x32),
-          Text('Settings', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherCard(
-            key: const ValueKey('your-space-settings'),
-            onTap: onSettings,
-            child: const _SpaceEntry(
-              icon: Icons.tune_rounded,
-              title: 'Settings',
-              description: 'Personalization, privacy and app information.',
-            ),
+          const SizedBox(height: TogetherSpacing.x24),
+          TogetherGroupedSection(
+            title: 'Settings',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('your-space-settings'),
+                title: 'Settings',
+                leading: const Icon(Icons.tune_rounded),
+                onTap: onSettings,
+              ),
+            ],
           ),
         ],
       ),
@@ -1332,25 +1311,41 @@ final class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text(
-              'More settings',
+              'Notifications & calendar',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: TogetherSpacing.x12),
             const NotificationPermissionPanel(),
-            const SizedBox(height: TogetherSpacing.x12),
-            for (final entry in const [
-              ('Calendar', Icons.calendar_month_outlined),
-              ('Data management', Icons.storage_outlined),
-              ('About Together', Icons.info_outline_rounded),
-            ]) ...[
-              TogetherCard(
-                onTap: entry.$1 == 'Data management'
-                    ? onDataManagement ?? () => onUnavailable(entry.$1)
-                    : () => onUnavailable(entry.$1),
-                child: _SpaceEntry(icon: entry.$2, title: entry.$1),
-              ),
-              const SizedBox(height: TogetherSpacing.x12),
-            ],
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherGroupedListCard(
+              children: [
+                TogetherGroupedRow.destination(
+                  key: const ValueKey('settings-calendar'),
+                  title: 'Calendar',
+                  leading: const Icon(Icons.calendar_month_outlined),
+                  onTap: () => onUnavailable('Calendar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherGroupedSection(
+              title: 'Data & information',
+              rows: [
+                TogetherGroupedRow.destination(
+                  key: const ValueKey('settings-data-management'),
+                  title: 'Data management',
+                  leading: const Icon(Icons.storage_outlined),
+                  onTap:
+                      onDataManagement ??
+                      () => onUnavailable('Data management'),
+                ),
+                TogetherGroupedRow.destination(
+                  title: 'About Together',
+                  leading: const Icon(Icons.info_outline_rounded),
+                  onTap: () => onUnavailable('About Together'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
