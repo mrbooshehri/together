@@ -140,6 +140,7 @@ void main() {
       container.read(applicationSessionsProvider.notifier).refresh();
 
       expect(owner.agenda.isCompleted(action.id), isTrue);
+      expect(owner.recordedActions.history, isNull);
       expect(
         identical(
           container.read(applicationSessionsProvider).sessions.agenda,

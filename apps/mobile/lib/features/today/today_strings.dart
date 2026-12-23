@@ -12,7 +12,7 @@ extension TodayStrings on AppLocalizations {
   String get emptyTodayDescription => 'Nothing needs your attention right now.';
   String get completed => 'Completed';
   String get featuredHeading => 'A little reminder';
-  String get completedGesture => 'A little moment recorded.';
+  String get completedGesture => 'Marked complete.';
   String get snoozedDescription => 'We will remind you at a better moment.';
   String get remindedLater => 'Remind me later.';
   String get undo => 'Undo';

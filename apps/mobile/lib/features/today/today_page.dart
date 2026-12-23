@@ -106,9 +106,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       count++;
     });
     widget.onSessionChanged?.call();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('A little moment recorded.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Marked complete.')));
   }
 
   void undo() {

@@ -18,6 +18,48 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets('Today completion is not reported as a recorded action', (
+    tester,
+  ) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(today: true),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: app.clock,
+            sessions: app,
+            demoSettings: const DemoSettings(today: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marked complete.'), findsNWidgets(2));
+    expect(find.text('A little moment recorded.'), findsNothing);
+    expect(app.recordedActions.history, isNull);
+  });
+
   testWidgets('first-run orientation is skippable and keeps Today usable', (
     tester,
   ) async {

@@ -1,5 +1,13 @@
 # Together development progress
 
+## D7 — Today and Insights functional scope accepted — 2026-12-23
+
+Feature 011 records the D7 requirement-level matrix. Today dashboard, contextual thoughts, daily Agenda, Looking ahead, recent effective actions, explicit Quick Log, Activity History, Insights, Personal Goals, and monthly Reports are accepted at the synthetic/session boundary. Accepted C4 feature 007 evidence was reused without repeating the action create/correct/delete workflow.
+
+Audit found that Today demo Done changed local UI state but its confirmation claimed an action was recorded. Copy now says **Marked complete.** The focused regression passes and confirms no canonical Recorded Action is created. Agenda completion is separately owned by its temporary `AgendaSession` completed-ID set and does not call action commands.
+
+The focused Today suite passed **9 tests**; application state ownership passed **14 tests**, including Agenda completion preserving empty Recorded Action history. Managed Flutter hot reload succeeded; fresh filtered logs contained no exception or overflow. On the existing API 36 emulator at 16 KB pages, the normal app displayed the Today empty state, opened the empty Agenda, and returned to Today. The installed Together package remained present; no app-data, permissions, lock/Jalali settings, or screenshot-security flags were changed. Production persistence and normal notification delivery remain gated. Export and durable action history are gated. No D8 work started.
+
 ## D6 — Care functional scope accepted — 2026-12-23
 
 Feature 010 is accepted at its bounded navigation scope. The existing app-shell callback chain reaches Care Activity Details from Care → Activities; the earlier missing-action observation was not reproducible after restoring the current managed debug app and reopening the Care route. On a fresh route in the rebuilt managed debug app, the live accessibility tree exposed **Open reminders** alongside the synthetic activity's preparation notes. Tapping it opened canonical Reminders with **No reminders yet** and **Delivery is not scheduled yet**. Back returned to Care Activities; reopening the activity showed the same preparation notes. The synthetic activity was deleted through the app UI. No reminder, notification, permission prompt or production-gate change occurred.
