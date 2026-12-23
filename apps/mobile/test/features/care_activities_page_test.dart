@@ -27,6 +27,7 @@ Widget libraryApp({
   List<CarePreference> preferences = const [],
   bool allowCycleContexts = false,
   DateTime Function()? clock,
+  VoidCallback? onOpenReminders,
 }) => ProviderScope(
   child: MaterialApp(
     theme: dark ? TogetherTheme.dark() : TogetherTheme.light(),
@@ -46,6 +47,7 @@ Widget libraryApp({
       preferences: preferences,
       allowCycleContexts: allowCycleContexts,
       clock: clock,
+      onOpenReminders: onOpenReminders,
     ),
   ),
 );
@@ -158,6 +160,50 @@ void useMobileViewport(
 }
 
 void main() {
+  testWidgets(
+    'Care activity details opens shared reminders without changing activity',
+    (tester) async {
+      useMobileViewport(tester);
+      final item = testActivityDefinition(
+        id: 'reminder-entry',
+        name: 'Prepare a quiet evening',
+        category: ActivityCategory.preparation,
+        context: CareContext.everydayCare,
+        requiresPreparation: true,
+        preparationNotes: 'Set out the blankets.',
+        createdAt: DateTime(2026, 12, 1),
+        lastModifiedAt: DateTime(2026, 12, 1),
+      );
+      final session = CareActivitySession(activities: [item]);
+      var opened = false;
+      await tester.pumpWidget(
+        libraryApp(session: session, onOpenReminders: () => opened = true),
+      );
+      await tester.pumpAndSettle();
+      await revealLibrary(tester, find.text(item.name));
+      await tester.tap(find.text(item.name));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Set out the blankets.'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('activity-detail-open-reminders')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('activity-detail-open-reminders')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(opened, isTrue);
+      expect(
+        find.byKey(const ValueKey('activity-details-sheet')),
+        findsNothing,
+      );
+      expect(session.activities, [item]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   final activities = [
     activity('comfort', 'Make her favorite tea', notes: 'Her blue mug.'),
     activity(

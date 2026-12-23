@@ -13,11 +13,13 @@ class CareActivityDetailsSheet extends StatefulWidget {
     super.key,
     required this.activity,
     required this.onAvailabilityChanged,
+    this.onOpenReminders,
     this.applicablePreferences = const [],
   });
 
   final ActivityDefinition activity;
   final ValueChanged<bool> onAvailabilityChanged;
+  final VoidCallback? onOpenReminders;
   final List<CarePreference> applicablePreferences;
 
   @override
@@ -357,6 +359,19 @@ class _CareActivityDetailsSheetState extends State<CareActivityDetailsSheet> {
                           ],
                         ],
                       ),
+                    ),
+                  ],
+                  if (widget.onOpenReminders != null) ...[
+                    const SizedBox(height: TogetherSpacing.x16),
+                    const Text(
+                      'Manage reminders separately. Nothing is added until you choose to add one.',
+                    ),
+                    const SizedBox(height: TogetherSpacing.x8),
+                    OutlinedButton.icon(
+                      key: const ValueKey('activity-detail-open-reminders'),
+                      onPressed: () => Navigator.pop(context, 'open_reminders'),
+                      icon: const Icon(Icons.notifications_outlined),
+                      label: const Text('Open reminders'),
                     ),
                   ],
                   const SizedBox(height: 24),

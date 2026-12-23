@@ -1,5 +1,15 @@
 # Together Handover
 
+## D6 Care — activity reminder navigation implementation and runtime blocker — 2026-12-23
+
+The active Spec Kit feature is `specs/010-care-activity-reminder-access/`. The scoped change adds a manual route from Care Activity Details to the existing reminder manager; it never creates, copies, links, or schedules a reminder. The focused widget regression passed, and scoped analysis found no issues.
+
+The updated debug APK was installed by the managed Flutter session on the existing API 36 emulator using a data-preserving update. Through the actual Care → Activities workflow, I created a disposable synthetic activity and opened its detail sheet. The sheet showed its existing edit/pause/duplicate/delete controls but no **Open reminders** action. This is the precise acceptance blocker: standalone widget coverage does not prove that the normal app route passes the callback. A hot restart removed the session-only synthetic activity; no reminder or notification was created. Together remains installed and Calendar/notification permission grants remain unchanged. Production persistence and normal notification delivery remain disabled.
+
+Feature 010 is **not accepted**. Resolve the callback/composition mismatch, then verify the one explicit navigation, unchanged reminder collection, unscheduled-delivery disclosure and unchanged permission/gate state on the installed app. Keep feature 008 and its accepted evidence untouched. Remaining approved D6 readiness/preparation and activity/reminder requirements must be reconciled before D7; no activity-to-reminder linking, automatic reminder or health recommendation is implied.
+
+At the D5 boundary, the currently achievable functional scope is accepted. Holiday coverage beyond Solar Hijri 1405 remains outstanding and must use verified/licensed data. Production activation remains gated by mandatory security evidence; SEC-008, system backup, physical-device and other recorded security requirements retain their prior status.
+
 ## D5 native Android Calendar Provider — synthetic runtime acceptance complete — 2026-12-23
 
 The owner completed the safe synthetic Provider workflow on the existing API 36 emulator. Android’s standard Calendar permission dialog was used. Together discovered `Together Synthetic Calendar` switched off; after the owner enabled only it, the fabricated timed event (2026-12-25, 10:00–11:00 local) and all-day event (2026-12-26) appeared on their Calendar dates and selected-day Agendas. Both showed the external source and no edit/delete controls. Turning the source off removed both. Revoking Together Calendar permission in Android Settings removed the projected content; regranting through Together’s standard dialog left the source disabled pending review. Existing read-only/source-selection/permission-resume implementation and accepted tests were reused; no Together records or identities are written by source toggles.

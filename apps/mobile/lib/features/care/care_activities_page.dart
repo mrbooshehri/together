@@ -28,6 +28,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     this.onProfile,
     this.onBack,
     this.personalDataSession,
+    this.onOpenReminders,
     this.preferences = const [],
     this.allowCycleContexts = false,
     this.clock,
@@ -38,6 +39,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
   final VoidCallback? onProfile;
   final VoidCallback? onBack;
   final CareApplicationSession? personalDataSession;
+  final VoidCallback? onOpenReminders;
   final List<CarePreference> preferences;
   final bool allowCycleContexts;
   final DateTime Function()? clock;
@@ -125,6 +127,7 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
       context,
       (_) => CareActivityDetailsSheet(
         activity: activity,
+        onOpenReminders: widget.onOpenReminders,
         applicablePreferences: preferencesForCareActivity(
           activity: activity,
           preferences: preferences,
@@ -142,6 +145,9 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
             .where((item) => item.id == activity.id)
             .firstOrNull;
         if (latest != null) await _showActivityForm(activity: latest);
+        return;
+      case 'open_reminders':
+        widget.onOpenReminders?.call();
         return;
       case 'duplicate':
         await _showActivityForm(duplicateDraft: activity);
