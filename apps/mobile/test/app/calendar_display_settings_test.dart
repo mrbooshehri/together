@@ -31,6 +31,9 @@ void main() {
     await tester.pumpWidget(_app(storage));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+    await tester.pumpAndSettle();
+
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('calendar-date-system-selector')),
@@ -61,6 +64,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('March'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('calendar-date-system-selector')),

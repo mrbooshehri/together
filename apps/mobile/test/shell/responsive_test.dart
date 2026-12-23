@@ -79,7 +79,10 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Quick actions'));
     await tester.pump(const Duration(milliseconds: 500));
-    final addOccasion = find.text('Add an occasion');
+    expect(find.text('Log an action'), findsOneWidget);
+    expect(find.text('Create a reminder'), findsOneWidget);
+    expect(find.text('Plan a moment'), findsOneWidget);
+    expect(find.text('Remember something'), findsOneWidget);
     await tester.tapAt(tester.getCenter(find.text('Care').last));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Log an action'), findsNothing);
@@ -90,34 +93,20 @@ void main() {
       AppDestination.calendar,
     );
     await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pump(const Duration(milliseconds: 500));
-    final addOccasionTopBeforeScroll = tester.getRect(addOccasion).top;
-    await tester.dragFrom(const Offset(400, 650), const Offset(0, -320));
     await tester.pumpAndSettle();
-    expect(
-      tester.getRect(addOccasion).top,
-      lessThan(addOccasionTopBeforeScroll),
-    );
-    expect(tester.getRect(addOccasion).bottom, lessThanOrEqualTo(800));
-    await tester.tap(addOccasion);
+    await tester.tap(find.text('Plan a moment'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(
-      find.text('Keep meaningful dates close, with room to plan ahead.'),
-      findsOneWidget,
-    );
+    expect(find.text('What would you like to plan?'), findsOneWidget);
     expect(
       tester
           .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
           .selected,
       AppDestination.calendar,
     );
-    await tester.tap(find.byTooltip('Back'));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(
-      find.text('Keep meaningful dates close, with room to plan ahead.'),
-      findsNothing,
-    );
+    expect(find.text('What would you like to plan?'), findsNothing);
     expect(
       tester
           .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))

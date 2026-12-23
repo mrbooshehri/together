@@ -1,6 +1,6 @@
 # D10.4 — Design system and interaction consistency review
 
-**Status:** Proposed rules for D10.5 concept design; no final visual or interaction design selected.
+**Status:** D10.4 analysis accepted at 7d1926a. The proposals below are the review record; D10.5 decisions and the UX Constitution are now normative and take precedence over any conflicting candidate wording.
 **Identity to preserve:** warm neutral surfaces, sage/blue/cream accents, editorial typography, humane copy, offline-first privacy, restrained motion and canonical user control.
 
 ## Proposed consistency rules

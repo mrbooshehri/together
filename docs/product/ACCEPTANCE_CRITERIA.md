@@ -1,6 +1,12 @@
 # Acceptance criteria
 
-## D10.5 — Prepared design-concept review
+## D10 — Current integrated acceptance status
+
+The authoritative, package-by-package D10 decision and evidence record is [Spec Kit feature 014 acceptance-status.md](../../specs/014-d10-product-experience/acceptance-status.md). D10.5 decisions are owner-approved; D10.6.A–G are implemented at their recorded boundaries. D10.7 has a clean full Flutter suite, analysis, maintained-source formatting check, diff check, successful Together debug/release-mode builds, and read-only installed-app navigation evidence. Full owner visual acceptance remains unverified because `FLAG_SECURE` must stay enabled and this execution has no safe visual-access channel. Runtime Cycle record-state traversal and manual TalkBack review remain unverified. Do not mark the D10 milestone fully owner-accepted until those evidence gaps are resolved.
+
+Production persistence, normal notification delivery and public distribution remain gated; this D10 work does not change those statuses.
+
+## D10.5 — Prepared design-concept review (historical preparation; owner decisions now accepted)
 
 This owner-authorized concept-preparation execution builds on D10.2–D10.4, accepted at checkpoint 7d1926a. Package status and evidence are individually recorded in [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). Preparation is not approval of any redesign, action inventory or navigation model.
 
@@ -8,7 +14,7 @@ This owner-authorized concept-preparation execution builds on D10.2–D10.4, acc
 - Quick Actions compares the owner-proposed four-action shortlist with capture-first, broad-four, seven-grouped and contextual alternatives. No action inventory is approved; removed global actions retain clearly labeled destination-local paths.
 - Your Space and Settings concepts show grouped navigation candidates with all current features, settings controls and disclosures accounted for.
 - Concrete visual sketches and flows are ordered: global shell/Quick Actions, shared hierarchy/interactions, Calendar/Care/Cycle, Your Space/Settings, then remaining feature experiences.
-- D10.5 owner selection remains pending. D10.6 and D10.7 remain unstarted.
+- At the time of this preparation record, D10.5 owner selection was pending. The owner later approved DD-01–DD-13; see the current D10 record above and the normative UX Constitution.
 - No application source or runtime state changed. No screenshot was captured or FLAG_SECURE changed. Production gates and all D0–D9 evidence remain intact.
 
 ## D10.1 — Product Experience & Design System Coherence UX audit (complete at audit boundary)

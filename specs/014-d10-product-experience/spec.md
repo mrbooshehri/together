@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.5 owner decisions accepted; D10.6.A–C implemented and focused/runtime verified; D10.6.D active
+**Status**: D10.5 owner decisions accepted; D10.6.A–G implemented at recorded boundaries; D10.7 integrated UX acceptance in progress
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing
@@ -138,6 +138,27 @@ As a user, I can move across representative product journeys with consistent nav
 - **DS-AC-004**: Rules preserve Together’s existing identity and accepted privacy, data-ownership, consent and security requirements.
 - **DS-AC-005**: Missing visual/TalkBack/runtime evidence is recorded; no pixel-verified acceptance is claimed while screenshots remain unavailable under FLAG_SECURE.
 - **DS-AC-006**: Owner observations added after D10.2–D10.4 acceptance are represented as supplemental design backlog items; they do not rewrite accepted evidence or imply a selected design.
+
+### D10.5 Owner decision acceptance
+
+- **C5-AC-001**: DD-01–DD-13 and the direct-open general reminder behavior are recorded as normative and take precedence over older candidate concepts.
+- **C5-AC-002**: The binding UX Constitution is maintained in `docs/design/UX_CONSTITUTION.md` and preserves all non-UX requirements.
+
+### D10.6 Implementation package acceptance
+
+- **D10.6-AC-001**: D10.6.A implements roots-only dock visibility, reserved layout space, exactly four global actions and owner-local actions for removed global shortcuts.
+- **D10.6-AC-002**: D10.6.B–G implement shared page, collection, workspace, grouped-row, settings, editor and empty/unavailable patterns without changing canonical owners.
+- **D10.6-AC-003**: Each package records focused tests and runtime evidence or a precise runtime blocker; package acceptance is not inferred from passing widget tests alone.
+- **D10.6-AC-004**: D0–D9 behavior, session-only boundaries, production gates, notification restrictions, Cycle privacy and secure-window policy remain unchanged.
+
+### D10.7 Integrated UX acceptance
+
+- **D10.7-AC-001**: Integrated evidence covers the four roots, root-only global navigation, secondary/Back/modal/origin behavior, four global Quick Actions and local access to removed shortcuts.
+- **D10.7-AC-002**: The eight documented user journeys are traced to accepted evidence and current runtime/tests; optional Cycle runtime states are separately classified if no safe isolated fixture is available.
+- **D10.7-AC-003**: Empty, populated, validation, unavailable, concealed, theme, compact-width, large-text, keyboard, semantics and RTL behavior are verified with proportionate tests/runtime evidence and explicit gaps.
+- **D10.7-AC-004**: The full Flutter suite, Flutter analysis, all non-generated repository Dart formatting, diff checks, normal debug APK and release-mode APK are reported with exact results. A generated-source formatter discrepancy is explicitly classified if present.
+- **D10.7-AC-005**: Full visual owner acceptance is not claimed without safe visual evidence; `FLAG_SECURE` is never weakened.
+- **D10.7-AC-006**: No D10 acceptance activates production persistence, normal notification delivery or public distribution, and no existing owner data or settings are reset.
 
 ## Success Criteria
 

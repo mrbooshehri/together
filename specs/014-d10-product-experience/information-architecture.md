@@ -1,6 +1,6 @@
 # D10.3 — Information architecture and navigation review
 
-**Status:** Candidate model for D10.5 owner review; no final model selected.
+**Status:** Current source inventory plus owner-approved target model. The candidate sections below are historical D10.3–D10.5 analysis; the normative map and visibility matrix in “Approved D10.6 target information architecture” take precedence.
 **Evidence:** Current state from app_shell.dart, app_destinations.dart, route callbacks and D10.2 journeys. No user study or measured interaction costs are claimed.
 
 ## Current information architecture
@@ -35,6 +35,84 @@
         └── Settings → data management
 
 The four permanent destinations are backed by independent destination navigators. Planning and Your Space are separate retained shell contexts. Context pages are pushed onto the currently foreground context, with explicit return state in selected flows. The shell-level dock and Quick Actions are overlaid above these navigators except when the keyboard is open or a Planning editor observer marks an editor visible. Root modal overlays cover the entire shell.
+
+## Approved D10.6 target information architecture
+
+DD-01 through DD-13 and the direct-open general reminder rule are normative, accepted by the owner at the start of D10.6, and supersede the historical candidate text below. The implemented navigation keeps the four user-intent roots permanent and gives every secondary destination an explicit parent/Back path. Screens remain owned by existing domains.
+
+```text
+Together
+├── Today [permanent root: global dock + Quick Actions]
+│   ├── Selected day: actual Together schedule and Calendar projection
+│   ├── Daily Agenda [secondary]
+│   ├── Thoughtful suggestion (not a Recorded Action)
+│   ├── Looking ahead
+│   ├── Your plans → Planning collection [secondary context]
+│   └── Recent recorded moments → Activity History [secondary]
+├── Calendar [permanent root: global dock + Quick Actions]
+│   ├── Month / Year [mutually exclusive in-place state]
+│   ├── Calendar settings → date system and read-only sources [modal]
+│   ├── Selected-day Agenda [secondary]
+│   ├── Occasions → details / editor [secondary]
+│   └── Reminders index [secondary]
+│       ├── All / General / Messages filters
+│       ├── General reminder → canonical general editor/details
+│       └── Message reminder → Message Treasury → authored message details
+├── Care [permanent root: global dock + Quick Actions]
+│   ├── Care Overview
+│   ├── Care Kit [focused destination] → inventory details / editor
+│   ├── Activity Library [focused destination] → details / editor
+│   │   └── Same canonical library as Your Space → Activity Library
+│   ├── Contextual preferences → About her owned records / forms
+│   └── Optional Cycle care
+│       ├── Consent-safe overview → details / record management
+│       ├── History and cycle settings
+│       └── Independent consent, concealment, retention and deletion
+├── Insights [permanent root: global dock + Quick Actions]
+│   ├── Reporting-period controls and summary-first dashboard
+│   ├── Personal Goals [focused destination] → goal details / editor
+│   ├── Activity History [focused destination] → correction / deletion
+│   └── Monthly Reports [focused destination]
+├── Planning [secondary context; no global dock/FAB]
+│   ├── Searchable/filterable plan collection → plan type / editor
+│   └── Plan workspace → Tasks / Timeline / Milestones / Budget / Inspiration
+├── Your Space [secondary context; no global dock/FAB]
+│   ├── About her → categories / detail / editor
+│   ├── Your Library
+│   │   ├── Message Treasury → authored message / message-linked reminder
+│   │   ├── Saved Ideas → detail / editor
+│   │   └── Activity Library [same canonical library as Care]
+│   ├── Time and History
+│   │   ├── Availability → working rules / exceptions / commitments
+│   │   └── Activity History → Recorded Action details / corrections
+│   └── Settings
+│       ├── Personalization → appearance / lock controls
+│       ├── Privacy & security → lock/background/session and gate disclosure
+│       ├── Notifications & calendar → Android permission / Calendar controls
+│       └── Data & information → data management / About Together
+└── Overlays and focused forms
+    ├── Root modal covers dock and global FAB
+    ├── Focused editor keeps its parent context and explicit save/cancel
+    └── Android Back dismisses keyboard, then modal/child, then returns to parent
+```
+
+### Approved navigation visibility and action matrix
+
+| Screen category | Global dock | Global Quick Actions | Required return / local actions |
+|---|---|---|---|
+| Today, Calendar, Care and Insights roots | Visible, floating with reserved safe-area layout space | Visible, same four actions everywhere | Root switching preserves supported selected-day, filter, period and scroll state. |
+| Planning overview and plan workspaces | Hidden | Hidden | Planning context header/Back; plan state and editor origin remain. |
+| Your Space and About her, Message Treasury, Saved Ideas, Activity Library, Availability, Activity History | Hidden | Hidden | Your Space context header/Back; each destination retains canonical owner. |
+| Daily Agenda, Occasions, Reminders, Calendar sources/settings and event details | Hidden | Hidden | Calendar parent/Back; Calendar-local Add occasion and Add reminder remain clear. |
+| Care Kit, Care Activity Library/details, contextual preference forms, Cycle details/history/settings | Hidden | Hidden | Care parent/Back; Cycle controls stay within Care and preserve privacy lifecycle. |
+| Personal Goals, reports and Activity History | Hidden | Hidden | Insights parent/Back; correction/deletion stays with Recorded Actions. |
+| Full-page editor, authentication or focused configuration page | Hidden | Hidden | Explicit parent/Cancel/Save and Android Back; preserve draft/validation behavior. |
+| Root modal sheet or dialog | Covered and inaccessible | Covered and inaccessible | Dismiss/save/cancel follows modal’s explicit contract; keyboard-safe footer remains reachable. |
+| Keyboard-visible editor | Hidden | Hidden | Focused field and footer remain scroll-reachable above IME and system navigation. |
+
+Global Quick Actions is exactly Log an action, Create reminder, Plan a moment and Remember something. “Create reminder” opens the canonical general-reminder editor directly. Local actions remain Write a message in Message Treasury, Save an idea in Saved Ideas, and Add an occasion in Calendar/Occasions. These labels keep identical meaning in every context; Cycle actions are never global.
+
+The Activity Library has two entry points (Care and Your Space) but one canonical collection and owner. The Reminders index is a privacy-safe read projection, not a merged repository: general reminders remain Scheduling-owned and message-linked reminders remain authored-message-owned. Navigation never duplicates data, sends a message or schedules delivery.
 
 ## Candidate information architecture
 

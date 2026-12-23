@@ -1,6 +1,6 @@
 # D10.5 preparation — Owner review concept board
 
-**Status:** Concepts prepared for review; none selected or approved.
+**Status:** Historical concept alternatives. The owner has since approved DD-01–DD-13 and the UX Constitution; those normative decisions are in [decision-register.md](./decision-register.md) and [docs/design/UX_CONSTITUTION.md](../../docs/design/UX_CONSTITUTION.md). Alternatives that conflict with those decisions are superseded, not open questions.
 **Starting checkpoint:** D10.2–D10.4 accepted analysis at 7d1926a.
 **Scope:** Visual and interaction concepts only. No application source changes, prototype implementation, owner-setting changes or security-policy changes.
 
@@ -12,7 +12,7 @@
 4. Your Space and Settings.
 5. Remaining feature experiences.
 
-Each numbered section offers concrete alternatives with interaction flows and tradeoffs. These are reviewable design directions, not recommendations to ship a particular option.
+Each numbered section preserves the alternatives and tradeoffs that were reviewed before owner approval. Implementation and acceptance follow the owner-approved register rather than selecting from this historical option set.
 
 ## 1. Global shell, navigation and Quick Actions
 

@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.5 are accepted. D10.6.A–C are implemented and focused/runtime verified. D10.6.D Care/Cycle is active; E–G and D10.7 remain pending.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.6.G are complete at their recorded boundaries. D10.7 integrated acceptance is active; the full regression passes, both normal APK modes build, and the remaining acceptance limitations are full visual owner review, manual assistive-technology review and runtime Cycle record states.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -38,11 +38,14 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Owner accepted at 7d1926a |
 | D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Owner accepted at 7d1926a |
 | D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals | **Owner decisions accepted** |
-| D10.6.A | Shell, navigation and Quick Actions | D10.5 DD-01–03 | **Implemented; verified** |
+| D10.6.A | Shell, navigation and Quick Actions | D10.5 DD-01–03 | **Accepted at focused runtime boundary** |
 | D10.6.B | Shared design-system foundations | D10.6.A | **Accepted at component/runtime boundary** |
-| D10.6.C | Calendar and unified Reminders | D10.6.A–B | **Active** |
-| D10.6.D–G | Feature experience packages | B; D/E/F dependencies as task list | Pending |
-| D10.7 | Integrated product-experience acceptance | D10.6.A–G | Pending |
+| D10.6.C | Calendar and unified Reminders | D10.6.A–B | **Accepted at focused runtime boundary** |
+| D10.6.D | Care and Cycle | D10.6.B | **Implemented; Care routes verified, Cycle record states unverified** |
+| D10.6.E | Your Space and Settings | D10.6.B–D | **Implemented; grouped routes and Settings groups observed, no setting changed** |
+| D10.6.F | Today, Planning and Insights | D10.6.A–E | **Accepted at focused runtime boundary** |
+| D10.6.G | Remaining feature experience consistency | D10.6.B–F | **Accepted at source/focused/runtime boundary** |
+| D10.7 | Integrated product-experience acceptance | D10.6.A–G | **In progress; suite/build pass, limited visual/assistive/Cycle evidence** |
 
 ## Phase 0 — Research findings
 
@@ -98,6 +101,10 @@ PROGRESS.md
 - Persian locale scope, calendar preference placement, Care selector semantics and any material route change need owner approval in later D10 packages.
 - Production persistence, notification delivery, physical-device requirements and public release remain outside D10.1 and retain their existing mandatory status.
 
+## D10.6/D10.7 acceptance execution
+
+The D10.5 owner decision register and [UX Constitution](../../docs/design/UX_CONSTITUTION.md) are normative. D10.6.A–G are implemented sequentially with focused tests and runtime evidence recorded per package in `acceptance-status.md`. D10.7 reuses accepted D0–D9 and earlier D10 evidence, then verifies remaining installed flows, regression, format, analysis and APK builds. Do not reopen accepted evidence without a demonstrated regression.
+
 ## Stop condition
 
-Stop after presenting the concrete D10.5 alternatives for owner selection. Do not select or implement source. D10.6 and D10.7 remain unstarted until explicit concept approval.
+Stop at D10 acceptance. Production persistence, normal notification delivery and public distribution remain gated. Do not waive physical-device or security requirements. D10 cannot be marked fully owner-accepted until required owner visual review is completed through a FLAG_SECURE-safe method; do not capture screenshots by weakening security.

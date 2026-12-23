@@ -241,13 +241,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(CalendarPage), findsOneWidget);
-    expect(find.byType(Scrollable), findsWidgets);
-    tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .jumpTo(5000);
+    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calendar sources'));
+    await tester.tap(find.text('Manage calendar sources'));
     await tester.pumpAndSettle();
     final sourceSwitch = find.byKey(
       ValueKey('calendar-source-${source().id.value}'),

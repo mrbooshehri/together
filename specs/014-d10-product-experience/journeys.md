@@ -2,7 +2,7 @@
 
 **Status:** Analysis complete from current source and accepted evidence. No usability measurements or user-research findings are claimed. Cycle management is added as an owner-requested supplemental journey; the original seven scenarios remain intact.
 **Inputs:** Accepted D10.1 audit; current app shell/routes and feature entry points; D0–D9 accepted behavior.
-**Boundary:** Journey descriptions report observable source behavior. Target journeys are proposals for D10.5 review, not approved designs.
+**Boundary:** Journey descriptions report observable source behavior. The owner subsequently approved DD-01–DD-13; implemented target routes are recorded in information-architecture.md. J8 Cycle remains optional and its runtime record-state evidence is separately classified in acceptance-status.md.
 
 ## Evidence conventions
 

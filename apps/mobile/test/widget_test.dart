@@ -1,5 +1,6 @@
 import 'support/test_authentication_platform.dart';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/main.dart';
@@ -72,12 +73,16 @@ void main() {
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'A thoughtful moment can be as simple as asking what would help.',
-      ),
-      findsOneWidget,
+    final suggestion = find.text(
+      'A thoughtful moment can be as simple as asking what would help.',
     );
+    await tester.scrollUntilVisible(
+      suggestion,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(suggestion, findsOneWidget);
     expect(find.text('Bring her favorite chocolate.'), findsNothing);
     expect(tester.takeException(), isNull);
   });

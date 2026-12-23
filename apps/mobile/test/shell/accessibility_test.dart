@@ -100,7 +100,7 @@ void main() {
       'Log an action',
       'Create a reminder',
       'Plan a moment',
-      'Save an idea',
+      'Remember something',
     ]) {
       await tester.pumpWidget(
         const TogetherApp(
@@ -123,8 +123,8 @@ void main() {
           findsNothing,
         );
       } else {
-        if (label == 'Save an idea') {
-          expect(find.text('Save idea'), findsOneWidget);
+        if (label == 'Remember something') {
+          expect(find.byKey(const ValueKey('about-her-title')), findsOneWidget);
           expect(
             find.text('This feature is awaiting design and implementation.'),
             findsNothing,
@@ -136,7 +136,11 @@ void main() {
             findsNothing,
           );
         } else {
-          expect(find.text('Reminders'), findsOneWidget);
+          expect(find.text('General reminder'), findsOneWidget);
+          expect(
+            find.textContaining('It will not be sent automatically.'),
+            findsOneWidget,
+          );
           expect(
             find.text('This feature is awaiting design and implementation.'),
             findsNothing,

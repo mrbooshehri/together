@@ -98,12 +98,12 @@
 
 ## D10.7 — Integrated UX acceptance (depends on A–G)
 
-- [ ] T061 [7] Run the complete Flutter suite, analyze, repository Dart format check and diff checks; classify all failures.
-- [ ] T062 [7] Build normal Together debug and release-mode APKs, preserving development signing policy and resolving supported Flutter registrant generation.
-- [ ] T063 [7] Verify all four roots, root-only dock, local shortcuts, Back/modal/origin/state behavior and seven original plus supplemental Cycle journeys with synthetic data.
-- [ ] T064 [7] Verify light/dark, overlays, compact widths, large text, keyboard, semantics, RTL readiness and unobscured content; record FLAG_SECURE-safe visual acceptance or exact limitation.
-- [ ] T065 [7] Complete decision-to-evidence traceability and requirement-level accepted/verified/unverified/missing/gated/deferred matrix; stop before security activation or public release.
+- [x] T061 [7] Run the complete Flutter suite, analyze, maintained-source Dart format check and diff checks; classify the six first-run stale test-fixture failures. The rerun passed 927/927. Record the one generated icon-source formatting exception without reformatting its 41k-line generated output.
+- [x] T062 [7] Build normal Together debug and release-mode APKs with `--flavor together`, preserving the existing development signing policy. Both builds passed; no registrant source/classpath bypass was used.
+- [ ] T063 [7] Complete the integrated journey crosswalk and verify available routes with accepted evidence. Runtime Cycle consent/record/concealment/history/deletion states remain unverified to preserve the existing Cycle setting.
+- [ ] T064 [7] Verify light/dark, overlays, compact widths, large text, keyboard, semantics and RTL with tests/runtime evidence. Full pixel review and manual TalkBack traversal remain unverified; `FLAG_SECURE` is preserved.
+- [x] T065 [7] Complete DD-01–DD-13, UX-001–UX-011 and DS-01–DS-12 evidence traceability and classify accepted, implemented/unverified, missing, gated and deferred scope; stop before security activation or public release.
 
 ## Explicit stop point
 
-D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–F are complete at their recorded boundaries; G and D10.7 remain. Stop at the D10 acceptance boundary; do not activate production gates or release.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete at their recorded boundaries. D10.7 regression/build and traceability work is complete; runtime Cycle states, manual TalkBack and owner visual review remain unverified. Stop at the D10 acceptance boundary; do not activate production gates or release.

@@ -167,10 +167,75 @@ The explicit authorization in the current owner request accepts the approved dec
 
 | Criterion group | Status | Evidence / limitation |
 |---|---|---|
-| Full Flutter regression, repository formatting and analysis | **Pending** | Final suite and static checks have not yet completed. |
-| Debug and release-mode APK builds | **Pending** | D10.7 normal builds remain to run. |
-| Integrated journeys, states and accessibility | **In progress** | D10.6 runtime evidence is reused; D10.7 must close remaining root/secondary journeys and classify unavailable runtime states. |
-| Full visual acceptance in light/dark and screenshots | **Blocked without owner visual review** | FLAG_SECURE remains enabled. No screenshot workaround is permitted; passing widget tests do not substitute for visual review. |
+| Full Flutter regression | **Pass** | The complete host suite passed **927 tests, 0 failures**. The first run exposed six stale fixture expectations (three old Calendar-control paths, old Quick Actions entries, Today suggestion assumed visible before scrolling, and a removed occasion shortcut in a modal test). Assertions were updated to test the current approved UI and preserved the original behavioral intent; the second complete run passed. |
+| Analysis, Dart formatting and diff checks | **Pass with generated-source exception** | `flutter analyze` reported no issues. All **266 maintained Dart files** (apps/mobile plus the non-generated package source) passed `dart format --output=none --set-exit-if-changed`; `git diff --check` passed. The checked-in generated `packages/lucide_icons_flutter/lib/lucide_icons.dart` is not formatter-clean; formatting it creates 41,333 changed lines, so its generated output was restored and left untouched. |
+| Debug and release-mode APK builds | **Pass** | `flutter build apk --debug --flavor together` produced `app-together-debug.apk` (~215 MB); `flutter build apk --release --flavor together` produced `app-together-release.apk` (~77 MB). Existing development signing policy is used. Release-mode is not production-signed, installed or distributed. |
+| Installed app and shell/navigation | **Pass at existing accepted and current empty-state boundaries** | Final managed reload completed (56 libraries reloaded, no exception). ADB hierarchy confirmed installed package `dev.together.together`, root dock on the returned Care root, and no dock/FAB on Planning/Settings. Actual tap flow opened Simple Plan and its equal-width Cancel/Save footer; cancel returned to Planning with 0 plans. Current runtime also opened Calendar settings, Care and grouped Your Space/Settings without changing controls. Earlier accepted A/B/C/F runtime evidence remains reusable. |
+| Eight integrated journeys and Cycle runtime states | **Partial / unverified for Cycle records** | J1–J7 retain accepted D0–D9 and D10.6 test/runtime evidence, mapped below. J8’s Care-owned optional Cycle routes and privacy lifecycle remain source/test-backed, but no runtime consent/record fixture was used because that would change the owner’s Cycle setting; record/visible/concealed/history/deletion runtime states remain unverified. |
+| Appearance, overlays, responsive behavior, accessibility and localization | **Implemented/tested; visual and manual assistive review unverified** | Host regressions cover light/dark themes, live overlay theme propagation, narrow/large text, keyboard, semantics, RTL and no overflow; prior root-modal/IME runtime evidence is reused. No screenshot/pixel review or manual TalkBack traversal was performed. Full visual owner acceptance is outstanding because `FLAG_SECURE` stays enabled and this execution lacks a safe visual-access channel. Persian translation is explicitly excluded. |
+| D0–D9/security boundaries and closeout traceability | **Pass, except separately classified gates** | D0–D9 records remain accepted without reopening. Production persistence and normal notification delivery remain gated. Holiday licensing, SEC-008, system-backup, physical-device and release approval retain their pre-existing statuses. No settings, permission, persistent records or security controls were changed. |
+
+## Approved decision traceability
+
+| Decision | Implemented/retained behavior and evidence | Status |
+|---|---|---|
+| DD-01 | A-AC-001; only four roots render the dock; secondary route and root-modal tests plus installed route hierarchy | **Accepted / verified** |
+| DD-02 | A-AC-002, B-AC-003 and responsive tests; bottom space reserved on roots, hidden-page padding removed; editor actions reflow | **Accepted / verified by hierarchy and tests; pixel review pending** |
+| DD-03 / DD-03a / DD-03b | A-AC-003–004 and shell/accessibility tests; four actions; reminder directly opens canonical general editor; local message/idea/occasion actions remain | **Accepted / verified** |
+| DD-04 | A–G page, collection and workspace patterns; contextual headers and no global dock outside roots | **Accepted / verified at package boundaries** |
+| DD-05 | C-AC-001, Gregorian/Jalali mapping tests and Calendar settings runtime check | **Accepted / verified; owner preference unchanged** |
+| DD-06 | D-AC-001–005; Care hub and dedicated Care Kit/Activity Library; Cycle stays Care-owned and optional | **Implemented; Cycle record runtime states unverified** |
+| DD-07 | E-AC-001 and installed grouped Your Space hierarchy, including all seven destinations | **Accepted / verified** |
+| DD-08 | E-AC-002 and installed four Settings groups; controls/gate disclosures retained, none changed | **Implemented/verified by hierarchy and source; all individual controls not traversed** |
+| DD-09 | B-AC-001–005, G-AC-002–004 and grouped-list/footer tests | **Accepted / verified by tests and representative runtime** |
+| DD-10 | F-AC-001–002, order/truthfulness regressions, current Today hierarchy | **Accepted / verified** |
+| DD-11 | F-AC-003 and Planning lifecycle/filter/task/workspace tests plus Simple Plan runtime/cancel | **Accepted / verified at bounded routes** |
+| DD-12 | F-AC-004–006 and Insights metrics/history/period tests and prior installed route evidence | **Accepted / verified at package boundary** |
+| DD-13 | C-AC-002–006 and shared reminder projection tests; records remain canonical, privacy-safe and delivery-free | **Accepted / verified** |
+
+## UX-001–UX-011 and DS-01–DS-12 traceability
+
+| Register items | Correction or retained behavior | Evidence/status |
+|---|---|---|
+| UX-001 / DS-01 Calendar control hierarchy | Compact Month/Year toolbar; Calendar settings owns date-system/source controls | **Verified by tests and installed hierarchy** |
+| UX-002 / DS-02 Care selector semantics | Page navigation is now explicit grouped rows in one Care hub | **Verified by focused tests and runtime** |
+| UX-003 / DS-03–04 shell navigation | N1 root-only dock, reserved floating layout, root-only global FAB, contextual Back elsewhere | **Verified by shell tests and route hierarchy** |
+| UX-004 summary/Insights hierarchy | Removed redundant Today attention copy and repeated Insight tagline; canonical metrics and history disclosure remain | **Implemented/tested; full visual scan order awaits owner review** |
+| UX-005 Calendar source discoverability | Source manager moved behind secondary Calendar settings action | **Verified in focused and runtime flow** |
+| UX-006 reminder mental models / DS-05 | General and message-linked reminders share a read index with explicit type/owner while retaining separate repositories and editors | **Verified by focused tests and prior runtime evidence** |
+| UX-007 localization / DS-06 | RTL readiness is preserved and tested; full Persian translation remains explicitly excluded | **RTL implemented/tested; translation deferred** |
+| UX-008 Today/Your Space density / DS-07, DS-12 | Day-first Today and compact grouped Your Space/settings cards; no owner destination removed | **Verified by tests and installed hierarchy; pixel density review pending** |
+| UX-009 sparse Care hierarchy | Unified Care hub exposes Overview, Care Kit, Activity Library, preferences and optional Cycle | **Structure verified; visual prominence/first-run review pending** |
+| UX-010 form modes / DS-08 | Shared equal-width editor footer with accessible large-text/narrow stacking; feature-specific validation and dirty confirmation retained | **64 focused tests and installed Simple Plan cancel flow pass** |
+| UX-011 accessible states / DS-09 | Shared semantics, selected/disabled states, keyboard/scaling/RTL/theme tests; root modal and IME behavior reuse accepted runtime evidence | **Automated coverage pass; manual TalkBack and pixel review unverified** |
+| DS-10 Cycle information architecture | Cycle is explicitly Care-owned in accepted IA; privacy states/settings/deletion remain isolated | **IA/source/tests pass; synthetic runtime record lifecycle unverified** |
+| DS-11 global actions | Four predictable global actions; Write message, Save idea, Add occasion remain local | **Shell tests and accepted runtime evidence pass** |
+
+## Eight journey crosswalk
+
+| Journey | Canonical route and reusable acceptance evidence | D10.7 status |
+|---|---|---|
+| J1 Prepare for an occasion | Calendar → Occasions → Planning/plan workspace; D5 occasion/calendar acceptance and D7 planning/task evidence; D10.6.C/F retained | **Accepted evidence reused; current runtime path not repeated** |
+| J2 Find a thoughtful activity | Today/Care → canonical Activity Library → details/preparation; D6 Activity Library/Preparation evidence and D10.6.D Care hub tests | **Accepted evidence reused; routes remain available** |
+| J3 Discover shared time | Calendar/Agenda plus Availability in Your Space; D5 Availability/Agenda/Calendar evidence and D10.6.E grouped navigation | **Accepted evidence reused; source/settings routes remain** |
+| J4 Remember personal information | Quick Actions → Remember something and Your Space → About her; C4/D8 privacy evidence and D10.6.A/E | **Accepted evidence reused; global and local access retained** |
+| J5 Set a reminder | Quick Actions → direct General editor; Calendar → unified index; authored message → MessageReminder; C3/D5 evidence and D10.6.C/G | **Accepted evidence reused; canonical owners preserved** |
+| J6 Organize plans | Today → Planning collection → Simple/Special Plan workspace; D7 planning evidence and D10.6.F/G | **Current installed Simple Plan entry/cancel checked; no record written** |
+| J7 Review recorded actions | Today recent moments / Insights → Activity History / Goals / Reports; C4/D7 evidence and D10.6.F | **Accepted evidence reused; correction/deletion projections remain tested** |
+| J8 Manage optional Cycle care | Care → Cycle overview → consent/settings/details/history/records; D6 and existing Cycle privacy tests reused | **Runtime record, concealment, history and deletion states unverified; no owner consent/settings changed** |
+
+## D10 closeout classifications
+
+| Classification | D10 outcome |
+|---|---|
+| Approved and implemented | DD-01–DD-13; D10.6.A–G at the package boundaries above; canonical ownership and D0–D9 functionality preserved. |
+| Verified | 927/927 host tests; clean analysis; maintained-source formatting and diff checks; debug and release-mode Together APK builds; representative installed root/secondary/editor/Settings hierarchy and tap/Back flows. |
+| Implemented but unverified | Cycle runtime record/concealment/history/deletion sequence; manual TalkBack traversal; visual scan order and light/dark pixel-level integration. |
+| Missing | No confirmed missing D10.6 implementation item. D10.7 integrated acceptance remains incomplete because required evidence above is unavailable. |
+| Gated | Production persistence and normal notification delivery. SEC-008 and system-backup requirements retain mandatory status. |
+| Deferred / explicitly excluded | Full Persian translation, holidays beyond approved Solar Hijri 1405 coverage, Planning eligibility, direct activity-linked scheduling, universal delete-all/retention policy, watch/widget/voice, sync and iOS. |
+| Awaiting owner | Visual acceptance through an available FLAG_SECURE-safe view of the current installed app; no screenshot or security weakening was attempted. |
+| Physical-device and release | Physical-device requirements and production release approval remain separately deferred/owner-reserved. The built release-mode APK uses existing development signing and was not distributed. |
 
 ## Preserved status
 
