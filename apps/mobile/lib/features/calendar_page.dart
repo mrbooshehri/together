@@ -360,6 +360,7 @@ class _CalendarPageState extends State<CalendarPage>
               dateSystem: dateSystem,
               onYearViewChanged: (value) => setState(() => yearView = value),
               onDateSystemChanged: _setDateSystem,
+              onOpenSettings: _showCalendarSettings,
             ),
             if (scheduledState?.hasError ?? false) ...[
               const SizedBox(height: 12),
@@ -499,14 +500,52 @@ class _CalendarPageState extends State<CalendarPage>
             ],
             if (demo) const CalendarOccasionCard(),
             const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: () =>
-                  showTogetherModal<void>(context, _buildSourcesSheet),
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: const Text('Calendar sources'),
-            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _showCalendarSettings() async {
+    await showTogetherModal<void>(
+      context,
+      (sheetContext) => TogetherSheetFrame(
+        title: 'Calendar settings',
+        description: 'Choose how dates are shown and manage read-only sources.',
+        children: [
+          Text(
+            'Date system',
+            style: Theme.of(sheetContext).textTheme.labelLarge,
+          ),
+          const SizedBox(height: TogetherSpacing.x8),
+          TogetherSegmentedControl<CalendarDateSystem>(
+            key: const ValueKey('calendar-date-system-selector'),
+            semanticLabel: 'Calendar date system',
+            selected: dateSystem,
+            segments: const [
+              TogetherSegmentOption(
+                value: CalendarDateSystem.gregorian,
+                label: 'Gregorian',
+              ),
+              TogetherSegmentOption(
+                value: CalendarDateSystem.jalali,
+                label: 'Jalali',
+              ),
+            ],
+            onSelected: (next) {
+              _setDateSystem(next);
+              Navigator.of(sheetContext).pop();
+            },
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherButton(
+            label: 'Manage calendar sources',
+            onPressed: () {
+              Navigator.of(sheetContext).pop();
+              showTogetherModal<void>(context, _buildSourcesSheet);
+            },
+          ),
+        ],
       ),
     );
   }

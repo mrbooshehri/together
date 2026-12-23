@@ -7,6 +7,7 @@ import '../../app/application_state.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/personal_message.dart';
+import '../../domain/value_types.dart';
 import 'message_treasury_editor_sheet.dart';
 import 'message_details_sheet.dart';
 import 'message_reminder_editor_sheet.dart';
@@ -19,12 +20,14 @@ class MessageTreasuryPage extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onProfile,
     required this.bottomPadding,
+    this.initialMessageId,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback onProfile;
   final double bottomPadding;
+  final UuidV4? initialMessageId;
 
   @override
   ConsumerState<MessageTreasuryPage> createState() =>
@@ -36,6 +39,7 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
   MessageCategory? _category;
   MessageStatus? _status;
   bool _modalOpen = false;
+  bool _initialMessageOpened = false;
 
   @override
   void dispose() {
@@ -97,7 +101,21 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (_, _) => _loadError(context),
-              data: (items) => _collection(context, items),
+              data: (items) {
+                final requested = widget.initialMessageId;
+                if (!_initialMessageOpened && requested != null) {
+                  final message = items
+                      .where((item) => item.id == requested)
+                      .firstOrNull;
+                  if (message != null) {
+                    _initialMessageOpened = true;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) unawaited(_openDetails(message));
+                    });
+                  }
+                }
+                return _collection(context, items);
+              },
             ),
           ],
         ),

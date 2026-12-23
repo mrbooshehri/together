@@ -117,6 +117,11 @@ final class SchedulingApplicationSession {
         ),
       );
 
+  /// Read projection across authored messages; records remain owned by the
+  /// message-reminder repository and retain their message IDs.
+  Stream<List<MessageReminder>> watchAllMessageReminders() =>
+      _watch(() => List.unmodifiable(_messageReminders));
+
   Stream<List<ReminderOccurrence>> watchReminderOccurrences(
     ReminderOccurrenceQuery query,
   ) => _watch(

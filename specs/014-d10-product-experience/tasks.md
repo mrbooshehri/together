@@ -60,11 +60,11 @@
 
 ## D10.6.C — Calendar and unified Reminders (depends on A–B)
 
-- [ ] T038 [C] Replace Calendar’s two large selectors with compact Month/Year plus lower-emphasis settings while retaining date-system/source owners and selected-date mapping in apps/mobile/lib/features/calendar/.
-- [ ] T039 [C] Add a canonical-owner unified reminder read projection for general and message-linked records without a merged repository or duplicated content in apps/mobile/lib/features/scheduling/.
-- [ ] T040 [C] Implement unified Reminders filters/types/owner-specific open routes with deterministic occurrence projection and truthful delivery status in apps/mobile/lib/features/scheduling/reminders_page.dart.
-- [ ] T041 [C] Preserve local general reminder creation and message-linked authored-message creation semantics; add focused synthetic edit/delete/no-duplicate tests in apps/mobile/test/features/scheduling/.
-- [ ] T042 [C] Verify Calendar and unified reminder journeys with actual app navigation and record focused acceptance evidence.
+- [x] T038 [C] Replace Calendar’s stacked controls with compact Month/Year and lower-emphasis settings while retaining date-system/source owners and selected-date mapping in apps/mobile/lib/features/calendar/.
+- [x] T039 [C] Add a canonical-owner unified reminder projection for general and message-linked records without a merged repository or duplicated content in apps/mobile/lib/features/scheduling/.
+- [x] T040 [C] Implement All/General/Messages filters, reminder types, owner-specific message routes, deterministic timing display and truthful delivery status in apps/mobile/lib/features/scheduling/reminders_page.dart.
+- [x] T041 [C] Preserve general editor and message-owner workflows; reuse accepted D5 lifecycle evidence and add privacy/timing/owner-route projection regressions in apps/mobile/test/features/reminders_page_test.dart.
+- [x] T042 [C] Verify Calendar settings, root-only navigation, Android Back and reminder projection using focused tests and the installed app; record evidence in acceptance-status.md.
 
 ## D10.6.D — Care and Cycle (depends on A–B)
 

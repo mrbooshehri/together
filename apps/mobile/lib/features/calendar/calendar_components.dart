@@ -16,6 +16,7 @@ class CalendarModeControls extends StatelessWidget {
     required this.dateSystem,
     required this.onYearViewChanged,
     required this.onDateSystemChanged,
+    required this.onOpenSettings,
   });
 
   final int year;
@@ -23,44 +24,49 @@ class CalendarModeControls extends StatelessWidget {
   final CalendarDateSystem dateSystem;
   final ValueChanged<bool> onYearViewChanged;
   final ValueChanged<CalendarDateSystem> onDateSystemChanged;
+  final VoidCallback onOpenSettings;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    children: [
-      SizedBox(
-        width: 90,
-        child: Text(
-          year.toString(),
-          style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: TogetherSpacing.x8,
+      children: [
+        SizedBox(
+          width: constraints.maxWidth < 380 ? constraints.maxWidth : 240,
+          child: TogetherSegmentedControl<bool>(
+            semanticLabel: 'Calendar view',
+            selected: yearView,
+            segments: const [
+              TogetherSegmentOption(value: false, label: 'Month'),
+              TogetherSegmentOption(value: true, label: 'Year'),
+            ],
+            onSelected: onYearViewChanged,
+          ),
         ),
-      ),
-      TogetherSegmentedControl<bool>(
-        semanticLabel: 'Calendar view',
-        selected: yearView,
-        segments: const [
-          TogetherSegmentOption(value: false, label: 'Month'),
-          TogetherSegmentOption(value: true, label: 'Year'),
-        ],
-        onSelected: onYearViewChanged,
-      ),
-      TogetherSegmentedControl<CalendarDateSystem>(
-        key: const ValueKey('calendar-date-system-selector'),
-        semanticLabel: 'Calendar date system',
-        selected: dateSystem,
-        segments: const [
-          TogetherSegmentOption(
-            value: CalendarDateSystem.gregorian,
-            label: 'Gregorian',
-          ),
-          TogetherSegmentOption(
-            value: CalendarDateSystem.jalali,
-            label: 'Jalali',
-          ),
-        ],
-        onSelected: onDateSystemChanged,
-      ),
-    ],
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text('$year', style: Theme.of(context).textTheme.labelMedium),
+            Text(
+              dateSystem == CalendarDateSystem.gregorian
+                  ? 'Gregorian'
+                  : 'Jalali',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+        IconButton(
+          key: const ValueKey('calendar-settings'),
+          tooltip: 'Calendar settings',
+          visualDensity: VisualDensity.compact,
+          onPressed: onOpenSettings,
+          icon: const Icon(Icons.tune_rounded),
+        ),
+      ],
+    ),
   );
 }
 

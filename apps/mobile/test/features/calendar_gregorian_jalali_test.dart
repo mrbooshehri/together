@@ -78,6 +78,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+      await tester.pumpAndSettle();
       await tester.tap(_dateSystemSegment('Jalali'));
       await tester.pumpAndSettle();
       expect(find.text('Farvardin'), findsOneWidget);
@@ -102,6 +104,8 @@ void main() {
         const Offset(0, 600),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+      await tester.pumpAndSettle();
       await tester.tap(_dateSystemSegment('Gregorian'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Year'));
@@ -113,6 +117,8 @@ void main() {
       await tester.tap(find.text('Year'));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+      await tester.pumpAndSettle();
       await tester.tap(_dateSystemSegment('Jalali'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous year'));

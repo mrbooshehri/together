@@ -50,7 +50,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   };
   late final Map<AppDestination, NavigatorObserver> _destinationObservers = {
     for (final destination in AppDestination.values)
-      destination: _DestinationStackObserver(_syncActiveRootDepth),
+      destination: _DestinationStackObserver(
+        () => _syncActiveRootDepth(destination),
+      ),
   };
   final planningNavigator = GlobalKey<NavigatorState>();
   final spaceNavigator = GlobalKey<NavigatorState>();
@@ -133,9 +135,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     });
   }
 
-  void _syncActiveRootDepth() {
+  void _syncActiveRootDepth(AppDestination changedDestination) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || changedDestination != selected) return;
       final next = navigators[selected]?.currentState?.canPop() ?? false;
       if (nested != next) setState(() => nested = next);
     });
@@ -281,8 +283,26 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openReminders() => _pushContextPage(
     name: '/calendar/reminders',
-    builder: (_) => RemindersPage(application: sessions, onBack: back),
+    builder: (_) => RemindersPage(
+      application: sessions,
+      onBack: back,
+      onOpenMessage: openMessageReminderOwner,
+    ),
   );
+
+  void openMessageReminderOwner(UuidV4 messageId) {
+    final safe = MediaQuery.paddingOf(context);
+    _pushContextPage(
+      name: '/messages/treasury/reminder-owner',
+      builder: (_) => MessageTreasuryPage(
+        application: sessions,
+        onBack: back,
+        onProfile: showProfile,
+        bottomPadding: safe.bottom + 24,
+        initialMessageId: messageId,
+      ),
+    );
+  }
 
   void openAboutHer() => _pushSpace(
     '/space/about-her',
@@ -607,6 +627,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         !planningVisible &&
         !spaceVisible &&
         !planningEditorVisible &&
+        !nested &&
         !activeRootHasChildren;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,

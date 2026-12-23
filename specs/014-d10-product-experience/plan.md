@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.5 are accepted. D10.6.A roots-only shell and four Quick Actions and D10.6.B shared design-system foundations are implemented and focused/runtime verified. D10.6.C is active; D–G and D10.7 remain pending.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.5 are accepted. D10.6.A–C are implemented and focused/runtime verified. D10.6.D Care/Cycle is active; E–G and D10.7 remain pending.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 

@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.5 owner decisions accepted; D10.6.A–B implemented and focused verified; D10.6.C active
+**Status**: D10.5 owner decisions accepted; D10.6.A–C implemented and focused/runtime verified; D10.6.D active
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing

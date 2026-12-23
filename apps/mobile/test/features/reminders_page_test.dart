@@ -6,12 +6,100 @@ import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/reminder_models.dart';
+import 'package:together/domain/message_reminder.dart';
+import 'package:together/domain/personal_message.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/reminders_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets(
+    'message reminders appear without exposing message content and open their owner',
+    (tester) async {
+      final now = DateTime.utc(2026, 12, 17, 12);
+      final app = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      final messageId = UuidV4.parse('12345678-1234-4234-8234-000000000051');
+      app.messages.save(
+        PersonalMessage(
+          id: messageId,
+          title: 'Private synthetic title',
+          body: 'Private synthetic body',
+          category: MessageCategory.builtIn(MessageBuiltInCategory.justBecause),
+          privateNote: null,
+          occasionId: null,
+          status: MessageStatus.saved,
+          createdAt: UtcInstant.fromDateTime(now),
+          modifiedAt: UtcInstant.fromDateTime(now),
+        ),
+        isNew: true,
+      );
+      await app.scheduling.saveMessageReminder(
+        MessageReminder.specificDate(
+          id: UuidV4.parse('12345678-1234-4234-8234-000000000052'),
+          messageId: messageId,
+          date: LocalDate(2026, 12, 25),
+          time: LocalTime(10, 30),
+          timeZoneId: TimeZoneId.parse('UTC'),
+          createdAt: UtcInstant.fromDateTime(now),
+          modifiedAt: UtcInstant.fromDateTime(now),
+        ),
+        now: UtcInstant.fromDateTime(now),
+        currentTimeZone: TimeZoneId.parse('UTC'),
+      );
+      UuidV4? opened;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RemindersPage(
+              application: app,
+              onBack: () {},
+              onOpenMessage: (id) => opened = id,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Message reminder'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Message reminder'), findsOneWidget);
+      expect(find.textContaining('Dec 25, 2026'), findsOneWidget);
+      expect(find.textContaining('10:30'), findsOneWidget);
+      expect(find.text('Private synthetic title'), findsNothing);
+      expect(find.text('Private synthetic body'), findsNothing);
+      await tester.tap(find.text('Message reminder'));
+      expect(opened, messageId);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('reminder-filter-general')),
+      );
+      await tester.tap(find.byKey(const ValueKey('reminder-filter-general')));
+      await tester.pumpAndSettle();
+      expect(find.text('Message reminder'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('reminder-filter-messages')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Message reminder'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Message reminder'), findsOneWidget);
+      expect(
+        (await app.scheduling.watchMessageReminders(messageId).first),
+        hasLength(1),
+      );
+    },
+  );
+
   testWidgets('general reminder saves a deterministic interval definition', (
     tester,
   ) async {
@@ -32,8 +120,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('No reminders yet.'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('No reminders yet.'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add a general reminder'));
     await tester.tap(find.text('Add a general reminder'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Plan a small surprise');
@@ -115,6 +209,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add an occasion reminder'));
     await tester.tap(find.text('Add an occasion reminder'));
     await tester.pumpAndSettle();
     expect(find.text('1 hour before'), findsNothing);
@@ -228,6 +323,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Earlier reminder'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Earlier reminder'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Coming up'),

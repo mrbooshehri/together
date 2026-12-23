@@ -391,6 +391,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('navigation-dock-surface')),
+        findsNothing,
+      );
+      expect(find.byTooltip('Quick actions'), findsNothing);
       expect(find.text('Reminders'), findsOneWidget);
       expect(
         find.textContaining('Delivery is not scheduled yet.'),
@@ -802,6 +807,13 @@ void main() {
 
     expect(
       find.byKey(const ValueKey('calendar-date-system-selector')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('calendar-date-system-selector')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -1011,6 +1023,11 @@ void main() {
       expect(
         find.textContaining('Delivery is not scheduled yet.'),
         findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text('No reminders yet.'),
+        240,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('No reminders yet.'), findsOneWidget);
 

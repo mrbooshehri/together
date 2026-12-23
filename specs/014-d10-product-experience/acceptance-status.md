@@ -1,8 +1,8 @@
 # D10 Acceptance Status
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.C — Calendar and unified Reminders
+**Active package:** D10.6.D — Care and Cycle
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -10,6 +10,7 @@
 **D10.5 status:** Owner-approved; DD-01–DD-13 and the UX constitution are normative
 **D10.6.A status:** Implemented and focused/runtime verified
 **D10.6.B status:** Implemented and focused/runtime verified
+**D10.6.C status:** Implemented, focused-tested and runtime-verified at checkpoint pending
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -35,7 +36,7 @@
 | D10.5 Concepts and owner approval | **Accepted** | Owner explicitly approved consolidated decisions DD-01–DD-13, constitution, and implementation sequence in current authorization. |
 | D10.6.A Shell, navigation and Quick Actions | **Accepted at focused runtime boundary** | See criteria below; package source/test/runtime evidence recorded in progress and handover. |
 | D10.6.B Shared design-system foundations | **Accepted at component/runtime boundary** | See criteria below; grouped-row app-wide adoption continues through dependent feature packages. |
-| D10.6.C Calendar and unified Reminders | **Active** | Begins after accepted shell and shared foundations; canonical owner constraints remain binding. |
+| D10.6.C Calendar and unified Reminders | **Implemented, focused/runtime verified** | Compact Calendar settings and the shared read index preserve separate reminder owners; see C criteria below. |
 | D10.6.D–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
 | D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
 
@@ -104,9 +105,20 @@ The explicit authorization in the current owner request accepts the approved dec
 | B-AC-004 Short sheet content uses a shared keyboard-aware, root-modal presentation | **Pass, focused runtime** | Quick Actions now uses `TogetherSheetFrame`; existing root modal helper remains in use. Widget tests exercise viewInsets; installed emulator confirmed the frame and four actions after hot reload. |
 | B-AC-005 Theme, semantics, RTL and scaling remain supported | **Pass, component** | Tests cover light/dark, RTL, 2× text, selected/disabled semantics and no layout exceptions. Full screen pixel inspection remains unavailable under FLAG_SECURE. |
 
+## D10.6.C acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| C-AC-001 Calendar controls use one compact Month/Year selector and a secondary settings action | **Pass, focused/runtime** | Focused Calendar regression tests pass. Installed app hierarchy shows the compact Month/Year control and a Calendar settings action; settings exposes date-system choice and existing source management. Gregorian/Jalali mapping tests pass, preserving the selected canonical day. |
+| C-AC-002 General and message-linked reminders are discoverable from one privacy-safe index while retaining their canonical owners | **Pass, focused/runtime** | RemindersPage reads general definitions and MessageReminder records through their separate providers with All/General/Messages filters. Message rows show no authored title/body/note and identify Message Treasury as owner. Focused test and live Messages-filter empty state verify projection behavior. |
+| C-AC-003 Reminder status and timing are truthful and deterministic | **Pass, focused** | Explicit dates show configured local date/time; relative dates resolve only through the canonical occasion; missing occasions show “Timing unavailable.” Message rows state delivery is not scheduled. Stable ID tie-break and existing D5 lifecycle evidence are reused. |
+| C-AC-004 Owner workflows and navigation remain intact | **Pass, focused/runtime** | General editor/actions are unchanged. Message-linked rows open Message Treasury with the canonical authored message details selected. Calendar → Reminders hides root dock/FAB and Android Back returns to Calendar with them restored. |
+| C-AC-005 No duplicate repository, message content or delivery behavior is introduced | **Pass, source review** | No merged repository or occurrence-writing code was added. Index is read-only and has no notification scheduler calls. Production persistence and normal delivery gates remain closed. |
+| C-AC-006 Focused regressions and scoped analysis pass | **Pass** | Reminders, shell, Calendar regression, Gregorian/Jalali and source navigator suites passed; `flutter analyze` passed. Existing focused tests cover Calendar scaling and source navigation. |
+
 ## Preserved status
 
 - D0–D9 remain accepted at the recorded boundaries. The D9 matrix and checkpoint are unchanged.
 - Production persistence and normal notification delivery remain gated; this audit does not affect their status.
 - SEC-008, system-backup, holiday licensing, physical-device and release requirements remain outstanding/deferred as recorded in their authoritative documents.
-- No application source, app data, setting, permission or security control was changed. This execution is documentation/design analysis only; no emulator controls were used.
+- D10.6.A–C include approved application changes using session/synthetic data only. The existing app was updated through the managed development session without clearing data; no owner setting, permission or security control changed. `FLAG_SECURE` remains enabled. Full screenshot-based visual acceptance is still unavailable.

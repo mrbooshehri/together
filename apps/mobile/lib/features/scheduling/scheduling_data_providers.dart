@@ -166,6 +166,17 @@ final reminderOccurrencesProvider =
       return ref.watch(reminderRepositoryProvider).watchOccurrences(key.$2);
     });
 
+final allMessageRemindersProvider =
+    StreamProvider.family<List<MessageReminder>, ApplicationSessions>((
+      ref,
+      app,
+    ) {
+      if (_useSession(ref, app)) {
+        return app.scheduling.watchAllMessageReminders();
+      }
+      return ref.watch(messageReminderRepositoryProvider).watchAll();
+    });
+
 /// Builds a bounded civil-day window of reminder occurrences for the shared
 /// Reminders/Calendar schedule. It materializes pending occurrence records
 /// only; it never schedules platform notifications.
