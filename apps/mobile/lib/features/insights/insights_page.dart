@@ -192,15 +192,6 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             TogetherShellHeader(onProfile: widget.onProfile),
             const SizedBox(height: TogetherSpacing.x32),
             Text('Insights.', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              'The little things add up.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context)
-                    .extension<TogetherPalette>()!
-                    .secondaryText,
-              ),
-            ),
             const SizedBox(height: TogetherSpacing.x24),
             _ReportingPeriodSelector(
               selected: _kind,

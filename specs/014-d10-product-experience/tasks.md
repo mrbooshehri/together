@@ -83,11 +83,11 @@
 
 ## D10.6.F — Today, Planning and Insights (depends on A–B)
 
-- [ ] T052 [F] Apply day-first hierarchy to Today without changing canonical Agenda, suggestions or Recorded Action semantics in apps/mobile/lib/features/today/.
-- [ ] T053 [F] Apply focused collection/workspace patterns to Planning while preserving canonical task/progress/budget and origin-aware save/cancel behavior in apps/mobile/lib/features/scheduling/.
-- [ ] T054 [F] Apply summary-first hierarchy to Insights while preserving calculations, periods, goals, history and reports in apps/mobile/lib/features/insights/.
-- [ ] T055 [F] Add focused tests for projections, empty states, correction/deletion consistency and action truthfulness in apps/mobile/test/features/.
-- [ ] T056 [F] Verify Today → Agenda/Planning → action history/Insights workflows in the installed app.
+- [x] T052 [F] Apply day-first hierarchy to Today without changing canonical Agenda, suggestions or Recorded Action semantics in apps/mobile/lib/features/today/.
+- [x] T053 [F] Apply focused collection/workspace patterns to Planning while preserving canonical task/progress/budget and origin-aware save/cancel behavior in apps/mobile/lib/features/scheduling/.
+- [x] T054 [F] Apply summary-first hierarchy to Insights while preserving calculations, periods, goals, history and reports in apps/mobile/lib/features/insights/.
+- [x] T055 [F] Add focused tests for projections, empty states, correction/deletion consistency and action truthfulness in apps/mobile/test/features/.
+- [x] T056 [F] Verify Today → Agenda/Planning → action history/Insights workflows in the installed app.
 
 ## D10.6.G — Remaining feature experience consistency (depends on B–F)
 
@@ -106,4 +106,4 @@
 
 ## Explicit stop point
 
-D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A is active; remaining package dependencies are recorded above. D10.7 is final integration and acceptance. Stop at the D10 acceptance boundary; do not activate production gates or release.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–F are complete at their recorded boundaries; G and D10.7 remain. Stop at the D10 acceptance boundary; do not activate production gates or release.

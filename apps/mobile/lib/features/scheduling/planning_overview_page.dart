@@ -84,14 +84,7 @@ final class PlanningOverviewPageState
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text('Planning', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              'Make time for what matters.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
             const SizedBox(height: TogetherSpacing.x24),
-            _PlanningIntroduction(onNewPlan: _openPlanTypeSelection),
-            const SizedBox(height: TogetherSpacing.x32),
             plans.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: TogetherSpacing.x24),
@@ -159,88 +152,109 @@ final class PlanningOverviewPageState
           ),
         ),
         const SizedBox(height: TogetherSpacing.x12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const ValueKey('planning-search'),
-                controller: _searchController,
-                onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search plans',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          key: const ValueKey('planning-clear-search'),
-                          tooltip: 'Clear search',
-                          onPressed: () => setState(_searchController.clear),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
+        if (plans.isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TogetherButton(
+              key: const ValueKey('planning-new-plan'),
+              label: 'New plan',
+              leading: Icons.add_rounded,
+              onPressed: _openPlanTypeSelection,
+            ),
+          ),
+        if (plans.isNotEmpty) ...[
+          const SizedBox(height: TogetherSpacing.x8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('planning-search'),
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search plans',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('planning-clear-search'),
+                            tooltip: 'Clear search',
+                            onPressed: () => setState(_searchController.clear),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: TogetherSpacing.x8),
-            IconButton.filledTonal(
-              key: const ValueKey('planning-filter-sort'),
-              tooltip: 'Filter and sort plans',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: () => _openFilters(),
-              icon: Icon(
-                hasActiveFilters || _sortOption != _PlanSortOption.upcomingFirst
-                    ? Icons.filter_alt_rounded
-                    : Icons.tune_rounded,
+              const SizedBox(width: TogetherSpacing.x8),
+              IconButton.filledTonal(
+                key: const ValueKey('planning-filter-sort'),
+                tooltip: 'Filter and sort plans',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => _openFilters(),
+                icon: Icon(
+                  hasActiveFilters ||
+                          _sortOption != _PlanSortOption.upcomingFirst
+                      ? Icons.filter_alt_rounded
+                      : Icons.tune_rounded,
+                ),
+              ),
+            ],
+          ),
+          if (_statusFilters.isNotEmpty) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (
+                    var index = 0;
+                    index < activeStatuses.length;
+                    index++
+                  ) ...[
+                    if (index > 0) const SizedBox(width: TogetherSpacing.x8),
+                    InputChip(
+                      key: ValueKey(
+                        'planning-active-status-${activeStatuses[index].name}',
+                      ),
+                      label: Text(_planStatusLabel(activeStatuses[index])),
+                      deleteIcon: const Icon(Icons.close_rounded),
+                      onDeleted: () => setState(() {
+                        _statusFilters = {..._statusFilters}
+                          ..remove(activeStatuses[index]);
+                      }),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
-        ),
-        if (_statusFilters.isNotEmpty) ...[
-          const SizedBox(height: TogetherSpacing.x8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var index = 0; index < activeStatuses.length; index++) ...[
-                  if (index > 0) const SizedBox(width: TogetherSpacing.x8),
-                  InputChip(
-                    key: ValueKey(
-                      'planning-active-status-${activeStatuses[index].name}',
-                    ),
-                    label: Text(_planStatusLabel(activeStatuses[index])),
-                    deleteIcon: const Icon(Icons.close_rounded),
-                    onDeleted: () => setState(() {
-                      _statusFilters = {..._statusFilters}
-                        ..remove(activeStatuses[index]);
-                    }),
-                  ),
-                ],
-              ],
+          _PlanFilters(
+            selected: _typeFilter,
+            onSelected: (filter) => setState(() => _typeFilter = filter),
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          if (plans.isNotEmpty) ...[
+            Semantics(
+              key: const ValueKey('planning-match-count'),
+              liveRegion: true,
+              label: 'Showing ${filtered.length} of ${plans.length} plans',
+              child: Text(
+                'Showing ${filtered.length} of ${plans.length} plans',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
-          ),
+            const SizedBox(height: TogetherSpacing.x12),
+          ],
         ],
-        _PlanFilters(
-          selected: _typeFilter,
-          onSelected: (filter) => setState(() => _typeFilter = filter),
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
-        Semantics(
-          key: const ValueKey('planning-match-count'),
-          liveRegion: true,
-          label: 'Showing ${filtered.length} of ${plans.length} plans',
-          child: Text(
-            'Showing ${filtered.length} of ${plans.length} plans',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: TogetherSpacing.x12),
         if (plans.isEmpty)
           TogetherEmptyState(
             icon: Icons.calendar_month_outlined,
             title: 'Every moment starts somewhere.',
             description: 'Plan something small for this week, or something special for months from now.',
             action: TogetherButton(
-              label: 'Create your first plan',
+              key: const ValueKey('planning-create-first-plan'),
+              label: 'New plan',
               leading: Icons.add_rounded,
               onPressed: _openPlanTypeSelection,
             ),
@@ -418,78 +432,6 @@ final class PlanningOverviewPageState
         application: widget.application,
         planId: plan.id,
         onProfile: widget.onProfile,
-      ),
-    ),
-  );
-}
-
-final class _PlanningIntroduction extends StatelessWidget {
-  const _PlanningIntroduction({required this.onNewPlan});
-
-  final VoidCallback onNewPlan;
-
-  @override
-  Widget build(BuildContext context) => TogetherGradientCard(
-    gradient: TogetherGradient.care,
-    padding: const EdgeInsets.all(TogetherSpacing.card),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const _CalendarHeartIcon(size: 24),
-            const SizedBox(width: TogetherSpacing.x8),
-            Flexible(
-              child: Text(
-                'Look ahead',
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: TogetherColors.ink),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
-        Text(
-          'Something to look forward to.',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(color: TogetherColors.ink),
-        ),
-        const SizedBox(height: TogetherSpacing.x8),
-        Text(
-          'From little moments to unforgettable occasions.',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: TogetherColors.ink),
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
-        TogetherButton(
-          label: 'New plan',
-          leading: Icons.add_rounded,
-          onPressed: onNewPlan,
-        ),
-      ],
-    ),
-  );
-}
-
-final class _CalendarHeartIcon extends StatelessWidget {
-  const _CalendarHeartIcon({this.size = 22});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Calendar with a heart',
-    child: SizedBox.square(
-      dimension: size + 4,
-      child: Stack(
-        children: [
-          Icon(Icons.calendar_month_outlined, size: size),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Icon(Icons.favorite, size: size * 0.48),
-          ),
-        ],
       ),
     ),
   );

@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Every moment starts somewhere.'), findsOneWidget);
-    expect(find.text('Create your first plan'), findsOneWidget);
+    expect(find.text('New plan'), findsOneWidget);
     expect(find.text('No plans match this filter.'), findsNothing);
 
     await tester.tap(find.text('New plan'));

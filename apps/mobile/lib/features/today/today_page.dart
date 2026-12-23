@@ -197,6 +197,48 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         : (scheduledRecords?.plans.length ?? 0) == 0
         ? 'No plans yet. Make time for what matters.'
         : '${scheduledRecords!.plans.length} saved plans. Make time for what matters.';
+    final todayScheduleSection = Column(
+      key: const ValueKey('today-day-first-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(
+          title: s.yourDay,
+          trailing: 'View agenda',
+          onTrailing: () => widget.onAgenda?.call(now, agenda),
+        ),
+        const SizedBox(height: 12),
+        if (scheduleState?.hasError ?? false)
+          TogetherErrorState(
+            title: 'Today’s schedule is unavailable.',
+            message: 'Your saved records have not been changed.',
+            retryLabel: 'Open Calendar',
+            onRetry: widget.onCalendar,
+          )
+        else if ((scheduleState?.isLoading ?? false) &&
+            scheduledRecords == null)
+          const TogetherCard(
+            child: TogetherLoadingState(label: 'Loading today’s schedule'),
+          )
+        else if (todayItems.isEmpty)
+          const TogetherEmptyState(
+            icon: Icons.calendar_today_outlined,
+            title: 'Nothing scheduled for today.',
+            description: 'Your selected day has no scheduled Together records.',
+          )
+        else
+          TogetherCard(
+            key: const ValueKey('today-your-day'),
+            child: Column(
+              children: [
+                for (var index = 0; index < todayItems.length; index++) ...[
+                  if (index > 0) const Divider(),
+                  _todayAgendaTile(todayItems[index], agenda),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
     final children = <Widget>[
       TogetherShellHeader(onProfile: widget.onProfile),
       if (!demo && _onboardingCompleted == false) ...[
@@ -244,11 +286,15 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       const SizedBox(height: 24),
       _TodayHeading(date: now, onCalendar: widget.onCalendar),
       const SizedBox(height: 16),
-      _YourPlansEntry(onTap: widget.onPlanning, description: plansDescription),
+      todayScheduleSection,
       const SizedBox(height: 32),
-      _Header(title: s.featuredGesture),
+      _Header(
+        key: const ValueKey('today-featured-section'),
+        title: s.featuredGesture,
+      ),
       const SizedBox(height: 12),
       _Featured(
+        key: const ValueKey('today-featured-suggestion'),
         completed: completed,
         snoozed: snoozed,
         demo: demo,
@@ -316,22 +362,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             ),
           ],
         ),
-        const SizedBox(height: 32),
-        _Header(
-          title: s.yourDay,
-          trailing: 'View agenda',
-          onTrailing: () => widget.onAgenda?.call(now, agenda),
-        ),
-        const SizedBox(height: 12),
-        TogetherCard(
-          child: Column(
-            children: [
-              for (var index = 0; index < todayItems.length; index++) ...[
-                if (index > 0) const Divider(),
-                _todayAgendaTile(todayItems[index], agenda),
-              ],
-            ],
-          ),
+        const SizedBox(height: 24),
+        _YourPlansEntry(
+          key: const ValueKey('today-plans-entry'),
+          onTap: widget.onPlanning,
+          description: plansDescription,
         ),
         const SizedBox(height: 32),
         _Header(
@@ -361,43 +396,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       children.addAll([
         const SizedBox(height: 32),
         _Header(
-          title: s.yourDay,
-          trailing: 'View agenda',
-          onTrailing: () => widget.onAgenda?.call(now, agenda),
-        ),
-        const SizedBox(height: 12),
-        if (scheduleState?.hasError ?? false)
-          TogetherErrorState(
-            title: 'Today’s schedule is unavailable.',
-            message: 'Your saved records have not been changed.',
-            retryLabel: 'Open Calendar',
-            onRetry: widget.onCalendar,
-          )
-        else if ((scheduleState?.isLoading ?? false) &&
-            scheduledRecords == null)
-          const TogetherCard(
-            child: TogetherLoadingState(label: 'Loading today’s schedule'),
-          )
-        else if (todayItems.isEmpty)
-          const TogetherEmptyState(
-            icon: Icons.calendar_today_outlined,
-            title: 'Nothing scheduled for today.',
-            description: 'Your selected day has no scheduled Together records.',
-          )
-        else
-          TogetherCard(
-            key: const ValueKey('today-your-day'),
-            child: Column(
-              children: [
-                for (var index = 0; index < todayItems.length; index++) ...[
-                  if (index > 0) const Divider(),
-                  _todayAgendaTile(todayItems[index], agenda),
-                ],
-              ],
-            ),
-          ),
-        const SizedBox(height: 32),
-        _Header(
+          key: const ValueKey('today-looking-ahead-section'),
           title: 'Looking ahead',
           trailing: 'View calendar',
           onTrailing: widget.onCalendar,
@@ -409,7 +408,14 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           onOpenCalendar: widget.onCalendar,
         ),
         const SizedBox(height: 32),
+        _YourPlansEntry(
+          key: const ValueKey('today-plans-entry'),
+          onTap: widget.onPlanning,
+          description: plansDescription,
+        ),
+        const SizedBox(height: 32),
         _Header(
+          key: const ValueKey('today-recent-moments-section'),
           title: 'Little moments',
           trailing: 'Insights',
           onTrailing: widget.onInsights,
@@ -460,12 +466,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               ],
             ],
           ),
-        ),
-        const SizedBox(height: 32),
-        TogetherEmptyState(
-          icon: Icons.auto_awesome_outlined,
-          title: s.emptyTodayTitle,
-          description: s.emptyTodayDescription,
         ),
       ]);
     }
@@ -628,7 +628,11 @@ final class _LookingAhead extends StatelessWidget {
 }
 
 final class _YourPlansEntry extends StatelessWidget {
-  const _YourPlansEntry({required this.onTap, required this.description});
+  const _YourPlansEntry({
+    super.key,
+    required this.onTap,
+    required this.description,
+  });
 
   final VoidCallback onTap;
   final String description;
@@ -751,7 +755,12 @@ class _TodayHeading extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title, this.trailing, this.onTrailing});
+  const _Header({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.onTrailing,
+  });
   final String title;
   final String? trailing;
   final VoidCallback? onTrailing;
@@ -767,6 +776,7 @@ class _Header extends StatelessWidget {
 
 class _Featured extends StatelessWidget {
   const _Featured({
+    super.key,
     required this.completed,
     required this.snoozed,
     required this.demo,

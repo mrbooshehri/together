@@ -52,6 +52,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Done'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
@@ -420,7 +422,7 @@ void main() {
   testWidgets('Today explains and dismisses a saved upcoming occasion', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -499,7 +501,7 @@ void main() {
   testWidgets('Today shows canonical records in the agenda section', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -559,6 +561,22 @@ void main() {
     );
     expect(find.text('Nothing scheduled for today.'), findsNothing);
     expect(find.text('Your day'), findsOneWidget);
+    final pageChildKeys = tester.allElements
+        .map((element) => element.widget.key)
+        .whereType<ValueKey<String>>()
+        .map((key) => key.value)
+        .toList();
+    int sectionIndex(String key) => pageChildKeys.indexOf(key);
+    final scheduleIndex = sectionIndex('today-day-first-section');
+    final featuredIndex = sectionIndex('today-featured-section');
+    final lookingAheadIndex = sectionIndex('today-looking-ahead-section');
+    final plansIndex = sectionIndex('today-plans-entry');
+    final recentIndex = sectionIndex('today-recent-moments-section');
+    expect(scheduleIndex, greaterThanOrEqualTo(0));
+    expect(featuredIndex, greaterThan(scheduleIndex));
+    expect(lookingAheadIndex, greaterThan(featuredIndex));
+    expect(plansIndex, greaterThan(lookingAheadIndex));
+    expect(recentIndex, greaterThan(plansIndex));
     expect(tester.takeException(), isNull);
   });
 }

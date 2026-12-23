@@ -76,12 +76,9 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
-    final calendarScroll = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position;
-    calendarScroll.jumpTo(calendarScroll.maxScrollExtent);
+    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calendar sources'));
+    await tester.tap(find.text('Manage calendar sources'));
     await tester.pumpAndSettle();
 
     expect(find.text('Together activities'), findsOneWidget);

@@ -13,6 +13,8 @@
 **D10.6.C status:** Implemented, focused-tested and runtime-verified at checkpoint `547997e`
 **D10.6.D status:** Implemented; focused tests and root/secondary runtime paths pass; Cycle-record runtime states remain unverified
 **D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
+**D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
+**D10.6.G status:** Pending
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -41,7 +43,8 @@
 | D10.6.C Calendar and unified Reminders | **Accepted at focused runtime boundary** | Compact Calendar settings and the shared read index preserve separate reminder owners; see C criteria below. Checkpoint `547997e`. |
 | D10.6.D Care and Cycle | **Implemented, partially verified** | Care hub, dedicated Care Kit and Activity Library routes, and existing Cycle privacy/ownership paths are retained. The isolated runtime Cycle-record state sequence (empty/visible/concealed/deletion) remains outstanding under T047; do not claim package acceptance yet. |
 | D10.6.E Your Space and Settings | **Implemented, focused/runtime boundary** | Grouped destination cards and the four Settings group labels are in source. 143 combined shell/Care tests passed; the live app showed grouped Your Space and allowed entry to Settings without changing preferences. Full runtime traversal remains for D10.7. |
-| D10.6.F–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
+| D10.6.F Today, Planning and Insights | **Pass, focused/runtime boundary** | Day-first Today order, focused Planning collection/empty state and summary-first Insights are implemented. Five focused suites pass 80 tests; analyzer is clean. Runtime verified Today → Agenda, Planning, Activity History and Insights with the dock only on roots. No synthetic data or preferences changed. |
+| D10.6.G Remaining feature experience consistency | **Pending** | Remaining screen-category review and shared-pattern corrections are next. |
 | D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
 
 ## D10.2 acceptance criteria
@@ -138,6 +141,17 @@ The explicit authorization in the current owner request accepts the approved dec
 | E-AC-002 Settings organization uses the four approved groups and retains existing controls | **Implemented, source/test** | Personalization, Privacy & security, Notifications & calendar, and Data & information headings are present. Appearance, app lock and timeout, Lock now, notification permission, Calendar and Data management callbacks remain on existing owners. No privacy toggle or gate behavior changed. |
 | E-AC-003 Focused integrated regression passes | **Pass** | Combined shell/Care suite passed 143 tests; scoped analyzer and formatting checks are clean. |
 | E-AC-004 Installed app grouping and Back/return behavior | **Partial runtime** | The existing emulator showed grouped Your Space rows and entered Settings; no settings/permission value was changed. Full traversal of each destination/control and return state remains for D10.7. |
+
+## D10.6.F acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| F-AC-001 Today presents the selected day’s actual Agenda before suggestions, then Looking ahead, Plans and recent actions | **Pass, focused/runtime** | Today now has one canonical schedule section directly after its date heading; duplicate schedule and repeated empty-attention copy were removed. Focused test checks section order from the widget tree and synthetic Agenda projection. ADB accessibility hierarchy showed the same order and the dock below scroll content. |
+| F-AC-002 Today completion/suggestions remain separate from logged actions | **Pass, regression** | Existing regression verifies marking a suggestion complete creates no Recorded Action. It passed with the updated layout. No completion or action semantics changed. |
+| F-AC-003 Planning uses a focused collection and keeps local creation within the collection | **Pass, focused/runtime** | Removed the large generic introduction card and redundant subtitle. The collection keeps canonical search/filter/sort and empty-state creation; populated collections get one compact local New plan action. Existing plan creation, filters, date, progress and cancel suites pass. Emulator entry/back showed Planning without the root dock and the concise empty state. |
+| F-AC-004 Insights is summary-first and retains truthful metrics and secondary destinations | **Pass, focused/runtime** | Removed the duplicate tagline above the “Your thoughtfulness” summary. Period controls, calculations, unavailable/zero distinction, Goals, Activity History and Reports remain. Focused Insights tests pass; emulator showed period controls then summary and navigated to Activity History. |
+| F-AC-005 Focused suite, analysis, formatting and diff checks | **Pass** | Today demo/integrity, Today suggestions, Planning overview, app shell and Insights suites passed **80 tests, 0 failures**; flutter analyze reported no issues; changed Dart files formatted and git diff --check passed. |
+| F-AC-006 Installed integrated paths | **Pass, synthetic/empty runtime** | On existing emulator-5554, actual Today → Agenda → Back, Today → Planning → Back, Today → Activity History and dock → Insights transitions were exercised through taps/Android Back and accessibility hierarchy. Secondary destinations had Back and no dock; root destinations restored the dock. No records, settings or permissions were changed. |
 
 ## Preserved status
 

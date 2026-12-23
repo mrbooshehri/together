@@ -15,7 +15,6 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
 import 'package:together/features/care/care_activity_adapter.dart';
 import 'package:together/features/care/care_preferences_model.dart';
-import 'package:together/features/scheduling/planning_overview_page.dart';
 import "package:together/main.dart";
 
 void scrollToEnd(WidgetTester tester, Finder scrollable) {
@@ -106,44 +105,14 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
     expect(find.text('Planning'), findsOneWidget);
     expect(find.text('Every moment starts somewhere.'), findsOneWidget);
 
-    final simpleFilterFinder = find.byKey(
-      const ValueKey('planning-filter-simple'),
-    );
-    await tester.ensureVisible(simpleFilterFinder);
-    await tester.ensureVisible(simpleFilterFinder);
-    await tester.pumpAndSettle();
-    await tester.tap(simpleFilterFinder);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('planning-search')),
-      'remember this search',
-    );
-    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('planning-status-option-draft')),
-    );
-    final nameSort = find.byKey(const ValueKey('planning-sort-nameAZ'));
-    await tester.ensureVisible(nameSort);
-    await tester.tap(nameSort);
-    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
-    await tester.pumpAndSettle();
-    final planningScroll = find
-        .descendant(
-          of: find.byType(PlanningOverviewPage),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.drag(planningScroll, const Offset(0, 1000));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    tester
+    final todayScroll = tester
         .state<ScrollableState>(
           find
               .descendant(
@@ -152,50 +121,26 @@ void main() {
               )
               .first,
         )
-        .position
-        .jumpTo(0);
+        .position;
+    final todayOffset = todayScroll.pixels;
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    await tester.tap(find.text('New plan'));
     await tester.pumpAndSettle();
-    expect(find.text('Make the little things count.'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('today-your-plans')),
-      160,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const PageStorageKey('today')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
+    expect(find.text('Simple plan'), findsOneWidget);
+    expect(find.text('Special plan'), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<TextField>(find.byKey(const ValueKey('planning-search')))
-          .controller
-          ?.text,
-      'remember this search',
+      await application.scheduling.watchPlans(MomentPlanQuery()).first,
+      isEmpty,
     );
-    expect(
-      find.byKey(const ValueKey('planning-active-status-draft')),
-      findsOneWidget,
-    );
-    final simpleFilterPill = tester.widget<TogetherFilterPill>(
-      find.byKey(const ValueKey('planning-filter-simple')),
-    );
-    expect(simpleFilterPill.selected, isTrue);
-    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile &&
-            widget.value.toString() == '_PlanSortOption.nameAZ' &&
-            widget.selected,
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('planning-apply-filters')));
-    await tester.pumpAndSettle();
+    expect(find.byType(TogetherAppShell), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
+    expect(todayScroll.pixels, todayOffset);
     expect(tester.takeException(), isNull);
   });
 
@@ -266,6 +211,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('1 saved plans'),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('today')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('1 saved plans'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -285,11 +240,13 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Create your first plan'));
+    await tester.ensureVisible(find.text('New plan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create your first plan'));
+    await tester.tap(find.text('New plan'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
     await tester.pumpAndSettle();
@@ -377,7 +334,7 @@ void main() {
     );
     await tester.tap(find.text("Insights").last);
     await tester.pumpAndSettle();
-    expect(find.text("The little things add up."), findsOneWidget);
+    expect(find.text("Insights."), findsOneWidget);
   });
 
   testWidgets(
@@ -508,7 +465,7 @@ void main() {
         .position
         .jumpTo(0);
     await tester.pumpAndSettle();
-    expect(find.text('The little things add up.'), findsOneWidget);
+    expect(find.text('Insights.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets("four Quick Actions and appearance work", (tester) async {
