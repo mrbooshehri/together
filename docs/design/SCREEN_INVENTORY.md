@@ -1,5 +1,7 @@
 # Screen inventory
 
+> **Current D10.1 inventory:** The current source-backed inventory, route entry points and evidence gaps are recorded in [`specs/014-d10-product-experience/ux-audit.md`](../../specs/014-d10-product-experience/ux-audit.md). The detailed inventory below is an R0 historical baseline; later D0–D9 work supersedes its statuses. This pointer preserves the historical design record without treating it as current implementation evidence.
+
 Current implementation notes describe the verified source at R0's baseline (`a96d1c6`); older milestone notes remain historical when a later acceptance supersedes them. The four-destination shell is implemented. Planning now includes plan creation/details/task management, Special Plan milestones, Timeline and Budget through P3.5. Onboarding, dedicated occasions/reminders/availability/Settings workflows and a Your Space destination are not implemented. The target inventory below is approved direction, not implementation status.
 
 ## R0 source-backed screen and component inventory

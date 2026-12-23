@@ -1,0 +1,134 @@
+# Feature Specification: D10 — Product Experience & Design System Coherence
+
+**Feature Branch**: `014-d10-product-experience`  
+**Created**: 2026-12-23  
+**Status**: D10.1 UX audit complete; D10.2–D10.7 not started  
+**Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
+
+## User Scenarios & Testing
+
+### User Story 1 — Understand the current experience before changing it (Priority: P1; active D10.1)
+
+As a Together user, I can move among the product’s ordinary destinations and complete meaningful journeys without avoidable confusion about where I am, what matters, or what an action will do. Before proposing a design change, the product team needs a source-backed, experience-wide account of the current application, known friction and evidence gaps.
+
+**Why this priority**: D10 must preserve accepted functionality and Together’s privacy-first, offline-first, AI-free and human-centered identity. An audit is needed before concepts or implementation can be selected.
+
+**Independent Test**: A reviewer can use the current screen/navigation inventory and issue register to identify ordinary destinations, source-backed experience issues, confidence/evidence limitations and the journeys affected without treating tests as proof of UX quality.
+
+**Acceptance Scenarios**:
+
+1. **Given** the normal application routes and current design references, **When** a reviewer follows the audit inventory, **Then** every root destination, secondary destination and shared interaction surface is accounted for.
+2. **Given** an issue in the register, **When** the reviewer examines its entry, **Then** it includes affected screen, observation, evidence, principle, affected journey, severity, priority and proposed direction, and distinguishes confirmed behavior from hypothesis or preference.
+3. **Given** the existing emulator with the normal Together application installed, **When** non-destructive inspection is available, **Then** the audit records only the observed runtime scope and does not change application data, settings or security controls.
+4. **Given** areas concealed by `FLAG_SECURE` or not reached in prior runtime evidence, **When** the audit closes, **Then** those evidence gaps are explicit and no visual acceptance is claimed.
+
+### User Story 2 — Assess journeys across Together (Priority: P2; planned D10.2)
+
+As a user, I can complete journeys around occasions, thoughtful activities, shared time, personal information, reminders, plans and recorded actions with a clear understanding of entry, progress, ownership and return.
+
+**Independent Test**: Each owner-approved scenario has a current-state journey map and identified friction points before any design is selected.
+
+**Acceptance Scenarios**:
+
+1. **Given** the seven requested user scenarios, **When** journey analysis is complete, **Then** every journey shows entry points, page/sheet transitions, key decisions, completion/cancel paths and canonical destination.
+2. **Given** accepted D0–D9 behavior, **When** a journey is documented, **Then** it preserves accepted outcomes and existing privacy/security gates.
+
+### User Story 3 — Clarify information architecture and navigation (Priority: P2; planned D10.3)
+
+As a user, I can predict how destinations relate, where actions live, and how Back or dismissal returns me to the prior context.
+
+**Independent Test**: A navigation proposal maps each approved destination and cross-feature entry to a destination owner and a return contract, with unresolved choices called out.
+
+**Acceptance Scenarios**:
+
+1. **Given** current routes and user journeys, **When** information architecture is reviewed, **Then** each proposed change traces to a documented user outcome and preserves the approved four-destination shell unless separately approved.
+2. **Given** uncertain route ownership or return behavior, **When** the proposal is submitted, **Then** the uncertainty is surfaced for owner decision rather than silently resolved.
+
+### User Story 4 — Reconcile visual and interaction patterns (Priority: P3; planned D10.4)
+
+As a user, I encounter consistent hierarchy, controls, forms, feedback and responsive behavior while the existing Together visual identity remains recognizable.
+
+**Independent Test**: A pattern review compares representative screens and shared components against approved references, accessibility requirements and observed journey needs.
+
+**Acceptance Scenarios**:
+
+1. **Given** current component and screen implementations, **When** the review is complete, **Then** established strengths and demonstrated inconsistencies are separated from aesthetic preferences.
+2. **Given** a proposed pattern change, **When** evaluated, **Then** the rationale identifies affected destinations and cross-feature effects.
+
+### User Story 5 — Review and approve experience concepts (Priority: P1 gate; planned D10.5)
+
+As product owner, I can review specific experience concepts with their rationale, tradeoffs and affected accepted behavior before implementation begins.
+
+**Independent Test**: Each concept has explicit owner disposition and a traceable acceptance boundary before it enters implementation.
+
+**Acceptance Scenarios**:
+
+1. **Given** proposed UX concepts, **When** they are presented, **Then** no concept is represented as approved until the owner explicitly approves it.
+2. **Given** a rejected or deferred concept, **When** implementation planning continues, **Then** no source change implementing that concept is made.
+
+### User Story 6 — Implement approved improvements incrementally (Priority: P2; planned D10.6)
+
+As a user, I receive approved experience improvements in bounded increments without losing accepted D0–D9 behavior, canonical data ownership, privacy or security guarantees.
+
+**Independent Test**: Each implementation deliverable has scoped requirements, focused test coverage, integrated emulator evidence, regression results and an independent review.
+
+**Acceptance Scenarios**:
+
+1. **Given** an owner-approved concept, **When** an implementation unit is delivered, **Then** its complete journey works in the normal installed app and does not weaken existing gates.
+2. **Given** a change to shared navigation or design components, **When** regression verification runs, **Then** affected contexts, appearances, text scales and accessibility interactions remain usable.
+
+### User Story 7 — Accept an integrated experience (Priority: P2; planned D10.7)
+
+As a user, I can move across representative product journeys with consistent navigation, visual hierarchy and interaction behavior.
+
+**Independent Test**: The product owner reviews integrated journeys and accepts or records limitations against approved concepts.
+
+**Acceptance Scenarios**:
+
+1. **Given** the approved D10 implementation set, **When** integrated acceptance is performed, **Then** cross-feature journeys are verified on the existing emulator with preserved owner data and settings.
+2. **Given** remaining gated or unavailable behavior, **When** D10 closes, **Then** it is reported without waiving security, physical-device or release requirements.
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001**: D10 MUST improve product experience through evidence-based work on user journeys, information architecture, navigation, visual hierarchy and interaction consistency.
+- **FR-002**: D10 MUST preserve all accepted D0–D9 functionality and its acceptance evidence unless a concrete defect is separately demonstrated and the correction is in scope.
+- **FR-003**: The D10.1 audit MUST inventory every ordinary user-facing root and secondary destination, plus shared modal, editor, dialog and state patterns.
+- **FR-004**: Each registered issue MUST state affected screen, observed behavior, evidence, violated principle, affected user scenario, severity, priority and proposed direction.
+- **FR-005**: The audit MUST distinguish confirmed problems, hypotheses and aesthetic preferences and identify evidence gaps.
+- **FR-006**: The audit MUST evaluate all owner-listed scenarios: preparing for occasions, finding thoughtful activities, discovering shared time, remembering personal information, setting reminders, organizing plans and reviewing recorded actions.
+- **FR-007**: D10 MUST preserve Together’s Android-only, offline-first, AI-free, human-centered identity, canonical data ownership and existing privacy/security requirements.
+- **FR-008**: D10.1 MUST be read-only for application source and runtime state. No source redesign, data mutation, preference/permission change, destructive runner or security-control change is permitted.
+- **FR-009**: D10.5 MUST obtain explicit owner approval for proposed experience concepts before implementation of those concepts.
+- **FR-010**: D10 work MUST be delivered as bounded, sequentially accepted work packages: audit, journeys, IA/navigation, design patterns, owner-approved concepts, implementation and integrated acceptance.
+- **FR-011**: Production persistence and normal notification delivery MUST remain gated until existing mandatory security acceptance is complete.
+- **FR-012**: Physical-device evidence and release approval MUST remain separate owner-reserved requirements; D10 MUST not waive them.
+
+### D10.1 Active Acceptance Criteria
+
+- **AC-001**: The audit contains a current screen/navigation inventory with route ownership and primary entry path for all normal destinations.
+- **AC-002**: Every issue entry includes all required fields and evidence confidence.
+- **AC-003**: App-wide consistency patterns and shared design-system strengths are recorded.
+- **AC-004**: All seven requested user scenarios are addressed.
+- **AC-005**: Runtime/visual coverage limitations and non-destructive emulator inspection results are explicit.
+- **AC-006**: No application source files or user data/settings are changed.
+- **AC-007**: D10.2–D10.7 remain planned and unstarted, with owner approval required before concept implementation.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- **SC-001**: Every normal root/secondary destination and shared interaction surface identified in current source is represented in the audit inventory.
+- **SC-002**: 100% of numbered issues include the nine required audit fields: affected screen, observation, evidence, principle, scenario, severity, priority, proposed direction and confidence/status.
+- **SC-003**: All seven owner-specified user scenarios appear in the audit’s journey coverage map.
+- **SC-004**: The audit reports zero source or runtime data/settings mutations during D10.1.
+- **SC-005**: Every future implementation concept has an owner approval gate identified before D10.6.
+
+## Assumptions
+
+- D10 is a new product-experience milestone after accepted D0–D9 and before production security completion and feature freeze, as directed by the owner.
+- D10.1 may establish the milestone-level outline while executing only the audit package; later packages require their own bounded scope and acceptance evidence.
+- Existing design and navigation documents include historical snapshots. Current source and explicitly accepted runtime evidence determine the present-state inventory.
+- Visual inspection that would require disabling `FLAG_SECURE` is unavailable and will not be attempted.
+- No preferred redesign is implied by the three known owner observations; D10.5 remains the approval point for concepts.

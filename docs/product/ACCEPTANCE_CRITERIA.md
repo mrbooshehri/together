@@ -1,5 +1,18 @@
 # Acceptance criteria
 
+## D10.1 — Product Experience & Design System Coherence UX audit (complete at audit boundary)
+
+**Starting baseline:** accepted D0–D9 checkpoint `6a9d69b`. **D10 milestone:** in progress. This D10.1 status records completion of the authorized read-only UX audit only; it is not owner acceptance of a redesign or completion of D10.
+
+- [x] Inventory normal roots, secondary destinations, collections, editors/details, settings, dialogs, shared states and route entry paths from current source.
+- [x] Register UX findings with affected screen, behavior, evidence, principle, scenario, severity, priority, proposed direction and confidence/status.
+- [x] Review all seven requested scenarios and document app-wide patterns, preserved design strengths and owner decisions.
+- [x] Record runtime and visual evidence gaps. `FLAG_SECURE` was not changed; no screenshot review is claimed.
+- [x] Preserve accepted D0–D9 records and keep the change read-only for application source and runtime state.
+- D10.2–D10.7 remain unstarted; D10.5 owner approval is required before D10.6.
+
+Evidence: [`specs/014-d10-product-experience/ux-audit.md`](../../specs/014-d10-product-experience/ux-audit.md), [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). D10.1 is ready for owner review.
+
 ## D8 — Product readiness — 2026-12-23
 
 The approved independently achievable D8 user-facing scope is accepted at its documented boundary. Requirement-by-requirement statuses and evidence are recorded in [`specs/012-d8-product-readiness/acceptance-status.md`](../../specs/012-d8-product-readiness/acceptance-status.md). The Settings → Calendar status route now opens existing Calendar controls; focused app-shell tests passed and the installed app exposed the existing date-system and source controls. Installed Data management accurately disables backup/restore while production persistence is gated. C1 authentication/concealment, C2 encrypted lifecycle and synthetic backup/restore, and C3 permission-management evidence were reused without repeating accepted workflows.
