@@ -785,6 +785,85 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Care activity details opens canonical Reminders and Back preserves activity',
+    (tester) async {
+      await tester.pumpWidget(_returningUserApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock Together'));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TogetherAppShell)),
+      );
+      final application = container.read(applicationSessionsProvider).sessions;
+      const activityName = 'Synthetic preparation reminder route';
+      const preparationNotes = 'Keep the synthetic notes exactly as written.';
+      final now = DateTime(2026, 12, 23);
+      final activity = createCareActivityDefinition(
+        id: '00000000-0000-4000-8000-000000000910',
+        name: activityName,
+        category: ActivityCategory.preparation,
+        context: CareContext.everydayCare,
+        requiresPreparation: true,
+        preparationNotes: preparationNotes,
+        createdAt: now,
+        lastModifiedAt: now,
+      );
+      expect(application.care.activities.create(activity, now: now), isNull);
+
+      await tester.tap(find.text('Care').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('care-segment-activities')));
+      await tester.pumpAndSettle();
+      expect(find.text('Care activities.'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(activityName),
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byKey(
+                const PageStorageKey<String>('care-activities-library'),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.text(activityName));
+      await tester.pumpAndSettle();
+
+      expect(find.text(preparationNotes), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('activity-detail-open-reminders')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('activity-detail-open-reminders')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('activity-detail-open-reminders')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reminders'), findsOneWidget);
+      expect(
+        find.textContaining('Delivery is not scheduled yet.'),
+        findsOneWidget,
+      );
+      expect(find.text('No reminders yet.'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Care activities.'), findsOneWidget);
+      expect(find.text(activityName), findsOneWidget);
+      final recovered = application.care.activities.activities.single;
+      expect(recovered.id, activity.id);
+      expect(recovered.preparationNotes, preparationNotes);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Your Space opens the shared general activity library', (
     tester,
   ) async {

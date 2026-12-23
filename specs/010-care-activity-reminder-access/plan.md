@@ -37,6 +37,7 @@ apps/mobile/lib/features/care/care_page.dart
 apps/mobile/lib/features/care/care_activities_page.dart
 apps/mobile/lib/features/care/care_activity_details.dart
 apps/mobile/test/features/care_activities_page_test.dart
+apps/mobile/test/shell/app_shell_test.dart
 ```
 
 **Structure Decision**: Extend existing callback navigation and detail presentation; add no repository, model or screen.

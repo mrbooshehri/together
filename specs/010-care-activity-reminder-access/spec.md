@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: D6 implementation in progress; installed-app acceptance blocked
+**Status**: Accepted at the bounded D6 navigation scope
 
 **Input**: User-authorized D6 continuation: close the approved Care Activity-to-reminder navigation gap while preserving user authorship, existing reminder ownership and disabled delivery.
 
@@ -55,7 +55,9 @@ When reviewing a saved Care activity and its preparation notes, a user can open 
 
 ## Runtime acceptance record
 
-The focused widget acceptance passes, and scoped analysis reports no issues. The updated debug package was installed with data-preserving `adb install -r`; Together remained installed and Calendar/notification permission grants remained unchanged. Through the installed app, opening a synthetic activity from Care → Activities showed the existing details controls but not **Open reminders**. Therefore SC-001 through SC-003 are not accepted at the integrated runtime boundary. The discrepancy is isolated to the installed Care navigation composition; the action's standalone widget test does not establish that the normal app route passes its callback. No reminder was created and no notification work was invoked. The synthetic activity was session-only and disappeared on app hot restart. Production persistence and normal delivery remain gated.
+Tracing confirmed the callback chain: the app shell passes the existing `openReminders` callback to `CarePage`; Care → Activities passes it to `CareActivitiesPage`; and the details sheet renders **Open reminders** only when the callback is non-null. The normal route passed the callback after a fresh route was opened on the rebuilt managed app. The earlier missing-action observation was not reproducible after restoring the current managed debug app and reopening Care → Activities in a fresh route. On a smaller 600 dp host-test viewport, the action is below the sheet viewport, so the app-shell regression explicitly scrolls it into view before tapping.
+
+Focused verification passed: the app-shell test exercises Care → Activities → Activity Details → Reminders → Back, verifies the synthetic preparation note remains unchanged, the manager is empty, and no reminder was created. Scoped analysis and format checks report no issues. On the existing API 36 emulator, a fresh debug APK was built and installed with data-preserving `adb install -r` under the normal Together package. With a synthetic activity requiring preparation, the live accessibility tree exposed **Open reminders** and its preparation note. Tapping the action opened the canonical Reminders page, which displayed **No reminders yet** and **Delivery is not scheduled yet**. Back returned to Care Activities; reopening the activity showed the same preparation note and action. The activity was deleted through the app UI. Calendar and notification permissions remained granted; no permission prompt or notification was triggered. Production persistence and normal delivery remain gated.
 
 ## Assumptions
 
