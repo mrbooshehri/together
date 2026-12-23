@@ -137,6 +137,7 @@ As a user, I can move across representative product journeys with consistent nav
 - **DS-AC-003**: A prioritized set of concrete D10.5 concepts describes alternatives, tradeoffs and accepted behavior affected; concepts remain unselected.
 - **DS-AC-004**: Rules preserve Together’s existing identity and accepted privacy, data-ownership, consent and security requirements.
 - **DS-AC-005**: Missing visual/TalkBack/runtime evidence is recorded; no pixel-verified acceptance is claimed while screenshots remain unavailable under FLAG_SECURE.
+- **DS-AC-006**: Owner observations added after D10.2–D10.4 acceptance are represented as supplemental design backlog items; they do not rewrite accepted evidence or imply a selected design.
 
 ## Success Criteria
 

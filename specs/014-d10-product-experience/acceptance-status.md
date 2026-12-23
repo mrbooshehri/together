@@ -2,11 +2,12 @@
 
 **Date:** 2026-12-23  
 **D10 milestone:** Established; in progress  
-**Active packages:** D10.2, D10.3, D10.4 — coordinated bounded design analysis
+**Active package:** D10.5 — owner review of prepared design concepts
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
-**D10.2 status:** Complete from source and accepted evidence; owner acceptance requested
-**D10.3 status:** Complete as candidate IA/navigation proposal; no model selected
-**D10.4 status:** Complete as proposed pattern rules; no design selected
+**D10.2 status:** Owner accepted at checkpoint 7d1926a
+**D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
+**D10.4 status:** Owner accepted at checkpoint 7d1926a; no design selected
+**D10.5 status:** Concrete concepts and interaction flows prepared for review; selection and approval pending
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -26,10 +27,10 @@
 | Package | Status | Acceptance boundary |
 |---|---|---|
 | D10.1 UX audit | **Complete** | Read-only, evidence-based audit published; no design selected. |
-| D10.2 Scenario-driven journeys | **Analysis complete; owner acceptance requested** | Seven current journeys and target recommendations in journeys.md; no usability measures or research claims. |
-| D10.3 IA/navigation review | **Proposal complete; owner acceptance requested** | Current/proposed IA, four model comparison, full dock/Quick Actions matrices and tradeoffs in information-architecture.md; no model selected. |
-| D10.4 Design-system/interaction review | **Proposal complete; owner acceptance requested** | Shared rules, DS-01–DS-09 register and D10.5 concept shortlist in interaction-review.md. |
-| D10.5 Concepts and owner approval | **Not started; approval gate** | No concept becomes approved absent explicit owner decision. |
+| D10.2 Scenario-driven journeys | **Owner accepted at 7d1926a; supplemental Cycle journey added** | Original seven journeys preserved; J8 Cycle management adds the owner-requested optional and sensitive domain to the journey record. |
+| D10.3 IA/navigation review | **Owner accepted at 7d1926a; backlog refined** | Cycle restored in candidate Care IA; Quick Actions alternatives and grouped Your Space/Settings candidates added. No final model selected. |
+| D10.4 Design-system/interaction review | **Owner accepted at 7d1926a; concepts prepared** | New specific review concepts build on accepted rules; no final design selected. |
+| D10.5 Concepts and owner approval | **Concept preparation complete; owner selection pending** | design-concepts.md offers concrete visual/flow alternatives in the requested priority order. Owner approval is still required before implementation. |
 | D10.6 Approved design implementation | **Not started** | Bounded implementation only after D10.5 approval. |
 | D10.7 Integrated acceptance | **Not started** | Runtime and cross-feature acceptance after implementation. |
 
@@ -61,6 +62,17 @@
 | DS-AC-003 Actionable owner concepts | **Pass** | Eight concrete concept briefs include alternatives and tradeoffs; all remain unselected. |
 | DS-AC-004 Identity and established behavior preserved | **Pass** | Rules retain Together’s established visual identity, offline/privacy constraints, canonical ownership, accepted D0–D9 outcomes and security gates. |
 | DS-AC-005 Visual limitations disclosed | **Pass** | No screenshot/pixel review was made while FLAG_SECURE remains enabled; design rules are proposals, not pixel-verified findings. |
+
+## D10.5 preparation criteria (selection not accepted)
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| C5-AC-001 Concepts are ordered by owner priority | **Pass** | design-concepts.md covers shell/Quick Actions, shared hierarchy, Calendar/Care/Cycle, Your Space/Settings, then remaining feature journeys. |
+| C5-AC-002 Cycle management is represented | **Pass** | J8, candidate Care IA, Cycle states, record/history/settings flow and independent deletion are documented without weakening consent or concealment. |
+| C5-AC-003 Quick Actions has real alternatives | **Pass** | Four-action candidate and capture-first, broad-four, seven-grouped and contextual alternatives are compared; none is an approved inventory. |
+| C5-AC-004 Your Space and Settings grouping is actionable | **Pass** | Two Your Space grouping concepts and the four requested Settings groups are sketched with all current features/controls accounted for. |
+| C5-AC-005 No final concept is selected | **Pass** | All alternatives are explicitly review-only. D10.5 owner decisions remain open; D10.6 is not started. |
+| C5-AC-006 Additional observations are traceable | **Pass** | DS-10–DS-12 record Cycle placement, global Quick Actions scope and grouped Your Space/Settings as owner observations, separate from D10.1 findings. |
 
 ## Preserved status
 

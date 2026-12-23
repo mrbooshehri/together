@@ -36,6 +36,9 @@
 | DS-07 | UX-008/009 scan density | Establish page purpose → summary (only if useful) → primary action → content order; remove no content without journey evidence. | Preparation, activities, personal records | P2 | Hypothesis; no pixel audit performed. |
 | DS-08 | UX-010 form modes | Consistent page-vs-modal threshold, keyboard, validation, dirty cancel and action footer rules. | J1/J2/J4/J5/J6 | P2 | Pattern exists, evidence uneven. |
 | DS-09 | UX-011 accessible states | Consistent semantics, focus, contrast and reachable controls under TalkBack, RTL, themes, large text and keyboard. | All seven | P2 | Evidence gap; not an observed defect. |
+| DS-10 | Owner observation: Cycle absent from proposed IA | Keep optional Cycle under Care, with privacy-safe overview and explicit routes to details/history, record management and settings. Do not duplicate consent, concealment or deletion elsewhere. | Supplemental J8 | P1 | Omission in candidate map confirmed; placement is a concept decision, not a feature defect. |
+| DS-11 | Owner observation: global Quick Actions is broad | Treat global actions as a small, predictable quick-capture set or explicitly grouped menu; route other creation to clearly labeled owner destinations. | J1/J4/J5/J7 and all shell contexts | P1 | Seven actions and mixed route semantics are source-confirmed; “oversized” is a product-owner observation, not a measurement. |
+| DS-12 | Owner observation: Your Space/Settings grouping | Group related rows within shared collection cards; retain every named feature, setting, gate disclosure and control. | J3/J4/J7 and settings journeys | P2 | Individual destination cards and current headings are source-confirmed; scan inefficiency is an owner-observed hypothesis. |
 
 ## Proposed concept shortlist for D10.5
 

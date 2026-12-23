@@ -15,7 +15,8 @@
     │   ├── General Reminders
     │   └── Device calendar sources
     ├── Care — permanent
-    │   ├── Overview
+    │   ├── Overview → optional Cycle summary → Cycle details/history
+    │   │             └── Cycle settings / consent / concealment / independent deletion
     │   ├── Care Kit
     │   ├── Activities segment → pushed Activities page
     │   └── General Reminders
@@ -45,7 +46,8 @@ This organizes by user intent while preserving existing owners. It is a proposal
     ├── Calendar · dates and scheduled records
     │   └── Month/year navigation / date-system preference / occasions / general reminders / sources
     ├── Care · prepare and discover
-    │   └── Overview / Care Kit / Activity Library
+    │   ├── Overview / Care Kit / Activity Library
+    │   └── Optional Cycle care → consent-safe overview / details-history / record management / settings
     ├── Insights · reflect and review
     │   └── Goals / reports / history projections
     ├── Planning workspace · occasion preparation
@@ -53,7 +55,62 @@ This organizes by user intent while preserving existing owners. It is a proposal
     └── Your Space · personal records and settings
         └── About her / Availability / Activity History / Message Treasury / Settings
 
-Message-linked reminders remain authored-message-owned. A shared wayfinding surface must preserve that source and type; it must not duplicate records or message content.
+Message-linked reminders remain authored-message-owned. A shared wayfinding surface must preserve that source and type; it must not duplicate records or message content. Cycle remains an optional Care-owned sensitive domain with consent, concealment and independent deletion.
+
+## Your Space and Settings grouping concepts
+
+The current Your Space page uses a separate large card for each destination. A grouped-list-card concept could reduce repeated card chrome while retaining every destination and clear tap target:
+
+    YOUR SPACE
+    About her
+      About her                           >
+
+    YOUR LIBRARY
+      Message Treasury                    >
+      Saved Ideas                         >
+      Activity Library                    >
+
+    PERSONAL ROUTINES
+      Availability                        >
+      Activity History                    >
+
+    SETTINGS
+      Settings                            >
+
+This is one grouping candidate. Another is keeping About her as a distinct feature card and grouping only the six other entries. The owner should compare scan clarity, familiar destination labels, accessibility semantics and whether Activity Library belongs primarily in Care. Do not remove any route or change its canonical owner.
+
+Settings grouping candidate:
+
+    PERSONALIZATION
+      Appearance                          [System / Light / Dark]
+
+    PRIVACY & SECURITY
+      Application lock                    [status]
+      Background and sensitive-content concealment [always-on status disclosure]
+      Session-only and production-gate disclosure
+
+    NOTIFICATIONS & CALENDAR
+      Notifications                       [permission status / system settings]
+      Calendar                            [controls / read-only sources]
+
+    DATA & INFORMATION
+      Data management                     [gate disclosure]
+      About Together                      >
+
+All existing controls, Android authentication behavior, permission workflow, Calendar settings, data-management disclosure, About destination and Cycle-specific privacy controls remain. Cycle consent/concealment/deletion stay in Care; the Privacy & Security group can link/explain this ownership without duplicating those controls. Exact grouping and row-vs-inline-control placement require owner review.
+
+## Quick Actions scope comparison
+
+The current seven-row sheet mixes capture, navigation and feature-specific creation: Log a gesture, Create reminder, Plan a moment, Write a message, Save an idea, Remember something and Add an occasion. Several choices open a destination rather than immediately capture a record. The current composition is source-confirmed; “oversized secondary navigation” is an owner concern, not a usability measurement.
+
+| Candidate | Global actions | Destination-local creation | Benefit | Tradeoff / question |
+|---|---|---|---|---|
+| Owner-proposed four-action shortlist | Log an action; Create reminder; Plan a moment; Remember something | Write a message in Message Treasury; Save an idea in Saved Ideas; Add an occasion in Calendar | Smaller global menu, retaining broad capture and organization intents | Still combines capture and navigation; “Create reminder” currently opens the Reminders page. Confirm whether it is context-predictable and whether removed actions remain findable. |
+| Capture-focused shortlist | Log an action; Remember something; Save an idea | Reminder and occasion creation in Calendar; message creation in Message Treasury; plan creation in Planning | Global menu is explicitly for capturing/remembering; remaining actions live with their owners | Plan a moment can be a high-value cross-feature action and might become less discoverable. |
+| Journey grouping | Log an action; Remember something; Plan a moment; one “Add to calendar” entry | Calendar entry then explicit Occasion or Reminder type; Message Treasury owns writing; Saved Ideas owns saving ideas | Clearer data-owner route and type choice at Calendar | Adds one decision for occasion/reminder, which may be unnecessary for frequent capture. |
+| Keep seven, reorganize into two labeled groups | “Capture” rows and “Open a collection” rows | Same canonical destination links | Preserves reachability and makes action type explicit | Does not materially reduce menu length; grouping may retain excessive modal weight. |
+
+No action inventory is approved. Any choice must preserve predictable naming and route semantics, avoid Cycle data/actions in global quick capture, and provide clear labeled creation actions in Calendar, Planning, Message Treasury and Saved Ideas. Removed global actions need a findable destination-local counterpart.
 
 ## Proposed navigation concepts
 

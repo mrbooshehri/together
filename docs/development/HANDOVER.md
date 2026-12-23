@@ -1387,3 +1387,9 @@ The documentation checkpoint above is `5e53737`; this new runtime continuation n
 Starting from D10.1 audit checkpoint 6bee589, completed the owner-authorized scenario, IA/navigation and shared-interaction analysis under existing Spec Kit feature 014. Separate package criteria are in specs/014-d10-product-experience/acceptance-status.md. New artifacts are journeys.md, information-architecture.md and interaction-review.md. They contain seven current/target journeys, candidate IA, the four navigation-model comparison and complete current/candidate dock/Quick Actions visibility matrices, proposed consistency rules, UX-001–UX-011 traceability and D10.5 concept briefs.
 
 Status is analysis complete and owner acceptance requested. No design or nav model was selected. No app source or emulator state changed. D10.5 is the next owner-reserved decision; implementation/acceptance packages D10.6–D10.7 remain unstarted. D0–D9, production gates, FLAG_SECURE and owner settings are unchanged. Documentation-only change passed diff whitespace review.
+
+## D10.5 — Concept preparation (2026-12-23)
+
+The owner accepted D10.2–D10.4 at checkpoint 7d1926a. Added a supplemental Cycle journey and restored Cycle in candidate Care IA. The additional record preserves optionality, consent, concealment, independent deletion, estimates settings and canonical Cycle ownership. Quick Actions concepts compare the requested four-action candidate with capture-first, broad-four, seven-grouped and contextual alternatives. Your Space grouped-list and Settings four-group concepts account for all current routes, controls and security/gate disclosures. Prioritized visual sketches and interaction flows are in specs/014-d10-product-experience/design-concepts.md.
+
+D10.5 concepts are prepared but not selected or approved. No source, emulator, owner setting, data, permission or security state changed. D10.6/D10.7 remain unstarted. Stop at owner review.

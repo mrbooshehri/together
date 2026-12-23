@@ -34,6 +34,14 @@
 - [x] T021 Record D10.4 criteria, no-selection boundary and visual coverage limitations in acceptance-status.md.
 - [x] T022 Update D10 roadmap and development records and validate documentation-only scope for this analysis checkpoint.
 
+## D10.5 — Prepare concepts for owner review (no selection)
+
+- [x] T023 Restore optional Cycle management as a supplemental journey, candidate Care information-architecture subtree, and privacy-preserving state/record/settings flow in journeys.md and information-architecture.md.
+- [x] T024 Compare the owner-proposed four-action global Quick Actions candidate with alternative inventories and destination-local replacements in information-architecture.md and design-concepts.md.
+- [x] T025 Prepare grouped Your Space and Settings concepts that preserve all destinations, controls and disclosures in information-architecture.md and design-concepts.md.
+- [x] T026 Prepare concrete visual sketches and interaction flows in the owner-prioritized sequence in design-concepts.md.
+- [x] T027 Update Spec Kit status and roadmap/progress/handover records; preserve D0–D9 and all owner/security boundaries.
+
 ## Explicit stop point
 
-D10.2–D10.4 analysis is complete. D10.5 owner approval is required before selecting a design for implementation. D10.6 source work and D10.7 integrated implementation acceptance remain unstarted.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 concept materials are prepared for owner selection, but no concept has been selected or approved. Stop at the design-review boundary. No D10.6 source work or D10.7 integrated acceptance begins here.

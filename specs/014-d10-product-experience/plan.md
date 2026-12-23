@@ -4,9 +4,9 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1 completed as a read-only whole-app UX audit. This bounded execution completes D10.2 scenario analysis, D10.3 candidate IA/navigation review and D10.4 interaction/design-system rules. It is documentation/design analysis only. D10.5 concepts remain owner-review material; D10.6 implementation and D10.7 integrated acceptance are unstarted.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1 was accepted and D10.2–D10.4 were owner-accepted at checkpoint 7d1926a. The current bounded D10.5 work adds accepted owner observations and prepares concrete design concepts and interaction flows for review. It does not select or approve a final design. D10.6 implementation and D10.7 integrated acceptance remain unstarted.
 
-The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). They contain current journey maps, candidate target journeys, current/proposed IA, a complete dock/Quick Actions visibility matrix, a navigation-model comparison, proposed shared interaction rules, issue traceability and D10.5 concept briefs.
+The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
 ## Technical Context
 
@@ -34,10 +34,10 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | Package | Deliverable | Dependency / gate | Current status |
 |---|---|---|---|
 | D10.1 | Comprehensive product UX audit | Current source and recorded evidence | **Complete** |
-| D10.2 | Scenario-driven user journey analysis | D10.1 findings; bounded journey scenarios | Analysis complete; acceptance requested |
-| D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Proposal complete; acceptance requested |
-| D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Proposal complete; acceptance requested |
-| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals; owner decision required | Not started; owner review gate |
+| D10.2 | Scenario-driven user journey analysis | D10.1 findings; bounded journey scenarios | Owner accepted at 7d1926a |
+| D10.3 | Information architecture and navigation review | D10.2 journey evidence; preserve accepted navigation unless approved | Owner accepted at 7d1926a |
+| D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Owner accepted at 7d1926a |
+| D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals; owner decision required | Concepts prepared; selection pending |
 | D10.6 | Incremental implementation of approved designs | Only explicitly approved D10.5 concepts, each in bounded work | Not started |
 | D10.7 | Integrated product-experience acceptance | Approved implementations, preserved gates and emulator runtime checks | Not started |
 
@@ -57,9 +57,15 @@ See [research.md](./research.md). This audit requires no library/platform API de
 
 - journeys.md: seven source-grounded current journeys and proposed target journeys with uncertainty explicitly labeled.
 - information-architecture.md: current/candidate IA, all four navigation-model comparisons, current and candidate dock/Quick Actions visibility matrices, route/back/architecture implications and owner decisions.
-- interaction-review.md: proposed shared rules, DS-01–DS-09 register, prioritized D10.5 concept shortlist and tradeoffs.
+- interaction-review.md: proposed shared rules, DS-01–DS-12 register, prioritized D10.5 concept shortlist and tradeoffs.
 - acceptance-status.md: separate D10.2, D10.3 and D10.4 criteria and status.
 - No application code, design asset, app data, setting, permission, security control or emulator state is changed.
+
+## Phase 3 — D10.5 owner-review artifacts
+
+- design-concepts.md: prioritized visual/interaction concept board with alternatives, journey flows and open decisions; not a selected or approved design.
+- journeys.md and information-architecture.md: supplemental Cycle journey/IA; unchanged seven owner scenarios are retained.
+- No application source or runtime mutation is in scope. Owner decision is required to select concepts before D10.6.
 
 ## Project Structure
 
@@ -91,4 +97,4 @@ PROGRESS.md
 
 ## Stop condition
 
-Stop after D10.2, D10.3 and D10.4 are independently recorded as complete for the analysis boundary and their artifacts pass scope/evidence review. Present D10.5 decisions to the owner. Do not implement source or select a final navigation/visual design.
+Stop after presenting the concrete D10.5 alternatives for owner selection. Do not select or implement source. D10.6 and D10.7 remain unstarted until explicit concept approval.

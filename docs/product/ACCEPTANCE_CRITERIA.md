@@ -1,13 +1,14 @@
 # Acceptance criteria
 
-## D10.2–D10.4 — Journey, IA/navigation and interaction-pattern analysis
+## D10.5 — Prepared design-concept review
 
-This coordinated execution completes three separate analysis packages under Spec Kit feature 014. Package criteria and evidence are individually recorded in [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). Analysis completion is not approval of any redesign or navigation model.
+This owner-authorized concept-preparation execution builds on D10.2–D10.4, accepted at checkpoint 7d1926a. Package status and evidence are individually recorded in [D10 acceptance status](../../specs/014-d10-product-experience/acceptance-status.md). Preparation is not approval of any redesign, action inventory or navigation model.
 
-- D10.2 covers all seven journeys with current entry/route sequences, user intent, decisions, return behavior, costs/terminology, preserved strengths and proposed target journey; facts and hypotheses are distinguished.
-- D10.3 includes current and candidate information architecture, a comparison of the requested navigation models, current and proposed dock/Quick Actions visibility matrices across screen categories, and architecture, Back, state, safe-area and ownership tradeoffs.
-- D10.4 defines proposed shared rules across the requested design and interaction dimensions, maps UX-001–UX-011 into DS-01–DS-09, and supplies concrete D10.5 concept briefs with alternatives.
-- D10.5 remains the explicit owner decision point. D10.6 and D10.7 remain unstarted.
+- The seven accepted scenario journeys remain, with an additional source-grounded J8 supplemental Cycle journey. Candidate Care IA includes optional Cycle overview, details/history, record management and settings while retaining consent, concealment, independent deletion and canonical ownership.
+- Quick Actions compares the owner-proposed four-action shortlist with capture-first, broad-four, seven-grouped and contextual alternatives. No action inventory is approved; removed global actions retain clearly labeled destination-local paths.
+- Your Space and Settings concepts show grouped navigation candidates with all current features, settings controls and disclosures accounted for.
+- Concrete visual sketches and flows are ordered: global shell/Quick Actions, shared hierarchy/interactions, Calendar/Care/Cycle, Your Space/Settings, then remaining feature experiences.
+- D10.5 owner selection remains pending. D10.6 and D10.7 remain unstarted.
 - No application source or runtime state changed. No screenshot was captured or FLAG_SECURE changed. Production gates and all D0–D9 evidence remain intact.
 
 ## D10.1 — Product Experience & Design System Coherence UX audit (complete at audit boundary)

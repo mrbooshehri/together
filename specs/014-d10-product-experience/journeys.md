@@ -1,6 +1,6 @@
 # D10.2 — Scenario-driven user journey analysis
 
-**Status:** Analysis complete from current source and accepted evidence. No usability measurements or user-research findings are claimed.
+**Status:** Analysis complete from current source and accepted evidence. No usability measurements or user-research findings are claimed. Cycle management is added as an owner-requested supplemental journey; the original seven scenarios remain intact.
 **Inputs:** Accepted D10.1 audit; current app shell/routes and feature entry points; D0–D9 accepted behavior.
 **Boundary:** Journey descriptions report observable source behavior. Target journeys are proposals for D10.5 review, not approved designs.
 
@@ -135,6 +135,22 @@
 
 **Recommended target journey:** Keep one explicit action capture, one complete history owner and read-only insight projections; label each by intent and make correct/delete available from the record. Never treat silence or an unlogged action as a negative outcome.
 
+## J8 — Manage optional Cycle care (owner-requested supplemental journey)
+
+**Intent / expected outcome:** Decide whether to use Cycle care, control consent and concealment, optionally record/edit/delete personal cycle history, and understand any estimates without implying medical advice or making participation mandatory.
+
+**Current path (source-confirmed):** Care overview contains the Cycle card. When disabled or without consent, the card leads to Cycle settings/decision flow. With enabled consent, the card can open Cycle details/history. The card has a concealment control. Care → Cycle settings provides enable/consent decisions, estimate preferences, preparation-window settings and independent history deletion. Cycle details provide record management. Settings privacy copy points users to Care for Cycle consent, concealment and deletion.
+
+**Actions / decisions:** Choose whether to enable/consent; optionally choose estimates/settings; add or edit a record; review history/details; conceal/reveal Cycle information; independently delete history through its explicit confirmation; return to Care. These actions must remain separate from general settings and other Care data.
+
+**Discoverability / return:** Cycle is currently represented within the Care overview and as its own details/settings pages. A separate Cycle tab or Your Space destination would compete with its optional status and duplicate ways into sensitive information. The appropriate visibility of a minimal entry while disabled is an owner design decision; no desire for always-visible Cycle data is inferred.
+
+**Potential cost / terminology:** The disabled/consent state, ordinary empty state and concealed state must remain distinct and understandable. Whether the current card communicates these distinctions clearly is not established by this source-only review.
+
+**Strengths:** Optional participation; explicit consent; concealment; separate deletion; user-entered records; no inferred cycle state or partner-health interpretation; estimates can be disabled; canonical Cycle owner and Care integration.
+
+**Recommended target journey:** Keep Cycle under Care, with a privacy-safe overview that offers an explicit settings/consent route when disabled and an explicitly concealed summary when hidden. If enabled and visible, offer a clear route to history/record management and a stable separate settings route. Explain estimates as optional and keep record deletion independent. Validate the disabled, consented, concealed, empty, populated and deletion states with approved synthetic data before implementation.
+
 ## Cross-journey target principles for D10.5
 
 1. Make destination ownership and current context legible at transitions.
@@ -143,3 +159,4 @@
 4. Distinguish records that are related but canonically separate (occasion/plan, activity/recorded action, general/message-linked reminder, personal/shared availability).
 5. Communicate gated/unavailable state at the point of action without suggesting that permission or configuration activates a security-gated capability.
 6. Treat all journey costs as unmeasured until safely observed with approved UX research or instrument-free task walkthroughs.
+7. Treat Cycle as optional sensitive personal data: keep it in Care, honor consent and concealment, preserve independent history deletion and avoid surfacing details in global actions or unrelated summaries.
