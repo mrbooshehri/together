@@ -53,10 +53,10 @@
 
 ## D10.6.B — Shared design-system foundations (depends on A)
 
-- [ ] T034 [B] Implement reusable context headers, grouped-list cards, destination/settings/status/control/destructive rows and section/divider patterns in apps/mobile/lib/design_system/.
-- [ ] T035 [B] Implement reusable collection/empty/unavailable presentations, local creation affordance and editor action-footer patterns using existing design tokens in apps/mobile/lib/design_system/.
-- [ ] T036 [B] Add focused component tests for light/dark live updates, semantics, selected/disabled states, widths, large text, RTL, keyboard and modal behavior in apps/mobile/test/design_system/.
-- [ ] T037 [B] Verify shared patterns on the installed app and record acceptance evidence.
+- [x] T034 [B] Implement reusable grouped-list cards, destination/settings/status/control/destructive rows and section/divider patterns in apps/mobile/lib/design_system/; retain existing shared context-header patterns.
+- [x] T035 [B] Reuse existing collection/empty/unavailable and local-add components; add reusable responsive editor action footer and keyboard-aware TogetherSheetFrame in apps/mobile/lib/design_system/.
+- [x] T036 [B] Add focused component tests for live theme mode, semantics, selected/disabled states, narrow widths, large text, RTL, keyboard and modal behavior in apps/mobile/test/design_system/.
+- [x] T037 [B] Verify shared sheet pattern on the installed app and record acceptance evidence.
 
 ## D10.6.C — Calendar and unified Reminders (depends on A–B)
 

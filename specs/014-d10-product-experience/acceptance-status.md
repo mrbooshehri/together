@@ -2,13 +2,14 @@
 
 **Date:** 2026-12-23  
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.B — shared design-system foundations
+**Active package:** D10.6.C — Calendar and unified Reminders
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
 **D10.4 status:** Owner accepted at checkpoint 7d1926a; no design selected
 **D10.5 status:** Owner-approved; DD-01–DD-13 and the UX constitution are normative
 **D10.6.A status:** Implemented and focused/runtime verified
+**D10.6.B status:** Implemented and focused/runtime verified
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -33,8 +34,9 @@
 | D10.4 Design-system/interaction review | **Owner accepted at 7d1926a; concepts prepared** | New specific review concepts build on accepted rules; no final design selected. |
 | D10.5 Concepts and owner approval | **Accepted** | Owner explicitly approved consolidated decisions DD-01–DD-13, constitution, and implementation sequence in current authorization. |
 | D10.6.A Shell, navigation and Quick Actions | **Accepted at focused runtime boundary** | See criteria below; package source/test/runtime evidence recorded in progress and handover. |
-| D10.6.B Shared design-system foundations | **Active** | Existing shared components and token behavior are being assessed for the specified common patterns. |
-| D10.6.C–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
+| D10.6.B Shared design-system foundations | **Accepted at component/runtime boundary** | See criteria below; grouped-row app-wide adoption continues through dependent feature packages. |
+| D10.6.C Calendar and unified Reminders | **Active** | Begins after accepted shell and shared foundations; canonical owner constraints remain binding. |
+| D10.6.D–G Feature experience packages | **Pending** | Dependency order recorded in tasks.md; no completion claim. |
 | D10.7 Integrated acceptance | **Pending** | Requires D10.6.A–G and owner visual review where safe evidence is unavailable. |
 
 ## D10.2 acceptance criteria
@@ -91,6 +93,16 @@ The explicit authorization in the current owner request accepts the approved dec
 | A-AC-004 Removed global shortcuts remain locally reachable | **Pass** | App-shell tests tap local Add message, Add idea and Add occasion paths. |
 | A-AC-005 Modal, Back, root state and origin behavior | **Pass, focused** | App-shell tests cover modal occlusion, editor save/cancel, secondary Back and origin return; live Back returned from Activity Library to Care root. |
 | A-AC-006 Keyboard hides global navigation and focused controls remain usable | **Pass, focused** | On the emulator the reminder name field opened Android IME (`mInputShown=true`); the root modal resized above it and accessibility hierarchy contained no dock/FAB destinations. Android Back dismissed keyboard/editor and restored Care root/dock. |
+
+## D10.6.B acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| B-AC-001 Common grouped navigation/settings/control/status/destructive rows exist and share spacing and semantics | **Pass, component** | `TogetherGroupedSection`, `TogetherGroupedListCard` and `TogetherGroupedRow` expose typed row variants; automated tests cover enabled/disabled actions, status content, dividers and 48 dp hit targets. Screen adoption occurs in D10.6.C–G. |
+| B-AC-002 Shared collections, empty states, local creation and status use existing token-aware primitives | **Pass, retained** | Existing `TogetherCard`, `TogetherEmptyState`, `TogetherSectionHeader` and `TogetherAddButton` remain canonical. No screen-local replacement or dependency was added. |
+| B-AC-003 Shared editor footer adapts to narrow width and large text | **Pass, component/runtime** | Saved Ideas uses `TogetherEditorActionFooter`; widget regression verifies action order, touch size, wrap and callbacks at 280 dp/2× text. Installed-app Add idea showed Cancel/Save; Cancel returned to the empty collection with no write. |
+| B-AC-004 Short sheet content uses a shared keyboard-aware, root-modal presentation | **Pass, focused runtime** | Quick Actions now uses `TogetherSheetFrame`; existing root modal helper remains in use. Widget tests exercise viewInsets; installed emulator confirmed the frame and four actions after hot reload. |
+| B-AC-005 Theme, semantics, RTL and scaling remain supported | **Pass, component** | Tests cover light/dark, RTL, 2× text, selected/disabled semantics and no layout exceptions. Full screen pixel inspection remains unavailable under FLAG_SECURE. |
 
 ## Preserved status
 

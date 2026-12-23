@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.4 are accepted. D10.5 decisions are accepted by the owner in this execution. D10.6 proceeds in bounded dependency order; D10.6.A roots-only shell and four Quick Actions are implemented and verified. D10.6.B–G and D10.7 remain pending.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.5 are accepted. D10.6.A roots-only shell and four Quick Actions and D10.6.B shared design-system foundations are implemented and focused/runtime verified. D10.6.C is active; D–G and D10.7 remain pending.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -39,8 +39,9 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.4 | Design-system and interaction consistency review | D10.1–D10.3 evidence | Owner accepted at 7d1926a |
 | D10.5 | Proposed UX concepts and owner approval | D10.2–D10.4 proposals | **Owner decisions accepted** |
 | D10.6.A | Shell, navigation and Quick Actions | D10.5 DD-01–03 | **Implemented; verified** |
-| D10.6.B | Shared design-system foundations | D10.6.A | Pending |
-| D10.6.C–G | Feature experience packages | B; D/E/F dependencies as task list | Pending |
+| D10.6.B | Shared design-system foundations | D10.6.A | **Accepted at component/runtime boundary** |
+| D10.6.C | Calendar and unified Reminders | D10.6.A–B | **Active** |
+| D10.6.D–G | Feature experience packages | B; D/E/F dependencies as task list | Pending |
 | D10.7 | Integrated product-experience acceptance | D10.6.A–G | Pending |
 
 ## Phase 0 — Research findings

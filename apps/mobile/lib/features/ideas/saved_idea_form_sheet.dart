@@ -190,30 +190,15 @@ class _SavedIdeaFormSheetState extends ConsumerState<SavedIdeaFormSheet> {
                         TogetherSpacing.x24,
                         TogetherSpacing.x16,
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              key: const ValueKey('idea-cancel'),
-                              onPressed: _saving ? null : _requestClose,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: const Text('Cancel'),
-                            ),
-                          ),
-                          const SizedBox(width: TogetherSpacing.x12),
-                          Expanded(
-                            child: FilledButton(
-                              key: const ValueKey('idea-save'),
-                              onPressed: _saving ? null : _save,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: Text(_saving ? 'Saving…' : 'Save idea'),
-                            ),
-                          ),
-                        ],
+                      child: TogetherEditorActionFooter(
+                        secondaryKey: const ValueKey('idea-cancel'),
+                        secondaryLabel: 'Cancel',
+                        onSecondary: _requestClose,
+                        primaryKey: const ValueKey('idea-save'),
+                        primaryLabel: 'Save idea',
+                        savingLabel: 'Saving…',
+                        saving: _saving,
+                        onPrimary: _save,
                       ),
                     ),
                   ],

@@ -867,58 +867,6 @@ class PlaceholderPage extends StatelessWidget {
   }
 }
 
-class SheetFrame extends StatelessWidget {
-  const SheetFrame({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.children,
-    this.bottomPadding = 24,
-  });
-  final String title, description;
-  final List<Widget> children;
-  final double bottomPadding;
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * .85,
-    ),
-    child: SingleChildScrollView(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        24,
-        0,
-        24,
-        bottomPadding + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context)!.close,
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          Text(description),
-          const SizedBox(height: 16),
-          ...children,
-        ],
-      ),
-    ),
-  );
-}
-
 class QuickActionsSheet extends StatelessWidget {
   const QuickActionsSheet({super.key, required this.onSelected});
 
@@ -934,7 +882,7 @@ class QuickActionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
-    return SheetFrame(
+    return TogetherSheetFrame(
       title: s.quickTitle,
       description: s.quickDescription,
       children: [
@@ -1003,7 +951,7 @@ class ProfileSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppLocalizations.of(context)!;
     final mode = ref.watch(appearanceControllerProvider);
-    return SheetFrame(
+    return TogetherSheetFrame(
       title: s.profileTitle,
       description: s.profileDescription,
       bottomPadding: 16,
