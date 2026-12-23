@@ -1,5 +1,13 @@
 # Together development progress
 
+## D8 — Product readiness achievable scope accepted — 2026-12-23
+
+Spec Kit feature 012 records the complete requirement-level status. Existing orientation, Settings organization, appearance, optional authenticated lock and timeout, background concealment, notification permission/status, data management, encrypted backup/restore and repository lifecycle evidence were reused from accepted work. The Settings → Calendar status route was the confirmed disconnected workflow: it now offers **Open Calendar**, which selects the existing Calendar destination and its date-system/source controls. Focused shell tests passed **1/1** for the new route and **1/1** for Settings reachability.
+
+The managed Flutter session hot-reloaded successfully. On the existing API 36 emulator, installed Settings → Calendar → Open Calendar exposed the existing Gregorian/Jalali and Month/Year controls. Runtime read-only checks confirmed About Together’s accurate offline-first, AI-free and human-action explanation, and Data management’s disabled backup/restore controls plus closed-gate disclosure. Existing notification and Calendar grants, app installation, settings, app data and `FLAG_SECURE` were preserved. Runtime page size remained 16384. No accepted C1–C3 workflow was repeated.
+
+D8’s approved independently achievable user-facing scope is accepted. Production persistence and normal notification delivery remain gated; physical-device authentication/Keystore and Android system backup/data-transfer requirements remain deferred or blocked, not waived. Universal delete-all/global-retention behavior is deferred because no approved policy exists. The existing standalone Agenda widget fixture failures are recorded in the D9 regression backlog. D9 has not started.
+
 ## D7 — Today and Insights functional scope accepted — 2026-12-23
 
 Feature 011 records the D7 requirement-level matrix. Today dashboard, contextual thoughts, daily Agenda, Looking ahead, recent effective actions, explicit Quick Log, Activity History, Insights, Personal Goals, and monthly Reports are accepted at the synthetic/session boundary. Accepted C4 feature 007 evidence was reused without repeating the action create/correct/delete workflow.

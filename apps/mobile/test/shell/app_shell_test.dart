@@ -699,6 +699,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Settings Calendar status opens existing Calendar controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock Together'));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, spaceScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('your-space-settings')));
+    await tester.pumpAndSettle();
+
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, settingsScroll);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.text('Calendar'),
+      ),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.text('Calendar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(UnavailableDestinationPage), findsOneWidget);
+    expect(
+      find.text('Calendar access remains optional and read-only.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Open Calendar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('calendar-date-system-selector')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Remember something saves to the shared About her collection', (
     tester,
   ) async {

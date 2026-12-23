@@ -16,6 +16,10 @@ Deferred non-blocking visual refinements from the focused Your Space and Message
 
 # Backlog
 
+## D9 regression backlog
+
+- **Standalone Agenda widget fixture assumptions:** `apps/mobile/test/features/agenda_test.dart` has fixture failures unrelated to the accepted canonical Agenda state workflow. The test **“Today opens agenda and back returns to Today”** cannot find **“View agenda”** in its standalone setup. Several direct Agenda widget cases try to tap **“Unlock Together”** although that control is absent in their fixture. The broad file run therefore fails before exercising the intended Agenda cases. D7’s focused Agenda state test and accepted integrated evidence pass. Revisit the fixtures as part of D9 regression repair; do not treat these failures as a D8 defect or reopen accepted D7 behavior without a reproduced product regression.
+
 ## D2 Alpha regression and deferred-work notes
 
 - The one Alpha-wide `flutter test` run on 2026-12-17 reported **811 tests with 18 failures**. After that run, the stale normal-Today expectation in `test/widget_test.dart` was updated to match the supported “Nothing urgent” state; the focused shell/widget rerun then passed (**19 tests**). The schedule projection and Calendar/Agenda/Today integration set passed (**67 tests**), and shell tests/analyze/format/diff checks passed.

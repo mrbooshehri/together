@@ -257,6 +257,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         'About Together' => 'Together is an offline-first personal app that helps you be a more thoughtful partner. It is AI-free, does not monitor your partner, and leaves messages and other real-world actions to you.',
         _ => null,
       },
+      actionLabel: title == 'Calendar' ? 'Open Calendar' : null,
+      onAction: title == 'Calendar'
+          ? () => select(AppDestination.calendar)
+          : null,
     ),
   );
 

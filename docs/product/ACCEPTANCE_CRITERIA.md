@@ -1,5 +1,11 @@
 # Acceptance criteria
 
+## D8 — Product readiness — 2026-12-23
+
+The approved independently achievable D8 user-facing scope is accepted at its documented boundary. Requirement-by-requirement statuses and evidence are recorded in [`specs/012-d8-product-readiness/acceptance-status.md`](../../specs/012-d8-product-readiness/acceptance-status.md). The Settings → Calendar status route now opens existing Calendar controls; focused app-shell tests passed and the installed app exposed the existing date-system and source controls. Installed Data management accurately disables backup/restore while production persistence is gated. C1 authentication/concealment, C2 encrypted lifecycle and synthetic backup/restore, and C3 permission-management evidence were reused without repeating accepted workflows.
+
+Production personal-data persistence and normal notification delivery remain gated. Physical-device authentication/Keystore and Android system Backup Manager/data-transfer requirements remain deferred or blocked and mandatory. No global deletion/retention policy was invented; universal wipe UI remains deferred. No D9 work began. See the D8 closeout in `docs/development/HANDOVER.md`.
+
 ## R0 — Baseline Verification and Documentation (2026-12-15)
 
 R0 source/documentation closeout began at clean branch `feat/stage-3.3-c1-domain-foundations`, commit `a96d1c6` (remote `origin` configured for the same branch). The accepted M4 P3.5 checkpoint is verified as complete at commit `a96d1c6`: schema v12; full suite 709 passed and the two documented baseline tests failed; encrypted migration/repository tests and integrated synthetic runtime verification are recorded in `docs/development/HANDOVER.md`. No M5 or P4 resource-connection feature implementation was found in the inspected source; P4 remains a proposal. Production persistence remains closed.
