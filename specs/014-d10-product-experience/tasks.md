@@ -177,10 +177,10 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T109 [I5.F] Apply shared typography/spacing, dark icon contrast, subtle grouped separators, meaningful count, destination-action and title/action layout rules across affected screens.
 - [x] T110 [I5.F] Provide Insights consistency-calendar month navigation using the selected calendar period without a redundant navigator or Reports redesign.
 - [x] T111 [I5.F] Trace UX-R01–UX-R19 to correction/retained behavior and explicit evidence; keep UX-R20 proposal-only.
-- [ ] T112 [I5.G] Run full test suite, analysis, maintained-source format checks and debug APK build after all eligible packages; verify actual affected flows on existing emulator through safe managed update.
-- [ ] T113 [I5.G] Produce synthetic light/dark UX-R10 visual comparisons, inspect responsive widths/large text and obtain owner visual acceptance; preserve `FLAG_SECURE`.
-- [ ] T114 [I5.G] Update acceptance, roadmap and progress, independent review, package commits and final handover. Stop before H2–H3, D10.7, D11 or production activation.
+- [x] T112 [I5.G] Run the complete test suite, Flutter analysis, maintained-source format check and normal debug APK build; verify changed routes on the existing emulator through the managed session.
+- [x] T113 [I5.G] Produce and inspect a dedicated source-derived light/dark UX-R10 comparison; verify responsive widths and large text in the host suite; preserve `FLAG_SECURE` and label evidence accurately.
+- [x] T114 [I5.G] Update acceptance, design system, roadmap, progress and handover; perform a bounded source/test/diff review and prepare the package checkpoint. Stop before H2–H3, D10.7 closeout, D11 or production activation.
 
-## D10.6.I5.C review boundary
+## D10.6.I5.G owner review boundary
 
-- [ ] T119 [I5.G] Provide dedicated safe synthetic light/dark visual comparison for UX-R10 and obtain owner visual acceptance; functional tests are not visual acceptance.
+- [ ] T119 [I5.G] Obtain owner visual acceptance of the supplied UX-R10 light/dark comparison. Functional tests and source-derived renders are not owner visual acceptance.

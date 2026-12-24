@@ -1,10 +1,18 @@
 # Together development progress
 
-## D10.6.I5.E complete; I5.F active — 2026-12-24
+## D10.6.I5.G evidence complete; owner visual review pending — 2026-12-24
+
+The current full Flutter suite passed **941 tests, zero failures**. The first current I5.G run exposed five failures; root causes and corrections are recorded in feature 014: Today fixtures now scroll to content after the day-first layout, Cycle expectations use the selected-calendar abbreviated date display, and the five-item root dock stays on one row at large text rather than consuming two rows and overflowing Planning.
+
+`flutter analyze` is clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked 259 files with 0 changes; `git diff --check` passes. The normal `together` debug APK built successfully after pinned SQLCipher source verification. The managed session hot reloaded, and safe Android UI hierarchy/tap verification confirmed Back from Settings through Your Space to Today, selection of Plans, five equal root targets and a reachable local New plan action. Together remains installed; Jalali, lock state, permissions and all records were preserved. `FLAG_SECURE` remains enabled; no app screenshot was taken.
+
+The source-derived light/dark UX-R10 comparison is in `docs/design/evidence/d10i5-uxr10/period-capsule-comparison.svg` and `.png`. It uses the actual shared component geometry and sampled semantic theme colors and is not installed-app pixel evidence. **Owner visual acceptance remains pending**, so I5.G is not fully accepted. D10.7 remains open for Cycle runtime states, manual TalkBack and final visual acceptance. H2–H3 and proposed D11 remain unstarted; production persistence and normal notification delivery remain gated.
+
+## D10.6.I5.E completed — 2026-12-24
 
 Applied the existing global Gregorian/Jalali preference to all reviewed user-facing date projections and supported date pickers. Insights month/quarter/year boundaries and Cycle/Agenda date cells now use selected-calendar values while canonical dates and schedule owners remain unchanged. The preference remains at its existing storage key.
 
-**Verification:** 244 affected-feature tests passed, zero failed. Flutter analysis and a 43-file maintained-source format check passed; `git diff --check` passed. Managed emulator inspection confirmed the preserved Jalali preference in Calendar (`1405`), Today (`3 Dey 1405`) and Insights (`1–30 Dey 1405`). No owner setting, data, permission, install or security state changed; no screenshot or pixel acceptance is claimed. I5.G remains pending. I5.F is now active; UX-R20 remains proposed D11 and D10.7/H2–H3 boundaries remain open.
+**Verification:** 244 affected-feature tests passed, zero failed. Flutter analysis and a 43-file maintained-source format check passed; `git diff --check` passed. Managed emulator inspection confirmed the preserved Jalali preference in Calendar (`1405`), Today (`3 Dey 1405`) and Insights (`1–30 Dey 1405`). No owner setting, data, permission, install or security state changed; no screenshot or pixel acceptance is claimed. I5.E historical evidence is complete. I5.F/G evidence is recorded above; UX-R20 remains proposed D11 and D10.7/H2–H3 boundaries remain open.
 
 ## D10.6.I5.C accepted; I5.D active — 2026-12-24
 

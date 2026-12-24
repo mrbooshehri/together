@@ -1,12 +1,22 @@
 # Together Handover
 
+## Current checkpoint — D10.6.I5.G evidence complete; owner visual review pending — 2026-12-24
+
+The current full Flutter suite passed **941 tests, zero failures**. Five failures from the initial I5.G run were resolved by correcting two offscreen Today fixtures, two stale Cycle date-label expectations after the approved selected-calendar presentation, and a real compact/large-text root dock overflow. The dock now stays one five-destination row with natural label wrapping. No assertions were weakened or removed.
+
+`flutter analyze` is clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked 259 files with 0 changes; diff check passes. `flutter build apk --debug --flavor together` succeeded after pinned SQLCipher source verification. Existing warning output noted Kotlin Gradle plugin migration for a future Flutter version and SDK XML v4/version-tool mismatch; neither blocked the build.
+
+After managed hot reload, read-only Android hierarchy and actual UI taps traversed Privacy & security → Settings → Your Space → Today → Plans. Back restored each parent route; secondary pages showed no dock. The root showed five equal labelled destinations, and Plans showed its truthful empty state with a reachable local New plan action. The existing app stayed installed, Jalali and lock settings and all permissions remained unchanged, no records were created/edited/deleted, production persistence and normal notification delivery remain gated, and FLAG_SECURE remained enabled. No installed-app screenshot or pixel claim was made.
+
+The source-derived light/dark UX-R10 comparison is at `docs/design/evidence/d10i5-uxr10/period-capsule-comparison.svg` and `.png`. It uses current component structure and exact sampled theme colors; it is review material rather than installed-app pixel evidence. **Owner visual acceptance is pending.** I5.G is not fully accepted until that review. D10.7 remains open for Cycle record/concealment/history/deletion runtime states, manual TalkBack and final visual acceptance. H2–H3, D11 and production activation remain out of scope.
+
 ## D10.6.I5.E — Global date-system integration — 2026-12-24
 
 Feature 014 tasks T107–T108 are complete at the focused/runtime boundary. One existing provider restores `together.calendar.dateSystem` before shell startup and the app scope supplies selected-calendar date formatting. Calendar settings and the Calendar root share the provider. Date entry, Today/Agenda, Cycle, Planning, Availability, reminders, personal records, inventory, Goals, Insights and Reports display the selected system; canonical civil dates/instants and recurrence/scheduled-occurrence data remain untouched.
 
 Verification: 244 targeted tests passed across global preference/picker, Jalali date arithmetic, Calendar, Agenda, Cycle, Insights/reports, actions, Planning, reminders, Care and Availability. Analysis, 43-file formatting and diff checks passed. The existing emulator retained Jalali and showed `1405` in Calendar, `3 Dey 1405` in Today and `1–30 Dey 1405` in Insights after a managed hot restart. No setting, permission, record or security control was changed; the installed package remains present and FLAG_SECURE remains enabled. Production persistence and normal notification delivery remain gated.
 
-Next: I5.F applies the already approved shared visual/interaction rules and completes the UX-R01–R19 plus Insights month-navigation pass. Do not start I5.G until F is integrated. Preserve outstanding D10.7 Cycle runtime, TalkBack and owner visual acceptance; H2–H3 remain unstarted and proposed D11 remains unauthorized.
+Historical next step at the I5.E checkpoint: I5.F applies the approved shared visual/interaction rules and Insights month-navigation pass. This was subsequently completed; the current I5.G review boundary is at the top of this handover. Preserve outstanding D10.7 Cycle runtime, TalkBack and owner visual acceptance; H2–H3 remain unstarted and proposed D11 remains unauthorized.
 
 ## D6 Care — feature 010 accepted; approved functional scope reviewed — 2026-12-23
 
@@ -1506,10 +1516,10 @@ The approved Your Space grouping is implemented. Settings now has grouped naviga
 
 Focused verification passed 53 tests across shell, app state, overlays, grouped-list and Gregorian/Jalali coverage; analysis is clean. On emulator-5554, actual taps verified Your Space → Settings → Calendar and Android Back to Settings. The existing Jalali choice and Together installation were preserved. No settings/permissions changed; FLAG_SECURE stayed enabled, so no screenshot is claimed. Next: I5.E global date-system integration. Working source package was prepared at checkpoint 5595834; commit this D package before further source work. D10.7, H2–H3 and D11 remain pending.
 
-## Current checkpoint — D10.6.I5.F complete / I5.G active — 2026-12-24
+## Earlier checkpoint — D10.6.I5.F complete / I5.G active — 2026-12-24
 
 I5.F refined shared grouped separators, a dark-mode Today Plans icon, the Today Agenda destination affordance and concise Privacy & security copy. Insights consistency-calendar navigation uses the existing month/period control; a focused regression proves period movement and return. The I5.F acceptance section includes UX-R01–UX-R20 traceability, preserving UX-R20 as a proposal-only D11 item.
 
 Focused grouped-list, Today, Insights and shell suites passed **64/64**. On the existing emulator, Today → Agenda → Back was tapped, Insights moved from Dey 1405 to Azar 1405 and back, and the concise Settings security disclosures were confirmed after managed hot restart. Existing package remains installed, Jalali and other preferences/permissions remain unchanged, no owner records were changed, and `FLAG_SECURE` remains enabled. No screenshot or pixel claim was made.
 
-**Next:** complete I5.G with the full Flutter suite, analysis, maintained-source format check, debug APK build, safe synthetic UX-R10 light/dark comparison and the requested owner visual review. Do not start H2–H3, D10.7, D11 or production/security activation. Existing D10.7 Cycle runtime, TalkBack and owner visual acceptance remain open. No user intervention is required before preparing the review materials.
+**Next step at that checkpoint:** gather I5.G regression/build/runtime evidence and prepare the requested visual review. This has since been completed; see the current checkpoint at the top. Do not start H2–H3, D10.7 closeout, D11 or production/security activation. Existing D10.7 Cycle runtime, TalkBack and owner visual acceptance remain open.

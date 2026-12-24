@@ -17,6 +17,11 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Nothing urgent.'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Today.'), findsOneWidget);
     if (const bool.fromEnvironment('SHOW_TODAY_DEMO')) {
       expect(
@@ -51,6 +56,11 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Nothing urgent.'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('Bring her favorite chocolate.'), findsNothing);
     expect(find.textContaining('favorite chocolate'), findsNothing);

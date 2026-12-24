@@ -79,9 +79,9 @@ void main() {
     expect(find.text('Recorded period'), findsOneWidget);
     expect(find.text('November 2026'), findsOneWidget);
     expect(find.text('Start date'), findsOneWidget);
-    expect(find.text('November 1, 2026'), findsOneWidget);
+    expect(find.text('Nov 1, 2026'), findsNWidgets(2));
     expect(find.text('End date'), findsOneWidget);
-    expect(find.text('November 5, 2026'), findsOneWidget);
+    expect(find.text('Nov 5, 2026'), findsOneWidget);
     expect(find.text('Period duration'), findsOneWidget);
     expect(find.text('5 days'), findsOneWidget);
     expect(find.text('Cycle length'), findsOneWidget);

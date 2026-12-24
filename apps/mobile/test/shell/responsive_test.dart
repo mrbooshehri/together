@@ -49,6 +49,22 @@ void main() {
             isNull,
             reason: '$label at $width and $scale',
           );
+          final dock = find.byType(TogetherNavigationDock);
+          final items = find.descendant(
+            of: dock,
+            matching: find.byType(InkWell),
+          );
+          expect(items, findsNWidgets(AppDestination.values.length));
+          final widths = [
+            for (var index = 0; index < AppDestination.values.length; index++)
+              tester.getSize(items.at(index)).width,
+          ];
+          expect(widths.first, greaterThanOrEqualTo(48));
+          expect(
+            widths.every((width) => (width - widths.first).abs() < 0.01),
+            isTrue,
+            reason: 'each root destination keeps an equal touch target',
+          );
         }
         expect(find.byTooltip('Quick actions'), findsNothing);
       });

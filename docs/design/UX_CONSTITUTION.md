@@ -93,3 +93,7 @@ The established Settings → Calendar preference is consumed by one application-
 ### I5.F refinement evidence — 2026-12-24
 
 Grouped-list separators use the shared semantic border color at reduced opacity so related rows remain grouped without a hard divider. Neutral icons follow the active theme foreground; fixed pastel tiles may retain dark ink where that is the high-contrast foreground. Privacy/security copy should be concise while retaining every security and availability disclosure. Secondary destination actions pair an explicit destination label with an obvious interactive affordance. Counts remain only when their state/total/readiness/progress meaning is clear; zero and filtered totals must not imply unmeasured records. Today/Calendar/Plans/Care/Insights creation remains contextual to its owning content. Insights consistency uses its existing selected reporting-period navigator; no duplicate period controls are added.
+
+### I5.G verification note — 2026-12-24
+
+At compact width and 2× text, keep the five independently accessible root destinations in one equal-width row and allow labels to wrap naturally. Do not trade accessibility for a second dock row, truncation or smaller text. The 320 dp/2× Planning route now passes the no-overflow regression. The source-derived light/dark UX-R10 comparison in `docs/design/evidence/d10i5-uxr10/` is review material, not installed-app pixel or owner acceptance.

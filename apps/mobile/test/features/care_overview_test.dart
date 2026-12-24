@@ -339,7 +339,7 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     expect(find.text('In about 5 days.'), findsOneWidget);
-    expect(find.text('Estimated next period · December 5'), findsOneWidget);
+    expect(find.text('Estimated next period · Dec 5, 2026'), findsOneWidget);
     expect(find.textContaining('Last recorded'), findsOneWidget);
     expect(find.byKey(const ValueKey('care-cycle-segment-29')), findsOneWidget);
     expect(find.byKey(const ValueKey('care-cycle-segment-30')), findsNothing);
@@ -354,12 +354,12 @@ void main() {
       findsNothing,
     );
     expect(find.textContaining('5 days'), findsNothing);
-    expect(find.textContaining('December 5'), findsNothing);
+    expect(find.textContaining('Dec 5, 2026'), findsNothing);
     expect(find.textContaining('Last recorded'), findsNothing);
     expect(find.bySemanticsLabel('30 day example cycle'), findsNothing);
     await tester.tap(find.byTooltip('Show cycle information'));
     await tester.pumpAndSettle();
-    expect(find.text('Estimated next period · December 5'), findsOneWidget);
+    expect(find.text('Estimated next period · Dec 5, 2026'), findsOneWidget);
     if (const bool.fromEnvironment('SHOW_CARE_DEMO')) {
       expect(find.text('Prepare with care.'), findsOneWidget);
       expect(find.byTooltip('Complete Check care supplies'), findsOneWidget);

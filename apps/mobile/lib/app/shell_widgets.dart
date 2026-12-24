@@ -97,10 +97,6 @@ class TogetherNavigationDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
-    final columns = textScale >= 1.4 && MediaQuery.sizeOf(context).width < 520
-        ? 3
-        : AppDestination.values.length;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : TogetherMotion.standard;
@@ -163,21 +159,6 @@ class TogetherNavigationDock extends StatelessWidget {
       ),
     );
     final destinations = AppDestination.values;
-    final rows = <Widget>[];
-    for (var start = 0; start < destinations.length; start += columns) {
-      rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            for (var column = 0; column < columns; column++)
-              if (start + column < destinations.length)
-                item(destinations[start + column])
-              else
-                const Expanded(child: SizedBox.shrink()),
-          ],
-        ),
-      );
-    }
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -186,7 +167,12 @@ class TogetherNavigationDock extends StatelessWidget {
         color: Colors.transparent,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: TogetherSpacing.x4),
-          child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (final destination in destinations) item(destination),
+            ],
+          ),
         ),
       ),
     );
