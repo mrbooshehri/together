@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/application_state.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/calendar_page.dart';
 import 'package:together/l10n/app_localizations.dart';
@@ -29,15 +30,9 @@ void main() {
     await tester.pumpWidget(_app(storage));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('calendar-date-system-selector')),
-        matching: find.text('Jalali'),
-      ),
-    );
+    tester
+        .state<CalendarPageState>(find.byType(CalendarPage))
+        .setDateSystemFromSettings(CalendarDateSystem.jalali);
     await tester.pumpAndSettle();
 
     expect(storage.value, 'jalali');
@@ -61,14 +56,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('March 2026'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('calendar-date-system-selector')),
-        matching: find.text('Jalali'),
-      ),
-    );
+    tester
+        .state<CalendarPageState>(find.byType(CalendarPage))
+        .setDateSystemFromSettings(CalendarDateSystem.jalali);
     await tester.pumpAndSettle();
 
     expect(find.text('Farvardin 1405'), findsOneWidget);

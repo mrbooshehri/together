@@ -8,6 +8,8 @@ import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/availability_models.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../domain/public_holiday_streaks.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
@@ -349,10 +351,12 @@ final class AvailabilityPage extends ConsumerWidget {
     super.key,
     required this.application,
     required this.onBack,
+    this.onOpenPublicHolidays,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
+  final VoidCallback? onOpenPublicHolidays;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -376,15 +380,15 @@ final class AvailabilityPage extends ConsumerWidget {
             ),
             const SizedBox(height: TogetherSpacing.x8),
             const Text(
-              'Record the hours and commitments you know about. Unlisted time is uncertain, and your schedule does not tell us whether your partner is available.',
+              'Save only hours and commitments you know. Unlisted time is uncertain.',
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            TogetherButton(
-              label: 'Set my working hours',
-              onPressed: () => _addWorkingHours(context, ref),
+            TogetherResponsiveActionHeader(
+              title: 'My schedule',
+              actionLabel: 'Set working hours',
+              actionKey: const ValueKey('availability-add-personal-hours'),
+              onAction: () => _addWorkingHours(context, ref),
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text('My schedule', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: TogetherSpacing.x12),
             snapshot.when(
               loading: () => const TogetherCard(
@@ -469,18 +473,19 @@ final class AvailabilityPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: TogetherSpacing.x8),
-            const Text(
-              'Only record hours she explicitly chose to share. These are estimates, not confirmation of availability.',
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherButton(
-              label: 'Add hours she shared',
-              variant: TogetherButtonVariant.secondary,
-              onPressed: () => _addWorkingHours(
+            TogetherResponsiveActionHeader(
+              title: 'Her shared schedule',
+              actionLabel: 'Add shared hours',
+              actionKey: const ValueKey('availability-add-shared-hours'),
+              onAction: () => _addWorkingHours(
                 context,
                 ref,
                 subject: AvailabilitySubject.partner,
               ),
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            const Text(
+              'Only add hours she chose to share. Shared schedules remain uncertain.',
             ),
             snapshot.when(
               loading: () => const SizedBox.shrink(),
@@ -542,29 +547,29 @@ final class AvailabilityPage extends ConsumerWidget {
               },
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            const TogetherCard(
-              child: ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: EdgeInsets.zero,
-                title: Text('Public holidays'),
-                subtitle: Text(
-                  'Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)',
+            TogetherGroupedSection(
+              title: 'Calendar context',
+              rows: [
+                TogetherGroupedRow.destination(
+                  key: const ValueKey('availability-public-holidays'),
+                  title: 'Public holidays',
+                  leading: const Icon(Icons.event_available_outlined),
+                  onTap:
+                      onOpenPublicHolidays ??
+                      () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PublicHolidaysPage(onBack: onBack),
+                        ),
+                      ),
                 ),
-                children: [
-                  Text(
-                    'Holidays do not indicate personal or partner availability.',
-                  ),
-                  SizedBox(height: TogetherSpacing.x12),
-                  _IranHolidayList(),
-                ],
-              ),
+              ],
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            Text('Exceptions', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherButton(
-              label: 'Add an unavailable day',
-              onPressed: () => _addException(context, ref),
+            TogetherResponsiveActionHeader(
+              title: 'Exceptions',
+              actionLabel: 'Add unavailable day',
+              actionKey: const ValueKey('availability-add-exception'),
+              onAction: () => _addException(context, ref),
             ),
             const SizedBox(height: TogetherSpacing.x12),
             snapshot.when(
@@ -616,19 +621,17 @@ final class AvailabilityPage extends ConsumerWidget {
               },
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Known commitments',
-              style: Theme.of(context).textTheme.titleLarge,
+            TogetherResponsiveActionHeader(
+              title: 'Known commitments',
+              actionLabel: 'Add a commitment',
+              actionKey: const ValueKey('availability-add-commitment'),
+              onAction: () => _addCommitment(context, ref),
             ),
-            const SizedBox(height: TogetherSpacing.x12),
+            const SizedBox(height: TogetherSpacing.x8),
             const Text(
               'A commitment you add is treated as busy even when working hours say available.',
             ),
             const SizedBox(height: TogetherSpacing.x12),
-            TogetherButton(
-              label: 'Add a known commitment',
-              onPressed: () => _addCommitment(context, ref),
-            ),
             snapshot.when(
               loading: () => const SizedBox.shrink(),
               error: (_, _) => const SizedBox.shrink(),
@@ -1035,6 +1038,52 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
   );
 }
 
+final class PublicHolidaysPage extends StatelessWidget {
+  const PublicHolidaysPage({super.key, required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          24,
+          12,
+          24,
+          MediaQuery.paddingOf(context).bottom + 24,
+        ),
+        children: [
+          TogetherSecondaryPageHeader(onBack: onBack),
+          const SizedBox(height: TogetherSpacing.x24),
+          Text(
+            'Public holidays',
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+          const SizedBox(height: TogetherSpacing.x8),
+          Text(
+            'Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          const TogetherCard(
+            child: Text(
+              'Official holiday dates do not indicate personal or partner availability. Nearby weekends are not counted as official holidays.',
+            ),
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          const _IranHolidayList(),
+          const SizedBox(height: TogetherSpacing.x16),
+          const Text(
+            'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage is limited to 1405; later emergency closures and future years are not included.',
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 final class _IranHolidayList extends StatelessWidget {
   const _IranHolidayList();
 
@@ -1058,14 +1107,37 @@ final class _IranHolidayList extends StatelessWidget {
       final records =
           (jsonDecode(snapshot.data!) as Map<String, dynamic>)['holidays']
               as List<dynamic>;
-      final streaks = findPublicHolidayStreaks(
-        records.map(
-          (record) => DateTime.parse(
-            (record as Map<String, dynamic>)['gregorianDate'] as String,
+      final datedRecords = records.cast<Map<String, dynamic>>().toList()
+        ..sort(
+          (left, right) => (left['gregorianDate'] as String).compareTo(
+            right['gregorianDate'] as String,
           ),
+        );
+      final system = context.calendarDateSystem;
+      final groups = <String, List<Map<String, dynamic>>>{};
+      final groupLabels = <String, String>{};
+      for (final record in datedRecords) {
+        final date = DateTime.parse(record['gregorianDate'] as String);
+        final year = system.yearOf(date);
+        final month = system.monthOf(date);
+        final key = '$year-$month';
+        groups.putIfAbsent(key, () => []).add(record);
+        groupLabels.putIfAbsent(
+          key,
+          () => formatDateInCalendar(
+            system.firstDayOfMonth(year, month),
+            system: system,
+            style: CalendarDateFormatStyle.monthYear,
+          ),
+        );
+      }
+      final streaks = findPublicHolidayStreaks(
+        datedRecords.map(
+          (record) => DateTime.parse(record['gregorianDate'] as String),
         ),
       );
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final streak in streaks)
             Padding(
@@ -1078,50 +1150,72 @@ final class _IranHolidayList extends StatelessWidget {
                       '${streak.dayCount} consecutive official holidays',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    const SizedBox(height: TogetherSpacing.x8),
+                    const SizedBox(height: TogetherSpacing.x4),
                     Text(
                       '${context.formatCalendarDate(streak.start)}–${context.formatCalendarDate(streak.end)}',
                     ),
-                    const SizedBox(height: TogetherSpacing.x8),
-                    const Text(
-                      'Official dates only; nearby weekends are not counted. This does not indicate anyone’s availability.',
-                    ),
                   ],
                 ),
               ),
             ),
-          for (final record in records)
+          for (final entry in groups.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
               child: TogetherCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TogetherSpacing.card,
+                  vertical: TogetherSpacing.x8,
+                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      '${record['gregorianDate']} · ${_jalaliDate(record['solarHijri'] as Map<String, dynamic>)}',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    for (final title in record['titles'] as List<dynamic>)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          '${title['english']} · ${title['persian']}',
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: TogetherSpacing.x8,
                       ),
+                      child: Text(
+                        groupLabels[entry.key]!,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    for (
+                      var index = 0;
+                      index < entry.value.length;
+                      index++
+                    ) ...[
+                      if (index > 0)
+                        Divider(
+                          height: 1,
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          context.formatCalendarDate(
+                            DateTime.parse(
+                              entry.value[index]['gregorianDate'] as String,
+                            ),
+                          ),
+                        ),
+                        subtitle: Text(
+                          (entry.value[index]['titles'] as List<dynamic>)
+                              .map(
+                                (title) =>
+                                    '${title['english']} · ${title['persian']}',
+                              )
+                              .join('\n'),
+                        ),
+                        isThreeLine: true,
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-          const Text(
-            'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage is limited to 1405; later emergency closures and future years are not included.',
-          ),
         ],
       );
     },
   );
-
-  static String _jalaliDate(Map<String, dynamic> date) =>
-      '${date['year']}/${date['month'].toString().padLeft(2, '0')}/${date['day'].toString().padLeft(2, '0')}';
 }
 
 String _weekdayLabel(Set<int> days) {

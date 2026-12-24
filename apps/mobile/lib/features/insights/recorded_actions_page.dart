@@ -13,6 +13,7 @@ import '../../domain/calendar_date_format.dart';
 import '../../domain/recorded_actions.dart';
 import '../../domain/value_types.dart';
 import '../care/care_activity_providers.dart';
+import '../care/care_activity_form.dart';
 import 'recorded_action_providers.dart';
 import 'recorded_action_time_zone.dart';
 
@@ -57,6 +58,30 @@ class _RecordedActionCaptureSheetState
   }
 
   void _markDirty() => _dirty = true;
+
+  Future<void> _createActivity(List<ActivityDefinition> activities) async {
+    final saved = await showTogetherModal<ActivityDefinition>(
+      context,
+      (_) => CareActivityForm(
+        generalLibrary: true,
+        initialGeneralCategory: ActivityGeneralCategory.care,
+        existingIds: activities.map((activity) => activity.id).toSet(),
+        onSave: (activity, {required isNew}) => ref
+            .read(
+              careActivityCommandsProvider(widget.application.care.activities),
+            )
+            .save(activity, isNew: isNew),
+      ),
+      isDismissible: false,
+      enableDrag: false,
+    );
+    if (!mounted || saved == null) return;
+    setState(() {
+      _activityId = saved.id;
+      _error = null;
+      _markDirty();
+    });
+  }
 
   @override
   void dispose() {
@@ -135,10 +160,15 @@ class _RecordedActionCaptureSheetState
         label: 'Preparing the action form',
       );
     } else if (activities.isEmpty && correction == null) {
-      unavailable = const TogetherEmptyState(
+      unavailable = TogetherEmptyState(
         icon: Icons.auto_awesome_outlined,
         title: 'No activities available',
-        description: 'Add an activity in Care before recording an action.',
+        description: 'Create an activity to continue this recording.',
+        action: TogetherAddButton(
+          key: const ValueKey('quick-log-create-activity'),
+          label: 'Create an activity',
+          onPressed: () => _createActivity(activities),
+        ),
       );
     }
 

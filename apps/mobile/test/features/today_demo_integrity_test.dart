@@ -160,9 +160,9 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Manage calendar sources'));
+    tester
+        .state<CalendarPageState>(find.byType(CalendarPage))
+        .openCalendarSources();
     await tester.pumpAndSettle();
 
     expect(find.text('Together activities'), findsOneWidget);

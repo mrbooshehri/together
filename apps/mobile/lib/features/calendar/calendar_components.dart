@@ -12,12 +12,10 @@ class CalendarModeControls extends StatelessWidget {
     super.key,
     required this.yearView,
     required this.onYearViewChanged,
-    required this.onOpenSettings,
   });
 
   final bool yearView;
   final ValueChanged<bool> onYearViewChanged;
-  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -37,13 +35,6 @@ class CalendarModeControls extends StatelessWidget {
             ],
             onSelected: onYearViewChanged,
           ),
-        ),
-        IconButton(
-          key: const ValueKey('calendar-settings'),
-          tooltip: 'Calendar settings',
-          visualDensity: VisualDensity.compact,
-          onPressed: onOpenSettings,
-          icon: const Icon(Icons.tune_rounded),
         ),
       ],
     ),

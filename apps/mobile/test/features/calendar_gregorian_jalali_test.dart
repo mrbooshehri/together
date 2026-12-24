@@ -6,6 +6,7 @@ import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/planning_models.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/calendar_page.dart';
 import 'package:together/l10n/app_localizations.dart';
@@ -78,9 +79,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-      await tester.pumpAndSettle();
-      await tester.tap(_dateSystemSegment('Jalali'));
+      tester
+          .state<CalendarPageState>(find.byType(CalendarPage))
+          .setDateSystemFromSettings(CalendarDateSystem.jalali);
       await tester.pumpAndSettle();
       expect(find.text('Farvardin 1405'), findsOneWidget);
 
@@ -102,9 +103,9 @@ void main() {
         const Offset(0, 600),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-      await tester.pumpAndSettle();
-      await tester.tap(_dateSystemSegment('Gregorian'));
+      tester
+          .state<CalendarPageState>(find.byType(CalendarPage))
+          .setDateSystemFromSettings(CalendarDateSystem.gregorian);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Year'));
       expect(find.text('March 2026'), findsOneWidget);
@@ -115,9 +116,9 @@ void main() {
       await tester.tap(find.text('Year'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-      await tester.pumpAndSettle();
-      await tester.tap(_dateSystemSegment('Jalali'));
+      tester
+          .state<CalendarPageState>(find.byType(CalendarPage))
+          .setDateSystemFromSettings(CalendarDateSystem.jalali);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous year'));
       await tester.pumpAndSettle();
@@ -138,11 +139,6 @@ void main() {
     },
   );
 }
-
-Finder _dateSystemSegment(String label) => find.descendant(
-  of: find.byKey(const ValueKey('calendar-date-system-selector')),
-  matching: find.text(label),
-);
 
 void _expectCanonicalAgenda(
   DateTime? actualDate,

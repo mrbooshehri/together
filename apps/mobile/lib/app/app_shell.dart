@@ -332,7 +332,16 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openAvailability() => _pushContextPage(
     name: '/availability',
-    builder: (_) => AvailabilityPage(application: sessions, onBack: back),
+    builder: (_) => AvailabilityPage(
+      application: sessions,
+      onBack: back,
+      onOpenPublicHolidays: openPublicHolidays,
+    ),
+  );
+
+  void openPublicHolidays() => _pushContextPage(
+    name: '/availability/public-holidays',
+    builder: (_) => PublicHolidaysPage(onBack: back),
   );
 
   void openSettings() => _pushSpace(
@@ -562,16 +571,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
           if (!didPop) back();
         },
         child: Scaffold(
-          bottomNavigationBar: showRootNavigation
-              ? SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: TogetherNavigationDock(
-                    selected: selected,
-                    onSelect: select,
-                  ),
-                )
-              : null,
           body: Stack(
             children: [
               IndexedStack(
@@ -588,7 +587,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                           builder: (_) => destination == AppDestination.today
                               ? TodayPage(
                                   onProfile: showProfile,
-                                  bottomPadding: 24,
+                                  bottomPadding:
+                                      TogetherNavigationDock.scrollClearance(
+                                        context,
+                                      ),
                                   onAgenda: openAgenda,
                                   agendaSession: sessions.demoSettings.agenda
                                       ? sessions.agenda
@@ -610,13 +612,15 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   key: calendarPageKey,
                                   onAgenda: openAgenda,
                                   onSchedule: openSchedule,
-                                  onOpenCalendarSettings: openCalendarSettings,
                                   initialDateSystem: dateSystem,
                                   onGlobalDateSystemChanged: (system) => ref
                                       .read(calendarDateSystemProvider.notifier)
                                       .setSystem(system),
                                   onProfile: showProfile,
-                                  bottomPadding: 24,
+                                  bottomPadding:
+                                      TogetherNavigationDock.scrollClearance(
+                                        context,
+                                      ),
                                   clock: sessions.clock,
                                   demoSettings: sessions.demoSettings,
                                   sessions: sessions,
@@ -626,7 +630,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   onProfile: showProfile,
                                   onAboutHer: openAboutHerContextual,
                                   onOpenReminders: openReminders,
-                                  bottomPadding: 24,
+                                  bottomPadding:
+                                      TogetherNavigationDock.scrollClearance(
+                                        context,
+                                      ),
                                   clock: sessions.clock,
                                   sessions: sessions.care,
                                   onSessionChanged: sessionChanged,
@@ -637,12 +644,18 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   application: sessions,
                                   onBack: back,
                                   onProfile: showProfile,
-                                  bottomPadding: 24,
+                                  bottomPadding:
+                                      TogetherNavigationDock.scrollClearance(
+                                        context,
+                                      ),
                                 )
                               : destination == AppDestination.insights
                               ? InsightsPage(
                                   onProfile: showProfile,
-                                  bottomPadding: 24,
+                                  bottomPadding:
+                                      TogetherNavigationDock.scrollClearance(
+                                        context,
+                                      ),
                                   clock: sessions.clock,
                                   demoFixture: sessions.insightsDemo,
                                   goalSession: sessions.goals,
@@ -674,6 +687,20 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                   ),
                 ),
               ),
+              if (showRootNavigation)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: TogetherNavigationDock(
+                      selected: selected,
+                      onSelect: select,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -32,7 +32,6 @@ class CalendarPage extends StatefulWidget {
     required this.bottomPadding,
     this.onAgenda,
     this.onSchedule,
-    this.onOpenCalendarSettings,
     this.onGlobalDateSystemChanged,
     this.initialDateSystem,
     this.clock,
@@ -44,7 +43,6 @@ class CalendarPage extends StatefulWidget {
   final void Function(DateTime, AgendaSession?)? onAgenda;
   final void Function(DateTime selectedDate, CalendarDateSystem dateSystem)?
   onSchedule;
-  final VoidCallback? onOpenCalendarSettings;
   final ValueChanged<CalendarDateSystem>? onGlobalDateSystemChanged;
   final CalendarDateSystem? initialDateSystem;
   final double bottomPadding;
@@ -268,15 +266,6 @@ class CalendarPageState extends State<CalendarPage>
     showTogetherModal<void>(context, (_) => CalendarEventDetails(event: event));
   }
 
-  void openCalendarSettings() {
-    final open = widget.onOpenCalendarSettings;
-    if (open == null) {
-      unawaited(_showCalendarSettings());
-    } else {
-      open();
-    }
-  }
-
   void openCalendarSources() => unawaited(_showCalendarSources());
 
   void setDateSystemFromSettings(CalendarDateSystem next) =>
@@ -404,7 +393,6 @@ class CalendarPageState extends State<CalendarPage>
             CalendarModeControls(
               yearView: yearView,
               onYearViewChanged: (value) => setState(() => yearView = value),
-              onOpenSettings: openCalendarSettings,
             ),
             if (scheduledState?.hasError ?? false) ...[
               const SizedBox(height: 12),
@@ -529,50 +517,6 @@ class CalendarPageState extends State<CalendarPage>
             const SizedBox(height: 12),
           ],
         ),
-      ),
-    );
-  }
-
-  Future<void> _showCalendarSettings() async {
-    await showTogetherModal<void>(
-      context,
-      (sheetContext) => TogetherSheetFrame(
-        title: 'Calendar settings',
-        description: 'Choose how dates are shown and manage read-only sources.',
-        children: [
-          Text(
-            'Date system',
-            style: Theme.of(sheetContext).textTheme.labelLarge,
-          ),
-          const SizedBox(height: TogetherSpacing.x8),
-          TogetherSegmentedControl<CalendarDateSystem>(
-            key: const ValueKey('calendar-date-system-selector'),
-            semanticLabel: 'Calendar date system',
-            selected: dateSystem,
-            segments: const [
-              TogetherSegmentOption(
-                value: CalendarDateSystem.gregorian,
-                label: 'Gregorian',
-              ),
-              TogetherSegmentOption(
-                value: CalendarDateSystem.jalali,
-                label: 'Jalali',
-              ),
-            ],
-            onSelected: (next) {
-              _setDateSystem(next);
-              Navigator.of(sheetContext).pop();
-            },
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherButton(
-            label: 'Manage calendar sources',
-            onPressed: () {
-              Navigator.of(sheetContext).pop();
-              _showCalendarSources();
-            },
-          ),
-        ],
       ),
     );
   }

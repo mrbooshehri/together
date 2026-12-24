@@ -88,6 +88,19 @@ ActivityDefinition activity(
 
 Future<void> revealLibrary(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
+  final rootScroll = find.byType(CustomScrollView);
+  final scrollable = rootScroll.evaluate().isNotEmpty
+      ? find
+            .descendant(of: rootScroll.first, matching: find.byType(Scrollable))
+            .first
+      : find
+            .descendant(
+              of: find.byKey(
+                const PageStorageKey<String>('care-activities-library'),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first;
   if (find
       .ancestor(
         of: finder,
@@ -99,18 +112,7 @@ Future<void> revealLibrary(WidgetTester tester, Finder finder) async {
       .isNotEmpty) {
     await tester.ensureVisible(finder);
   }
-  await tester.scrollUntilVisible(
-    finder,
-    240,
-    scrollable: find
-        .descendant(
-          of: find.byKey(
-            const PageStorageKey<String>('care-activities-library'),
-          ),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
+  await tester.scrollUntilVisible(finder, 240, scrollable: scrollable);
 }
 
 Future<void> revealActivityForm(WidgetTester tester, Finder finder) async {
@@ -244,7 +246,7 @@ void main() {
     await tester.tap(activityEntry);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('activity-add')), findsOneWidget);
+    expect(find.byKey(const ValueKey('activity-add-first')), findsOneWidget);
     expect(find.byType(CareActivitiesPage), findsOneWidget);
     expect(find.byType(TogetherSecondaryPageHeader), findsNothing);
     expect(tester.takeException(), isNull);
@@ -253,7 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);
     expect(
-      find.byKey(const PageStorageKey<String>('care-overview-tab')),
+      find.byKey(const PageStorageKey<String>('care-workspace-0')),
       findsOneWidget,
     );
     expect(find.byType(CareActivitiesPage), findsNothing);
@@ -267,7 +269,6 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
 
-    await revealLibrary(tester, find.text('0').first);
     await revealLibrary(tester, find.text('Nothing saved yet.'));
     expect(find.text('Nothing saved yet.'), findsOneWidget);
     expect(
@@ -275,8 +276,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Add your first activity'), findsOneWidget);
-    expect(find.text('0'), findsNWidgets(2));
-    expect(find.text('Comfort'), findsOneWidget); // The filter remains visible.
+    expect(find.text('0'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('activity-category-filters-scroll')),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -782,7 +786,7 @@ void main() {
     await revealActivityForm(tester, category);
     await tester.tap(category);
     await tester.pumpAndSettle();
-    expect(find.text('Quality time'), findsAtLeastNWidgets(2));
+    expect(find.text('Quality time'), findsOneWidget);
     await tester.tap(find.text('Quality time').last);
     await tester.pumpAndSettle();
     expect(
@@ -1730,7 +1734,9 @@ void main() {
     'adding from a category preselects it and reveals a changed category',
     (tester) async {
       useMobileViewport(tester);
-      final session = CareActivitySession();
+      final session = CareActivitySession(
+        activities: [activity('existing', 'Make her favorite tea')],
+      );
       await tester.pumpWidget(libraryApp(session: session));
       await tester.pumpAndSettle();
       await enterTestApplication(tester);
@@ -1768,7 +1774,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        session.activities.single.category,
+        session.activities
+            .singleWhere((item) => item.name == 'Ask what would help')
+            .category,
         ActivityCategory.practicalHelp,
       );
       expect(find.text('Ask what would help'), findsOneWidget);

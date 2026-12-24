@@ -69,86 +69,74 @@ final class PlanningOverviewPageState
     final plans = ref.watch(planningPlansProvider(widget.application));
     final occasions = ref.watch(planningOccasionsProvider(widget.application));
     final occasionValues = occasions.value ?? const <Occasion>[];
-    final theme = Theme.of(context);
+    final workspaceContent = IndexedStack(
+      index: _workspaceTab,
+      children: [
+        plans.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: TogetherSpacing.x24),
+            child: Center(child: TogetherLoadingState(label: 'Loading plans')),
+          ),
+          error: (error, stackTrace) => _PlanningErrorState(
+            onRetry: () =>
+                ref.invalidate(planningPlansProvider(widget.application)),
+          ),
+          data: (values) =>
+              _buildCollection(values, occasionValues, occasions.hasValue),
+        ),
+        PersonalGoalsPage(
+          application: widget.application,
+          onBack: widget.onBack,
+          onProfile: widget.onProfile,
+          bottomPadding: widget.bottomPadding,
+          showHeader: false,
+          embedded: true,
+        ),
+      ],
+    );
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 0),
-              child: TogetherShellHeader(onProfile: widget.onProfile),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
-              child: Text('Planning', style: theme.textTheme.displayLarge),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
-              child: TogetherSegmentedControl<int>(
-                semanticLabel: 'Planning workspace',
-                selected: _workspaceTab,
-                segments: const [
-                  TogetherSegmentOption(
-                    value: 0,
-                    label: 'Plans',
-                    key: ValueKey('planning-workspace-plans'),
-                  ),
-                  TogetherSegmentOption(
-                    value: 1,
-                    label: 'Goals',
-                    key: ValueKey('planning-workspace-goals'),
-                  ),
-                ],
-                onSelected: (index) => setState(() => _workspaceTab = index),
-                animateSelection: true,
+        child: CustomScrollView(
+          key: PageStorageKey('planning-workspace-$_workspaceTab'),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 0),
+                child: TogetherShellHeader(onProfile: widget.onProfile),
               ),
             ),
-            Expanded(
-              child: IndexedStack(
-                index: _workspaceTab,
-                children: [
-                  ListView(
-                    key: const PageStorageKey<String>('planning-overview'),
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      24,
-                      16,
-                      24,
-                      widget.bottomPadding,
+            PinnedHeaderSliver(
+              child: TogetherStickyWorkspaceHeader(
+                title: 'Planning',
+                tabs: TogetherSegmentedControl<int>(
+                  semanticLabel: 'Planning workspace',
+                  selected: _workspaceTab,
+                  segments: const [
+                    TogetherSegmentOption(
+                      value: 0,
+                      label: 'Plans',
+                      key: ValueKey('planning-workspace-plans'),
                     ),
-                    children: [
-                      plans.when(
-                        loading: () => const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: TogetherSpacing.x24,
-                          ),
-                          child: Center(
-                            child: TogetherLoadingState(label: 'Loading plans'),
-                          ),
-                        ),
-                        error: (error, stackTrace) => _PlanningErrorState(
-                          onRetry: () => ref.invalidate(
-                            planningPlansProvider(widget.application),
-                          ),
-                        ),
-                        data: (values) => _buildCollection(
-                          values,
-                          occasionValues,
-                          occasions.hasValue,
-                        ),
-                      ),
-                    ],
-                  ),
-                  PersonalGoalsPage(
-                    application: widget.application,
-                    onBack: widget.onBack,
-                    onProfile: widget.onProfile,
-                    bottomPadding: widget.bottomPadding,
-                    showHeader: false,
-                  ),
-                ],
+                    TogetherSegmentOption(
+                      value: 1,
+                      label: 'Goals',
+                      key: ValueKey('planning-workspace-goals'),
+                    ),
+                  ],
+                  onSelected: (index) => setState(() => _workspaceTab = index),
+                  animateSelection: true,
+                ),
               ),
+            ),
+            SliverPadding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                24,
+                16,
+                24,
+                widget.bottomPadding,
+              ),
+              sliver: SliverToBoxAdapter(child: workspaceContent),
             ),
           ],
         ),
@@ -292,10 +280,9 @@ final class PlanningOverviewPageState
             icon: Icons.calendar_month_outlined,
             title: 'Every moment starts somewhere.',
             description: 'Plan something small for this week, or something special for months from now.',
-            action: TogetherButton(
+            action: TogetherAddButton(
               key: const ValueKey('planning-create-first-plan'),
               label: 'New plan',
-              leading: Icons.add_rounded,
               onPressed: _openPlanTypeSelection,
             ),
           )

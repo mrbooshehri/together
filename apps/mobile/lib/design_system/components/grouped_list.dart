@@ -15,7 +15,7 @@ class TogetherGroupedListCard extends StatelessWidget {
   const TogetherGroupedListCard({
     super.key,
     required this.children,
-    this.showDividers = true,
+    this.showDividers = false,
   });
 
   final List<Widget> children;
@@ -55,7 +55,7 @@ class TogetherGroupedSection extends StatelessWidget {
     required this.rows,
     this.subtitle,
     this.trailing,
-    this.showDividers = true,
+    this.showDividers = false,
   });
 
   final String title;

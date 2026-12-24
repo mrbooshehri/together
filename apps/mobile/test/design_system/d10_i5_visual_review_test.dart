@@ -28,87 +28,115 @@ void main() {
           home: Scaffold(
             body: SafeArea(
               bottom: false,
-              child: ListView(
+              child: RepaintBoundary(
                 key: const ValueKey('d10-i5-visual-board'),
-                padding: const EdgeInsets.all(TogetherSpacing.x24),
-                children: [
-                  Text('D10 I5 · $name', style: theme.textTheme.headlineLarge),
-                  const SizedBox(height: TogetherSpacing.x16),
-                  TogetherResponsiveActionHeader(
-                    title: 'Calendar',
-                    actionLabel: 'Schedule',
-                    actionSymbol: TogetherSymbol.calendarRange,
-                    onAction: () {},
-                  ),
-                  const SizedBox(height: TogetherSpacing.x16),
-                  const TogetherSegmentedControl<String>(
-                    semanticLabel: 'Planning workspace',
-                    selected: 'plans',
-                    segments: [
-                      TogetherSegmentOption(value: 'plans', label: 'Plans'),
-                      TogetherSegmentOption(value: 'goals', label: 'Goals'),
-                    ],
-                    onSelected: _ignore,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                  TogetherGroupedSection(
-                    title: 'General',
-                    showDividers: false,
-                    rows: [
-                      TogetherGroupedRow.destination(
-                        title: 'Appearance',
-                        leading: const TogetherSymbolIcon(
-                          TogetherSymbol.palette,
+                child: ColoredBox(
+                  color: theme.scaffoldBackgroundColor,
+                  child: Stack(
+                    children: [
+                      ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          TogetherSpacing.x24,
+                          TogetherSpacing.x24,
+                          TogetherSpacing.x24,
+                          240,
                         ),
-                        onTap: () {},
+                        children: [
+                          Text(
+                            'D10 I5 · $name',
+                            style: theme.textTheme.headlineLarge,
+                          ),
+                          const SizedBox(height: TogetherSpacing.x16),
+                          TogetherResponsiveActionHeader(
+                            title: 'Calendar',
+                            actionLabel: 'Schedule',
+                            actionSymbol: TogetherSymbol.calendarRange,
+                            onAction: () {},
+                          ),
+                          const SizedBox(height: TogetherSpacing.x16),
+                          const TogetherSegmentedControl<String>(
+                            semanticLabel: 'Planning workspace',
+                            selected: 'plans',
+                            segments: [
+                              TogetherSegmentOption(
+                                value: 'plans',
+                                label: 'Plans',
+                              ),
+                              TogetherSegmentOption(
+                                value: 'goals',
+                                label: 'Goals',
+                              ),
+                            ],
+                            onSelected: _ignore,
+                          ),
+                          const SizedBox(height: TogetherSpacing.x24),
+                          TogetherGroupedSection(
+                            title: 'General',
+                            showDividers: false,
+                            rows: [
+                              TogetherGroupedRow.destination(
+                                title: 'Appearance',
+                                leading: const TogetherSymbolIcon(
+                                  TogetherSymbol.palette,
+                                ),
+                                onTap: () {},
+                              ),
+                              TogetherGroupedRow.destination(
+                                title: 'Calendar',
+                                leading: const TogetherSymbolIcon(
+                                  TogetherSymbol.calendarDays,
+                                ),
+                                onTap: () {},
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: TogetherSpacing.x24),
+                          TogetherResponsiveActionHeader(
+                            title: 'A naturally long title for a focused collection',
+                            actionLabel: 'Create a synthetic record',
+                            actionSymbol: TogetherSymbol.plus,
+                            onAction: () {},
+                          ),
+                          const SizedBox(height: TogetherSpacing.x16),
+                          TogetherEmptyState(
+                            icon: Icons.inventory_2_outlined,
+                            title: 'Your care kit is empty.',
+                            description: 'Add one item when it is useful.',
+                            action: TogetherButton(
+                              label: 'Add item',
+                              leadingSymbol: TogetherSymbol.plus,
+                              onPressed: () {},
+                            ),
+                          ),
+                          const SizedBox(height: TogetherSpacing.x16),
+                          const TogetherCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Synthetic item'),
+                                SizedBox(height: TogetherSpacing.x8),
+                                Text('Populated collection state'),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      TogetherGroupedRow.destination(
-                        title: 'Calendar',
-                        leading: const TogetherSymbolIcon(
-                          TogetherSymbol.calendarDays,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: TogetherNavigationDock(
+                            selected: AppDestination.calendar,
+                            onSelect: (_) {},
+                          ),
                         ),
-                        onTap: () {},
                       ),
                     ],
                   ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                  TogetherResponsiveActionHeader(
-                    title: 'A naturally long title for a focused collection',
-                    actionLabel: 'Create a synthetic record',
-                    actionSymbol: TogetherSymbol.plus,
-                    onAction: () {},
-                  ),
-                  const SizedBox(height: TogetherSpacing.x16),
-                  TogetherEmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'Your care kit is empty.',
-                    description: 'Add one item when it is useful.',
-                    action: TogetherButton(
-                      label: 'Add item',
-                      leadingSymbol: TogetherSymbol.plus,
-                      onPressed: () {},
-                    ),
-                  ),
-                  const SizedBox(height: TogetherSpacing.x16),
-                  const TogetherCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Synthetic item'),
-                        SizedBox(height: TogetherSpacing.x8),
-                        Text('Populated collection state'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            bottomNavigationBar: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: TogetherNavigationDock(
-                selected: AppDestination.calendar,
-                onSelect: (_) {},
+                ),
               ),
             ),
           ),

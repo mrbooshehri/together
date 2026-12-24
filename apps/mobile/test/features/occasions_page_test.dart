@@ -28,7 +28,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add an occasion'));
+      await tester.tap(find.byKey(const ValueKey('occasion-add-first')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Synthetic anniversary');
       await tester.tap(find.text('Save occasion'));

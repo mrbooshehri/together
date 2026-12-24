@@ -132,6 +132,88 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Quick Log creates an activity in its canonical editor before recording',
+    (tester) async {
+      final application = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      await openCapture(tester, application);
+      expect(find.text('No activities available'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('quick-log-create-activity')));
+      await tester.pumpAndSettle();
+      final name = find.byKey(const ValueKey('activity-name-field'));
+      await tester.enterText(name, 'A calm walk together');
+      await tester.tap(find.text('Save activity'));
+      await tester.pumpAndSettle();
+
+      expect(application.care.activities.activities, hasLength(1));
+      expect(find.text('A calm walk together'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(application.recordedActions.history, isNull);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('action-notes')),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('action-notes')),
+        'We chose this ourselves.',
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('save-action')),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('save-action')));
+      await tester.pumpAndSettle();
+
+      expect(application.recordedActions.history, isNotNull);
+      expect(
+        application
+            .recordedActions
+            .history!
+            .effectiveActions
+            .single
+            .snapshot
+            .activityName,
+        'A calm walk together',
+      );
+      expect(
+        application
+            .recordedActions
+            .history!
+            .effectiveActions
+            .single
+            .actionNotes,
+        'We chose this ourselves.',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('cancelling Quick Log activity creation returns to recording', (
+    tester,
+  ) async {
+    final application = ApplicationSessions.create(
+      clock: () => now,
+      demoSettings: const DemoSettings(),
+    );
+    await openCapture(tester, application);
+    await tester.tap(find.byKey(const ValueKey('quick-log-create-activity')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('No activities available'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(application.care.activities.activities, isEmpty);
+    expect(application.recordedActions.history, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('unsaved action notes require discard confirmation', (
     tester,
   ) async {

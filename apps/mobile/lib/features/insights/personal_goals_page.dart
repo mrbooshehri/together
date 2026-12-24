@@ -25,6 +25,7 @@ class PersonalGoalsPage extends ConsumerStatefulWidget {
     required this.onProfile,
     required this.bottomPadding,
     this.showHeader = true,
+    this.embedded = false,
   });
 
   final ApplicationSessions application;
@@ -32,6 +33,7 @@ class PersonalGoalsPage extends ConsumerStatefulWidget {
   final VoidCallback onProfile;
   final double bottomPadding;
   final bool showHeader;
+  final bool embedded;
 
   @override
   ConsumerState<PersonalGoalsPage> createState() => _PersonalGoalsPageState();
@@ -52,6 +54,47 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
     final definitions = goals.asData?.value;
     final actionHistory = history.asData?.value.history;
 
+    final children = <Widget>[
+      if (widget.showHeader) ...[
+        TogetherSecondaryPageHeader(
+          onBack: widget.onBack,
+          onProfile: widget.onProfile,
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+        Text('Goals', style: Theme.of(context).textTheme.displayLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        Text(
+          'Make room for the habits that matter to you.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: TogetherSpacing.x24),
+      ],
+      if (definitions == null && goals.isLoading)
+        const TogetherLoadingState(label: 'Loading goals')
+      else if (goals.hasError)
+        TogetherErrorState(
+          title: 'Goals are unavailable',
+          message: 'Your goals could not be loaded. Your existing session remains unchanged.',
+          retryLabel: 'Try again',
+          onRetry: () => ref.invalidate(
+            personalGoalDefinitionsProvider(widget.application),
+          ),
+        )
+      else if (definitions != null)
+        _buildGoalList(
+          context,
+          definitions,
+          actionHistory,
+          history.hasError,
+          now,
+        ),
+    ];
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -63,41 +106,7 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             TogetherSpacing.x24,
             widget.bottomPadding,
           ),
-          children: [
-            if (widget.showHeader) ...[
-              TogetherSecondaryPageHeader(
-                onBack: widget.onBack,
-                onProfile: widget.onProfile,
-              ),
-              const SizedBox(height: TogetherSpacing.x24),
-              Text('Goals', style: Theme.of(context).textTheme.displayLarge),
-              const SizedBox(height: TogetherSpacing.x8),
-              Text(
-                'Make room for the habits that matter to you.',
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: TogetherSpacing.x24),
-            ],
-            if (definitions == null && goals.isLoading)
-              const TogetherLoadingState(label: 'Loading goals')
-            else if (goals.hasError)
-              TogetherErrorState(
-                title: 'Goals are unavailable',
-                message: 'Your goals could not be loaded. Your existing session remains unchanged.',
-                retryLabel: 'Try again',
-                onRetry: () => ref.invalidate(
-                  personalGoalDefinitionsProvider(widget.application),
-                ),
-              )
-            else if (definitions != null)
-              _buildGoalList(
-                context,
-                definitions,
-                actionHistory,
-                history.hasError,
-                now,
-              ),
-          ],
+          children: children,
         ),
       ),
     );
@@ -132,60 +141,38 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TogetherCard(
-          key: const ValueKey('goals-overview-summary'),
-          child: Row(
+        if (goals.isNotEmpty) ...[
+          TogetherResponsiveActionHeader(
+            title: 'Goals',
+            actionLabel: 'Create goal',
+            actionKey: const ValueKey('goals-create'),
+            onAction: () => _openForm(context),
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          Wrap(
+            spacing: TogetherSpacing.x8,
+            runSpacing: TogetherSpacing.x8,
             children: [
-              Expanded(
-                child: _SummaryCount(
-                  label: 'Active',
-                  count: active.length,
-                  selected: !_showCompleted,
-                ),
+              TogetherFilterPill(
+                key: const ValueKey('goals-tab-active'),
+                label: 'Active',
+                selected: !_showCompleted,
+                onPressed: () => setState(() => _showCompleted = false),
               ),
-              const SizedBox(width: TogetherSpacing.x12),
-              Expanded(
-                child: _SummaryCount(
-                  label: 'Completed',
-                  count: completed.length,
-                  selected: _showCompleted,
-                ),
+              TogetherFilterPill(
+                key: const ValueKey('goals-tab-completed'),
+                label: 'Completed',
+                selected: _showCompleted,
+                onPressed: () => setState(() => _showCompleted = true),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
-        TogetherSegmentedControl<bool>(
-          semanticLabel: 'Goal status',
-          selected: _showCompleted,
-          onSelected: (value) => setState(() => _showCompleted = value),
-          segments: [
-            TogetherSegmentOption<bool>(
-              value: false,
-              label: 'Active',
-              key: const ValueKey('goals-tab-active'),
-            ),
-            TogetherSegmentOption<bool>(
-              value: true,
-              label: 'Completed',
-              key: const ValueKey('goals-tab-completed'),
-            ),
-          ],
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
+          const SizedBox(height: TogetherSpacing.x16),
+        ],
         if (!_showCompleted && paused.isNotEmpty) ...[
           Text('Paused goals', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: TogetherSpacing.x8),
         ],
-        if (!_showCompleted)
-          TogetherButton(
-            key: const ValueKey('goals-create'),
-            label: 'Create a goal',
-            leading: Icons.add_rounded,
-            onPressed: () => _openForm(context),
-            fullWidth: true,
-          ),
-        if (!_showCompleted) const SizedBox(height: TogetherSpacing.x16),
         if (visible.isEmpty)
           TogetherEmptyState(
             key: ValueKey(
@@ -198,6 +185,13 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             description: _showCompleted
                 ? 'Goals you complete will be kept here.'
                 : 'Choose a thoughtful habit you would like to make more room for.',
+            action: goals.isEmpty && !_showCompleted
+                ? TogetherAddButton(
+                    key: const ValueKey('goals-create'),
+                    label: 'Create a goal',
+                    onPressed: () => _openForm(context),
+                  )
+                : null,
           )
         else ...[
           for (var index = 0; index < visible.length; index++) ...[
@@ -244,35 +238,6 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
       ),
     );
   }
-}
-
-class _SummaryCount extends StatelessWidget {
-  const _SummaryCount({
-    required this.label,
-    required this.count,
-    required this.selected,
-  });
-
-  final String label;
-  final int count;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        '$count',
-        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: selected
-              ? Theme.of(context).colorScheme.onSurface
-              : Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-    ],
-  );
 }
 
 class _GoalCard extends StatelessWidget {

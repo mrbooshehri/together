@@ -43,6 +43,36 @@ class TogetherShellHeader extends StatelessWidget {
   );
 }
 
+/// Shared persistent title and peer-tab treatment for focused root workspaces.
+/// The caller places this widget in a [PinnedHeaderSliver].
+class TogetherStickyWorkspaceHeader extends StatelessWidget {
+  const TogetherStickyWorkspaceHeader({
+    super.key,
+    required this.title,
+    required this.tabs,
+  });
+
+  final String title;
+  final Widget tabs;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.displayLarge),
+          const SizedBox(height: TogetherSpacing.x12),
+          tabs,
+        ],
+      ),
+    ),
+  );
+}
+
 /// Shared header for secondary pages with back navigation.
 ///
 /// The Together wordmark sits beside Back; the optional profile control stays
@@ -93,6 +123,14 @@ class TogetherNavigationDock extends StatelessWidget {
   });
   final AppDestination? selected;
   final ValueChanged<AppDestination> onSelect;
+
+  /// Scroll extent after root content so its final item can clear the overlay.
+  static double scrollClearance(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final dockAndMargin = scale > 1 ? 160 + (scale - 1) * 48 : 96.0;
+    return MediaQuery.paddingOf(context).bottom + dockAndMargin;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;

@@ -700,7 +700,7 @@ void main() {
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
     expect(find.byType(CalendarEventCard), findsNWidgets(3));
-    await tester.tap(find.text('View all →'));
+    await tester.tap(find.text('All events'));
     await tester.pumpAndSettle();
     expect(find.byType(CalendarEventCard), findsNWidgets(4));
     await tester.tap(find.text('Show less'));

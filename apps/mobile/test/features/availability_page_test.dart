@@ -30,24 +30,30 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -350));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Public holidays'));
+    final holidaysEntry = find.text('Public holidays');
+    await tester.scrollUntilVisible(
+      holidaysEntry,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(holidaysEntry);
     await tester.pumpAndSettle();
     expect(find.text('4 consecutive official holidays'), findsOneWidget);
     expect(
-      find.textContaining('nearby weekends are not counted'),
+      find.textContaining('Nearby weekends are not counted'),
       findsWidgets,
     );
     expect(
       find.text('Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)'),
       findsOneWidget,
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -350));
-    await tester.pumpAndSettle();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('2026-03-21 · 1405/01/01'), findsOneWidget);
+    expect(find.textContaining('Mar 21, 2026'), findsNWidgets(2));
     expect(find.textContaining('عید سعید فطر'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.textContaining('CC0-1.0'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('CC0-1.0'), findsWidgets);
   });
 
@@ -80,7 +86,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Set my working hours'));
+    await tester.tap(
+      find.byKey(const ValueKey('availability-add-personal-hours')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save working hours'));
     await tester.pumpAndSettle();
@@ -102,12 +110,14 @@ void main() {
     expect(values.rules.single.timeZoneId.value, 'Asia/Tehran');
 
     await tester.scrollUntilVisible(
-      find.text('Add hours she shared'),
+      find.byKey(const ValueKey('availability-add-shared-hours')),
       250,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add hours she shared'));
+    await tester.tap(
+      find.byKey(const ValueKey('availability-add-shared-hours')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Shared working hours'), findsOneWidget);
     await tester.tap(find.text('Save working hours'));
@@ -120,7 +130,7 @@ void main() {
       AvailabilityProvenance.partnerSharedManually,
     );
 
-    await tester.tap(find.text('Add an unavailable day'));
+    await tester.tap(find.text('Add unavailable day'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();

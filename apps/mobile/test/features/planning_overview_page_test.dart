@@ -389,7 +389,10 @@ void main() {
     expect(find.text('A future celebration'), findsOneWidget);
     expect(find.text('A little walk'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('planning-filter-sort')));
+    final filterSort = find.byKey(const ValueKey('planning-filter-sort'));
+    await tester.ensureVisible(filterSort);
+    await tester.pumpAndSettle();
+    await tester.tap(filterSort);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey('planning-status-option-draft')),
@@ -442,7 +445,9 @@ void main() {
       120,
       scrollable: find
           .descendant(
-            of: find.byKey(const PageStorageKey<String>('planning-overview')),
+            of: find.byKey(
+              const PageStorageKey<String>('planning-workspace-0'),
+            ),
             matching: find.byType(Scrollable),
           )
           .first,

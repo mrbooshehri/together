@@ -34,7 +34,7 @@ void main() {
       tester.widget<Text>(find.text('No ideas saved yet')).style?.color,
       TogetherColors.ink,
     );
-    await tester.tap(find.byKey(const ValueKey('idea-add-first')));
+    await tester.tap(find.byKey(const ValueKey('idea-add')));
     await tester.pumpAndSettle();
 
     expect(find.text('What are you thinking?'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final addFirst = find.byKey(const ValueKey('idea-add-first'));
+    final addFirst = find.byKey(const ValueKey('idea-add'));
     await tester.scrollUntilVisible(
       addFirst,
       250,
@@ -223,7 +223,7 @@ void main() {
     final application = createApplication();
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('idea-add-first')));
+    await tester.tap(find.byKey(const ValueKey('idea-add')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('idea-title-field')),
@@ -269,7 +269,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final addFirst = find.byKey(const ValueKey('idea-add-first'));
+    final addFirst = find.byKey(const ValueKey('idea-add'));
     await tester.scrollUntilVisible(
       addFirst,
       250,
@@ -314,9 +314,9 @@ void main() {
     final application = createApplication();
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('idea-add-first')));
+    await tester.ensureVisible(find.byKey(const ValueKey('idea-add')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('idea-add-first')));
+    await tester.tap(find.byKey(const ValueKey('idea-add')));
     await tester.pumpAndSettle();
     await tester.showKeyboard(find.byKey(const ValueKey('idea-notes-field')));
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);

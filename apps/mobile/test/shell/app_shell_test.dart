@@ -64,6 +64,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('floating dock overlays the scroll viewport with end clearance', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const PageStorageKey('today')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final dockRect = tester.getRect(
+      find.byKey(const ValueKey('navigation-dock-surface')),
+    );
+    expect(tester.getRect(scrollable).bottom, greaterThan(dockRect.top));
+
+    scrollToEnd(tester, scrollable);
+    await tester.pumpAndSettle();
+    final lastContent = find.text('No moments recorded yet.');
+    expect(lastContent, findsOneWidget);
+    expect(tester.getRect(lastContent).bottom, lessThanOrEqualTo(dockRect.top));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Today opens retained Planning and Back returns to Today', (
     tester,
   ) async {
@@ -821,7 +852,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No occasions yet.'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsNothing);
-    await tester.tap(find.text('Add an occasion'));
+    await tester.tap(find.byKey(const ValueKey('occasion-add-first')));
     await tester.pumpAndSettle();
     expect(find.text('Add an occasion'), findsWidgets);
     expect(tester.takeException(), isNull);
@@ -876,7 +907,7 @@ void main() {
       ),
       selectedDate,
     );
-    await tester.tap(find.text('Add an occasion'));
+    await tester.tap(find.byKey(const ValueKey('occasion-add-first')));
     await tester.pumpAndSettle();
     expect(find.text(DateFormat.yMMMMd().format(selectedDate)), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -921,7 +952,7 @@ void main() {
       await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const PageStorageKey<String>('care-activities-library')),
+        find.byKey(const PageStorageKey<String>('care-workspace-2')),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
@@ -929,13 +960,13 @@ void main() {
         180,
         scrollable: find
             .descendant(
-              of: find.byKey(
-                const PageStorageKey<String>('care-activities-library'),
-              ),
+              of: find.byKey(const PageStorageKey<String>('care-workspace-2')),
               matching: find.byType(Scrollable),
             )
             .first,
       );
+      await tester.ensureVisible(find.text(activityName));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(activityName));
       await tester.pumpAndSettle();
 
@@ -967,7 +998,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const PageStorageKey<String>('care-activities-library')),
+        find.byKey(const PageStorageKey<String>('care-workspace-2')),
         findsOneWidget,
       );
       expect(find.text(activityName), findsOneWidget);
@@ -1082,8 +1113,17 @@ void main() {
       await tester.scrollUntilVisible(
         find.text(activityName),
         180,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find
+            .descendant(
+              of: find.byKey(
+                const PageStorageKey<String>('care-activities-library'),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      await tester.ensureVisible(find.text(activityName));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(activityName));
       await tester.pumpAndSettle();
       expect(
@@ -1108,8 +1148,15 @@ void main() {
       await tester.scrollUntilVisible(
         find.text(activityName),
         180,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey<String>('care-workspace-2')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      await tester.ensureVisible(find.text(activityName));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(activityName));
       await tester.pumpAndSettle();
       expect(

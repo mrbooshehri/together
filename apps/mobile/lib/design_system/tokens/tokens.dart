@@ -58,6 +58,8 @@ abstract final class TogetherColors {
       segmentUnselectedForegroundDark = Color(0xFFB3BCB3),
       groupedIconLight = Color(0xFF527359),
       groupedIconDark = Color(0xFFB5CDB8),
+      sectionActionLight = Color(0xFF527359),
+      sectionActionDark = Color(0xFFB5CDB8),
       rowChevronLight = Color(0xFF626860),
       rowChevronDark = Color(0xFFB3BCB3);
   // Accessible text variant of the approved muted color on light surfaces.

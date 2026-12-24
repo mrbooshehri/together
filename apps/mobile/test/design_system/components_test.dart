@@ -6,7 +6,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:together/app/app_destinations.dart';
+import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/l10n/app_localizations.dart';
 
 Widget app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MaterialApp(
@@ -96,7 +99,7 @@ void main() {
         ),
       ),
     );
-    final stackedAction = tester.widget<TogetherButton>(
+    final stackedAction = tester.widget<TogetherContextualAction>(
       find.byKey(const ValueKey('responsive-action-stacked')),
     );
     expect(stackedAction.fullWidth, isTrue);
@@ -137,6 +140,138 @@ void main() {
     expect(pressed, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('floating dock and actions at $width dp, scale $scale', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(Size(width, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        var selected = AppDestination.today;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: Builder(
+                  builder: (context) => Stack(
+                    children: [
+                      ListView(
+                        key: const ValueKey('i5-dock-scroll'),
+                        children: [
+                          for (var index = 0; index < 12; index++)
+                            SizedBox(
+                              height: 72,
+                              child: Center(
+                                child: Text('Synthetic row $index'),
+                              ),
+                            ),
+                          const SizedBox(
+                            key: ValueKey('i5-dock-last-content'),
+                            height: 72,
+                            child: Center(
+                              child: Text('Final synthetic content'),
+                            ),
+                          ),
+                          SizedBox(
+                            height: TogetherNavigationDock.scrollClearance(
+                              context,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: TogetherNavigationDock(
+                            selected: selected,
+                            onSelect: (destination) => selected = destination,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 24,
+                        right: 24,
+                        child: TogetherResponsiveActionHeader(
+                          title: 'Calendar',
+                          actionLabel: 'Schedule',
+                          actionSymbol: TogetherSymbol.calendarRange,
+                          onAction: () {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          TogetherNavigationDock.scrollClearance(
+            tester.element(find.byKey(const ValueKey('i5-dock-scroll'))),
+          ),
+          greaterThanOrEqualTo(scale > 1 ? 208 : 96),
+        );
+        final targets = find.descendant(
+          of: find.byType(TogetherNavigationDock),
+          matching: find.byType(InkWell),
+        );
+        expect(targets, findsNWidgets(AppDestination.values.length));
+        final widths = targets.evaluate().map((element) {
+          return tester.getSize(find.byWidget(element.widget)).width;
+        }).toList();
+        for (final targetWidth in widths.skip(1)) {
+          expect((targetWidth - widths.first).abs(), lessThan(1.0));
+        }
+        final action = tester.widget<TogetherContextualAction>(
+          find.byType(TogetherContextualAction).first,
+        );
+        final actionRect = tester.getRect(
+          find.byType(TogetherContextualAction),
+        );
+        final headingRect = tester.getRect(find.text('Calendar').last);
+        if (action.fullWidth) {
+          expect(actionRect.top, greaterThan(headingRect.top));
+          expect(actionRect.width, closeTo(width - 48, 1));
+        } else {
+          expect((actionRect.top - headingRect.top).abs(), lessThan(24));
+        }
+        expect(tester.takeException(), isNull);
+
+        final scroll = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(const ValueKey('i5-dock-scroll')),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .getRect(find.byKey(const ValueKey('i5-dock-last-content')))
+              .bottom,
+          lessThanOrEqualTo(
+            tester
+                .getRect(find.byKey(const ValueKey('navigation-dock-surface')))
+                .top,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   testWidgets('compact Add button renders in dark mode', (tester) async {
     await tester.pumpWidget(

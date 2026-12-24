@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design_system/design_system.dart';
 import '../../l10n/app_localizations.dart';
 import 'calendar_event_card.dart';
 import 'calendar_fixtures.dart';
@@ -23,38 +24,10 @@ class CalendarUpcoming extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     return Column(
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final title = Text(
-              'Coming up',
-              style: Theme.of(context).textTheme.headlineSmall,
-            );
-            final action = TextButton(
-              onPressed: onToggle,
-              child: Text(
-                showAll ? strings.calendarShowLess : strings.calendarViewAll,
-              ),
-            );
-            if (constraints.maxWidth < 360 &&
-                MediaQuery.textScalerOf(context).scale(16) > 22) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  title,
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: action,
-                  ),
-                ],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: title),
-                action,
-              ],
-            );
-          },
+        TogetherResponsiveSectionActionHeader(
+          title: 'Coming up',
+          actionLabel: showAll ? strings.calendarShowLess : 'All events',
+          onAction: onToggle,
         ),
         const SizedBox(height: 16),
         if (shown.isEmpty)

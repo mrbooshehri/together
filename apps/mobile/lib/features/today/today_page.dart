@@ -209,6 +209,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         _Header(
           title: s.yourDay,
           trailing: 'View agenda',
+          navigation: true,
           onTrailing: () => widget.onAgenda?.call(now, agenda),
         ),
         const SizedBox(height: 12),
@@ -404,6 +405,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           key: const ValueKey('today-looking-ahead-section'),
           title: 'Looking ahead',
           trailing: 'View calendar',
+          navigation: true,
           onTrailing: widget.onCalendar,
         ),
         const SizedBox(height: 12),
@@ -776,13 +778,23 @@ class _Header extends StatelessWidget {
     required this.title,
     this.trailing,
     this.onTrailing,
+    this.navigation = false,
   });
   final String title;
   final String? trailing;
   final VoidCallback? onTrailing;
+  final bool navigation;
   @override
   Widget build(BuildContext c) => trailing == null
       ? TogetherSectionHeader(title: title)
+      : navigation
+      ? TogetherResponsiveSectionActionHeader(
+          title: title,
+          titleStyle: Theme.of(c).textTheme.headlineSmall,
+          actionLabel: trailing!,
+          actionKey: ValueKey('today-section-action-${trailing!}'),
+          onAction: onTrailing,
+        )
       : TogetherResponsiveActionHeader(
           title: title,
           titleStyle: Theme.of(c).textTheme.headlineSmall,

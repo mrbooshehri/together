@@ -17,6 +17,7 @@ void main() {
         home: Scaffold(
           body: TogetherGroupedSection(
             title: 'Your library',
+            showDividers: true,
             rows: [
               TogetherGroupedRow.destination(
                 title: 'Message Treasury',
@@ -84,6 +85,7 @@ void main() {
               : ThemeMode.light,
           home: Scaffold(
             body: TogetherGroupedListCard(
+              showDividers: true,
               children: const [Text('First'), Text('Second')],
             ),
           ),

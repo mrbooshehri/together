@@ -101,54 +101,51 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
   );
 
   Widget _collection(BuildContext context, List<SavedIdea> items) {
-    final theme = Theme.of(context);
     final filtered = _filter == null
         ? items
         : items.where((idea) => idea.type == _filter).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Text('Your ideas', style: theme.textTheme.headlineSmall),
-            ),
-            TogetherAddButton(
-              key: const ValueKey('idea-add'),
-              label: 'Add idea',
-              onPressed: () => unawaited(_openForm()),
-            ),
-          ],
-        ),
-        const SizedBox(height: TogetherSpacing.x12),
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              TogetherFilterPill(
-                key: const ValueKey('idea-filter-all'),
-                label: 'All',
-                selected: _filter == null,
-                visualKey: const ValueKey('idea-filter-all-visual'),
-                onPressed: () => setState(() => _filter = null),
-              ),
-              const SizedBox(width: TogetherSpacing.x8),
-              for (final type in SavedIdeaType.values) ...[
-                TogetherFilterPill(
-                  key: ValueKey('idea-filter-${type.name}'),
-                  label: savedIdeaTypeLabel(type),
-                  selected: _filter == type,
-                  visualKey: ValueKey('idea-filter-${type.name}-visual'),
-                  onPressed: () => setState(() => _filter = type),
-                ),
-                if (type != SavedIdeaType.values.last)
-                  const SizedBox(width: TogetherSpacing.x8),
-              ],
-            ],
+        if (items.isEmpty)
+          const TogetherSectionHeader(title: 'Your ideas')
+        else
+          TogetherResponsiveActionHeader(
+            title: 'Your ideas',
+            actionLabel: 'Add idea',
+            actionKey: const ValueKey('idea-add'),
+            onAction: () => unawaited(_openForm()),
           ),
-        ),
+        if (items.isNotEmpty) ...[
+          const SizedBox(height: TogetherSpacing.x12),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                TogetherFilterPill(
+                  key: const ValueKey('idea-filter-all'),
+                  label: 'All',
+                  selected: _filter == null,
+                  visualKey: const ValueKey('idea-filter-all-visual'),
+                  onPressed: () => setState(() => _filter = null),
+                ),
+                const SizedBox(width: TogetherSpacing.x8),
+                for (final type in SavedIdeaType.values) ...[
+                  TogetherFilterPill(
+                    key: ValueKey('idea-filter-${type.name}'),
+                    label: savedIdeaTypeLabel(type),
+                    selected: _filter == type,
+                    visualKey: ValueKey('idea-filter-${type.name}-visual'),
+                    onPressed: () => setState(() => _filter = type),
+                  ),
+                  if (type != SavedIdeaType.values.last)
+                    const SizedBox(width: TogetherSpacing.x8),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: TogetherSpacing.x16),
         if (items.isEmpty)
           _emptyState(context)
@@ -189,10 +186,9 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
           'Keep a thought here so you can find it when the time feels right.',
         ),
         const SizedBox(height: TogetherSpacing.x16),
-        TogetherButton(
-          key: const ValueKey('idea-add-first'),
-          label: 'Add your first idea',
-          leading: Icons.add_rounded,
+        TogetherAddButton(
+          key: const ValueKey('idea-add'),
+          label: 'Add idea',
           onPressed: () => unawaited(_openForm()),
         ),
       ],
@@ -209,12 +205,12 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: TogetherSpacing.x8),
-        const Text('Choose another category or save a new idea.'),
+        const Text('Choose another category to see more saved ideas.'),
         const SizedBox(height: TogetherSpacing.x16),
         TogetherButton(
-          label: 'Add idea',
-          leading: Icons.add_rounded,
-          onPressed: () => unawaited(_openForm()),
+          label: 'Show all ideas',
+          leading: Icons.grid_view_rounded,
+          onPressed: () => setState(() => _filter = null),
         ),
       ],
     ),

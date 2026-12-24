@@ -46,13 +46,6 @@ final class OccasionsPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            TogetherButton(
-              label: 'Add an occasion',
-              onPressed: () => unawaited(
-                _edit(context, ref, null, initialDate: initialDate),
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
             occasions.when(
               loading: () => const TogetherCard(
                 child: TogetherLoadingState(label: 'Loading occasions'),
@@ -63,13 +56,29 @@ final class OccasionsPage extends ConsumerWidget {
                 description: 'Try again when Planning is available.',
               ),
               data: (items) => items.isEmpty
-                  ? const TogetherEmptyState(
+                  ? TogetherEmptyState(
                       icon: Icons.event_outlined,
                       title: 'No occasions yet.',
                       description: 'Add a birthday, anniversary or another date you want to remember.',
+                      action: TogetherAddButton(
+                        key: const ValueKey('occasion-add-first'),
+                        label: 'Add occasion',
+                        onPressed: () => unawaited(
+                          _edit(context, ref, null, initialDate: initialDate),
+                        ),
+                      ),
                     )
                   : Column(
                       children: [
+                        TogetherResponsiveActionHeader(
+                          title: 'Saved occasions',
+                          actionLabel: 'Add occasion',
+                          actionKey: const ValueKey('occasion-add'),
+                          onAction: () => unawaited(
+                            _edit(context, ref, null, initialDate: initialDate),
+                          ),
+                        ),
+                        const SizedBox(height: TogetherSpacing.x12),
                         for (final occasion in items)
                           Padding(
                             padding: const EdgeInsets.only(

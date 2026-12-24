@@ -506,7 +506,10 @@ void main() {
           expect(tester.takeException(), isNull);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
-          await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            const Offset(0, -900),
+          );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         });
@@ -668,7 +671,10 @@ void main() {
     expect(find.text('Stock status: Expired'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, 1800));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 1800),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('In stock').first);
     await tester.pumpAndSettle();

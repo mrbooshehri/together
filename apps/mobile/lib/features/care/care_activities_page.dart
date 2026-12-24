@@ -256,208 +256,178 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
               .where((activity) => activity.category == selectedCareCategory)
               .toList(growable: false);
 
+    final content = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!widget.embedded) ...[
+            TogetherSecondaryPageHeader(
+              onBack: widget.onBack ?? () => Navigator.pop(context),
+              onProfile: widget.onProfile,
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            Text(
+              isGeneral
+                  ? strings.generalActivityLibraryTitle
+                  : strings.careActivitiesTitle,
+              style: theme.textTheme.displayLarge,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Text(
+              isGeneral
+                  ? strings.generalActivityLibrarySubtitle
+                  : strings.careActivitiesDescription,
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+          ],
+          if (allActivities.isNotEmpty) ...[
+            _LibrarySummary(activities: allActivities, general: isGeneral),
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherResponsiveActionHeader(
+              title: strings.careActivitiesSection,
+              actionLabel: strings.careActivitiesAdd,
+              actionKey: const ValueKey('activity-add'),
+              onAction: () => _showActivityForm(
+                initialCategory: isGeneral ? null : selectedCareCategory,
+                initialGeneralCategory: isGeneral
+                    ? selectedGeneralCategory
+                    : ActivityGeneralCategory.care,
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                key: const ValueKey('activity-category-filters-scroll'),
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    TogetherFilterPill(
+                      key: const ValueKey('activity-filter-all'),
+                      visualKey: const ValueKey('activity-filter-chip-All'),
+                      label: strings.careActivitiesAll,
+                      selected: selected == null,
+                      maxWidth: constraints.maxWidth,
+                      onPressed: () => isGeneral
+                          ? _selectGeneralCategory(null)
+                          : _selectCategory(null),
+                    ),
+                    if (isGeneral)
+                      for (final category
+                          in ActivityGeneralCategory.values) ...[
+                        const SizedBox(width: TogetherSpacing.x8),
+                        KeyedSubtree(
+                          key: ValueKey(
+                            'general-activity-filter-${category.name}',
+                          ),
+                          child: KeyedSubtree(
+                            key: _generalFilterKeys[category],
+                            child: TogetherFilterPill(
+                              visualKey: ValueKey(
+                                'activity-filter-chip-${category.label(strings)}',
+                              ),
+                              label: category.label(strings),
+                              selected: selectedGeneralCategory == category,
+                              maxWidth: constraints.maxWidth,
+                              onPressed: () => _selectGeneralCategory(category),
+                            ),
+                          ),
+                        ),
+                      ],
+                    if (!isGeneral)
+                      for (final category in ActivityCategory.values) ...[
+                        const SizedBox(width: TogetherSpacing.x8),
+                        KeyedSubtree(
+                          key: ValueKey('activity-filter-${category.name}'),
+                          child: KeyedSubtree(
+                            key: _categoryFilterKeys[category],
+                            child: TogetherFilterPill(
+                              visualKey: ValueKey(
+                                'activity-filter-chip-${category.label(strings)}',
+                              ),
+                              label: category.label(strings),
+                              selected: selectedCareCategory == category,
+                              maxWidth: constraints.maxWidth,
+                              onPressed: () => _selectCategory(category),
+                            ),
+                          ),
+                        ),
+                      ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+          ],
+          if (activityState.hasError)
+            _ActivityLibraryError(
+              onRetry: () => ref.invalidate(
+                careActivityDefinitionsProvider(widget.session),
+              ),
+            )
+          else if (activityState.isLoading && !activityState.hasValue)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (allActivities.isEmpty)
+            TogetherEmptyState(
+              icon: Icons.favorite_border_rounded,
+              title: strings.careActivitiesEmptyTitle,
+              description: strings.careActivitiesEmptyDescription,
+              action: TogetherAddButton(
+                key: const ValueKey('activity-add-first'),
+                label: strings.careActivitiesAddFirst,
+                onPressed: () => _showActivityForm(
+                  initialCategory: isGeneral ? null : selectedCareCategory,
+                  initialGeneralCategory: isGeneral
+                      ? selectedGeneralCategory
+                      : ActivityGeneralCategory.care,
+                ),
+              ),
+            )
+          else if (activities.isEmpty)
+            TogetherEmptyState(
+              icon: Icons.filter_alt_off_outlined,
+              title: strings.careActivitiesFilteredEmpty,
+              description: strings.careActivitiesFilteredEmptyDescription,
+              action: TextButton.icon(
+                onPressed: () => isGeneral
+                    ? _selectGeneralCategory(null)
+                    : _selectCategory(null),
+                icon: const Icon(Icons.grid_view_rounded),
+                label: Text(strings.careActivitiesViewAll),
+              ),
+            ),
+          for (var index = 0; index < activities.length; index++) ...[
+            if (index == 0) const SizedBox(height: TogetherSpacing.x16),
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                bottom: index == activities.length - 1
+                    ? 0
+                    : TogetherSpacing.x12,
+              ),
+              child: _ActivityCard(
+                key: ValueKey('activity-card-${activities[index].id.value}'),
+                activity: activities[index],
+                general: isGeneral,
+                onTap: () => _showActivityDetails(
+                  activities[index],
+                  preferences: preferences,
+                  allowCycleContexts: allowCycleContexts,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (widget.embedded) return content;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           key: const PageStorageKey<String>('care-activities-library'),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!widget.embedded) ...[
-                  TogetherSecondaryPageHeader(
-                    onBack: widget.onBack ?? () => Navigator.pop(context),
-                    onProfile: widget.onProfile,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                  Text(
-                    isGeneral
-                        ? strings.generalActivityLibraryTitle
-                        : strings.careActivitiesTitle,
-                    style: theme.textTheme.displayLarge,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  Text(
-                    isGeneral
-                        ? strings.generalActivityLibrarySubtitle
-                        : strings.careActivitiesDescription,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                ],
-                _LibrarySummary(activities: allActivities, general: isGeneral),
-                const SizedBox(height: TogetherSpacing.x24),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final title = Text(
-                      strings.careActivitiesSection,
-                      style: theme.textTheme.headlineSmall,
-                    );
-                    final add = TogetherAddButton(
-                      key: const ValueKey('activity-add'),
-                      label: strings.careActivitiesAdd,
-                      onPressed: () => _showActivityForm(
-                        initialCategory: isGeneral
-                            ? null
-                            : selectedCareCategory,
-                        initialGeneralCategory: isGeneral
-                            ? selectedGeneralCategory
-                            : ActivityGeneralCategory.care,
-                      ),
-                    );
-                    if (constraints.maxWidth < 390 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 18) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          title,
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: add,
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: title),
-                        add,
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: TogetherSpacing.x12),
-                LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    key: const ValueKey('activity-category-filters-scroll'),
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        TogetherFilterPill(
-                          key: const ValueKey('activity-filter-all'),
-                          visualKey: const ValueKey('activity-filter-chip-All'),
-                          label: strings.careActivitiesAll,
-                          selected: selected == null,
-                          maxWidth: constraints.maxWidth,
-                          onPressed: () => isGeneral
-                              ? _selectGeneralCategory(null)
-                              : _selectCategory(null),
-                        ),
-                        if (isGeneral)
-                          for (final category
-                              in ActivityGeneralCategory.values) ...[
-                            const SizedBox(width: TogetherSpacing.x8),
-                            KeyedSubtree(
-                              key: ValueKey(
-                                'general-activity-filter-${category.name}',
-                              ),
-                              child: KeyedSubtree(
-                                key: _generalFilterKeys[category],
-                                child: TogetherFilterPill(
-                                  visualKey: ValueKey(
-                                    'activity-filter-chip-${category.label(strings)}',
-                                  ),
-                                  label: category.label(strings),
-                                  selected: selectedGeneralCategory == category,
-                                  maxWidth: constraints.maxWidth,
-                                  onPressed: () =>
-                                      _selectGeneralCategory(category),
-                                ),
-                              ),
-                            ),
-                          ],
-                        if (!isGeneral)
-                          for (final category in ActivityCategory.values) ...[
-                            const SizedBox(width: TogetherSpacing.x8),
-                            KeyedSubtree(
-                              key: ValueKey('activity-filter-${category.name}'),
-                              child: KeyedSubtree(
-                                key: _categoryFilterKeys[category],
-                                child: TogetherFilterPill(
-                                  visualKey: ValueKey(
-                                    'activity-filter-chip-${category.label(strings)}',
-                                  ),
-                                  label: category.label(strings),
-                                  selected: selectedCareCategory == category,
-                                  maxWidth: constraints.maxWidth,
-                                  onPressed: () => _selectCategory(category),
-                                ),
-                              ),
-                            ),
-                          ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: TogetherSpacing.x16),
-                if (activityState.hasError)
-                  _ActivityLibraryError(
-                    onRetry: () => ref.invalidate(
-                      careActivityDefinitionsProvider(widget.session),
-                    ),
-                  )
-                else if (activityState.isLoading && !activityState.hasValue)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (allActivities.isEmpty)
-                  TogetherEmptyState(
-                    icon: Icons.favorite_border_rounded,
-                    title: strings.careActivitiesEmptyTitle,
-                    description: strings.careActivitiesEmptyDescription,
-                    action: FilledButton.icon(
-                      key: const ValueKey('activity-add-first'),
-                      onPressed: () => _showActivityForm(
-                        initialCategory: isGeneral
-                            ? null
-                            : selectedCareCategory,
-                        initialGeneralCategory: isGeneral
-                            ? selectedGeneralCategory
-                            : ActivityGeneralCategory.care,
-                      ),
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(strings.careActivitiesAddFirst),
-                    ),
-                  )
-                else if (activities.isEmpty)
-                  TogetherEmptyState(
-                    icon: Icons.filter_alt_off_outlined,
-                    title: strings.careActivitiesFilteredEmpty,
-                    description: strings.careActivitiesFilteredEmptyDescription,
-                    action: TextButton.icon(
-                      onPressed: () => isGeneral
-                          ? _selectGeneralCategory(null)
-                          : _selectCategory(null),
-                      icon: const Icon(Icons.grid_view_rounded),
-                      label: Text(strings.careActivitiesViewAll),
-                    ),
-                  ),
-                for (var index = 0; index < activities.length; index++) ...[
-                  if (index == 0) const SizedBox(height: TogetherSpacing.x16),
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      bottom: index == activities.length - 1
-                          ? 0
-                          : TogetherSpacing.x12,
-                    ),
-                    child: _ActivityCard(
-                      key: ValueKey(
-                        'activity-card-${activities[index].id.value}',
-                      ),
-                      activity: activities[index],
-                      general: isGeneral,
-                      onTap: () => _showActivityDetails(
-                        activities[index],
-                        preferences: preferences,
-                        allowCycleContexts: allowCycleContexts,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          child: content,
         ),
       ),
     );

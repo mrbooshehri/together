@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     expect(find.byKey(const ValueKey('insights-period-month')), findsOneWidget);
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
@@ -42,7 +42,18 @@ void main() {
           onProfile: _noop,
           bottomPadding: 140,
           clock: () => now,
-          actionHistory: const [],
+          actionHistory: [
+            InsightActionRecord(
+              id: 'consistency-navigation-action',
+              occurredAt: now,
+              category: InsightsCategory.care,
+            ),
+          ],
+          reminderHistory: const [],
+          historyCoverage: InsightsDateRange(
+            DateTime(2026, 11, 1),
+            DateTime(2026, 12, 1),
+          ),
         ),
       ),
     );
@@ -55,7 +66,7 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.text('Your consistency.'),
+      find.byKey(const ValueKey('insights-consistency-card')),
       350,
       scrollable: pageScrollable,
     );
@@ -67,7 +78,7 @@ void main() {
     await tester.tap(find.byTooltip('Previous period'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Your consistency.'),
+      find.byKey(const ValueKey('insights-consistency-card')),
       350,
       scrollable: pageScrollable,
     );
@@ -78,7 +89,7 @@ void main() {
     await tester.tap(find.byTooltip('Next period'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Your consistency.'),
+      find.byKey(const ValueKey('insights-consistency-card')),
       350,
       scrollable: pageScrollable,
     );
@@ -179,7 +190,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Previous period'));
     await tester.pumpAndSettle();
-    expect(find.text('Nov 1 – 30, 2026'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
     expect(find.text('Current period'), findsNothing);
     expect(currentButton, findsOneWidget);
     expect(tester.getSize(capsule).width, 144);
@@ -198,7 +209,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Next period'));
     await tester.pumpAndSettle();
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('Current period'), findsNothing);
     expect(currentButton, findsOneWidget);
     expect(tester.getSize(capsule).width, 96);
@@ -209,11 +220,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(currentButton);
     await tester.pumpAndSettle();
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(tester.getSize(headingRow), currentSize);
     await tester.tap(find.byKey(const ValueKey('insights-period-quarter')));
     await tester.pumpAndSettle();
-    expect(find.text('Oct 1 – Dec 31, 2026'), findsOneWidget);
+    expect(find.text('Quarter 4, 2026'), findsOneWidget);
     expect(currentButton, findsOneWidget);
     semantics.dispose();
     expect(tester.takeException(), isNull);
@@ -297,7 +308,7 @@ void main() {
     expect(tester.getCenter(previous).dx, initialPrevious);
     expect(tester.getCenter(next).dx, initialNext);
     expect(tester.getSize(heading).height, initialHeadingHeight);
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -366,7 +377,7 @@ void main() {
     expect(tester.getSize(capsule).width, greaterThan(96));
     await tester.tap(next);
     await tester.pumpAndSettle();
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(tester.getSize(capsule).width, 96);
 
     await tester.tap(previous);
@@ -374,7 +385,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 48));
     await tester.tap(previous);
     await tester.pumpAndSettle();
-    expect(find.text('Oct 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('October 2026'), findsOneWidget);
     expect(tester.getSize(capsule).width, 144);
     expect(tester.getCenter(previous).dx, previousX);
     expect(tester.getCenter(next).dx, nextX);
@@ -408,7 +419,7 @@ void main() {
     expect(find.byTooltip('Go to current period'), findsOneWidget);
     await tester.tap(shortcut);
     await tester.pumpAndSettle();
-    expect(find.text('Dec 1 – 31, 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(
       tester
           .getSize(
@@ -503,10 +514,10 @@ void main() {
     await enterTestApplication(tester);
     await tester.tap(find.byKey(const ValueKey('insights-period-quarter')));
     await tester.pumpAndSettle();
-    expect(find.text('Oct 1 – Dec 31, 2026'), findsOneWidget);
+    expect(find.text('Quarter 4, 2026'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('insights-period-year')));
     await tester.pumpAndSettle();
-    expect(find.text('Jan 1 – Dec 31, 2026'), findsOneWidget);
+    expect(find.text('Year 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -791,10 +802,19 @@ void main() {
           clock: () => now,
           actionHistory: const [],
           reminderHistory: const [],
+          historyCoverage: InsightsDateRange(
+            DateTime(2026, 1, 1),
+            DateTime(2026, 12, 1),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('No recorded actions in this period.'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('No recorded actions in this period.'), findsOneWidget);
     expect(find.textContaining('% of recorded actions'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -852,6 +872,10 @@ void main() {
           clock: () => now,
           actionHistory: const [],
           reminderHistory: const [],
+          historyCoverage: InsightsDateRange(
+            DateTime(2026, 1, 1),
+            DateTime(2026, 12, 1),
+          ),
         ),
       ),
     );
@@ -885,7 +909,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
-      expect(find.text('Nov 30 – Dec 6, 2026'), findsOneWidget);
+      expect(find.text('Week of Nov 30, 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

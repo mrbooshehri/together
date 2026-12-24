@@ -1592,93 +1592,96 @@ class TogetherAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final background = dark
-        ? Color.alphaBlend(
-            TogetherColors.sage.withValues(alpha: 0.24),
-            theme.colorScheme.surfaceContainerHighest,
-          )
-        : TogetherColors.sage;
-    final foreground = dark ? theme.colorScheme.onSurface : TogetherColors.ink;
+    return TogetherContextualAction(
+      label: label,
+      icon: Icons.add_rounded,
+      onPressed: onPressed,
+    );
+  }
+}
 
-    final disabled = onPressed == null;
+/// Sage-filled contextual action with a compact visual pill and an accessible
+/// 48 dp minimum hit target. Full-width placement is reserved for reflow.
+class TogetherContextualAction extends StatelessWidget {
+  const TogetherContextualAction({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.fullWidth = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = onPressed != null;
+    final foreground = enabled
+        ? TogetherColors.ink
+        : theme.colorScheme.onSurfaceVariant;
+    final surface = enabled
+        ? TogetherColors.sage
+        : theme.colorScheme.surfaceContainerHighest;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final touchHeight = (48 + (scale > 1 ? (scale - 1) * 28 : 0))
+        .clamp(48, double.infinity)
+        .toDouble();
     return Semantics(
       label: label,
       button: true,
-      enabled: !disabled,
+      enabled: enabled,
       child: ExcludeSemantics(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final maxWidth = constraints.maxWidth.isFinite
-                ? constraints.maxWidth.clamp(0, 240).toDouble()
-                : 240.0;
-            final scaledFontSize = MediaQuery.textScalerOf(context)
-                .scale(theme.textTheme.labelMedium?.fontSize ?? 12);
-            final touchHeight = (scaledFontSize * 2 * 1.35 + 16)
-                .clamp(48, double.infinity)
-                .toDouble();
-            return UnconstrainedBox(
-              alignment: AlignmentDirectional.centerStart,
-              constrainedAxis: Axis.vertical,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: SizedBox(
-                  height: touchHeight,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onPressed,
-                      borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                      child: Center(
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 32),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: disabled
-                                ? theme.colorScheme.surfaceContainerHighest
-                                : background,
-                            borderRadius: BorderRadius.circular(
-                              TogetherRadius.pill,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.add_rounded,
-                                size: 16,
-                                color: disabled
-                                    ? theme.colorScheme.onSurfaceVariant
-                                    : foreground,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  label,
-                                  softWrap: true,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: disabled
-                                        ? theme.colorScheme.onSurfaceVariant
-                                        : foreground,
-                                  ),
-                                ),
-                              ),
-                            ],
+        child: SizedBox(
+          width: fullWidth ? double.infinity : null,
+          height: touchHeight,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(TogetherRadius.pill),
+              child: Center(
+                child: Container(
+                  width: fullWidth ? double.infinity : null,
+                  constraints: BoxConstraints(
+                    minHeight: 32,
+                    maxWidth: fullWidth ? double.infinity : 240,
+                  ),
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(TogetherRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: fullWidth
+                        ? MainAxisSize.max
+                        : MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: TogetherIcons.inline, color: foreground),
+                      const SizedBox(width: TogetherSpacing.x4),
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          softWrap: true,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: foreground,
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -1814,9 +1817,9 @@ class TogetherResponsiveActionHeader extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
       )..layout();
       final iconWidth = actionSymbol == null && actionIcon == null
-          ? 0.0
-          : TogetherIcons.button + TogetherSpacing.x8;
-      final actionWidth = actionPainter.width + iconWidth + 44;
+          ? TogetherIcons.inline + TogetherSpacing.x4
+          : TogetherIcons.button + TogetherSpacing.x4;
+      final actionWidth = actionPainter.width + iconWidth + 24;
       final fitsInline =
           constraints.maxWidth.isFinite &&
           titlePainter.width + TogetherSpacing.x12 + actionWidth <=
@@ -1825,17 +1828,29 @@ class TogetherResponsiveActionHeader extends StatelessWidget {
       actionPainter.dispose();
 
       final heading = Semantics(header: true, child: Text(title, style: style));
-      final action = TogetherButton(
-        key: actionKey,
-        label: actionLabel,
-        onPressed: onAction,
-        variant: actionVariant,
-        leadingSymbol: actionAtEnd ? null : actionSymbol,
-        leading: actionAtEnd ? null : actionIcon,
-        trailingSymbol: actionAtEnd ? actionSymbol : null,
-        trailing: actionAtEnd ? actionIcon : null,
-        fullWidth: !fitsInline,
-      );
+      final action = switch (actionVariant) {
+        TogetherButtonVariant.primary ||
+        TogetherButtonVariant.contextualPrimary => TogetherContextualAction(
+          key: actionKey,
+          label: actionLabel,
+          icon: actionSymbol == null
+              ? actionIcon ?? Icons.add_rounded
+              : TogetherIconography.of(actionSymbol!),
+          onPressed: onAction,
+          fullWidth: !fitsInline,
+        ),
+        _ => TogetherButton(
+          key: actionKey,
+          label: actionLabel,
+          onPressed: onAction,
+          variant: actionVariant,
+          leadingSymbol: actionAtEnd ? null : actionSymbol,
+          leading: actionAtEnd ? null : actionIcon,
+          trailingSymbol: actionAtEnd ? actionSymbol : null,
+          trailing: actionAtEnd ? actionIcon : null,
+          fullWidth: !fitsInline,
+        ),
+      };
       if (fitsInline) {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -2274,6 +2289,132 @@ class _TogetherTextFieldState extends State<TogetherTextField> {
       child: field,
     );
   }
+}
+
+/// A compact, plainly labeled secondary navigation action.
+class TogetherSectionAction extends StatelessWidget {
+  const TogetherSectionAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = theme.brightness == Brightness.dark
+        ? TogetherColors.sectionActionDark
+        : TogetherColors.sectionActionLight;
+    final direction = Directionality.of(context);
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: onPressed != null,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 48,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(TogetherRadius.small),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      softWrap: true,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: onPressed == null
+                            ? theme.disabledColor
+                            : foreground,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: TogetherSpacing.x4),
+                  Icon(
+                    direction == TextDirection.rtl
+                        ? Icons.arrow_back_rounded
+                        : Icons.arrow_forward_rounded,
+                    size: TogetherIcons.inline,
+                    color: onPressed == null ? theme.disabledColor : foreground,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps section navigation beside its heading when the measured content fits.
+/// At compact widths it moves the readable action onto its own line.
+class TogetherResponsiveSectionActionHeader extends StatelessWidget {
+  const TogetherResponsiveSectionActionHeader({
+    super.key,
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+    this.titleStyle,
+    this.actionKey,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final TextStyle? titleStyle;
+  final Key? actionKey;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = titleStyle ?? Theme.of(context).textTheme.headlineSmall!;
+      final titlePainter = TextPainter(
+        text: TextSpan(text: title, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final actionStyle = Theme.of(context).textTheme.labelLarge!;
+      final actionPainter = TextPainter(
+        text: TextSpan(text: actionLabel, style: actionStyle),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final fitsInline =
+          constraints.maxWidth.isFinite &&
+          titlePainter.width + actionPainter.width + 44 <= constraints.maxWidth;
+      titlePainter.dispose();
+      actionPainter.dispose();
+      final heading = Semantics(header: true, child: Text(title, style: style));
+      final action = TogetherSectionAction(
+        key: actionKey,
+        label: actionLabel,
+        onPressed: onAction,
+      );
+      if (fitsInline) {
+        return Row(
+          children: [
+            Expanded(child: heading),
+            action,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          Align(alignment: AlignmentDirectional.centerEnd, child: action),
+        ],
+      );
+    },
+  );
 }
 
 @immutable

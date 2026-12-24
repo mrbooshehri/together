@@ -208,7 +208,7 @@ Grouped-list dividers use the semantic palette border at 62% alpha only in group
 
 ### I5.G responsive dock and visual evidence
 
-The root dock stays a single row of five equal destinations at large text sizes; labels wrap and touch targets remain independently accessible. Host responsive regression now passes at 320 dp/2×. The UX-R10 review board in `docs/design/evidence/d10i5-uxr10/period-capsule-comparison.svg` is a source-derived vector comparison using the existing canvas/card tokens and shared component dimensions. It supports light/dark review but is not a screenshot of the installed app, nor a substitute for owner visual acceptance.
+The root dock stays a single row of five equal destinations at large text sizes; labels wrap and touch targets remain independently accessible. The dock is a real Stack overlay above the full-height root scroll viewport. Its trailing clearance is part of scroll extent, not a reserved bottom panel; system bottom inset is included once. Content can move behind the dock, and the final item can scroll completely above it. Host responsive regression passes at 320, 360, 393, 430 and 600 dp, at 1× and 2× text. The UX-R10 review board in `docs/design/evidence/d10i5-uxr10/period-capsule-comparison.svg` is a source-derived vector comparison using the existing canvas/card tokens and shared component dimensions. It supports light/dark review but is not a screenshot of the installed app, nor a substitute for owner visual acceptance.
 
 ## Stage 2.4 accepted shared-control baseline
 

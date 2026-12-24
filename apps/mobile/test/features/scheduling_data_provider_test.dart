@@ -241,9 +241,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(CalendarPage), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Manage calendar sources'));
+    tester
+        .state<CalendarPageState>(find.byType(CalendarPage))
+        .openCalendarSources();
     await tester.pumpAndSettle();
     final sourceSwitch = find.byKey(
       ValueKey('calendar-source-${source().id.value}'),

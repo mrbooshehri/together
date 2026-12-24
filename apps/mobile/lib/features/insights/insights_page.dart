@@ -208,6 +208,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             const SizedBox(height: TogetherSpacing.x12),
             _PeriodHeading(
               range: resolved.calendarPeriod,
+              periodKind: _kind,
               locale: Localizations.localeOf(context).toString(),
               previousLabel: 'Previous period',
               nextLabel: 'Next period',
@@ -393,6 +394,7 @@ class _ReportingPeriodSelector extends StatelessWidget {
 class _PeriodHeading extends StatelessWidget {
   const _PeriodHeading({
     required this.range,
+    required this.periodKind,
     required this.locale,
     required this.previousLabel,
     required this.nextLabel,
@@ -403,6 +405,7 @@ class _PeriodHeading extends StatelessWidget {
   });
 
   final InsightsDateRange range;
+  final InsightsPeriodKind periodKind;
   final String locale;
   final String previousLabel;
   final String nextLabel;
@@ -413,16 +416,21 @@ class _PeriodHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = _formatRange(
-      range,
-      locale,
-      CalendarDateSystemScope.of(context),
-    );
-    final date = Text(
-      label,
-      key: const ValueKey('insights-period-start'),
-      style: Theme.of(context).textTheme.titleLarge,
-    );
+    final system = CalendarDateSystemScope.of(context);
+    final title = switch (periodKind) {
+      InsightsPeriodKind.month => formatDateInCalendar(
+        range.start,
+        system: system,
+        locale: locale,
+        style: CalendarDateFormatStyle.monthYear,
+      ),
+      InsightsPeriodKind.year => 'Year ${system.yearOf(range.start)}',
+      InsightsPeriodKind.quarter =>
+        'Quarter ${((system.monthOf(range.start) - 1) ~/ 3) + 1}, ${system.yearOf(range.start)}',
+      InsightsPeriodKind.week =>
+        'Week of ${formatDateInCalendar(range.start, system: system, locale: locale, style: CalendarDateFormatStyle.medium)}',
+      InsightsPeriodKind.custom => 'Selected period',
+    };
     final navigator = TogetherPeriodNavigator(
       variant: TogetherPeriodSurface.year,
       previousLabel: previousLabel,
@@ -433,33 +441,29 @@ class _PeriodHeading extends StatelessWidget {
       currentPeriodLabel: 'Go to current period',
       onCurrentPeriod: onCurrent,
     );
-    return LayoutBuilder(
+    return TogetherCard(
       key: const ValueKey('insights-reporting-period-heading-row'),
-      builder: (context, constraints) {
-        final scaledBody = MediaQuery.textScalerOf(context).scale(16);
-        final stacked = constraints.maxWidth < 300 || scaledBody >= 24;
-        if (stacked) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              date,
-              const SizedBox(height: TogetherSpacing.x8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: navigator,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            key: const ValueKey('insights-period-start'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          if (periodKind != InsightsPeriodKind.month) ...[
+            const SizedBox(height: TogetherSpacing.x4),
+            Text(
+              _formatRange(range, locale, system),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: date),
-            const SizedBox(width: TogetherSpacing.x8),
-            navigator,
+            ),
           ],
-        );
-      },
+          const SizedBox(height: TogetherSpacing.x8),
+          Align(alignment: AlignmentDirectional.centerEnd, child: navigator),
+        ],
+      ),
     );
   }
 }
@@ -871,8 +875,7 @@ class _TrendBar extends StatelessWidget {
                     child: Text(
                       dateRange,
                       key: ValueKey('insights-chart-axis-label-$index'),
-                      maxLines: labelHeight > 20 ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: TogetherColors.ink.withValues(alpha: .7),
@@ -941,8 +944,7 @@ class _TrendBar extends StatelessWidget {
                         child: Text(
                           dateRange,
                           key: ValueKey('insights-chart-axis-label-$index'),
-                          maxLines: labelHeight > 20 ? 3 : 1,
-                          overflow: TextOverflow.ellipsis,
+                          softWrap: true,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
@@ -974,12 +976,7 @@ String _axisLabel(
     if (system == CalendarDateSystem.gregorian) {
       return intl.DateFormat.MMM(locale).format(range.start);
     }
-    return formatDateInCalendar(
-      range.start,
-      system: system,
-      locale: locale,
-      style: CalendarDateFormatStyle.monthYear,
-    );
+    return JalaliCalendar.monthAbbreviations[system.monthOf(range.start) - 1];
   }
   if (range.dayCount == 1) {
     return intl.DateFormat.E(locale).format(range.start);

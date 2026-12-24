@@ -65,7 +65,7 @@ Future<void> revealCareOverview(WidgetTester tester, Finder finder) async {
   }
   final outerScrollable = find
       .descendant(
-        of: find.byKey(const PageStorageKey('care-overview-tab')),
+        of: find.byKey(const PageStorageKey('care-workspace-0')),
         matching: find.byType(Scrollable),
       )
       .first;
@@ -552,7 +552,10 @@ void main() {
           await tester.pumpAndSettle();
           await enterTestApplication(tester);
           expect(tester.takeException(), isNull);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+          await tester.drag(
+            find.byKey(const PageStorageKey('care-workspace-0')),
+            const Offset(0, -700),
+          );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         });
