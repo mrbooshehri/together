@@ -34,6 +34,10 @@ Standard complex UI rule: prefer a maintained, appropriately licensed component 
 
 Calendar modes share one page identity and hierarchy; changing mode changes information granularity, not the surrounding structure. Parent collections own 12 dp gaps between standalone event cards.
 
+## Together UI/UX work
+
+For any user-facing Flutter implementation, review, visual correction, navigation, component, form, or interaction work, invoke the repository-owned `.agents/skills/together-ui-ux/SKILL.md` and its relevant references. Its scope is supplementary to these instructions and the active Spec Kit feature. Accepted owner decisions and current feature 014 records are authoritative when older text below or elsewhere conflicts; in particular, use the five-root dock with no global FAB and the current approved navigation/modal contracts. The skill must not expand scope or authorize implementation beyond the active deliverable.
+
 ## Existing emulator test protection
 
 Never run an Android integration-test or other test command against the owner's existing emulator unless its complete install/cleanup behavior has been verified to preserve the installed Together package and all app data. In particular, do not use `flutter test integration_test/... -d <owner-emulator>` on the existing emulator: Flutter's integration runner may remove the installed Together package and its preferences during test setup/teardown. Use isolated host widget/provider tests for automation, and verify integrated flows through the normal installed app UI while the managed `scripts/flutter-dev` session is running. Preserve the package, synthetic/app settings, lock preference, calendar preference and AVD data. Rebuild/install only when needed and use data-preserving `adb install -r`; never run uninstall, clear-data, wipe or reset procedures. Before and after any approved in-place install, verify the package remains installed and read back owner settings. Do not use test cleanup to modify owner preferences.

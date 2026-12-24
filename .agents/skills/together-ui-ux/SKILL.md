@@ -1,0 +1,40 @@
+---
+name: together-ui-ux
+description: Apply Together's accepted visual, interaction, accessibility and verification standards to Flutter UI work.
+---
+
+# Together UI/UX
+
+Invoke this skill for any user-facing Flutter change, review, visual correction, component, form, navigation or interaction work.
+
+## Authority and scope
+
+1. Read root `AGENTS.md`, `AUTONOMOUS_DEVELOPMENT.md`, `DEVELOPMENT_STRATEGY.md`, `.specify/memory/constitution.md`, `DESIGN.md`, and the active approved Spec Kit requirements.
+2. Accepted Together product, architecture, privacy, security, owner and Spec Kit decisions take precedence over generic design advice, Material defaults, or Impeccable suggestions.
+3. Use Impeccable as supplementary design expertise when relevant. Do not use it to authorize an architecture change.
+4. Work only within the active bounded deliverable. No arbitrary redesign, new features, duplicate repositories, privacy exceptions, or production-gate activation.
+5. Preserve canonical data ownership and existing route, draft, Back, save, cancel, consent, concealment and deletion contracts.
+
+## Implementation standards
+
+- Prefer existing Together shared tokens and components. Improve shared components centrally instead of copying their styling into pages.
+- Follow Material Design 3 and current Flutter accessibility practices while preserving Together's accepted visual identity and native platform behavior.
+- Keep layouts content-driven and responsive. Support safe-area widths, text scaling, RTL readiness, keyboard-visible editing, semantics, focus order, and accessible touch targets.
+- Preserve light/dark semantic contrast. Do not substitute arbitrary colors or rely on null/default icon foregrounds where semantic color is required.
+- Respect reduced-motion settings. Prefer Flutter animation primitives already used by Together; avoid adding dependencies without explicit review.
+- Label current-state defects as defects or unresolved review items, never as intended standards.
+
+## Verification gate
+
+Passing widget or unit tests alone does not establish visual quality. For changed user-facing behavior, use proportional evidence: focused tests, responsive/text-scale checks, both themes, accessibility semantics, actual tap/navigation/keyboard behavior, and safe runtime inspection when required by the active deliverable. Keep host renderings, accessibility hierarchy, emulator observation and owner visual acceptance clearly distinct. Preserve `FLAG_SECURE`; never use a screenshot bypass or destructive emulator test procedure. Run formatting, analysis and required tests. Report gaps honestly.
+
+## References
+
+- [Visual standards](references/visual-standards.md)
+- [Component standards](references/component-standards.md)
+- [Interaction standards](references/interaction-standards.md)
+- [Motion standards](references/motion-standards.md)
+- [Acceptance checklist](references/acceptance-checklist.md)
+- Root `DESIGN.md` for the concise design contract.
+- `docs/design/DESIGN_SYSTEM.md` and `docs/design/UX_CONSTITUTION.md` for accepted patterns and precedence history.
+- `specs/014-d10-product-experience/acceptance-status.md` for current D10 status and owner review boundaries.

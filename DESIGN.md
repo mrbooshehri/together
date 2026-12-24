@@ -1,0 +1,160 @@
+---
+name: Together
+description: A private, thoughtful space for care, planning, and reflection.
+colors:
+  canvas: "#F3F3F0"
+  surface: "#FFFFFF"
+  primary-text: "#202320"
+  secondary-text: "#626860"
+  border: "#DEDFD9"
+  dark-canvas: "#202421"
+  dark-surface: "#303630"
+  dark-primary-text: "#F4F4ED"
+  dark-secondary-text: "#B3BCB3"
+  sage: "#C5DECB"
+  blue: "#BCD3E9"
+  cream: "#EBE6D2"
+  rose: "#E7C9C6"
+  lavender: "#DDD6E9"
+  muted-sage: "#D5E1DD"
+  destructive-foreground: "#943C36"
+  destructive-background: "#F5E0DD"
+typography:
+  display:
+    fontFamily: "Material system sans-serif"
+    fontSize: "44px"
+    fontWeight: 700
+    lineHeight: 1.136
+  page:
+    fontFamily: "Material system sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1.188
+  section:
+    fontFamily: "Material system sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.25
+  body:
+    fontFamily: "Material system sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.467
+  label:
+    fontFamily: "Material system sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1.429
+rounded:
+  small: "12px"
+  medium: "18px"
+  large: "24px"
+  sheet: "28px"
+  pill: "999px"
+spacing:
+  x4: "4px"
+  x8: "8px"
+  x12: "12px"
+  x16: "16px"
+  x20: "20px"
+  x24: "24px"
+  x32: "32px"
+components:
+  contextual-action:
+    backgroundColor: "{colors.sage}"
+    textColor: "{colors.primary-text}"
+    rounded: "{rounded.pill}"
+  segmented-track:
+    backgroundColor: "#DFE8DD"
+    rounded: "{rounded.pill}"
+  floating-dock:
+    backgroundColor: "{colors.primary-text}"
+    rounded: "{rounded.pill}"
+---
+
+# Design System: Together
+
+## Overview
+
+Together is a warm, premium, editorial mobile experience for thoughtful care, planning, and reflection. Its visual character is calm and personal: generous page identity, clear content, restrained surfaces, and a small semantic pastel palette. Visual richness should help users recognize meaning and state, not add decoration for its own sake.
+
+This document records accepted design standards and source-visible implementation. It is not an acceptance claim for every screen. Known owner review items and implementation gaps are listed separately so they are not mistaken for patterns.
+
+## Colors
+
+The palette pairs warm neutral canvases with readable ink and a restrained set of semantic pastels. Use `TogetherColors` in `apps/mobile/lib/design_system/tokens/tokens.dart`; do not scatter literal colors in feature widgets.
+
+### Primary
+- **Canvas** (#F3F3F0 light, #202421 dark): application page background.
+- **Surface** (#FFFFFF light, #303630 dark): cards and grouped surfaces.
+- **Primary text** (#202320 light, #F4F4ED dark): titles and essential content.
+- **Supporting text** (#626860 light, #B3BCB3 dark): supporting information and secondary controls.
+- **Border** (#DEDFD9 light, #495149 dark): restrained boundaries where structure needs them.
+
+### Secondary
+- **Sage** (#C5DECB): contextual primary actions and selected states with dark ink foreground.
+- **Blue** (#BCD3E9), **cream** (#EBE6D2), **rose** (#E7C9C6), **lavender** (#DDD6E9), and **muted sage** (#D5E1DD): meaningful category or summary accents. Apply only where category/state meaning exists; no universal feature-to-color assignment is implied.
+
+### Named Rules
+**Semantic Surface Rule.** Dark and light appearances use paired semantic tokens. Preserve category, success, warning, error, privacy, and destructive meanings; do not recolor all icons or cards uniformly.
+
+## Typography
+
+Use the Flutter Material theme text styles and `TogetherTypography` tokens. The current implementation uses the platform system sans-serif; no additional typeface is established.
+
+### Hierarchy
+- **Display** (44 sp, bold): rare high-level editorial display.
+- **Page** (32 sp, bold): root destination identity.
+- **Section** (24 sp, semibold): major content section.
+- **Card** (18 sp, semibold): record or card title.
+- **Body** (15 sp, regular): readable content.
+- **Label** (14 sp, medium): controls and short metadata.
+- **Caption** (12 sp, regular): low-priority metadata only when legible.
+
+Keep text scaling enabled. Let meaningful titles, buttons and labels wrap; never shrink or ellipsize essential content to force a layout.
+
+## Layout
+
+Use symmetrical 24 dp page gutters and available safe-area width. Cards and section headers fill their parent; compact controls remain intrinsic. Parent collections own a 12 dp gap between related standalone cards. Use the existing spacing values 4, 8, 12, 16, 20, 24, 32 and 48 dp. Two-column grids use equal columns with 12 dp gaps where the content supports them.
+
+The five equal root destinations are Today, Calendar, Plans, Care, and Insights. The rounded dock floats above root scrolling content; scroll extent must let the last item clear it. It is hidden on focused secondary routes and while editing with the keyboard. Do not add a global FAB. Follow the accepted navigation and contextual-creation contract in `docs/design/DESIGN_SYSTEM.md` and Spec Kit feature 014.
+
+## Elevation & Depth
+
+Prefer tonal grouping and restrained shadows over stacked elevated cards. Use the existing subtle and floating shadow tokens only for components whose interaction requires depth, such as the floating dock. Calendar's period navigator is the approved recessed capsule: its fill matches the semantic canvas exactly and must not be raised.
+
+## Shapes
+
+Use the centralized 12, 18, 24, 28, 32 dp and pill radii. Group related navigation rows in one card with comfortable spacing; ordinary Settings and Your Space rows do not need visible dividers. Preserve intentional separators in data displays and controls where they clarify structure.
+
+## Components
+
+- **Navigation dock:** one rounded floating capsule, five equal independently accessible destinations, compact selected-icon treatment, visible labels, and no full-width opaque backing panel.
+- **Segmented controls:** `TogetherSegmentedControl` for mutually exclusive peer states that switch in place. Use rounded tonal track and selected segment; never use tabs to disguise route navigation.
+- **Contextual creation:** `TogetherContextualAction`/`TogetherButton` with compact sage treatment and a 48 dp minimum target. `TogetherResponsiveActionHeader` uses same-row A or full-width C based on measured fit.
+- **Secondary navigation:** `TogetherSectionAction` is text-forward with an explicit destination label and arrow affordance.
+- **Grouped destinations:** `TogetherGroupedListCard` and `TogetherGroupedRow` for related utility/navigation items, with semantic leading icon and chevron colors.
+- **Forms:** `TogetherTextField`, shared date/time controls and existing validators. Preserve entered values on validation failure and keep form actions reachable above the keyboard.
+- **Sheets and dialogs:** use shared root-modal infrastructure so overlays cover the complete shell. Preserve Back, dismissal, dirty-state and owner-specific save/cancel contracts. Feature-wide modal consolidation remains the H2–H3 boundary.
+- **Collections:** empty global collections show one useful in-card create action. Filtered-empty states explain that no records match without pretending the collection itself is empty. Populated collections retain local creation and record management.
+- **Calendar period control:** use `TogetherPeriodNavigator`; preserve the recessed canvas cutout and independent accessible targets.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** reuse Together tokens and shared components before introducing a new pattern.
+- **Do** distinguish empty, unavailable, uncertain, concealed, and gated states truthfully.
+- **Do** keep actions beside the content they affect and preserve canonical data ownership.
+- **Do** test compact widths, large text, keyboard layout, both appearances, and actual navigation.
+- **Do** preserve privacy, consent, Cycle concealment, `FLAG_SECURE`, and production gates.
+
+### Don't:
+- **Don't** use a global FAB or duplicate a creation action in the same empty collection.
+- **Don't** infer partner availability, consent, feelings, or unrecorded actions.
+- **Don't** add automatic interpersonal messaging, AI behavior, or decorative fake data.
+- **Don't** use truncation, forced font shrinking, fixed-height clipping, or inaccessible touch targets for meaningful content.
+- **Don't** treat passing functional tests as visual or accessibility acceptance.
+
+## Known review items (not approved patterns)
+
+These items remain owner review or focused correction work; their current implementation is not a design standard: normal-sized creation actions inside cards; consistent card widths; duplicate creation buttons in About her subpages; Personal Goals management exclusively under Planning; keyboard obstruction in Occasion and Reminder editors; unified destructive confirmation dialogs; and improved semantic text/icon hierarchy. The approved discard confirmation and its product-wide modal migration remain within the separate D10.6.H2–H3 modal package. Do not silently treat these issues as closed or begin that package from this document.
