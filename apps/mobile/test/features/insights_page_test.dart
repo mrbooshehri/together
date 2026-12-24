@@ -33,6 +33,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('consistency calendar follows the selected month navigator', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        InsightsPage(
+          onProfile: _noop,
+          bottomPadding: 140,
+          clock: () => now,
+          actionHistory: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    final pageScrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('insights-page-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Your consistency.'),
+      350,
+      scrollable: pageScrollable,
+    );
+    final range = find.byKey(const ValueKey('insights-consistency-range'));
+    expect(range, findsOneWidget);
+    final initialRange = tester.widget<Text>(range).data;
+    tester.state<ScrollableState>(pageScrollable).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous period'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your consistency.'),
+      350,
+      scrollable: pageScrollable,
+    );
+    final previousRange = tester.widget<Text>(range).data;
+    expect(previousRange, isNot(initialRange));
+    tester.state<ScrollableState>(pageScrollable).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next period'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your consistency.'),
+      350,
+      scrollable: pageScrollable,
+    );
+    expect(tester.widget<Text>(range).data, initialRange);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('cross-year week label uses abbreviated localized months', (
     tester,
   ) async {

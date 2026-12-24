@@ -174,9 +174,9 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T106 [I5.D] Implement approved Your Space group labels and compact Settings index with dedicated focused settings pages and all existing controls/disclosures.
 - [x] T107 [I5.E] Reuse the existing `together.calendar.dateSystem` preference through Settings → Calendar and apply it to user-facing date projections, date pickers, Agenda, Cycle and Insights without creating another preference owner.
 - [x] T108 [I5.E] Verify Jalali date-entry conversion and selected-calendar month/year boundaries; retain canonical civil dates/instants, recurrence anchors and scheduled occurrences. Existing recurrence/scheduler evidence is reused because display conversion has no write path to those owners.
-- [ ] T109 [I5.F] Apply shared typography/spacing, dark icon contrast, subtle grouped separators, meaningful count, destination-action and title/action layout rules across affected screens.
-- [ ] T110 [I5.F] Provide Insights consistency-calendar month navigation using the selected calendar period without a redundant navigator or Reports redesign.
-- [ ] T111 [I5.F] Trace UX-R01–UX-R19 to correction/retained behavior and explicit evidence; keep UX-R20 proposal-only.
+- [x] T109 [I5.F] Apply shared typography/spacing, dark icon contrast, subtle grouped separators, meaningful count, destination-action and title/action layout rules across affected screens.
+- [x] T110 [I5.F] Provide Insights consistency-calendar month navigation using the selected calendar period without a redundant navigator or Reports redesign.
+- [x] T111 [I5.F] Trace UX-R01–UX-R19 to correction/retained behavior and explicit evidence; keep UX-R20 proposal-only.
 - [ ] T112 [I5.G] Run full test suite, analysis, maintained-source format checks and debug APK build after all eligible packages; verify actual affected flows on existing emulator through safe managed update.
 - [ ] T113 [I5.G] Produce synthetic light/dark UX-R10 visual comparisons, inspect responsive widths/large text and obtain owner visual acceptance; preserve `FLAG_SECURE`.
 - [ ] T114 [I5.G] Update acceptance, roadmap and progress, independent review, package commits and final handover. Stop before H2–H3, D10.7, D11 or production activation.

@@ -56,19 +56,19 @@ final class PrivacySecuritySettingsPage extends ConsumerWidget {
           rows: const [
             TogetherGroupedRow.status(
               key: ValueKey('settings-session-storage-status'),
-              title: 'Personal content is held in this session and is not saved after the app process ends.',
+              title: 'Personal content is session-only.',
               leading: Icon(Icons.info_outline_rounded),
-              status: 'Session-only',
+              status: 'Not saved after exit',
             ),
             TogetherGroupedRow.status(
               key: ValueKey('settings-production-storage-status'),
-              title: 'Encrypted production storage is not enabled. Use synthetic data until the required security checks pass.',
+              title: 'Encrypted production storage is gated.',
               leading: Icon(Icons.lock_outline_rounded),
-              status: 'Gated',
+              status: 'Security checks pending',
             ),
             TogetherGroupedRow.status(
               key: ValueKey('settings-mandatory-protection-status'),
-              title: 'Background content concealment and recent-app screenshot protection always stay on.',
+              title: 'Background and recent-app content protection.',
               leading: Icon(Icons.visibility_off_outlined),
               status: 'Always on',
             ),
@@ -86,7 +86,7 @@ final class PrivacySecuritySettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: TogetherSpacing.x8),
               const Text(
-                'The optional lock uses Android system authentication. Changing or disabling it requires authentication. It does not replace encrypted storage.',
+                'Uses Android authentication. Changing lock settings requires authentication; this does not replace encrypted storage.',
               ),
               const SizedBox(height: TogetherSpacing.x8),
               SwitchListTile.adaptive(

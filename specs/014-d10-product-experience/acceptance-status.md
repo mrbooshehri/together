@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.F — Application-wide refinement and Insights
+**Active package:** D10.6.I5.G — Integrated verification and owner review
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -322,10 +322,45 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I5.C Calendar/Schedule/Availability | **Implemented; focused and emulator verified** | Schedule workspace, Availability and shared Calendar settings access, selected-date occasion creation, Agenda spacing/Today behavior and recessed capsule are verified. UX-R10 dedicated light/dark comparison and owner visual acceptance remain required in I5.G. |
 | I5.D Your Space/Settings | **Complete at focused/runtime boundary** | Grouped Your Space plus a compact Settings index and focused Appearance, Cycle, Privacy & security, Notifications, Calendar, Data management and About Together pages. 53 focused tests passed; analyzer clean. Emulator taps verified Your Space → Settings → Calendar and Android Back; existing Jalali selection was preserved. |
 | I5.E Global date integration | **Complete at focused/runtime boundary** | Existing global preference now drives user-facing dates, Jalali date entry, Cycle, Agenda and Insights periods. 244 affected-feature tests passed; analyzer and formatting checks clean. Emulator-5554 confirmed Jalali Calendar, Today, and Insights projections without changing stored preference or data. Canonical dates remain unchanged. |
-| I5.F App-wide refinement/Insights | **Active** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
-| I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
+| I5.F App-wide refinement/Insights | **Complete at focused/runtime boundary** | See I5.F evidence and UX-R01–UX-R20 traceability below. UX-R20 remains proposal-only; dedicated UX-R10 visual comparison and owner acceptance remain in I5.G. |
+| I5.G Integrated verification/owner review | **Active** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
 
 I5 is not accepted until all package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
+
+### D10.6.I5.F — Application-wide refinement and Insights
+
+**Status:** Complete at the focused host-test and safe installed-runtime boundary. No new repository, product capability, security policy or owner preference was introduced.
+
+The shared grouped-list divider now uses the existing theme border token at a reduced alpha, with light/dark component assertions. Today’s Plans icon follows the dark theme foreground on its dark tinted surface. Today’s Agenda destination action now pairs its existing clear label with a directional affordance; the installed route and Back behavior were exercised. Privacy & security disclosures were shortened while retaining session-only, production gate, mandatory protection, Android authentication and encrypted-storage truth. Insights retains the existing shared month/period navigator; a regression test proves its selected period changes and restores the consistency-calendar date range. No redundant navigator or Reports-specific behavior was added.
+
+**Focused verification:** grouped-list, Today demo/integrity, Insights and app-shell suites passed **64 tests, 0 failures**. `flutter analyze` and maintained-source formatting are pending I5.G. The managed Flutter session hot reloaded, then hot restarted because the already-open Settings route held stale copy. Emulator-5554 hierarchy confirmed the concise disclosures; Today → View agenda → Android Back and Insights previous/next period were tapped. Insights moved from Dey 1405 to Azar 1405 and back. The root dock was restored; `dev.together.together` remained installed, Jalali stayed selected, and no preference, permission, lock value or record was changed. `FLAG_SECURE` remained enabled; no pixel or screenshot acceptance is claimed.
+
+#### UX feedback traceability at I5.F
+
+| Feedback | I5 disposition and evidence |
+|---|---|
+| UX-R01 | Five-root floating dock, no global FAB, safe scroll clearance implemented in I5.A; hierarchy/tap evidence reused. Installed pixels and owner visual judgment remain pending. |
+| UX-R02 | Settings → Calendar owns the existing global date preference; I5.E verifies restore and cross-feature projection. |
+| UX-R03 | Settings and neutral surfaces use theme-derived icon foregrounds; dark theme component/overlay tests pass. Owner visual review remains open. |
+| UX-R04 | Shared grouped-list separators use the palette border at 62% alpha; light/dark focused test passes. |
+| UX-R05 | Privacy & security copy is shorter. Session-only persistence, production security gate, mandatory concealment/screenshot protection, Android authentication and encrypted-storage distinction remain explicit; focused shell test and installed hierarchy confirm the text. |
+| UX-R06 | Calendar header chips were replaced with the Schedule destination in I5.C; Occasions/Reminders owners remain reachable there. |
+| UX-R07 | Care/Cycle relationships and direct Settings access were implemented in I5.B; runtime sensitive Cycle-state acceptance remains in D10.7. |
+| UX-R08 | Insights and listed date surfaces use the global calendar scope from I5.E; Jalali period/range behavior is tested and observed. |
+| UX-R09 | Existing Insights period navigator also drives the consistency window; selected-period range navigation/return is regression-tested and tapped on emulator. No duplicate control; no Monthly Reports redesign. |
+| UX-R10 | Shared recessed capsule and light/dark host behavior remain as accepted in I5.C. Dedicated visual comparison and owner visual acceptance remain required in I5.G. |
+| UX-R11 | Agenda spacing and conditional Today control were implemented/tested in I5.C; selected-date behavior is retained. |
+| UX-R12 | Theme-derived neutral icons and intentional dark ink on fixed pastel surfaces are retained; representative dark contrast assertions and overlay tests pass. App-wide pixel review is not claimed. |
+| UX-R13 | Global action menu removed; existing creation capabilities remain local to Today, Calendar/Schedule, Plans and Your Space owners, verified in I5.A–E. |
+| UX-R14 | Today’s Agenda action has label plus directional icon; host tap test and installed route/Back verify reachability. |
+| UX-R15 | Meaningful counts remain for measured progress, readiness and labelled collection state; no generic decorative zero badge was added. Existing count semantics/tests are retained. |
+| UX-R16 | Existing section actions remain explicitly labelled; no generic “View all” system or redundant action was added. Source review confirms local destinations are owner-contextual. |
+| UX-R17 | Care Concept B is implemented as true Overview/Care Kit/Activities tabs with actual content; separator treatment shared with grouped cards. Owner visual acceptance and D10.7 Cycle states remain open. |
+| UX-R18 | Personal Goal management is in the Plans workspace; action-derived aggregate progress remains in Insights. I5.B and existing goal/Insights tests are reused. |
+| UX-R19 | CAP-001–CAP-048 and J1–J8 map to the approved five-root architecture and contextual entry points; canonical owners remain unchanged. |
+| UX-R20 | Proposed D11 Reports and Reflection only; no implementation or Reports redesign. |
+
+**I5.F limitation:** Host tests, source inspection and accessibility hierarchy do not replace the required safe visual comparison and owner acceptance in I5.G. D10.7 Cycle runtime, full manual TalkBack and previously outstanding visual acceptance remain open as separately recorded. I5.G is active.
 
 ### I5.B implementation evidence — 2026-12-24
 

@@ -335,3 +335,13 @@ Implemented the approved Your Space group labels and replaced the long mixed set
 **Verification:** 53 focused tests passed; flutter analyze clean. Emulator-5554 actual taps verified Your Space → Settings → Calendar and Android Back. The stored Jalali selection was observed and preserved. The installed package remained present; no preference, permission, or lock value changed. No screenshot was captured; FLAG_SECURE remains enabled. Diff check pending package commit.
 
 **Status:** I5.D complete at focused/runtime boundary. I5.E global date-system integration is next. I5.G must still gather safe light/dark UX-R10 visual comparisons and owner acceptance. D10.7, H2–H3, proposed D11 and production activation remain out of scope.
+
+## D10.6.I5.F — Application-wide refinement and Insights — 2026-12-24
+
+**Scope:** Close I5.F shared visual/interaction rules and UX-R01–UX-R19 traceability; keep proposed UX-R20/D11 separate. No redesign beyond the owner-approved architecture.
+
+**Changes:** Softened the shared grouped-list dividers using the palette border token, corrected the Today Plans tile icon to a theme foreground on its tinted dark surface, added a directional affordance to Today’s Agenda destination action, and shortened Privacy & security explanatory copy while preserving session-only/security-gate/mandatory protection/authentication disclosures. Insights’ existing reporting-period control already moves the consistency window; added a regression assertion rather than introducing a duplicate navigator.
+
+**Verification:** 64 focused tests passed across grouped lists, Today, Insights and app shell. Installed emulator-5554 navigation and hierarchy verified Today → Agenda → Android Back; Insights previous/next changed the consistency range Dey → Azar → Dey 1405; Settings showed concise disclosures after a managed hot restart. Existing Together package remained installed, Jalali and other preferences/permissions were unchanged, no records were created or deleted, and `FLAG_SECURE` remained enabled. No screenshot/pixel claim.
+
+**Status:** I5.F complete at focused/runtime boundary. I5.G is active for full suite, analysis, maintained-source formatting, debug APK build and safe synthetic visual review. UX-R10 owner visual acceptance remains required. D10.7 Cycle state/TalkBack/final visual requirements, H2–H3, proposed D11 and production activation remain out of scope.

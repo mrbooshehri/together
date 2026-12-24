@@ -202,6 +202,10 @@ Calendar navigation retains its leading period title and trailing previous/next 
 
 Gregorian/Jalali is a global preference owned through Settings → Calendar and consumed by every user-facing date-bearing capability, including Today, Calendar, Agenda, Occasions, Reminders, Availability, Planning, Cycle, inventory expiry, Messages, Saved Ideas, Activity History, Goals, Insights, Reports and date pickers. Display and input use the selected basis. Calendar-aware period boundaries use the selected calendar. Conversion is a presentation/query-boundary concern only: do not rewrite stored canonical dates, recurrence anchors, scheduled occurrence times, event instants or historical identities. Keep calendar system independent of text locale. Preserve existing recurrence and licensed holiday scope.
 
+### I5.F shared refinement notes
+
+Grouped-list dividers use the semantic palette border at 62% alpha. Neutral icon foregrounds follow the current color scheme; dark ink is reserved for fixed light pastel tile backgrounds. Settings supporting text is concise but must preserve session-only, permission, delivery, encryption gate and mandatory protection truth. Secondary destination actions keep full labels and a visible directional/action affordance. Count indicators communicate a measured total, readiness, state or progress; decorative and redundant zero badges are omitted. Existing contextual creation and section-action patterns remain in place. The existing Insights reporting-period control navigates the consistency window; do not add a competing calendar navigator. Host tests and accessibility hierarchy do not replace safe owner visual acceptance.
+
 ## Stage 2.4 accepted shared-control baseline
 
 - `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.

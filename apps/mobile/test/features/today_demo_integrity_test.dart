@@ -13,6 +13,90 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
 
 void main() {
+  testWidgets('Today agenda action has a clear destination affordance', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      _app(
+        TodayPage(
+          onProfile: _noop,
+          onCalendar: _noop,
+          onInsights: _noop,
+          onPlanning: _noop,
+          onAgenda: (_, _) => opened++,
+          bottomPadding: 160,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('View agenda'),
+      180,
+      scrollable: _todayScrollable(),
+    );
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+    await tester.tap(find.text('View agenda'));
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Today agenda affordance mirrors in RTL layouts', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const Directionality(
+          textDirection: TextDirection.rtl,
+          child: TodayPage(
+            onProfile: _noop,
+            onCalendar: _noop,
+            onInsights: _noop,
+            onPlanning: _noop,
+            bottomPadding: 160,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('View agenda'),
+      180,
+      scrollable: _todayScrollable(),
+    );
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Today plans icon uses a readable dark surface foreground', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const TodayPage(
+          onProfile: _noop,
+          onCalendar: _noop,
+          onInsights: _noop,
+          onPlanning: _noop,
+          bottomPadding: 160,
+        ),
+        dark: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('today-your-plans')),
+      240,
+      scrollable: _todayScrollable(),
+    );
+    final icon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('today-your-plans')),
+        matching: find.byIcon(Icons.calendar_month_outlined),
+      ),
+    );
+    expect(icon.color, TogetherTheme.dark().colorScheme.onSurface);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('normal Today has an honest empty reminder card', (tester) async {
     if (DemoConfiguration.today) return;
     await tester.pumpWidget(
@@ -122,6 +206,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('View agenda'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
     await tester.tap(find.text('View agenda'));
     await tester.pumpAndSettle();
     expect(find.byType(AgendaPage), findsOneWidget);
@@ -162,7 +247,7 @@ Finder _todayScrollable() => find
     )
     .first;
 
-Widget _app(Widget home) => ProviderScope(
+Widget _app(Widget home, {bool dark = false}) => ProviderScope(
   overrides: [
     onboardingSettingsStorageProvider.overrideWithValue(
       _CompletedOnboardingStorage(),
@@ -172,6 +257,8 @@ Widget _app(Widget home) => ProviderScope(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: TogetherTheme.light(),
+    darkTheme: TogetherTheme.dark(),
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     home: home,
   ),
 );

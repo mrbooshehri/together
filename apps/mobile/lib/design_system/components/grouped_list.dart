@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/together_theme.dart';
 import '../tokens/tokens.dart';
 import 'components.dart'
     show
@@ -28,7 +29,10 @@ class TogetherGroupedListCard extends StatelessWidget {
               child: Divider(
                 height: 1,
                 thickness: 1,
-                color: Theme.of(context).dividerColor,
+                color: Theme.of(context)
+                    .extension<TogetherPalette>()!
+                    .border
+                    .withValues(alpha: 0.62),
               ),
             ),
           children[index],

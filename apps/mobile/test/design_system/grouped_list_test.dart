@@ -71,6 +71,27 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('grouped separators stay subtle in both appearances', (
+    tester,
+  ) async {
+    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: TogetherGroupedListCard(
+              children: const [Text('First'), Text('Second')],
+            ),
+          ),
+        ),
+      );
+      final divider = tester.widget<Divider>(find.byType(Divider));
+      expect(divider.color, isNotNull);
+      expect(divider.color!.a, lessThan(1));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('grouped rows adapt to large text and RTL in light and dark', (
     tester,
   ) async {

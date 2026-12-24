@@ -660,9 +660,9 @@ final class _YourPlansEntry extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(TogetherRadius.medium),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.calendar_month_outlined,
-            color: TogetherColors.ink,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(width: TogetherSpacing.x12),
@@ -785,7 +785,21 @@ class _Header extends StatelessWidget {
     children: [
       Expanded(child: Text(title, style: Theme.of(c).textTheme.headlineSmall)),
       if (trailing != null)
-        TextButton(onPressed: onTrailing, child: Text(trailing!)),
+        TextButton(
+          onPressed: onTrailing,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(trailing!),
+              const SizedBox(width: TogetherSpacing.x4),
+              Icon(
+                Directionality.of(c).name == 'rtl'
+                    ? Icons.arrow_back_rounded
+                    : Icons.arrow_forward_rounded,
+              ),
+            ],
+          ),
+        ),
     ],
   );
 }

@@ -541,6 +541,12 @@ void main() {
       find.byKey(const ValueKey('settings-mandatory-protection-status')),
       findsOneWidget,
     );
+    expect(find.text('Personal content is session-only.'), findsOneWidget);
+    expect(find.text('Encrypted production storage is gated.'), findsOneWidget);
+    expect(
+      find.text('Background and recent-app content protection.'),
+      findsOneWidget,
+    );
     final privacyScroll = find
         .descendant(
           of: find.byType(PrivacySecuritySettingsPage),
