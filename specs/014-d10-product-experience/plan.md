@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.6.G are complete at their recorded boundaries. D10.7 integrated acceptance is active; the full regression passes, both normal APK modes build, and the remaining acceptance limitations are full visual owner review, manual assistive-technology review and runtime Cycle record states.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.6.G are complete at their recorded boundaries. D10.7 remains incomplete: full regression/builds pass, while visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. Supplemental D10.6.H H1 modal inventory/comparative analysis is now recorded; H1 is documentation-only, with current modal pixels/host renderings still an evidence gap. H2 selection and implementation are not started.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -45,6 +45,8 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.E | Your Space and Settings | D10.6.B–D | **Implemented; grouped routes and Settings groups observed, no setting changed** |
 | D10.6.F | Today, Planning and Insights | D10.6.A–E | **Accepted at focused runtime boundary** |
 | D10.6.G | Remaining feature experience consistency | D10.6.B–F | **Accepted at source/focused/runtime boundary** |
+| D10.6.H H1 | Modal inventory and comparative analysis | Accepted D10.6.B/G modal foundations; read-only source evidence | **Complete at documentation/comparison boundary; installed-app pixels unavailable** |
+| D10.6.H H2 | Modal concept selection and any authorized consolidation | H1 record; explicit owner review/selection | **Not started** |
 | D10.7 | Integrated product-experience acceptance | D10.6.A–G | **In progress; suite/build pass, limited visual/assistive/Cycle evidence** |
 
 ## Phase 0 — Research findings
@@ -73,6 +75,13 @@ See [research.md](./research.md). This audit requires no library/platform API de
 - journeys.md and information-architecture.md: supplemental Cycle journey/IA; unchanged seven owner scenarios are retained.
 - No application source or runtime mutation is in scope. Owner decision is required to select concepts before D10.6.
 
+## Phase 4 — D10.6.H H1 modal inventory and comparative analysis
+
+- `modal-review.md`: stable IDs H-M01–H-M42, source-derived current-state evidence matrix, four current synthetic shared-widget captures, comparison board, inconsistency register, duplication map, candidate modal families, per-surface disposition and open owner decisions.
+- `acceptance-status.md` and `tasks.md`: H1 criteria marked at source/documentation/comparison boundary; installed-app visual acceptance remains unverified and H2 tasks remain unstarted.
+- The inventory records current root-sheet, picker-sheet, themed-dialog and direct backup-dialog profiles. H-M15 is a source-confirmed AlertDialog-in-sheet mismatch; accepted D10.6.B/G patterns are preserved. Temporary host test harness passed 4 render cases and was removed; PNGs remain under `docs/design/screenshots/d10h-modal-board/`. Host-font artifacts and lack of feature-specific/runtime captures are disclosed.
+- No application source, screenshots, runtime data, owner preference, permission or security setting was changed. No visual acceptance is claimed while `FLAG_SECURE` is preserved.
+
 ## Project Structure
 
 ```text
@@ -81,6 +90,7 @@ specs/014-d10-product-experience/
 ├── plan.md
 ├── research.md
 ├── ux-audit.md
+├── modal-review.md
 ├── acceptance-status.md
 ├── quickstart.md
 ├── tasks.md

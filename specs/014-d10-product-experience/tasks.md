@@ -104,6 +104,19 @@
 - [ ] T064 [7] Verify light/dark, overlays, compact widths, large text, keyboard, semantics and RTL with tests/runtime evidence. Full pixel review and manual TalkBack traversal remain unverified; `FLAG_SECURE` is preserved.
 - [x] T065 [7] Complete DD-01–DD-13, UX-001–UX-011 and DS-01–DS-12 evidence traceability and classify accepted, implemented/unverified, missing, gated and deferred scope; stop before security activation or public release.
 
+## D10.6.H — Modal Experience Review and Consolidation (supplemental; H1 only active)
+
+- [x] T066 [H1] Read-only scan all modal route APIs and feature call sites, assign stable surface IDs, record purpose, owner, presentation, body/action/state traits and source evidence in `modal-review.md`.
+- [x] T067 [H1] Compare common sheet, picker, dialog, editor/detail and high-consequence patterns; distinguish confirmed source differences from unverified visual hypotheses and retain accepted D10.6.B/G patterns.
+- [x] T068 [H1] Produce safe synthetic host-widget captures for representative shared modal families, provide the source-derived comparison board, classify historical references, and disclose host-font and installed-pixel limitations.
+- [x] T069 [H1] Propose reusable modal families and alternatives; provide a per-surface disposition and list owner decisions without selecting/implementing any pattern.
+- [x] T070 [H1] Update feature 014 and development records, verify documentation-only diff and preserve D10.7 unresolved Cycle/TalkBack/visual requirements.
+- [ ] T071 [H2] After owner review, create synthetic host-widget visual concepts or approved safe visual references for representative modal families; no app state, owner records or `FLAG_SECURE` changes.
+- [ ] T072 [H2] Obtain owner selection of any modal concepts and disposition for H-M15 before source changes.
+- [ ] T073 [H2] If authorized, specify bounded implementation tasks, dependencies, component contracts and acceptance tests; do not broaden D10.6.H into unapproved product redesign.
+- [ ] T074 [H2] Implement only owner-selected modal refinements, run focused regression/semantics/keyboard/theme tests and preserve accepted D10.6.A–G.
+- [ ] T075 [H2] Verify representative modal flows on the existing installed app where safely possible, document runtime/visual limitations and update the H acceptance matrix.
+
 ## Explicit stop point
 
-D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete at their recorded boundaries. D10.7 regression/build and traceability work is complete; runtime Cycle states, manual TalkBack and owner visual review remain unverified. Stop at the D10 acceptance boundary; do not activate production gates or release.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete at their recorded boundaries. D10.7 regression/build and traceability work is complete; runtime Cycle states, manual TalkBack and owner visual review remain unverified. D10.6.H H1 inventory/comparison is complete as documentation only; modal-specific current visual artifacts remain unverified. Stop before H2 selection/implementation; do not activate production gates or release.

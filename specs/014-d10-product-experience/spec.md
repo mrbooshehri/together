@@ -104,6 +104,9 @@ As a user, I can move across representative product journeys with consistent nav
 - **FR-010**: D10 work MUST be delivered as bounded, sequentially accepted work packages: audit, journeys, IA/navigation, design patterns, owner-approved concepts, implementation and integrated acceptance.
 - **FR-011**: Production persistence and normal notification delivery MUST remain gated until existing mandatory security acceptance is complete.
 - **FR-012**: Physical-device evidence and release approval MUST remain separate owner-reserved requirements; D10 MUST not waive them.
+- **FR-013**: D10.6.H MUST review existing modal surfaces as a bounded supplemental package, preserve D10.6.A–G acceptance and distinguish source-confirmed implementation from visual/runtime evidence.
+- **FR-014**: Modal families, container changes and migrations MUST remain proposals until explicit owner approval; H1 is read-only and MUST NOT modify application source, runtime data, preferences, permissions, production gates or `FLAG_SECURE`.
+- **FR-015**: Modal inventory and proposed consolidation MUST preserve root-overlay behavior, canonical data owners, dirty-state protection, consent/privacy, accessible/keyboard behavior and feature-specific confirmation meaning.
 
 ### D10.1 Active Acceptance Criteria
 
@@ -160,6 +163,16 @@ As a user, I can move across representative product journeys with consistent nav
 - **D10.7-AC-005**: Full visual owner acceptance is not claimed without safe visual evidence; `FLAG_SECURE` is never weakened.
 - **D10.7-AC-006**: No D10 acceptance activates production persistence, normal notification delivery or public distribution, and no existing owner data or settings are reset.
 
+### D10.6.H Modal experience review
+
+- **H1-AC-001**: Every production modal surface and development-only modal showcase surface has a stable ID, source/entry path, purpose, complexity, owner, presentation family, content/action/state behavior and disposition; repeated call sites are grouped only when their shared implementation and variants are stated.
+- **H1-AC-002**: The inventory compares sheet/dialog geometry, headers, body/field patterns, footers, scrolling, keyboard, Back/barrier/drag/save/cancel/dirty behavior, nested transitions, theme, accessibility, responsive behavior and existing evidence. Unspecified measurements are labeled unknown.
+- **H1-AC-003**: The comparison board distinguishes source-derived descriptions, safe current synthetic renderings, historical references and unavailable evidence; no screenshot/pixel claim is made for the secure installed app when no safe capture is available.
+- **H1-AC-004**: Confirmed inconsistencies, hypotheses and strengths are separated and prioritized. Previously accepted D10.6.B/G patterns are preserved and not reopened without a demonstrated defect.
+- **H1-AC-005**: Candidate reusable modal families, alternatives, per-surface dispositions and owner decisions are documented without selecting a final design or modifying source.
+- **H1-AC-006**: H1 leaves D10.7 Cycle runtime, TalkBack and owner visual acceptance requirements intact and preserves all D0–D9, security and production-gate boundaries.
+- **H2-AC-001**: Any later visual concept or implementation has explicit owner selection, focused tests and runtime evidence; unselected proposals are not treated as authorization.
+
 ## Success Criteria
 
 ### Measurable Outcomes
@@ -169,6 +182,7 @@ As a user, I can move across representative product journeys with consistent nav
 - **SC-003**: All seven owner-specified user scenarios appear in the audit’s journey coverage map.
 - **SC-004**: The audit reports zero source or runtime data/settings mutations during D10.1.
 - **SC-005**: Every future implementation concept has an owner approval gate identified before D10.6.
+- **SC-006**: Every inventoried modal surface has one explicit disposition and evidence confidence, while visual evidence gaps remain visible.
 
 ## Assumptions
 
@@ -176,4 +190,5 @@ As a user, I can move across representative product journeys with consistent nav
 - D10.1 may establish the milestone-level outline while executing only the audit package; later packages require their own bounded scope and acceptance evidence.
 - Existing design and navigation documents include historical snapshots. Current source and explicitly accepted runtime evidence determine the present-state inventory.
 - Visual inspection that would require disabling `FLAG_SECURE` is unavailable and will not be attempted.
+- Current D10.6.H source inventory is not itself proof of visual quality; a host-widget comparison artifact or safe owner review is still needed before visual modal acceptance.
 - No preferred redesign is implied by the three known owner observations; D10.5 remains the approval point for concepts.

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.7 — Integrated UX acceptance
+**Active package:** D10.6.H H1 — Modal inventory/comparative analysis (documentation only)
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -15,6 +15,7 @@
 **D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
 **D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
 **D10.6.G status:** Implemented, focused-tested and runtime-verified at focused boundary
+**D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.1 criteria
@@ -46,6 +47,23 @@
 | D10.6.F Today, Planning and Insights | **Pass, focused/runtime boundary** | Day-first Today order, focused Planning collection/empty state and summary-first Insights are implemented. Five focused suites pass 80 tests; analyzer is clean. Runtime verified Today → Agenda, Planning, Activity History and Insights with the dock only on roots. No synthetic data or preferences changed. |
 | D10.6.G Remaining feature experience consistency | **Pass, focused/runtime boundary** | Existing feature patterns and canonical ownership were reviewed; inconsistent two-action editor footers now use one equal-width, large-text responsive shared component. |
 | D10.7 Integrated acceptance | **In progress** | Full regression, analysis, formatting, build and integrated journey verification are underway. FLAG_SECURE limits screenshot-based visual acceptance. |
+| D10.6.H Modal experience review | **H1 complete at source/documentation/comparison boundary; installed visual acceptance remains open** | `modal-review.md` inventories stable IDs H-M01–H-M42, source-derived geometry/behavior, evidence confidence, reusable families and disposition. Four synthetic shared-widget captures are retained; Calendar dialog-in-sheet mismatch is recorded; D10.6.B/G improvements are preserved. H2 selection/implementation is not started. |
+
+## D10.6.H H1 acceptance criteria
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| H1-AC-001 Complete source modal inventory | **Pass** | `modal-review.md` lists production sheet, picker, dialog, editor, selection, detail and confirmation surfaces under stable IDs H-M01–H-M41, plus development-only showcase H-M42. Repeated variants are grouped by common owner/source and named explicitly. |
+| H1-AC-002 Interaction and presentation comparison | **Pass, source-derived** | Presentation profiles, current-state evidence matrix and per-surface rows record purpose, route, header/content/actions, scroll/keyboard/dismissal, nested transitions, theme and accessibility evidence/unknowns. Unset geometry is not guessed. |
+| H1-AC-003 Preserve accepted D10.6.B/G | **Pass** | The shared root sheet, keyboard-aware frame, overlay theme tests and responsive shared editor footer are recorded as strengths; no source reopened. |
+| H1-AC-004 Comparison board accurately labels evidence | **Pass, with installed-pixel limitation** | Four temporary host-widget captures of the shared short-sheet frame/editor footer, single selection, date picker and confirmation dialog are retained in `docs/design/screenshots/d10h-modal-board/`. Test-font artifacts are disclosed. Historical references and unavailable secure-app pixels are separately labeled. |
+| H1-AC-005 Findings and dispositions | **Pass** | H-ISS-01–08 distinguish source-confirmed mismatch from visual hypotheses and provide severity/priority; every H-M surface has a preserve/reuse/refine/consolidate/correct/investigate disposition. |
+| H1-AC-006 Proposed reusable families and alternatives | **Pass, proposal only** | Six candidate modal families and compact-vs-context/full-page tradeoffs are documented; nothing is selected. |
+| H1-AC-007 Owner boundary and runtime protection | **Pass** | H2 selection and all source changes remain unstarted; D10.7 Cycle, TalkBack and owner visual acceptance remain outstanding; no app/runtime/owner-state mutations occurred. |
+
+## D10.6.H inventory summary
+
+H1 found **42 stable modal surface groups**, including shared selection/picker families and feature-owned variants. Four safe synthetic host-widget renderings now provide a visual comparison of representative shared families. One source-confirmed interaction mismatch needs owner/concept disposition: Calendar source enable confirmation currently builds an `AlertDialog` inside a root bottom-sheet route (H-M15). Other feature-specific differences remain source/test-described pending safe renderings. No modal redesign has been owner-selected.
 
 ## D10.2 acceptance criteria
 
