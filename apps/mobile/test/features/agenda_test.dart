@@ -162,10 +162,7 @@ void main() {
       );
       expect(find.text(use24 ? 'After 18:00' : 'After 6 PM'), findsOneWidget);
       expect(find.text(use24 ? '19:00' : '7:00 PM'), findsOneWidget);
-      expect(
-        tester.getSize(find.byKey(const ValueKey('agenda-today-pill'))).height,
-        32,
-      );
+      expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
       final sizes = [
         for (var i = 0; i < 7; i++)
           tester.getSize(
@@ -180,11 +177,49 @@ void main() {
           ),
       ];
       expect(sizes.toSet().length, 1);
+      final firstDateCell = tester.getRect(
+        find.byKey(const ValueKey('agenda-date-2026-11-30')),
+      );
+      final secondDateCell = tester.getRect(
+        find.byKey(const ValueKey('agenda-date-2026-12-01')),
+      );
+      expect(secondDateCell.left - firstDateCell.right, 4);
       expect(find.byTooltip('Previous week'), findsNothing);
       expect(find.byTooltip('Next week'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Agenda Today action appears only off the current day', (
+    tester,
+  ) async {
+    final today = DateTime(2026, 12, 24);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AgendaPage(
+          initialDate: today,
+          clock: () => today,
+          items: const [],
+          onBack: () {},
+          onProfile: () {},
+          bottomPadding: 24,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('agenda-date-2026-12-25')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('agenda-today-pill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'groups chronological activities and completes only actionable items',
     (tester) async {

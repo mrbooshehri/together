@@ -11,6 +11,7 @@ import "app_destinations.dart";
 import "shell_widgets.dart";
 import "../features/today/today_page.dart";
 import "../features/calendar_page.dart";
+import "../domain/jalali_calendar.dart";
 import "../features/care/care_page.dart";
 import "../features/care/care_activities_page.dart";
 import "../features/care/cycle_settings_page.dart";
@@ -27,6 +28,7 @@ import "../features/messages/message_treasury_page.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/reminders_page.dart";
+import "../features/scheduling/schedule_page.dart";
 import "../features/space/your_space_page.dart";
 import "../features/space/data_management_page.dart";
 import "../features/space/about_her_collection.dart";
@@ -54,6 +56,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       ),
   };
   final spaceNavigator = GlobalKey<NavigatorState>();
+  final calendarPageKey = GlobalKey<CalendarPageState>();
   final planningOverviewKey = GlobalKey<PlanningOverviewPageState>();
   bool spaceVisible = false;
   bool _checkingReminderReconciliation = false;
@@ -246,10 +249,30 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     ),
   );
 
-  void openOccasions() => _pushContextPage(
+  void openOccasions([DateTime? initialDate]) => _pushContextPage(
     name: '/calendar/occasions',
-    builder: (_) => OccasionsPage(application: sessions, onBack: back),
+    builder: (_) => OccasionsPage(
+      application: sessions,
+      onBack: back,
+      initialDate: initialDate,
+    ),
   );
+
+  void openSchedule(DateTime selectedDate, CalendarDateSystem dateSystem) =>
+      _pushContextPage(
+        name: '/calendar/schedule',
+        builder: (_) => SchedulePage(
+          selectedDate: selectedDate,
+          dateSystem: dateSystem,
+          onBack: back,
+          onAddOccasion: (date) => openOccasions(date),
+          onOccasions: () => openOccasions(),
+          onReminders: openReminders,
+          onAvailability: openAvailability,
+          onCalendarSources: () =>
+              calendarPageKey.currentState?.openCalendarSettings(),
+        ),
+      );
 
   void openReminders() => _pushContextPage(
     name: '/calendar/reminders',
@@ -307,9 +330,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     _initializeSpaceAfterFrame(openAboutHer);
   }
 
-  void openAvailability() => _pushSpace(
-    '/space/availability',
-    (_) => AvailabilityPage(application: sessions, onBack: back),
+  void openAvailability() => _pushContextPage(
+    name: '/availability',
+    builder: (_) => AvailabilityPage(application: sessions, onBack: back),
   );
 
   void openSettings() => _pushSpace(
@@ -543,9 +566,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                 )
                               : destination == AppDestination.calendar
                               ? CalendarPage(
+                                  key: calendarPageKey,
                                   onAgenda: openAgenda,
-                                  onOpenOccasions: () => openOccasions(),
-                                  onOpenReminders: () => openReminders(),
+                                  onSchedule: openSchedule,
                                   onProfile: showProfile,
                                   bottomPadding: 24,
                                   clock: sessions.clock,

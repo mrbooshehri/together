@@ -311,7 +311,7 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I24-AC-001 Approved architecture and supersession | **Owner-approved; recorded** | Decision register, UX constitution and information-architecture target now name the five roots, removal of global FAB, true peer tabs, Schedule workspace and Settings hierarchy. Conflicting prior direction is marked superseded. |
 | I24-AC-002 Package sequence | **Owner-approved; recorded** | I5.A–G tasks are explicitly tracked in dependency order. |
 | I24-AC-003 Date and UX-R10 contracts | **Owner-approved; recorded** | Global preference applies to listed date surfaces without mutating canonical schedule data. Recessed capsule uses semantic app background token; light/dark visual and owner acceptance remain required in I5.G. |
-| I24-AC-004 Preservation | **Pass at I5.B boundary** | D0–D9 and unaffected D10.6 evidence remain preserved; production gates, `FLAG_SECURE`, privacy and owner settings remain unchanged. I5.A and I5.B evidence is recorded below. |
+| I24-AC-004 Preservation | **Pass at I5.C boundary** | D0–D9 and unaffected D10.6 evidence remain preserved; production gates, `FLAG_SECURE`, privacy and owner settings remain unchanged. I5.A–C evidence is recorded below. |
 
 ## I5 package status
 
@@ -319,7 +319,7 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 |---|---|---|
 | I5.A Shell and shared foundations | **Implemented; focused and emulator verified** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. Focused shell/theme/responsive suites: 48 passed; analyzer clean. Runtime hierarchy and taps on emulator-5554 verified Plans root, return to Today and contextual Log an action open/cancel. |
 | I5.B Plans and Care workspaces | **Implemented; focused and emulator verified** | True Plans/Goals tabs, Care Overview/Care Kit/Activities tabs with their canonical collections, and Settings access to the Cycle-owned settings page. Focused suite: 181 passed; analysis clean. Emulator taps verified empty Goals, Care Overview, Care Kit and Activities, then Your Space → Settings → Cycle settings. No owner preference was changed. |
-| I5.C Calendar/Schedule/Availability | **Active** | Calendar Schedule workspace, UX-R10 capsule, date-context creation and Agenda behavior. |
+| I5.C Calendar/Schedule/Availability | **Implemented; focused and emulator verified** | Schedule workspace, Availability and shared Calendar settings access, selected-date occasion creation, Agenda spacing/Today behavior and recessed capsule are verified. UX-R10 dedicated light/dark comparison and owner visual acceptance remain required in I5.G. |
 | I5.D Your Space/Settings | **Not started** | Approved groups and focused settings pages with current owner flows. |
 | I5.E Global date integration | **Not started** | Shared preference, supported input/period conversion and canonical-value preservation. |
 | I5.F App-wide refinement/Insights | **Not started** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
@@ -334,6 +334,14 @@ Plans and Goals now share a true in-place two-tab Planning workspace. Each tab r
 Focused verification: Planning, Care Overview, Care Kit, Activity Library, Cycle settings and app-shell suites passed **181 tests, 0 failures**; `flutter analyze` reported no issues. Emulator-5554 actual taps verified Plans → Goals and the empty-goal state, Care Overview/Care Kit/Activities content, Your Space → Settings → Cycle settings, and Back to Settings. The initial hot reload retained stale State fields and raised a LateInitializationError; a managed hot restart initialized the new tab controller. Existing `dev.together.together` remained installed, and no preference, permission, persistent record or security control was changed. Cycle state semantics are host-test-backed; live consent/record/delete state review remains unverified under the existing D10.7 boundary. `FLAG_SECURE` remained enabled; no screenshot or pixel claim is made.
 
 I5.B is complete at the focused/runtime navigation and collection boundary. I5.C is active.
+
+### I5.C implementation evidence — 2026-12-24
+
+Calendar now has a responsive title/Schedule header action and no prominent Calendar-header shortcuts for Occasions or Reminders. The focused Schedule workspace groups Occasions and the canonical unified Reminders index under Scheduled moments, then Availability and Calendar sources under Time management. A selected date is carried into Add an occasion and becomes the editor's initial date. Schedule routes use the existing canonical owners; source settings reuse the Calendar page's existing settings/source flow. Calendar period controls and compatible date-picker controls now share `TogetherPeriodNavigator`; its capsule fill is exactly `Theme.scaffoldBackgroundColor`, with a subtle theme-aware divider and 48 dp independent arrow targets. Agenda cells have a 4 dp gutter and its Today control appears only off the current date.
+
+Focused verification passed **125 tests, zero failures** across Agenda, app shell, Calendar period/source controls, Cycle calendar history, theme overlays and date/time controls. `flutter analyze` is clean. Tests cover Schedule open/Reminders/back, Availability and source settings, selected-date occasion editor context, shared light/dark capsule semantics, period callbacks, date-picker behavior and Agenda spacing/Today visibility. Existing emulator-5554 actual taps and accessibility hierarchy verified Calendar → Schedule, Schedule → Availability and Android Back, plus Schedule → Calendar settings; the Calendar root and five-slot dock were restored. The device remained `dev.together.together`; the managed Flutter session was restarted after stale hot-reload constructor errors and the route then rendered correctly. The existing Jalali preference was observed and left unchanged; no owner permission or persistent record was changed. `FLAG_SECURE` remained enabled; no screenshot/pixel evidence is claimed.
+
+**UX-R10:** functionally implemented and host-test verified in light and dark themes. Dedicated visual comparison material and owner visual acceptance remain pending for I5.G; this is not pixel or visual acceptance. No production persistence or notification behavior changed. I5.C is complete at the focused/runtime route boundary; I5.D is next.
 
 ### I5.A implementation evidence — 2026-12-24
 

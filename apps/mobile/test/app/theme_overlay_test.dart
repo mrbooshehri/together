@@ -8,7 +8,6 @@ import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_kit.dart';
 import 'package:together/features/care/care_preferences.dart';
 import 'package:together/features/care/cycle_details_page.dart';
-import 'package:together/features/calendar/together_period_navigator.dart';
 import 'package:together/l10n/app_localizations.dart';
 
 Widget _themedApp(ValueNotifier<ThemeMode> appearance, Widget home) =>
@@ -480,24 +479,16 @@ void main() {
     final monthParent = find.byKey(
       const ValueKey('calendar-month-navigation-pill'),
     );
-    final monthArrowSurface = find.byKey(
-      const ValueKey('calendar-month-navigation-arrow-capsule'),
-    );
     final dock = find.byType(TogetherNavigationDock);
-    expect(tester.getSize(divider).height, 20);
+    expect(tester.getSize(divider).height, 18);
     expect(
       tester.widget<Container>(divider).color,
-      TogetherColors.calendarNavDividerLight,
+      Theme.of(tester.element(divider)).colorScheme.outlineVariant,
     );
     expect(
       (tester.widget<Container>(monthParent).decoration! as BoxDecoration)
           .color,
-      TogetherColors.calendarNavTrackLight,
-    );
-    expect(
-      (tester.widget<Container>(monthArrowSurface).decoration! as BoxDecoration)
-          .color,
-      TogetherColors.calendarNavArrowLight,
+      Theme.of(tester.element(monthParent)).scaffoldBackgroundColor,
     );
     expect(find.text('Plans'), findsOneWidget);
     expect(find.byTooltip('Quick actions'), findsNothing);
@@ -506,17 +497,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Container>(divider).color,
-      TogetherColors.calendarNavDividerDark,
+      Theme.of(tester.element(divider)).colorScheme.outlineVariant,
     );
     expect(
       (tester.widget<Container>(monthParent).decoration! as BoxDecoration)
           .color,
-      TogetherColors.calendarNavTrackDark,
-    );
-    expect(
-      (tester.widget<Container>(monthArrowSurface).decoration! as BoxDecoration)
-          .color,
-      TogetherColors.calendarNavArrowDark,
+      Theme.of(tester.element(monthParent)).scaffoldBackgroundColor,
     );
     expect(
       tester
@@ -546,7 +532,7 @@ void main() {
       tester.widget<Icon>(selectedToday).color,
       Theme.of(tester.element(dock)).colorScheme.onSecondaryContainer,
     );
-    expect(tester.getSize(divider).height, 20);
+    expect(tester.getSize(divider).height, 18);
     expect(tester.takeException(), isNull);
   });
 

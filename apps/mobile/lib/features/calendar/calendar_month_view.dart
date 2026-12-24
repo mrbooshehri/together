@@ -7,7 +7,6 @@ import 'package:table_calendar/table_calendar.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/jalali_calendar.dart';
 import 'calendar_category.dart';
-import 'together_period_navigator.dart';
 
 class CalendarMonthView extends StatefulWidget {
   const CalendarMonthView({

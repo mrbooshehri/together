@@ -1,10 +1,16 @@
 # Together development progress
 
-## D10.6.I5.B accepted; I5.C active — 2026-12-24
+## D10.6.I5.C accepted; I5.D active — 2026-12-24
+
+Calendar now routes through a visible Schedule action into a focused workspace grouping Occasions/Reminders and Availability/Calendar sources. Selected-date context reaches occasion creation. Calendar and supported date-picker period controls share the recessed app-canvas capsule; Agenda has 4 dp date-cell gutters and shows Today only off the current date.
+
+Verification: **125 focused Flutter tests passed, zero failed**; `flutter analyze` is clean. On emulator-5554, actual UI taps verified Calendar → Schedule → Availability, Android Back to Schedule, Schedule → Calendar settings and Back to Calendar. Accessibility hierarchy verified all five dock destinations on the Calendar root and no dock on secondary destinations. The installed package remained present. The existing Jalali selection was observed and left unchanged; no permissions, records or owner settings changed. `FLAG_SECURE` stayed enabled; no screenshot or pixel evidence is claimed. UX-R10 is functionally and host-test verified in light/dark themes; its dedicated visual comparison and owner acceptance remain required in I5.G. I5.D (Your Space and hierarchical Settings) is next. D10.7 remains open for its existing Cycle runtime states, manual TalkBack and owner visual acceptance; H2–H3 remain pending; D11 remains proposal-only. Production persistence and normal notification delivery remain gated.
+
+## D10.6.I5.B accepted — 2026-12-24
 
 Completed Plans/Goals in-place tabs, Care Overview/Care Kit/Activities in-place tabs with actual collections, and a direct Your Space → Settings → Cycle settings route to the existing Care-owned configuration surface. Canonical repositories, Activity Library ownership, Cycle consent/concealment/deletion semantics, and existing Plan/Goal lifecycle remain intact.
 
-Verification: **181 focused Flutter tests passed, zero failed**; `flutter analyze` is clean. On existing emulator-5554, actual taps verified Plans → Goals, Care Overview → Care Kit → Activities, Your Space → Settings → Cycle settings, and Back to Settings. A managed hot restart was needed after hot reload retained stale State fields; it preserved the installed package and Android settings. No owner preference, permission or persistent record changed. `FLAG_SECURE` stayed enabled; no screenshot was captured. The working tree includes I5.B changes pending the package checkpoint. Next eligible work is I5.C Calendar/Schedule/Availability. D10.7 remains open for its existing Cycle runtime states, manual TalkBack and owner visual acceptance; H2–H3 remain pending; D11 remains proposal-only. Production persistence and normal notification delivery remain gated.
+Verification: **181 focused Flutter tests passed, zero failed**; `flutter analyze` is clean. On existing emulator-5554, actual taps verified Plans → Goals, Care Overview → Care Kit → Activities, Your Space → Settings → Cycle settings, and Back to Settings. A managed hot restart was needed after hot reload retained stale State fields; it preserved the installed package and Android settings. No owner preference, permission or persistent record changed. `FLAG_SECURE` stayed enabled; no screenshot was captured. I5.B was committed at `42c0570`. Next eligible work is I5.C Calendar/Schedule/Availability, now accepted below.
 
 ## D10.6.I2–I4 design approval and I5.A start — 2026-12-24
 

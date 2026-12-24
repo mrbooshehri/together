@@ -31,8 +31,7 @@ class CalendarPage extends StatefulWidget {
     required this.onProfile,
     required this.bottomPadding,
     this.onAgenda,
-    this.onOpenOccasions,
-    this.onOpenReminders,
+    this.onSchedule,
     this.clock,
     this.demoSettings,
     this.sessions,
@@ -40,18 +39,18 @@ class CalendarPage extends StatefulWidget {
   });
   final VoidCallback onProfile;
   final void Function(DateTime, AgendaSession?)? onAgenda;
-  final VoidCallback? onOpenOccasions;
-  final VoidCallback? onOpenReminders;
+  final void Function(DateTime selectedDate, CalendarDateSystem dateSystem)?
+  onSchedule;
   final double bottomPadding;
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
   final ApplicationSessions? sessions;
   final CalendarDateSystemStorage? calendarDateSystemStorage;
   @override
-  State<CalendarPage> createState() => _CalendarPageState();
+  CalendarPageState createState() => CalendarPageState();
 }
 
-class _CalendarPageState extends State<CalendarPage>
+class CalendarPageState extends State<CalendarPage>
     with WidgetsBindingObserver {
   static final _minimumDate = DateTime(2020);
   static final _maximumDate = DateTime(2035, 12, 31);
@@ -239,6 +238,8 @@ class _CalendarPageState extends State<CalendarPage>
     showTogetherModal<void>(context, (_) => CalendarEventDetails(event: event));
   }
 
+  void openCalendarSettings() => _showCalendarSettings();
+
   @override
   Widget build(BuildContext context) {
     final sessions = widget.sessions;
@@ -339,12 +340,57 @@ class _CalendarPageState extends State<CalendarPage>
           children: [
             TogetherShellHeader(onProfile: widget.onProfile),
             const SizedBox(height: 24),
-            Text(
-              s.calendarTitle,
-              style: Theme.of(context).textTheme.displayLarge,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final titleStyle = Theme.of(context).textTheme.displayLarge;
+                final painter = TextPainter(
+                  text: TextSpan(text: s.calendarTitle, style: titleStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                final titleWidth = painter.width;
+                painter.dispose();
+                final actionTextPainter = TextPainter(
+                  text: const TextSpan(
+                    text: 'Schedule',
+                    style: TogetherTypography.label,
+                  ),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                final actionWidth =
+                    actionTextPainter.width +
+                    TogetherSpacing.x8 +
+                    TogetherIcons.button +
+                    44;
+                actionTextPainter.dispose();
+                final fits =
+                    titleWidth + 12 + actionWidth <= constraints.maxWidth;
+                final title = Text(s.calendarTitle, style: titleStyle);
+                final action = TogetherButton(
+                  key: const ValueKey('calendar-open-schedule'),
+                  label: 'Schedule',
+                  variant: TogetherButtonVariant.secondary,
+                  trailing: Icons.arrow_forward_rounded,
+                  fullWidth: !fits,
+                  onPressed: widget.onSchedule == null
+                      ? null
+                      : () => widget.onSchedule!.call(selected, dateSystem),
+                );
+                return fits
+                    ? Row(
+                        children: [
+                          Expanded(child: title),
+                          const SizedBox(width: 12),
+                          action,
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [title, const SizedBox(height: 8), action],
+                      );
+              },
             ),
-            const SizedBox(height: 8),
-            Text(s.calendarDescription),
             if (_externalCalendarQueryFailed) ...[
               const SizedBox(height: 12),
               const TogetherEmptyState(
@@ -376,23 +422,6 @@ class _CalendarPageState extends State<CalendarPage>
                 label: 'Loading Together calendar records',
               ),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.celebration_outlined),
-                  label: const Text('Occasions'),
-                  onPressed: widget.onOpenOccasions,
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.notifications_none_rounded),
-                  label: const Text('Reminders'),
-                  onPressed: widget.onOpenReminders,
-                ),
-              ],
-            ),
             const SizedBox(height: 16),
             yearView
                 ? Column(

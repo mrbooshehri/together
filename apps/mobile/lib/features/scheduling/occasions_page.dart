@@ -16,10 +16,12 @@ final class OccasionsPage extends ConsumerWidget {
     super.key,
     required this.application,
     required this.onBack,
+    this.initialDate,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
+  final DateTime? initialDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +47,9 @@ final class OccasionsPage extends ConsumerWidget {
             const SizedBox(height: TogetherSpacing.x24),
             TogetherButton(
               label: 'Add an occasion',
-              onPressed: () => unawaited(_edit(context, ref, null)),
+              onPressed: () => unawaited(
+                _edit(context, ref, null, initialDate: initialDate),
+              ),
             ),
             const SizedBox(height: TogetherSpacing.x16),
             occasions.when(
@@ -137,11 +141,12 @@ final class OccasionsPage extends ConsumerWidget {
   Future<void> _edit(
     BuildContext context,
     WidgetRef ref,
-    Occasion? existing,
-  ) async {
+    Occasion? existing, {
+    DateTime? initialDate,
+  }) async {
     final title = TextEditingController(text: existing?.title ?? '');
     var date = existing == null
-        ? DateTime.now()
+        ? DateUtils.dateOnly(initialDate ?? application.clock())
         : DateTime(existing.date.year, existing.date.month, existing.date.day);
     final result = await showTogetherModal<bool>(
       context,

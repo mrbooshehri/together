@@ -10,6 +10,7 @@ import 'components.dart'
         TogetherButtonVariant,
         TogetherSegmentOption,
         TogetherSegmentedControl;
+import 'period_navigator.dart';
 
 /// A date-only range. Values are normalized to local calendar days by the
 /// picker and remain null when an endpoint has not been selected.
@@ -572,7 +573,6 @@ class _TogetherCalendarMonth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
-    final direction = Directionality.of(context);
     final firstOfMonth = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final firstWeekday = firstOfMonth.weekday % 7;
@@ -584,12 +584,6 @@ class _TogetherCalendarMonth extends StatelessWidget {
     final next = DateTime(month.year, month.month + 1);
     final firstMonth = DateTime(firstDate.year, firstDate.month);
     final lastMonth = DateTime(lastDate.year, lastDate.month);
-    final previousIcon = direction == TextDirection.rtl
-        ? Icons.chevron_right
-        : Icons.chevron_left;
-    final nextIcon = direction == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -598,28 +592,22 @@ class _TogetherCalendarMonth extends StatelessWidget {
           padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 0),
           child: Row(
             children: [
-              IconButton(
-                tooltip: localizations.previousMonthTooltip,
-                onPressed: previous.isBefore(firstMonth)
-                    ? null
-                    : () => onMonthChanged(previous),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: Icon(previousIcon),
-              ),
               Expanded(
                 child: Text(
                   localizations.formatMonthYear(month),
-                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              IconButton(
-                tooltip: localizations.nextMonthTooltip,
-                onPressed: next.isAfter(lastMonth)
+              TogetherPeriodNavigator(
+                variant: TogetherPeriodSurface.month,
+                previousLabel: localizations.previousMonthTooltip,
+                nextLabel: localizations.nextMonthTooltip,
+                onPrevious: previous.isBefore(firstMonth)
+                    ? null
+                    : () => onMonthChanged(previous),
+                onNext: next.isAfter(lastMonth)
                     ? null
                     : () => onMonthChanged(next),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: Icon(nextIcon),
               ),
             ],
           ),

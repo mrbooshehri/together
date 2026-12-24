@@ -5,7 +5,6 @@ import '../../design_system/design_system.dart';
 import '../../domain/jalali_calendar.dart';
 import '../../l10n/app_localizations.dart';
 import 'calendar_category.dart';
-import 'together_period_navigator.dart';
 
 class CalendarYearView extends StatelessWidget {
   const CalendarYearView({

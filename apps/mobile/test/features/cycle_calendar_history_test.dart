@@ -154,16 +154,6 @@ void main() {
       tester
           .getSize(find.byKey(const ValueKey('calendar-month-navigation-pill')))
           .height,
-      40,
-    );
-    expect(
-      tester
-          .getSize(
-            find.byKey(
-              const ValueKey('calendar-month-navigation-arrow-capsule'),
-            ),
-          )
-          .height,
       32,
     );
     expect(tester.takeException(), isNull);

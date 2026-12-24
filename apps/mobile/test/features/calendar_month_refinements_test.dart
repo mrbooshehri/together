@@ -236,7 +236,7 @@ void main() {
     );
   }
   testWidgets(
-    'compact header uses the shared 30 dp capsule and 48 dp targets',
+    'compact header uses the shared recessed capsule and 48 dp targets',
     (tester) async {
       tester.view.physicalSize = const Size(390, 1000);
       tester.view.devicePixelRatio = 1;
@@ -267,7 +267,7 @@ void main() {
         const ValueKey('calendar-current-period-button'),
       );
       expect(tester.getSize(slot), const Size(144, 48));
-      expect(tester.getSize(capsule), const Size(96, 30));
+      expect(tester.getSize(capsule), const Size(96, 32));
       expect(find.text('Today'), findsNothing);
       expect(find.byTooltip('Go to today'), findsNothing);
       expect(tester.widget<IconButton>(shortcut).onPressed, isNull);
@@ -276,6 +276,47 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('Calendar title and Schedule action adapt to available width', (
+    tester,
+  ) async {
+    for (final width in [320.0, 900.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: CalendarPage(
+            onProfile: () {},
+            onSchedule: (_, _) {},
+            bottomPadding: 24,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await enterTestApplication(tester);
+      final title = tester.getRect(find.text('Calendar.'));
+      final action = tester.getRect(
+        find.byKey(const ValueKey('calendar-open-schedule')),
+      );
+      if (width == 320) {
+        expect(action.top, greaterThan(title.bottom));
+        final stackedHeader = find
+            .ancestor(
+              of: find.byKey(const ValueKey('calendar-open-schedule')),
+              matching: find.byType(Column),
+            )
+            .first;
+        expect(action.width, closeTo(tester.getSize(stackedHeader).width, 0.1));
+      } else {
+        expect(action.center.dy, closeTo(title.center.dy, 0.1));
+      }
+      expect(tester.takeException(), isNull);
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
   if (const bool.fromEnvironment('SHOW_CALENDAR_DEMO')) {
     testWidgets('event details occupy the full mobile width', (tester) async {
       tester.view.physicalSize = const Size(390, 900);
@@ -747,7 +788,7 @@ void main() {
     );
     final slotSize = tester.getSize(slot);
     final slotPosition = tester.getTopLeft(slot);
-    expect(tester.getSize(capsule), const Size(96, 30));
+    expect(tester.getSize(capsule), const Size(96, 32));
     expect(find.byTooltip('Go to today'), findsNothing);
     expect(tester.widget<IconButton>(shortcut).onPressed, isNull);
     final previous = find.descendant(
@@ -770,7 +811,7 @@ void main() {
     expect(tester.getCenter(next).dx, nextX);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsOneWidget);
-    expect(tester.getSize(capsule), const Size(144, 30));
+    expect(tester.getSize(capsule), const Size(144, 32));
     expect(tester.getSize(slot), slotSize);
     expect(tester.getTopLeft(slot), slotPosition);
     await tester.tap(shortcut);
@@ -782,20 +823,20 @@ void main() {
     expect(tester.getCenter(next).dx, nextX);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsNothing);
-    expect(tester.getSize(capsule), const Size(96, 30));
+    expect(tester.getSize(capsule), const Size(96, 32));
 
     await tester.tap(find.byTooltip('Next month'));
     await tester.pumpAndSettle();
     expect(find.text('December'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsOneWidget);
-    expect(tester.getSize(capsule), const Size(144, 30));
+    expect(tester.getSize(capsule), const Size(144, 32));
     expect(tester.getSize(slot), slotSize);
     expect(tester.getTopLeft(slot), slotPosition);
     await tester.tap(shortcut);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsNothing);
     expect(find.text('November'), findsOneWidget);
-    expect(tester.getSize(capsule), const Size(96, 30));
+    expect(tester.getSize(capsule), const Size(96, 32));
     expect(tester.getSize(slot), slotSize);
     expect(tester.getTopLeft(slot), slotPosition);
     expect(tester.takeException(), isNull);
@@ -836,7 +877,7 @@ void main() {
     final capsule = find.byKey(
       const ValueKey('calendar-period-navigation-capsule'),
     );
-    expect(tester.getSize(capsule), const Size(96, 30));
+    expect(tester.getSize(capsule), const Size(96, 32));
     expect(find.byTooltip('Go to today'), findsNothing);
 
     await tester.tap(find.text('Year'));
@@ -845,11 +886,11 @@ void main() {
     await tester.tap(find.byTooltip('Next year'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsOneWidget);
-    expect(tester.getSize(capsule), const Size(144, 30));
+    expect(tester.getSize(capsule), const Size(144, 32));
     await tester.tap(shortcut);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsNothing);
-    expect(tester.getSize(capsule), const Size(96, 30));
+    expect(tester.getSize(capsule), const Size(96, 32));
 
     await tester.tap(find.byTooltip('Next year'));
     await tester.pumpAndSettle();

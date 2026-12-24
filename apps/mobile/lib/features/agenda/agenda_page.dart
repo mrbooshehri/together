@@ -56,6 +56,7 @@ class _AgendaPageState extends State<AgendaPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
+    final today = DateUtils.dateOnly((widget.clock ?? DateTime.now)());
     final dayItems = agendaForDay(items, selected);
     final actionable = dayItems.where((item) => item.actionable).length;
     final done = dayItems
@@ -104,54 +105,53 @@ class _AgendaPageState extends State<AgendaPage> {
                     ),
                   ],
                 ),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => setState(() {
-                      selected = DateUtils.dateOnly(
-                        (widget.clock ?? DateTime.now)(),
-                      );
-                      stripStart = selected;
-                    }),
-                    borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                    child: SizedBox(
-                      height: 48,
-                      child: Center(
-                        widthFactor: 1,
-                        child: Container(
-                          key: const ValueKey('agenda-today-pill'),
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          decoration: BoxDecoration(
-                            color: TogetherColors.sage,
-                            borderRadius: BorderRadius.circular(
-                              TogetherRadius.pill,
+                if (!DateUtils.isSameDay(selected, today))
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => setState(() {
+                        selected = today;
+                        stripStart = selected;
+                      }),
+                      borderRadius: BorderRadius.circular(TogetherRadius.pill),
+                      child: SizedBox(
+                        height: 48,
+                        child: Center(
+                          widthFactor: 1,
+                          child: Container(
+                            key: const ValueKey('agenda-today-pill'),
+                            height: 32,
+                            padding: const EdgeInsets.symmetric(horizontal: 11),
+                            decoration: BoxDecoration(
+                              color: TogetherColors.sage,
+                              borderRadius: BorderRadius.circular(
+                                TogetherRadius.pill,
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 16,
-                                color: TogetherColors.ink,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                AppLocalizations.of(context)!.navToday,
-                                style: const TextStyle(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 16,
                                   color: TogetherColors.ink,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Text(
+                                  AppLocalizations.of(context)!.navToday,
+                                  style: const TextStyle(
+                                    color: TogetherColors.ink,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -177,7 +177,7 @@ class _AgendaPageState extends State<AgendaPage> {
                 }
                 painter.dispose();
                 final tileWidth = math.max(
-                  (constraints.maxWidth - 6) / 7,
+                  (constraints.maxWidth - 24) / 7,
                   math.max(48.0, textWidth + 10),
                 );
                 return SingleChildScrollView(
@@ -207,7 +207,7 @@ class _AgendaPageState extends State<AgendaPage> {
                                   .format(date);
                               return Padding(
                                 padding: EdgeInsetsDirectional.only(
-                                  end: i == 6 ? 0 : 1,
+                                  end: i == 6 ? 0 : 4,
                                 ),
                                 child: Material(
                                   key: ValueKey(

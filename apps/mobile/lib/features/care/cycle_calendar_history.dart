@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../design_system/design_system.dart';
-import '../calendar/together_period_navigator.dart';
 import 'care_fixtures.dart';
 
 const _recorded = Color(0xffbcd3e9);

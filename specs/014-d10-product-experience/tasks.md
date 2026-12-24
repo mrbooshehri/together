@@ -169,8 +169,8 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T101 [I5.B] Implement true Plans/Goals in-place tabs using existing Planning and Personal Goal owners; preserve goal lifecycle, plan workspace actions and derived Insights progress.
 - [x] T102 [I5.B] Implement true Care Overview/Care Kit/Activities tabs with actual collections and existing actions; retain one Activity Library owner and contextual preference flows.
 - [x] T103 [I5.B] Add direct Settings access to the existing Cycle settings owner; verify synthetic privacy states and retain local Care entry.
-- [ ] T104 [I5.C] Add visible Calendar Schedule route and grouped Occasions/Reminders, Availability/sources workspace; preserve date context, Back and read-only external events.
-- [ ] T105 [I5.C] Implement recessed shared period capsule and selected-date creation; improve Agenda date-cell spacing and conditional Today button.
+- [x] T104 [I5.C] Add visible Calendar Schedule route and grouped Occasions/Reminders, Availability/sources workspace; preserve date context, Back and read-only external events.
+- [x] T105 [I5.C] Implement recessed shared period capsule and selected-date creation; improve Agenda date-cell spacing and conditional Today button.
 - [ ] T106 [I5.D] Implement approved Your Space group labels and compact Settings index with dedicated focused settings pages and all existing controls/disclosures.
 - [ ] T107 [I5.E] Move/reuse Gregorian/Jalali storage behind global Settings → Calendar and make all listed date surfaces/pickers consume the same preference.
 - [ ] T108 [I5.E] Verify calendar-aware date entry/period arithmetic, conversion round trips and preservation of canonical stored dates, recurrence anchors, scheduled occurrence times and event instants.
@@ -180,3 +180,7 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [ ] T112 [I5.G] Run full test suite, analysis, maintained-source format checks and debug APK build after all eligible packages; verify actual affected flows on existing emulator through safe managed update.
 - [ ] T113 [I5.G] Produce synthetic light/dark UX-R10 visual comparisons, inspect responsive widths/large text and obtain owner visual acceptance; preserve `FLAG_SECURE`.
 - [ ] T114 [I5.G] Update acceptance, roadmap and progress, independent review, package commits and final handover. Stop before H2–H3, D10.7, D11 or production activation.
+
+## D10.6.I5.C review boundary
+
+- [ ] T119 [I5.G] Provide dedicated safe synthetic light/dark visual comparison for UX-R10 and obtain owner visual acceptance; functional tests are not visual acceptance.

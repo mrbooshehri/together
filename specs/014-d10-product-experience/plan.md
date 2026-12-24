@@ -52,9 +52,9 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I3 | Shared visual and interaction decisions | Owner-approved design contract | **Owner-approved; UX-R10 recessed capsule contract included** |
 | D10.6.I4 | Global calendar and date experience | Owner-approved global preference and preservation rules | **Owner-approved; implementation in I5.E** |
 | D10.6.I5.A | Shared foundations and application shell | I2–I4; existing architecture/components | **Implemented and focused/runtime verified** |
-| D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Active** |
-| D10.6.I5.C | Calendar, Schedule and Availability | I5.A/B shared foundations | **Planned** |
-| D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Planned** |
+| D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Complete at focused/runtime boundary** |
+| D10.6.I5.C | Calendar, Schedule and Availability | I5.A/B shared foundations | **Complete at focused/runtime boundary; UX-R10 owner visual review remains in I5.G** |
+| D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Next** |
 | D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Planned** |
 | D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Planned** |
 | D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Planned; owner visual acceptance remains required** |

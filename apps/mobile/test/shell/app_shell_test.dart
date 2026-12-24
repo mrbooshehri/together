@@ -3,6 +3,7 @@ import '../support/test_authentication_platform.dart';
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:together/app/app_shell.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/app_destinations.dart';
@@ -13,6 +14,9 @@ import 'package:together/domain/canonical_care_models.dart'
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/agenda/agenda_page.dart';
+import 'package:together/features/scheduling/occasions_page.dart';
+import 'package:together/features/scheduling/schedule_page.dart';
 import 'package:together/features/care/care_activity_adapter.dart';
 import 'package:together/features/care/care_preferences_model.dart';
 import 'package:together/features/care/cycle_settings_page.dart';
@@ -169,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    expect(find.text('Make time for what matters.'), findsOneWidget);
+    expect(find.text('Calendar.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
@@ -199,7 +203,7 @@ void main() {
     expect(find.text('Your Space'), findsOneWidget);
     await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
-    expect(find.text('Make time for what matters.'), findsOneWidget);
+    expect(find.text('Calendar.'), findsOneWidget);
     expect(
       tester
           .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
@@ -216,7 +220,7 @@ void main() {
     expect(find.text("Make the little things count."), findsOneWidget);
     await tester.tap(find.text("Calendar").last);
     await tester.pumpAndSettle();
-    expect(find.text("Make time for what matters."), findsOneWidget);
+    expect(find.text('Calendar.'), findsOneWidget);
     await tester.tap(find.text("Care").last);
     await tester.pumpAndSettle();
     expect(find.text('Care.'), findsOneWidget);
@@ -226,41 +230,62 @@ void main() {
     expect(find.text("Insights."), findsOneWidget);
   });
 
-  testWidgets(
-    'Calendar Reminders entry is honest and Back returns to Calendar',
-    (tester) async {
-      await tester.pumpWidget(_returningUserApp());
-      await tester.pumpAndSettle();
-      await enterTestApplication(tester);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Calendar').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TogetherNavigationDock), findsNothing);
-      expect(find.byTooltip('Quick actions'), findsNothing);
-      expect(find.text('Reminders'), findsOneWidget);
-      expect(
-        find.textContaining('Delivery is not scheduled yet.'),
-        findsOneWidget,
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Calendar'), findsWidgets);
-      await tester.scrollUntilVisible(
-        find.text('Make time for what matters.'),
-        160,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const PageStorageKey('calendar')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.text('Make time for what matters.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Schedule opens Reminders and Back returns to Schedule', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-reminders')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TogetherNavigationDock), findsNothing);
+    expect(find.byTooltip('Quick actions'), findsNothing);
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(
+      find.textContaining('Delivery is not scheduled yet.'),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule'), findsOneWidget);
+    expect(find.byKey(const ValueKey('schedule-occasions')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Schedule exposes Availability and shared Calendar settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('schedule-availability')));
+    await tester.pumpAndSettle();
+    expect(find.text('Availability'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('schedule-calendar-sources')));
+    await tester.pumpAndSettle();
+    expect(find.text('Calendar settings'), findsOneWidget);
+    expect(find.text('Calendar sources'), findsOneWidget);
+    expect(find.byTooltip('Quick actions'), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Insights opens the Goals workflow without changing Today', (
     tester,
   ) async {
@@ -363,7 +388,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-reminders')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add a general reminder'));
     await tester.pumpAndSettle();
@@ -397,11 +424,17 @@ void main() {
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
     expect(find.byType(TogetherNavigationDock), findsOneWidget);
-    await tester.tap(find.text('Occasions'));
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-occasions')));
     await tester.pumpAndSettle();
     expect(find.text('No occasions yet.'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsNothing);
 
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(TogetherNavigationDock), findsOneWidget);
@@ -696,16 +729,74 @@ void main() {
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
 
-    final occasionsEntry = find.widgetWithText(ActionChip, 'Occasions');
-    await tester.ensureVisible(occasionsEntry);
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
     await tester.pumpAndSettle();
-    await tester.tap(occasionsEntry);
+    await tester.tap(find.byKey(const ValueKey('schedule-occasions')));
     await tester.pumpAndSettle();
     expect(find.text('No occasions yet.'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsNothing);
     await tester.tap(find.text('Add an occasion'));
     await tester.pumpAndSettle();
     expect(find.text('Add an occasion'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Calendar date context reaches occasion creation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    final selectedDate = DateUtils.dateOnly(
+      application.clock().add(const Duration(days: 1)),
+    );
+
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
+        ValueKey(
+          'CellContent-${selectedDate.year}-${selectedDate.month}-${selectedDate.day}',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AgendaPage), findsOneWidget);
+    expect(
+      DateUtils.dateOnly(
+        tester.widget<AgendaPage>(find.byType(AgendaPage)).initialDate,
+      ),
+      selectedDate,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
+    await tester.pumpAndSettle();
+    expect(
+      DateUtils.dateOnly(
+        tester.widget<SchedulePage>(find.byType(SchedulePage)).selectedDate!,
+      ),
+      selectedDate,
+    );
+    await tester.tap(find.byKey(const ValueKey('schedule-add-occasion')));
+    await tester.pumpAndSettle();
+    expect(
+      DateUtils.dateOnly(
+        tester.widget<OccasionsPage>(find.byType(OccasionsPage)).initialDate!,
+      ),
+      selectedDate,
+    );
+    await tester.tap(find.text('Add an occasion'));
+    await tester.pumpAndSettle();
+    expect(find.text(DateFormat.yMMMMd().format(selectedDate)), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -1043,7 +1134,7 @@ void main() {
       tester
           .widget<SingleChildScrollView>(scroll)
           .padding!
-          .resolve(TextDirection.ltr)
+          .resolve(Directionality.of(tester.element(appearanceHeading)))
           .bottom,
       16,
     );

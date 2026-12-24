@@ -13,7 +13,6 @@ import '../../domain/recorded_action_insights_adapter.dart';
 import 'recorded_action_providers.dart';
 import 'personal_goal_providers.dart';
 import '../../domain/recorded_actions.dart';
-import '../calendar/together_period_navigator.dart';
 
 /// Insights Overview. A null action history means no history source is
 /// available; an empty list means history is available and has zero actions.

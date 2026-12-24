@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/features/calendar/calendar_components.dart';
-import 'package:together/features/calendar/together_period_navigator.dart';
 import 'package:together/domain/calendar_source.dart';
 import 'package:together/domain/value_types.dart';
 
@@ -45,24 +44,18 @@ void main() {
         final year = find.byKey(
           const ValueKey('calendar-year-navigation-pill'),
         );
-        expect(tester.getSize(month), const Size(112, 40));
+        expect(tester.getSize(month), const Size(96, 32));
         expect(tester.getSize(year), const Size(96, 32));
-        final arrowCapsule = find.byKey(
-          const ValueKey('calendar-month-navigation-arrow-capsule'),
-        );
-        expect(tester.getSize(arrowCapsule), const Size(96, 32));
         final dividers = find.byKey(
           const ValueKey('period-navigation-divider'),
         );
         expect(dividers, findsNWidgets(2));
         for (final divider in [dividers.first, dividers.last]) {
-          expect(tester.getSize(divider), const Size(1, 20));
+          expect(tester.getSize(divider), const Size(1, 18));
           final dividerContainer = tester.widget<Container>(divider);
           expect(
             dividerContainer.color,
-            brightness == Brightness.dark
-                ? TogetherColors.calendarNavDividerDark
-                : TogetherColors.calendarNavDividerLight,
+            Theme.of(tester.element(divider)).colorScheme.outlineVariant,
           );
           final stack = tester.widget<Stack>(
             find.ancestor(of: divider, matching: find.byType(Stack)).first,
@@ -74,34 +67,12 @@ void main() {
                 .color;
         final yearColor =
             (tester.widget<Container>(year).decoration! as BoxDecoration).color;
-        expect(monthColor, isNot(yearColor));
+        expect(monthColor, yearColor);
         expect(
           monthColor,
-          brightness == Brightness.dark
-              ? TogetherColors.calendarNavTrackDark
-              : TogetherColors.calendarNavTrackLight,
+          Theme.of(tester.element(month)).scaffoldBackgroundColor,
         );
-        expect(
-          (tester.widget<Container>(arrowCapsule).decoration! as BoxDecoration)
-              .color,
-          brightness == Brightness.dark
-              ? TogetherColors.calendarNavArrowDark
-              : TogetherColors.calendarNavArrowLight,
-        );
-        for (final (label, color) in [
-          (
-            'previous month',
-            brightness == Brightness.dark
-                ? TogetherColors.calendarNavIconDark
-                : TogetherColors.calendarNavIconLight,
-          ),
-          (
-            'next month',
-            brightness == Brightness.dark
-                ? TogetherColors.calendarNavIconDark
-                : TogetherColors.calendarNavIconLight,
-          ),
-        ]) {
+        for (final label in ['previous month', 'next month']) {
           expect(
             tester
                 .widget<Icon>(
@@ -111,7 +82,9 @@ void main() {
                   ),
                 )
                 .color,
-            color,
+            Theme.of(tester.element(find.byTooltip(label)))
+                .colorScheme
+                .onSurfaceVariant,
           );
         }
         for (final label in [
