@@ -1,9 +1,51 @@
 # D10.3 — Information architecture and navigation review
 
-**Status:** Current source inventory plus owner-approved target model. The candidate sections below are historical D10.3–D10.5 analysis; the normative map and visibility matrix in “Approved D10.6 target information architecture” take precedence.
+**Status:** Owner-approved D10.6.I2–I4 target architecture, effective 2026-12-24. The four-root D10.5/D10.6 map below is retained as historical/current-baseline evidence and is superseded for I5 implementation.
 **Evidence:** Current state from app_shell.dart, app_destinations.dart, route callbacks and D10.2 journeys. No user study or measured interaction costs are claimed.
 
 ## Current information architecture
+
+## Latest owner-approved I5 target architecture (normative)
+
+```text
+Together
+├── Today [permanent root]
+│   ├── Day-first summary → Agenda / suggestions / upcoming / recent actions
+│   ├── Contextual Plan entry
+│   └── Contextual recorded-action capture/review where relevant
+├── Calendar [permanent root]
+│   ├── Month / Year (true in-place peer state)
+│   ├── Selected-day Agenda and supported date-context creation
+│   ├── Schedule → Occasions + unified Reminders
+│   └── Schedule → Availability + read-only Calendar sources
+├── Plans [permanent root workspace]
+│   ├── Plans [true in-place tab] → Simple/Special collections and focused workspaces
+│   └── Goals [true in-place tab] → canonical goal definitions/details/editors
+├── Care [permanent root workspace]
+│   ├── Overview [true in-place tab] → meaningful supported readiness and Cycle status
+│   ├── Care Kit [true in-place tab] → existing inventory collection/actions
+│   ├── Activities [true in-place tab] → canonical Activity Library collection/actions
+│   └── Cycle → dedicated overview / records / history / settings workspace
+├── Insights [permanent root]
+│   ├── Summary and selected-calendar consistency/month navigation
+│   ├── Goal progress (projection over effective Recorded Actions)
+│   ├── Activity History entry and current Reports access
+└── Your Space [secondary personal-management context]
+    ├── About her
+    ├── Your library → Message Treasury / Saved Ideas / Activity Library
+    ├── Quick access → Availability / Activity History
+    ├── Application → Settings index
+    └── Settings → Appearance / Calendar / Notifications / Cycle settings /
+        Privacy & security / Data management / About Together
+```
+
+No permanent global FAB/action menu. Contextual create controls stay with the content and its canonical owner. The root dock is five equal accessible slots with no full-width opaque panel; scroll content can continue beneath it but has end clearance. The dock is hidden on focused secondary routes and keyboard editing. The full I5 contract, screen-family matrix and feature relationships are in `docs/design/UX_CONSTITUTION.md` and the current acceptance amendment below.
+
+The Calendar Schedule workspace is a dedicated secondary route, not a Calendar peer tab. General Reminders and linked MessageReminder stay separate owners; the index is a projection. Plans/Goals and Care’s three sections switch in place; a tab cannot push a route-only page. The Cycle settings route from global Settings opens the same Cycle-owned configuration surface as Care.
+
+The settings Date system preference is global, applies to all listed user-facing dates, and does not change canonical stored dates, recurrence anchors, scheduled occurrence times or event instants. `ux-r10` capsule and all visual/spacing/action/count rules are normative in the current `UX_CONSTITUTION.md` section.
+
+## Historical current implementation before I5
 
     App shell
     ├── Today — permanent
@@ -36,9 +78,9 @@
 
 The four permanent destinations are backed by independent destination navigators. Planning and Your Space are separate retained shell contexts. Context pages are pushed onto the currently foreground context, with explicit return state in selected flows. The shell-level dock and Quick Actions are overlaid above these navigators except when the keyboard is open or a Planning editor observer marks an editor visible. Root modal overlays cover the entire shell.
 
-## Approved D10.6 target information architecture
+## Historical D10.5 / initial I5 target proposal — superseded
 
-DD-01 through DD-13 and the direct-open general reminder rule are normative, accepted by the owner at the start of D10.6, and supersede the historical candidate text below. The implemented navigation keeps the four user-intent roots permanent and gives every secondary destination an explicit parent/Back path. Screens remain owned by existing domains.
+This former four-root target and its Quick Actions behavior were accepted and implemented at the earlier D10.5 boundary. The owner’s latest I2–I4 decision above supersedes its navigation/actions for I5; its package evidence remains historical. Canonical screen/data owners remain unchanged.
 
 ```text
 Together

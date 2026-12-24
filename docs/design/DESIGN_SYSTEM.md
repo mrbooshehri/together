@@ -169,11 +169,38 @@ The Profile Activity Library is a full-page collection using the established sec
 - `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
 - At the original Stage 2.4 acceptance, `TogetherDateField` and `showTogetherDatePicker` used Flutter's native calendar, year/date-input modes and locale-driven weekday order. R1.3.2 supersedes that presentation with the approved provisional bottom-sheet calendar, arrows plus optional month swipe, and confirm/cancel behavior. Existing helper call sites and date bounds remain compatible; the picker intentionally has no separate text-entry mode. Calendar weekdays follow the active Material locale rather than forcing Monday-first order.
 - Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.
-- The floating navigation keeps the approved capsule and separate create FAB; dark mode raises dock/background separation and inactive-label contrast. At 320 dp and 2× text, the dock wraps into two rows to keep labels readable, which reduces vertical content space.
+- Historical D10.5 four-root dock/FAB note: **superseded by the D10.6.I2–I4 owner-approved direction above**. The D10.6 implementation uses five roots, no global FAB and the recessed UX-R10 period capsule.
 - Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
 - Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the selector and 16 dp bottom padding above the safe area.
 
 This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device behavior, or assistive-technology combinations have been exhaustively reviewed.
+
+## D10.6.I2–I4 owner-approved application-wide refinement (2026-12-24)
+
+The latest D10 owner approval supersedes the older four-root/separate-FAB statement above for the application shell. It authorizes the I5 implementation of a five-root genuine floating dock (Today, Calendar, Plans, Care, Insights), no permanent global FAB/action menu, contextual creation, five equal accessible slots, no opaque full-width dock panel, and sufficient reserved end-of-scroll clearance. Labels may wrap naturally and accessible text size must be preserved; no ellipsis, font shrinking or fixed-height clipping for meaningful labels. The dock is hidden on focused secondary workflows and keyboard editing.
+
+### Type and space roles
+
+Use the existing token system rather than create parallel tokens. Root titles use the existing Page role (32 sp base, with natural wrapping); focused workspace titles use the closest existing Page/Section composition around the approved 26–28 sp direction; section headings use the existing Section role; item labels use Card/Body roles; body/supporting information use Body/Label/Caption roles. Any exact token adjustment must be made centrally and verified against text scaling, not locally duplicated. Use existing spacing tokens with the approved 4/8/12/16/24/32 dp relationship scale. Keep component height content-driven.
+
+### Shared surface and action contracts
+
+- Contextual create buttons follow the owner-approved responsive title/action patterns: same row only when both naturally fit; otherwise a full-width title followed by full-width action. No standalone small second-row button, ellipsis, automatic font reduction or clipping.
+- Empty collections expose one meaningful primary creation action; populated collections use a header action. Avoid duplicate header and empty-state actions.
+- Calendar’s visible Schedule route opens a secondary grouped Schedule workspace; no Schedule peer tab. Occasions/Reminders are grouped as Scheduled moments; Availability/sources as Time management. Keep external source content read-only and existing owners separate.
+- Plans is a root workspace with actual in-place Plans and Goals peer tabs. Care is a root workspace with actual in-place Overview, Care Kit and Activities content. Tabs must not push navigation-only pages.
+- Cycle remains a dedicated focused Care workspace. Its overview, records, history and configuration use the existing Cycle owner. Global Settings offers a deep link to the same Cycle configuration; the local Care entry remains. Concealed state controls any information shown outside the Cycle detail.
+- Settings is a compact grouped navigation index with dedicated focused pages for Appearance, Calendar, Notifications, Cycle settings, Privacy & security, Data management and About Together. Keep disclosures concise without hiding session-only or security-gate truth.
+- Theme-aware semantic icon colors, readable supporting text and subtle grouped separators apply across all features. Keep counts only when they communicate state, total, readiness or progress.
+- Secondary navigation labels state the destination or outcome (such as All plans, All events, Activity history) and provide a clear tap affordance.
+
+### Approved Calendar period-navigation capsule (UX-R10)
+
+Calendar navigation retains its leading period title and trailing previous/next actions inside one shared rounded compound capsule. The capsule background exactly uses the semantic application canvas/background theme token and therefore reads as a recessed cutout within its containing Calendar card in both appearances. No hardcoded color, arbitrary opacity, raised surface, prominent border, elevation or shadow. An internal separator may be subtle. Arrow colors, icon sizing, stroke weight, spacing and vertical alignment are theme-aware and consistent. Keep each action independently accessible with touch, focus, pressed and disabled feedback. Titles wrap responsively without ellipsis or forced shrinking. Use this same pattern for compatible Calendar Month/Year, Insights period and date-picker navigators. UX-R10 requires dedicated synthetic light/dark comparisons and owner visual acceptance.
+
+### Global calendar system
+
+Gregorian/Jalali is a global preference owned through Settings → Calendar and consumed by every user-facing date-bearing capability, including Today, Calendar, Agenda, Occasions, Reminders, Availability, Planning, Cycle, inventory expiry, Messages, Saved Ideas, Activity History, Goals, Insights, Reports and date pickers. Display and input use the selected basis. Calendar-aware period boundaries use the selected calendar. Conversion is a presentation/query-boundary concern only: do not rewrite stored canonical dates, recurrence anchors, scheduled occurrence times, event instants or historical identities. Keep calendar system independent of text locale. Preserve existing recurrence and licensed holiday scope.
 
 ## Stage 2.4 accepted shared-control baseline
 
@@ -182,7 +209,7 @@ This accepted component behavior is the baseline for subsequent UI work. It does
 - `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
 - `TogetherDateField` and `showTogetherDatePicker` retain Flutter's accessible native calendar, year/date-input modes, feature-specific bounds and locale-driven weekday order. The selected date uses a readable sage surface in both themes; action buttons have safe margins and accessible targets. A custom Monday-first calendar is intentionally not introduced.
 - Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.
-- The floating navigation keeps the approved capsule and separate create FAB; dark mode raises dock/background separation and inactive-label contrast. At 320 dp and 2× text, the dock wraps into two rows to keep labels readable, which reduces vertical content space.
+- Historical D10.5 four-root dock/FAB note: **superseded by the D10.6.I2–I4 owner-approved direction above**. The D10.6 implementation uses five roots, no global FAB and the recessed UX-R10 period capsule.
 - Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
 - Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the segmented control and 16 dp bottom padding above the safe area.
 

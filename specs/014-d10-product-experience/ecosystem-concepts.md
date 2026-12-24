@@ -3,6 +3,8 @@
 **Status:** Concept comparison for owner decision. No architecture selected or implemented.
 **Baseline:** `549e87b`; CAP-001–CAP-048, UX-R01–UX-R20 and J1–J8 are authoritative inputs.
 
+> **Owner decision update (2026-12-24):** The owner subsequently approved Concept C with the exact five roots Today, Calendar, Plans, Care and Insights, plus the implementation requirements in the current request. This decision supersedes the former recommendation to keep A and all other unselected alternatives below. The alternatives remain historical analysis, not active options. I2 and I3/I4 decisions are now recorded as accepted in the feature 014 acceptance matrix; I5 implementation is authorized only within the approved A–G sequence and constraints.
+
 ## Decision frame
 
 This compares three realistic mobile shells against user intent and existing journeys. It is not a repeated screen inventory. All architectures preserve the same canonical owners, accepted capabilities, local entry points, global date preference direction, Cycle privacy lifecycle, floating dock with reserved scroll space, and the four global Quick Actions unless a later owner decision explicitly changes a navigation location. Date rendering/conversion behavior remains I4; detailed component appearance remains I3.
@@ -314,9 +316,9 @@ In each model, scrolling content ends above the reserved dock/FAB row rather tha
 | **P3 / I2-DD-11** | Establish where global date preference is accessed | Settings is primary; Calendar date selector may remain as a link/shortcut to the same owner. | This is an established direction, not a choice to re-open. I4 defines presentation conversion only; do not alter canonical dates, recurrence anchors or scheduled occurrences. |
 | **P3 / I2-DD-12** | Sequence D11 Reports and Reflection | D7 Reports remain accepted; a separate D11 is only a proposal. | Do not start D11 or redesign Reports here. Owner may later authorize discovery and design as a separate milestone. |
 
-## Recommendation summary (not a decision)
+## Historical recommendation summary (superseded by owner approval)
 
-For further concept refinement, carry **A + the hybrid Care model** as the lowest-disruption reference: four roots remain Today, Calendar, Care and Insights; Planning receives a stronger secondary workspace and contextual links; Your Space remains the library/settings management context; the floating dock remains roots-only, genuinely floating and non-obscuring. Carry **B** as the strongest intent-oriented alternative and **C** as the strongest Plan-discoverability alternative. Keep all three unresolved until the owner selects one. This recommendation is evidence-based on current accepted structure and J1–J8 path continuity; it is not a final architecture approval.
+The earlier recommendation to carry A + hybrid Care for further review was superseded by the owner's explicit approval of Concept C and Care Concept B. It remains here only as the historical outcome of the I2 comparison.
 
 ## Constraints and traceability
 

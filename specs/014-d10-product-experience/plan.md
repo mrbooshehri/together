@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. I1 is owner-accepted at its documentation/source-review boundary. I2 compares Concepts A–C, maps all 48 capabilities, walks J1–J8, compares Care/Cycle models and presents recommendations for owner decision. It is documentation-only; no architecture is selected. D10.6.A–G and H1 evidence are preserved. D10.7 remains incomplete: visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. H2 concept approval/consolidation is not started. Proposed D11 Reports and Reflection is not authorized for implementation.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 are now owner-approved; the five-root Concept C and exact D10.6.I5 A–G sequence supersede conflicting D10.5 navigation decisions. I5 implementation is active. H1 inventory and D10.6.A–G evidence remain preserved. D10.7 stays open for manual TalkBack, Cycle runtime states and visual owner acceptance. H2–H3 are not started; proposed D11 Reports and Reflection is not authorized.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -48,10 +48,16 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.H H1 | Modal inventory and comparative analysis | Accepted D10.6.B/G modal foundations; read-only source evidence | **Complete at documentation/comparison boundary; installed-app pixels unavailable** |
 | D10.6.H H2 | Modal concept selection and any authorized consolidation | H1 record; explicit owner review/selection | **Not started** |
 | D10.6.I1 | Product capability inventory and owner feedback register | Current source, accepted D0–D9/D10 records | **Current bounded documentation package; stop at owner review** |
-| D10.6.I2 | Product ecosystem and information architecture concepts | Accepted I1, feedback register, J1–J8 and accepted design decisions | **Current bounded concept package; owner decision required** |
-| D10.6.I3 | Shared visual and interaction decisions | I2 groupings; owner decisions | **Not started** |
-| D10.6.I4 | Global calendar and date experience | I2/I3; owner decision on scope/semantics | **Not started** |
-| D10.6.I5 | Approved product-wide corrections | I2–I4 owner-approved concepts | **Not started** |
+| D10.6.I2 | Product ecosystem and information architecture concepts | Accepted I1 and owner review | **Owner-approved; Concept C selected, I5 authorized** |
+| D10.6.I3 | Shared visual and interaction decisions | Owner-approved design contract | **Owner-approved; UX-R10 recessed capsule contract included** |
+| D10.6.I4 | Global calendar and date experience | Owner-approved global preference and preservation rules | **Owner-approved; implementation in I5.E** |
+| D10.6.I5.A | Shared foundations and application shell | I2–I4; existing architecture/components | **Active** |
+| D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Planned** |
+| D10.6.I5.C | Calendar, Schedule and Availability | I5.A/B shared foundations | **Planned** |
+| D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Planned** |
+| D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Planned** |
+| D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Planned** |
+| D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Planned; owner visual acceptance remains required** |
 | D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **Not started** |
 | D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |
 | Proposed D11 | Reports and Reflection discovery and delivery | Separate owner authorization required | **Proposal only; implementation not approved** |

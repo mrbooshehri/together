@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.5 owner decisions accepted; D10.6.A–G accepted at recorded boundaries; H1 complete; D10.6.I1 accepted at documentation/source-review boundary; D10.6.I2 comparative concepts submitted for owner decision; D10.7 remains open
+**Status**: D10.6.I2–I4 owner-approved and normative; I5 implementation authorized A–G; D10.6.A–G/H1 evidence preserved; D10.7 remains open
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing
@@ -115,6 +115,18 @@ As a user, I can move across representative product journeys with consistent nav
 - **FR-021**: I2 MUST compare realistic root navigation layouts, feature relationships, focused/secondary context behavior, return paths and sensitive-content boundaries; a recommendation MUST remain a proposal until owner selection.
 - **FR-022**: I2 MUST compare informative-hub, in-place tabbed and hybrid Care alternatives across privacy-safe Cycle disabled, empty, populated and concealed states while preserving existing consent/deletion/visibility behavior.
 - **FR-023**: I2 MUST record the established global date-preference, Cycle-settings access, Agenda Today-button and floating-dock directions as normative inputs; detailed visual choices remain I3 and date presentation semantics I4.
+- **FR-024**: The owner-approved architecture MUST use five permanent roots in this order: Today, Calendar, Plans, Care, Insights. Your Space remains a secondary personal-information/library/configuration context.
+- **FR-025**: The five-destination dock MUST be genuinely floating on roots only, use five equally sized accessible targets, have no opaque full-width panel, and reserve enough scroll-end clearance for content to be moved entirely above it. Labels/text MUST not be truncated, shrunk or clipped. Hide on focused secondary routes and keyboard editing.
+- **FR-026**: The app MUST remove the global FAB and permanent action menu. All existing creation capabilities MUST remain reachable through contextual actions and canonical editors; no creation capability or owner may be stranded or duplicated.
+- **FR-027**: Calendar MUST expose a visible Schedule action opening one dedicated secondary workspace. Schedule MUST group Occasions/Reminders and Availability/Calendar sources without peer tabs, unsupported event types or altered ownership.
+- **FR-028**: Plans MUST be a root workspace with true in-place Plans and Goals peer tabs. Plan workspaces and lifecycle remain intact. Goals remain independent canonical records; aggregate progress is available in Insights and derives from effective Recorded Actions.
+- **FR-029**: Care MUST use true in-place Overview, Care Kit and Activities peer tabs displaying actual supported content. Activity Library remains one canonical collection reachable through Care and Your Space.
+- **FR-030**: Cycle MUST remain a dedicated focused Care workspace with its current overview/record/history/settings lifecycle. Global Settings provides direct access to the same Cycle-owned configuration surface while Care retains its local entry.
+- **FR-031**: Settings MUST become the approved compact grouped index and dedicated setting pages: Appearance, Calendar, Notifications, Cycle settings, Privacy & security, Data management and About Together. Preserve security contracts, user preferences and truthful gate disclosures.
+- **FR-032**: Gregorian/Jalali MUST be a global Settings → Calendar preference applied consistently to all user-facing date projections and date entry, including Cycle and Insights, without rewriting stored canonical dates, recurrence anchors, scheduled occurrence times, event instants or historical identities.
+- **FR-033**: Insights MUST provide month navigation for the relevant consistency/calendar experience with selected-calendar boundaries and no duplicate navigator. UX-R09 must distinguish dashboard period controls, consistency calendar and Monthly Reports; Reports redesign is out of scope.
+- **FR-034**: The approved Calendar/Insights/date-picker compound navigator MUST use a rounded recessed capsule filled with the semantic app canvas/background token inside its parent card, without raised fill, prominent border, elevation or shadow. Preserve title and trailing previous/next actions and independent accessible feedback.
+- **FR-035**: I5 MUST implement only the approved A–G sequence, each with focused tests, source review, safe visual evidence where possible, integrated runtime verification, acceptance records and normal commits. D10.7 Cycle/TalkBack/owner visual gates remain open.
 
 ### D10.1 Active Acceptance Criteria
 
@@ -164,7 +176,7 @@ As a user, I can move across representative product journeys with consistent nav
 
 ### D10.7 Integrated UX acceptance
 
-- **D10.7-AC-001**: Integrated evidence covers the four roots, root-only global navigation, secondary/Back/modal/origin behavior, four global Quick Actions and local access to removed shortcuts.
+- **D10.7-AC-001 (superseded by I5)**: Final integrated evidence covers the five roots, five-slot roots-only dock, no global FAB, contextual create reachability, secondary/Back/modal/origin behavior and state retention.
 - **D10.7-AC-002**: The eight documented user journeys are traced to accepted evidence and current runtime/tests; optional Cycle runtime states are separately classified if no safe isolated fixture is available.
 - **D10.7-AC-003**: Empty, populated, validation, unavailable, concealed, theme, compact-width, large-text, keyboard, semantics and RTL behavior are verified with proportionate tests/runtime evidence and explicit gaps.
 - **D10.7-AC-004**: The full Flutter suite, Flutter analysis, all non-generated repository Dart formatting, diff checks, normal debug APK and release-mode APK are reported with exact results. A generated-source formatter discrepancy is explicitly classified if present.
@@ -201,6 +213,33 @@ As a user, I can move across representative product journeys with consistent nav
 - **I2-AC-006**: Established owner directions for global Gregorian/Jalali preference, consistent date presentation, Calendar arithmetic preservation, Agenda Today control, Cycle Settings access and floating-dock behavior are recorded as constraints; I3/I4 work is not prematurely specified.
 - **I2-AC-007**: A prioritized owner design decision register and recommendation explain concrete tradeoffs while leaving architecture unselected and unimplemented.
 - **I2-AC-008**: I2 is documentation-only; D0–D9, D10.6.A–G/H1 evidence, security gates and owner state are preserved. H2–H3, I3–I5 and D10.7 remain pending; D11 remains proposal-only.
+
+### D10.6.I2–I4 owner-approved decision acceptance
+
+- **I24-AC-001**: The five-root Concept C and all exact owner refinements are recorded as normative; older conflicting four-root/FAB/Care-hub concepts are marked superseded while their historical evidence remains intact.
+- **I24-AC-002**: The user-approved I5.A–G sequence is traceable to bounded requirements and explicit package dependencies.
+- **I24-AC-003**: The global date rule and recessed UX-R10 capsule contract are recorded once in authoritative design guidance and tied to required safety/pixel/owner acceptance.
+- **I24-AC-004**: D0–D9 and unaffected D10.6 evidence remain preserved; production security gates, owner state and D10.7 open criteria are unchanged.
+
+### D10.6.I5 implementation acceptance packages
+
+- **I5A-AC-001**: Five root destinations retain independent navigators/state and present accessible non-truncated labels in a genuinely floating equal-slot dock with no opaque full-width panel and safe scroll-end clearance.
+- **I5A-AC-002**: Global FAB/action menu is absent. Log action, general reminder, plan creation and Remember something remain discoverable through contextual creation paths using their existing canonical workflows.
+- **I5A-AC-003**: Actual root/secondary taps, Android Back, route restoration, compact-width and large-text layouts are verified; stop if an approved model cannot meet readability without material redesign.
+- **I5B-AC-001**: Plans/Goals and Care Overview/Care Kit/Activities switch content in place and preserve tab-specific scroll/state where supported.
+- **I5B-AC-002**: Goal definitions stay independent of plans; Care Kit and Activity Library tabs expose real collections and existing actions.
+- **I5B-AC-003**: Cycle overview/records/history/settings remain Care/Cycle-owned, privacy-correct across disabled/consent/empty/populated/concealed/deletion states, and reachable from Settings without a second settings owner.
+- **I5C-AC-001**: Calendar Schedule action opens the secondary workspace grouping Occasions/Reminders and Availability/sources, with owner/context Back restoration and no Schedule tabs.
+- **I5C-AC-002**: Calendar remains date/event-focused; selected-date creation uses only supported operations and preserves date context. External provider events remain read-only.
+- **I5C-AC-003**: UX-R10 period navigation follows recessed capsule contract in compatible surfaces; Agenda date cells have breathing space and Today appears only when selected date differs.
+- **I5D-AC-001**: Your Space uses approved four groups and keeps all seven destinations/contexts reachable.
+- **I5D-AC-002**: Settings uses the approved compact index/dedicated pages, preserving actual values, lock/auth, mandatory concealment, notification permission/delivery distinction and session-only/gate disclosures.
+- **I5E-AC-001**: All required date-bearing capabilities consume the shared preference consistently, and date entry/picker/month periods use supported calendar semantics.
+- **I5E-AC-002**: Preference switching never changes canonical date values, recurrence anchors, event instants or existing scheduled occurrences; round-trip, month/leap/boundary tests pass.
+- **I5F-AC-001**: UX-R01–R19 shared visual, action, count, divider, icon, Agenda and Goals placement requirements are traced to code/evidence; R20 stays D11 proposal-only.
+- **I5F-AC-002**: Insights consistency/calendar month navigation changes query the correct selected-calendar period and preserve metric semantics; Reports receives no redesign.
+- **I5G-AC-001**: Full tests, analysis, maintained-source formatting and debug build results are recorded; representative installed runtime flows and safely rendered visuals are reported separately.
+- **I5G-AC-002**: Owner visual acceptance is obtained where explicitly required; no pixel acceptance is claimed from widget tests or hierarchy alone; `FLAG_SECURE` is preserved.
 
 ## Success Criteria
 

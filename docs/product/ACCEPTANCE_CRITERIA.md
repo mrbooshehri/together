@@ -227,6 +227,10 @@ I1 is complete at the documentation/source-review boundary and awaits owner revi
 
 The ordered record is I1–I5, H2–H3, D10.7; proposed D11 Reports and Reflection is not authorized for implementation. D10.7 remains open for Cycle runtime record/privacy states, manual TalkBack and owner visual acceptance. No source, app state, owner preference, permission, security control or production gate changed.
 
-## D10.6.I2 — Product ecosystem and information architecture concepts
+## D10.6.I2 — Product ecosystem and information architecture concepts (historical comparison)
 
-`ecosystem-concepts.md` compares three product shells, maps CAP-001–CAP-048 under A/B/C, walks J1–J8, compares three Care/Cycle interaction models and presents an owner decision register. The recommended A + hybrid Care concept is a candidate for further visual review only. No root/navigation model is selected or implemented. The exact visual design remains for I3; date presentation details remain for I4. Cycle runtime, TalkBack and owner visual acceptance remain D10.7 requirements. H2–H3 and I3–I5 remain pending, and proposed D11 is not approved for implementation.
+`ecosystem-concepts.md` compares three product shells, maps CAP-001–CAP-048 under A/B/C and walks J1–J8. Its former A recommendation and Care alternatives are superseded by the latest owner approval selecting Concept C and Care Concept B. The exact new contract is in `specs/014-d10-product-experience/decision-register.md` and `docs/design/UX_CONSTITUTION.md`.
+
+## D10.6.I2–I4 owner-approved direction and I5 activation
+
+The five-root architecture, contextual creation policy, Calendar Schedule workspace, Plans/Goals and Care peer tabs, Cycle Settings access, hierarchical Settings, global Gregorian/Jalali behavior and recessed UX-R10 capsule are normative. I5.A–G is authorized; implementation begins with the shared shell/foundations. Previous D10.6.A–G/H1 evidence remains intact and must be considered historical where explicitly superseded, with affected workflows regression-tested. D10.7 remains open for its existing Cycle runtime states, manual TalkBack and owner visual review. H2–H3 and D11 are not started; production security gates remain unchanged.

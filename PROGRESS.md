@@ -1,16 +1,16 @@
 # Together development progress
 
-## D10.6.I2 — Product ecosystem and information architecture concepts — 2026-12-24
+## D10.6.I2–I4 design approval and I5.A start — 2026-12-24
 
-I1 is owner-accepted at its documentation/source-review boundary. I2 now compares three ecosystem architectures: A (Today/Calendar/Care/Insights + strengthened Planning), B (Today/Plan/Care/Reflect with Calendar under Plan), and C (five roots including Plans). `specs/014-d10-product-experience/ecosystem-concepts.md` maps all CAP-001–CAP-048 under A/B/C, walks J1–J8, compares informative-hub/tabbed/hybrid Care concepts with privacy-safe synthetic Cycle states, and provides navigation sketches and a prioritized owner decision board. A + hybrid Care is recommended only as the lowest-disruption concept to refine; no architecture is selected.
+The owner selected Concept C and approved the shared design/date contract after I2. The exact five roots, removal of global FAB, contextual create policy, Calendar Schedule workspace, Plans/Goals and Care peer tabs, global settings hierarchy, all-surface date preference, UX-R10 recessed capsule and phased I5.A–G requirements are normative in the Spec Kit, decision register and UX Constitution. They supersede conflicting four-root/FAB/Care-hub design decisions while preserving historical D10.6 evidence for regression review. I5.A is active; next packages remain in their stated sequence.
 
-The established directions for global Gregorian/Jalali access and rendering, Cycle Settings discoverability, conditional Agenda Today and floating/reserved dock are normative constraints. Detailed component choices remain I3 and calendar behavior detail remains I4. No source/emulator/data/preference/security changes occurred; D0–D9 and D10.6.A–G/H1 evidence remain intact. D10.7 remains open for its existing runtime/accessibility/visual evidence; H2–H3, I3–I5 remain pending and D11 is proposal-only. Stop for owner decision.
+D0–D9 and H1 remain preserved. Production persistence/notification gates, owner state and `FLAG_SECURE` remain unchanged. D10.7 Cycle runtime, TalkBack and owner visual acceptance stay open; H2–H3 remain pending; D11 remains proposal-only. No application source changes have been made yet in this phase.
 
 ## D10.6.I1 — Product capability inventory and owner feedback — 2026-12-24
 
 Prepared the source-reconciled `specs/014-d10-product-experience/product-capability-inventory.md`: CAP-001–CAP-048 cover current user-facing capabilities, entry points, surfaces, scenario relationships, canonical owners, acceptance/gate boundaries and discoverability/competing routes. UX-R01–UX-R20 distinguish owner-observed concerns, source-confirmed facts and unresolved decisions. The I2 backlog prioritizes ecosystem grouping and Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, Settings/date experience and shared interaction policy.
 
-Only documentation changed; no app source, emulator, settings, permissions, gates or accepted D0–D9 / D10.6.A–G/H1 evidence changed. D10.7 remains open for Cycle runtime states, manual TalkBack and owner visual acceptance. D10.6.I1 is complete at the documentation/source-review boundary and awaits owner review before I2. The roadmap records I1–I5, H2–H3, D10.7 and proposal-only D11 Reports and Reflection. No redesign or D11 implementation is authorized by this package.
+Only documentation changed at I1; no app source, emulator, settings, permissions, gates or accepted D0–D9 / D10.6.A–G/H1 evidence changed. The owner accepted I1 at checkpoint `549e87b`. D10.7 remains open for Cycle runtime states, manual TalkBack and owner visual acceptance. D11 Reports and Reflection remains proposal-only.
 
 ## D8 — Product readiness achievable scope accepted — 2026-12-23
 

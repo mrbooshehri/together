@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.H H1 — Modal inventory/comparative analysis (documentation only)
+**Active package:** D10.6.I5.A — Shared foundations and five-root application shell
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -16,7 +16,18 @@
 **D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
 **D10.6.G status:** Implemented, focused-tested and runtime-verified at focused boundary
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
+**D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
+**D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
+**D10.6.I5 status:** Active; package A in progress
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## Latest owner-approved D10.6.I2–I4 amendment — normative
+
+The current owner approval supersedes conflicting D10.5/DD-01–DD-13 navigation and interaction decisions. Normative architecture: five permanent roots Today, Calendar, Plans, Care, Insights; five equal accessible floating dock slots without an opaque full-width dock panel; no global FAB/action menu; contextual creation replaces it without removing capabilities. Calendar → Schedule is a dedicated secondary workspace with Scheduled moments (Occasions, unified Reminders) and Time management (Availability, Calendar sources). Plans has true in-place Plans/Goals tabs; Care has true Overview/Care Kit/Activities tabs. Cycle remains a dedicated focused Care workspace with direct Settings access to the existing Cycle settings owner.
+
+Settings is a compact grouped index: Appearance, Calendar, Notifications, Cycle settings, Privacy & security, Data management, About Together. Gregorian/Jalali is a global Settings → Calendar preference applied consistently to user-facing dates, including Cycle and Insights. Presentation conversion never rewrites canonical dates, recurrence anchors, scheduled occurrence times or event instants. UX-R09 is scoped to the actual consistency/calendar experience; no redundant navigator or Reports redesign.
+
+UX-R10's approved recessed capsule uses the semantic app canvas/background token as its exact fill inside the parent card, without raised surface, prominent border, elevation or shadow. Use for compatible Calendar Month/Year, Insights period and date-picker navigators. UX-R10 requires dedicated synthetic light/dark visual comparisons plus owner visual acceptance. Exact detailed contracts are in `docs/design/UX_CONSTITUTION.md` and `docs/design/DESIGN_SYSTEM.md`. D0–D9 and unaffected D10.6.A–G/H1 acceptance remains preserved as historical evidence; implementation/regression acceptance for affected shell and flows is in I5.
 
 ## D10.1 criteria
 
@@ -289,4 +300,29 @@ The explicit authorization in the current owner request accepts the approved dec
 | I2-AC-007 Prioritized decision board and recommendation | **Pass, documentation review** | The register recommends A + hybrid Care as a low-disruption refinement candidate and retains B/C/Care alternatives. No architecture is owner-selected. |
 | I2-AC-008 Bounded scope and preservation | **Pass, repository scope review** | Documentation only. D0–D9 and D10.6.A–G/H1 evidence, gates and owner state are preserved. I3–I5, H2–H3, D10.7 and D11 implementation were not started. |
 
-**I2 result:** Concept package complete and submitted for owner architecture/design decisions. The recommendation is not approval. No source or emulator state changed. H2–H3, I3–I5 and D10.7 remain pending; D11 remains proposal-only.
+**I2 result:** The original comparison was complete as analysis. The owner later approved Concept C and the I2–I4 design contract in the current request; this approval supersedes the earlier unselected recommendation. No source or emulator state changed in I2. I5 is now active; H2–H3 and D10.7 remain pending; D11 remains proposal-only.
+
+## I2–I4 owner approval and I5 activation update
+
+The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Insights** and authorizes the exact I5.A–G implementation sequence. It selects Care Concept B with real peer tabs Overview/Care Kit/Activities, Plans/Goals true peer tabs, Calendar Schedule workspace, contextual creation with no global FAB, hierarchical Settings and the global Gregorian/Jalali behavior. The exact recessed UX-R10 period capsule contract is normative. This supersedes any previous I2 recommendation, DD-01–DD-13 rows or acceptance text that describes a four-root shell, global action menu, Care hub with pushed destinations, or old Calendar control design. Earlier accepted package evidence remains historical; I5 must regression-test all affected behavior.
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| I24-AC-001 Approved architecture and supersession | **Owner-approved; recorded** | Decision register, UX constitution and information-architecture target now name the five roots, removal of global FAB, true peer tabs, Schedule workspace and Settings hierarchy. Conflicting prior direction is marked superseded. |
+| I24-AC-002 Package sequence | **Owner-approved; recorded** | I5.A–G tasks are explicitly tracked in dependency order. |
+| I24-AC-003 Date and UX-R10 contracts | **Owner-approved; recorded** | Global preference applies to listed date surfaces without mutating canonical schedule data. Recessed capsule uses semantic app background token; light/dark visual and owner acceptance remain required in I5.G. |
+| I24-AC-004 Preservation | **In force** | D0–D9 and unaffected D10.6 evidence remain preserved; production gates, `FLAG_SECURE`, privacy and owner settings remain unchanged. I5 implementation evidence is not yet available. |
+
+## I5 package status
+
+| Package | Status | Acceptance boundary |
+|---|---|---|
+| I5.A Shell and shared foundations | **Active** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. |
+| I5.B Plans and Care workspaces | **Not started** | True tabs, real content and Cycle privacy/Settings access. |
+| I5.C Calendar/Schedule/Availability | **Not started** | Calendar Schedule workspace, UX-R10 capsule, date-context creation and Agenda behavior. |
+| I5.D Your Space/Settings | **Not started** | Approved groups and focused settings pages with current owner flows. |
+| I5.E Global date integration | **Not started** | Shared preference, supported input/period conversion and canonical-value preservation. |
+| I5.F App-wide refinement/Insights | **Not started** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
+| I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
+
+I5 is not accepted until package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.

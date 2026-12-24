@@ -155,4 +155,28 @@ I1 was limited to current-source inventory and registering owner observations. T
 
 ## D10.6.I2 stop point
 
-All three architecture concepts and Care alternatives remain unselected. Await the owner’s decision board response before I3 or any architecture-dependent implementation. H2–H3 and D10.7 remain pending; D11 remains proposal-only.
+At the original I2 boundary, A/B/C and Care concepts were unselected. The owner subsequently selected Concept C, Care Concept B and the I2–I4 design contract in the current request. I5 is authorized; H2–H3 and D10.7 remain pending; D11 remains proposal-only.
+
+## D10.6.I2–I4 owner approval update
+
+The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the complete shared interaction/date contract and the phased I5.A–G sequence. This decision supersedes conflicting D10.5 four-root/FAB/Care-hub decisions. I5 source implementation is authorized only within the package boundaries below. Preserve original package evidence as historical and record regressions against the latest contract.
+
+## D10.6.I5 — phased approved implementation
+
+- [ ] T098 [I5.A] Remove global FAB/Quick Actions while preserving Log action, general reminder creation, Plan a moment and Remember something through contextual canonical workflows.
+- [ ] T099 [I5.A] Add Plans as fifth independent root and implement genuine five-slot floating dock with non-opaque background, accessible full labels, safe scroll clearance, keyboard/secondary hiding and restored root state.
+- [ ] T100 [I5.A] Add app-shell regression for five destinations, tap navigation, retained date/filter/scroll state, Back, creation reachability, 320–600dp and large text.
+- [ ] T101 [I5.B] Implement true Plans/Goals in-place tabs using existing Planning and Personal Goal owners; preserve goal lifecycle, plan workspace actions and derived Insights progress.
+- [ ] T102 [I5.B] Implement true Care Overview/Care Kit/Activities tabs with actual collections and existing actions; retain one Activity Library owner and contextual preference flows.
+- [ ] T103 [I5.B] Add direct Settings access to the existing Cycle settings owner; verify synthetic privacy states and retain local Care entry.
+- [ ] T104 [I5.C] Add visible Calendar Schedule route and grouped Occasions/Reminders, Availability/sources workspace; preserve date context, Back and read-only external events.
+- [ ] T105 [I5.C] Implement recessed shared period capsule and selected-date creation; improve Agenda date-cell spacing and conditional Today button.
+- [ ] T106 [I5.D] Implement approved Your Space group labels and compact Settings index with dedicated focused settings pages and all existing controls/disclosures.
+- [ ] T107 [I5.E] Move/reuse Gregorian/Jalali storage behind global Settings → Calendar and make all listed date surfaces/pickers consume the same preference.
+- [ ] T108 [I5.E] Verify calendar-aware date entry/period arithmetic, conversion round trips and preservation of canonical stored dates, recurrence anchors, scheduled occurrence times and event instants.
+- [ ] T109 [I5.F] Apply shared typography/spacing, dark icon contrast, subtle grouped separators, meaningful count, destination-action and title/action layout rules across affected screens.
+- [ ] T110 [I5.F] Provide Insights consistency-calendar month navigation using the selected calendar period without a redundant navigator or Reports redesign.
+- [ ] T111 [I5.F] Trace UX-R01–UX-R19 to correction/retained behavior and explicit evidence; keep UX-R20 proposal-only.
+- [ ] T112 [I5.G] Run full test suite, analysis, maintained-source format checks and debug APK build after all eligible packages; verify actual affected flows on existing emulator through safe managed update.
+- [ ] T113 [I5.G] Produce synthetic light/dark UX-R10 visual comparisons, inspect responsive widths/large text and obtain owner visual acceptance; preserve `FLAG_SECURE`.
+- [ ] T114 [I5.G] Update acceptance, roadmap and progress, independent review, package commits and final handover. Stop before H2–H3, D10.7, D11 or production activation.
