@@ -135,10 +135,10 @@ Prioritized for owner discussion; these are questions/options, not selected arch
 
 | Sequence | Package | Status / boundary |
 |---|---|---|
-| 1 | D10.6.I1 — capability inventory and owner feedback register | Current documentation-only package; stop for owner review. |
-| 2 | D10.6.I2 — feature grouping and navigation concepts | Not started; requires owner review of this inventory/backlog. |
-| 3 | D10.6.I3 — shared visual and interaction decisions | Planned; no decisions selected in I1. |
-| 4 | D10.6.I4 — global calendar and date experience | Planned; owner decision on scope/semantics required. |
+| 1 | D10.6.I1 — capability inventory and owner feedback register | Owner-accepted at documentation/source-review boundary, checkpoint `549e87b`. |
+| 2 | D10.6.I2 — product ecosystem and information architecture concepts | Complete at documentation boundary; owner architecture/design decision pending. |
+| 3 | D10.6.I3 — shared visual and interaction decisions | Planned; depends on owner direction from I2. |
+| 4 | D10.6.I4 — global calendar and date experience | Planned; applies established global-preference direction; presentation details depend on I3/I2. |
 | 5 | D10.6.I5 — approved product-wide corrections | Planned; only after approval and bounded specifications. |
 | 6 | D10.6.H2–H3 — modal concept approval and consolidation | H1 inventory preserved; H2 approval and H3 implementation are not started. |
 | 7 | D10.7 — final integrated UX acceptance | Remains open; Cycle runtime, TalkBack and owner visual acceptance are not waived. |

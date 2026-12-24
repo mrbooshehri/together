@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I1 adds a documentation-only current-source capability inventory and individual owner feedback register; this package stops at owner review. D10.6.A–G and H1 evidence are preserved. D10.7 remains incomplete: visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. H2 concept approval/consolidation is not started. Proposed D11 Reports and Reflection is not authorized for implementation.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. I1 is owner-accepted at its documentation/source-review boundary. I2 compares Concepts A–C, maps all 48 capabilities, walks J1–J8, compares Care/Cycle models and presents recommendations for owner decision. It is documentation-only; no architecture is selected. D10.6.A–G and H1 evidence are preserved. D10.7 remains incomplete: visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. H2 concept approval/consolidation is not started. Proposed D11 Reports and Reflection is not authorized for implementation.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -48,7 +48,7 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.H H1 | Modal inventory and comparative analysis | Accepted D10.6.B/G modal foundations; read-only source evidence | **Complete at documentation/comparison boundary; installed-app pixels unavailable** |
 | D10.6.H H2 | Modal concept selection and any authorized consolidation | H1 record; explicit owner review/selection | **Not started** |
 | D10.6.I1 | Product capability inventory and owner feedback register | Current source, accepted D0–D9/D10 records | **Current bounded documentation package; stop at owner review** |
-| D10.6.I2 | Feature grouping and navigation concepts | I1 inventory and owner decisions | **Not started** |
+| D10.6.I2 | Product ecosystem and information architecture concepts | Accepted I1, feedback register, J1–J8 and accepted design decisions | **Current bounded concept package; owner decision required** |
 | D10.6.I3 | Shared visual and interaction decisions | I2 groupings; owner decisions | **Not started** |
 | D10.6.I4 | Global calendar and date experience | I2/I3; owner decision on scope/semantics | **Not started** |
 | D10.6.I5 | Approved product-wide corrections | I2–I4 owner-approved concepts | **Not started** |
@@ -95,6 +95,13 @@ See [research.md](./research.md). This audit requires no library/platform API de
 - UX-R01–UX-R20 are recorded individually with owner-observed input, confirmable source facts and unresolved decisions separated. The prioritized I2 owner decision backlog covers ecosystem grouping, Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, global settings/date experience and shared interaction policies.
 - The ordered sequence is I1–I5, H2–H3, D10.7 and proposed D11. D11 is not approved for implementation. This phase changes documentation only and ends before I2/H2/D10.7.
 
+## Phase 6 — D10.6.I2 product ecosystem and IA concepts
+
+- `ecosystem-concepts.md`: Concepts A–C, comparative evaluation and visual shell sketches; all CAP-001–CAP-048 are mapped to primary/context destinations in each relevant architecture without changing owners.
+- J1–J8 walkthroughs compare discovery, route transitions, return behavior, possible cost/confusion and sensitive boundaries. Care hub, tabbed and hybrid alternatives show Cycle disabled/no-consent, enabled/empty, enabled/populated and concealed synthetic states.
+- A prioritized owner decision board gives a recommendation and tradeoffs without selecting an architecture. Established global date, Cycle Settings, Agenda Today-button and dock directions remain normative; I3 visual choices and I4 date rendering details are not started.
+- This phase is documentation only and stops before implementation, H2–H3, I3–I5 or D10.7. D11 remains proposal-only.
+
 ## Project Structure
 
 ```text
@@ -105,6 +112,7 @@ specs/014-d10-product-experience/
 ├── ux-audit.md
 ├── modal-review.md
 ├── product-capability-inventory.md
+├── ecosystem-concepts.md
 ├── acceptance-status.md
 ├── quickstart.md
 ├── tasks.md

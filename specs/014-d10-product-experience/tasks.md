@@ -138,4 +138,21 @@ D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved.
 
 ## D10.6.I1 stop point
 
-I1 is limited to current-source inventory and registering the owner observations. No application source, emulator, app data, preferences, permissions, accepted feature evidence or security gate was modified. Await owner review before I2.
+I1 was limited to current-source inventory and registering owner observations. The owner accepted it at the documentation/source-review boundary, authorizing this I2 analysis only. No application source, emulator, app data, preferences, permissions, accepted feature evidence or security gate was modified.
+
+## D10.6.I2 — Product ecosystem and information architecture concepts
+
+- [x] T088 [I2] Compare Concepts A (four accepted roots + strengthened Planning), B (Today/Plan/Care/Reflect) and C (five roots) with realistic floating dock/FAB sketches and screen-space/context behavior in `ecosystem-concepts.md`.
+- [x] T089 [I2] Map CAP-001–CAP-048 to proposed primary and contextual destinations across the three concepts, retaining the canonical owner for each capability.
+- [x] T090 [I2] Walk J1–J8 through every concept and compare discovery, route transitions, potential confusion/cost, return behavior and sensitive-content boundaries.
+- [x] T091 [I2] Compare informative Care hub, consistent tabbed Care workspace and hybrid alternatives, including Cycle disabled, enabled/empty, enabled/populated and concealed synthetic states.
+- [x] T092 [I2] Record Planning/Goals, Calendar/Occasions/Reminders/Availability, Your Space/libraries, Insights/history/reports and settings placement alternatives; preserve established global date, Cycle Settings, Agenda Today-button and dock directions.
+- [x] T093 [I2] Prepare prioritized owner design decision register and recommendation with concrete tradeoffs; do not select an architecture or begin source work.
+- [x] T094 [I2] Update Spec Kit and development records; validate documentation-only scope and stop before I3–I5, H2–H3, D10.7 and D11.
+- [ ] T095 [I3] Define shared visual and interaction decisions after owner direction on this architecture board.
+- [ ] T096 [I4] Specify global calendar/date presentation details without modifying stored dates, recurrence anchors or scheduled occurrences.
+- [ ] T097 [I5] Implement only approved bounded product-wide corrections with focused runtime acceptance.
+
+## D10.6.I2 stop point
+
+All three architecture concepts and Care alternatives remain unselected. Await the owner’s decision board response before I3 or any architecture-dependent implementation. H2–H3 and D10.7 remain pending; D11 remains proposal-only.

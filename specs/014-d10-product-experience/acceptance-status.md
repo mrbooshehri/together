@@ -274,4 +274,19 @@ The explicit authorization in the current owner request accepts the approved dec
 | I1-AC-006 Roadmap sequence and D11 status | **Pass, documentation review** | I1–I5, H2–H3, open D10.7 and proposed D11 are recorded. D11 is proposal-only and has no implementation authorization. |
 | I1-AC-007 Bounded scope and preservation | **Pass, repository scope review** | Only documentation changed. D0–D9 and D10.6.A–G/H1 evidence, D10.7 open requirements and all security gates are preserved. I2/H2/D10.7/D11 were not started. |
 
-**I1 result:** Complete at the documentation/source-reconciliation boundary; product owner review is required before D10.6.I2. This does not accept a redesign, resolve visual judgment, change production gates or close D10.7.
+**I1 result:** Owner-accepted at the documentation/source-reconciliation boundary. This did not accept a redesign, resolve visual judgment, change production gates or close D10.7.
+
+## D10.6.I2 — Product ecosystem and information architecture concepts
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| I2-AC-001 Three architecture maps and navigation sketches | **Pass, documentation review** | `ecosystem-concepts.md` shows A/B/C root maps and four-/five-item floating dock plus FAB sketches, reserved content behavior and secondary contexts. Geometry is conceptual; no current screenshot or visual runtime claim is made. |
+| I2-AC-002 All capability mappings and owner preservation | **Pass, documentation review** | CAP-001–CAP-048 are each mapped across A/B/C to primary/context destinations. Canonical domain owners are retained in each mapping. |
+| I2-AC-003 Scenario-based comparison | **Pass, documentation review** | J1–J8 are walked through A/B/C with discovery, navigation, possible cost/confusion, return behavior and sensitive boundaries. No usability measurements or research claims are invented. |
+| I2-AC-004 Requested feature placements | **Pass, documentation review** | Planning/Goals, Calendar/Occasions/Reminders/Availability, Care/Cycle, Your Space/libraries, Insights/history/reports and global/local settings have explicit alternatives and tradeoffs. |
+| I2-AC-005 Care and Cycle alternatives | **Pass, documentation review** | Hub, tabbed and hybrid concepts include synthetic disabled/no-consent, enabled/empty, enabled/populated and concealed states. These are illustrative concepts and do not verify runtime states or change privacy behavior. |
+| I2-AC-006 Established owner directions | **Pass, documentation review** | Global Gregorian/Jalali preference, consistent date presentation, no canonical date/recurrence/occurrence rewrite, conditional Agenda Today, global Cycle Settings access plus Care-local access and floating/reserved dock are normative constraints. I3/I4 remain future. |
+| I2-AC-007 Prioritized decision board and recommendation | **Pass, documentation review** | The register recommends A + hybrid Care as a low-disruption refinement candidate and retains B/C/Care alternatives. No architecture is owner-selected. |
+| I2-AC-008 Bounded scope and preservation | **Pass, repository scope review** | Documentation only. D0–D9 and D10.6.A–G/H1 evidence, gates and owner state are preserved. I3–I5, H2–H3, D10.7 and D11 implementation were not started. |
+
+**I2 result:** Concept package complete and submitted for owner architecture/design decisions. The recommendation is not approval. No source or emulator state changed. H2–H3, I3–I5 and D10.7 remain pending; D11 remains proposal-only.

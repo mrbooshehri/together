@@ -226,3 +226,7 @@ H1 records the current source-derived modal inventory, four synthetic shared-wid
 I1 is complete at the documentation/source-review boundary and awaits owner review before I2. The source-reconciled inventory CAP-001–CAP-048 and UX-R01–UX-R20 are in [`product-capability-inventory.md`](../../specs/014-d10-product-experience/product-capability-inventory.md). It distinguishes owner reports from confirmable source facts, maps canonical owners and accepted/gated/deferred behavior, and lists prioritized organization decisions without choosing a redesign.
 
 The ordered record is I1–I5, H2–H3, D10.7; proposed D11 Reports and Reflection is not authorized for implementation. D10.7 remains open for Cycle runtime record/privacy states, manual TalkBack and owner visual acceptance. No source, app state, owner preference, permission, security control or production gate changed.
+
+## D10.6.I2 — Product ecosystem and information architecture concepts
+
+`ecosystem-concepts.md` compares three product shells, maps CAP-001–CAP-048 under A/B/C, walks J1–J8, compares three Care/Cycle interaction models and presents an owner decision register. The recommended A + hybrid Care concept is a candidate for further visual review only. No root/navigation model is selected or implemented. The exact visual design remains for I3; date presentation details remain for I4. Cycle runtime, TalkBack and owner visual acceptance remain D10.7 requirements. H2–H3 and I3–I5 remain pending, and proposed D11 is not approved for implementation.

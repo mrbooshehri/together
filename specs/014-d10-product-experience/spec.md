@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.5 owner decisions accepted; D10.6.A–G accepted at recorded boundaries; H1 complete; D10.6.I1 inventory submitted for owner review; D10.7 remains open
+**Status**: D10.5 owner decisions accepted; D10.6.A–G accepted at recorded boundaries; H1 complete; D10.6.I1 accepted at documentation/source-review boundary; D10.6.I2 comparative concepts submitted for owner decision; D10.7 remains open
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing
@@ -111,6 +111,10 @@ As a user, I can move across representative product journeys with consistent nav
 - **FR-017**: I1 MUST record UX-R01 through UX-R20 individually and distinguish owner observations, source-confirmed facts, hypotheses and unresolved decisions without claiming unperformed user research.
 - **FR-018**: I1 MUST identify product organization questions and a prioritized owner decision backlog while making no final navigation selection, source change or removal of existing entry points.
 - **FR-019**: I1 MUST record the ordered D10.6.I2–I5 and H2–H3 work, preserve open D10.7 requirements, and describe D11 only as a proposal pending separate owner authorization.
+- **FR-020**: D10.6.I2 MUST compare Concepts A–C against J1–J8 and map every CAP-001–CAP-048 capability to proposed primary and contextual destinations without changing canonical ownership.
+- **FR-021**: I2 MUST compare realistic root navigation layouts, feature relationships, focused/secondary context behavior, return paths and sensitive-content boundaries; a recommendation MUST remain a proposal until owner selection.
+- **FR-022**: I2 MUST compare informative-hub, in-place tabbed and hybrid Care alternatives across privacy-safe Cycle disabled, empty, populated and concealed states while preserving existing consent/deletion/visibility behavior.
+- **FR-023**: I2 MUST record the established global date-preference, Cycle-settings access, Agenda Today-button and floating-dock directions as normative inputs; detailed visual choices remain I3 and date presentation semantics I4.
 
 ### D10.1 Active Acceptance Criteria
 
@@ -186,6 +190,17 @@ As a user, I can move across representative product journeys with consistent nav
 - **I1-AC-005**: Product organization questions cover Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, global Settings and date presentation, and include a prioritized owner decision backlog.
 - **I1-AC-006**: Roadmap sequence includes I1–I5, H2–H3, open D10.7 and proposed D11 Reports and Reflection; D11 is not approved for implementation.
 - **I1-AC-007**: I1 changes documentation only, preserves D0–D9/D10.6.A–G/H1 evidence and all privacy/security gates, and stops before I2/H2/D10.7/D11.
+
+### D10.6.I2 Product ecosystem and information architecture concepts
+
+- **I2-AC-001**: Concepts A, B and C each have a product map and realistic mobile navigation sketch with root destinations, floating dock, FAB, contextual navigation and reserved content-space behavior.
+- **I2-AC-002**: Every CAP-001–CAP-048 item maps to primary and relevant contextual destinations in all materially relevant concepts, while canonical feature/data ownership is explicitly retained.
+- **I2-AC-003**: The candidate architectures are evaluated against J1–J8, including discovery, route/decision cost, Back/return, potential confusion and sensitive-content boundaries without invented usability measurements.
+- **I2-AC-004**: Planning/Goals, Calendar/Occasions/Reminders/Availability, Care/Cycle, Your Space/libraries, Insights/History/Reports and global/feature-local settings have explicit placement alternatives.
+- **I2-AC-005**: Three Care concepts (informative hub, consistent tabs, hybrid) show synthetic disabled, enabled/empty, enabled/populated and concealed Cycle states without medical inference or changed lifecycle behavior.
+- **I2-AC-006**: Established owner directions for global Gregorian/Jalali preference, consistent date presentation, Calendar arithmetic preservation, Agenda Today control, Cycle Settings access and floating-dock behavior are recorded as constraints; I3/I4 work is not prematurely specified.
+- **I2-AC-007**: A prioritized owner design decision register and recommendation explain concrete tradeoffs while leaving architecture unselected and unimplemented.
+- **I2-AC-008**: I2 is documentation-only; D0–D9, D10.6.A–G/H1 evidence, security gates and owner state are preserved. H2–H3, I3–I5 and D10.7 remain pending; D11 remains proposal-only.
 
 ## Success Criteria
 

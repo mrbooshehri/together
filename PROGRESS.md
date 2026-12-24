@@ -1,5 +1,11 @@
 # Together development progress
 
+## D10.6.I2 — Product ecosystem and information architecture concepts — 2026-12-24
+
+I1 is owner-accepted at its documentation/source-review boundary. I2 now compares three ecosystem architectures: A (Today/Calendar/Care/Insights + strengthened Planning), B (Today/Plan/Care/Reflect with Calendar under Plan), and C (five roots including Plans). `specs/014-d10-product-experience/ecosystem-concepts.md` maps all CAP-001–CAP-048 under A/B/C, walks J1–J8, compares informative-hub/tabbed/hybrid Care concepts with privacy-safe synthetic Cycle states, and provides navigation sketches and a prioritized owner decision board. A + hybrid Care is recommended only as the lowest-disruption concept to refine; no architecture is selected.
+
+The established directions for global Gregorian/Jalali access and rendering, Cycle Settings discoverability, conditional Agenda Today and floating/reserved dock are normative constraints. Detailed component choices remain I3 and calendar behavior detail remains I4. No source/emulator/data/preference/security changes occurred; D0–D9 and D10.6.A–G/H1 evidence remain intact. D10.7 remains open for its existing runtime/accessibility/visual evidence; H2–H3, I3–I5 remain pending and D11 is proposal-only. Stop for owner decision.
+
 ## D10.6.I1 — Product capability inventory and owner feedback — 2026-12-24
 
 Prepared the source-reconciled `specs/014-d10-product-experience/product-capability-inventory.md`: CAP-001–CAP-048 cover current user-facing capabilities, entry points, surfaces, scenario relationships, canonical owners, acceptance/gate boundaries and discoverability/competing routes. UX-R01–UX-R20 distinguish owner-observed concerns, source-confirmed facts and unresolved decisions. The I2 backlog prioritizes ecosystem grouping and Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, Settings/date experience and shared interaction policy.
