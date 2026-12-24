@@ -59,8 +59,15 @@ ActivityDefinition overviewActivity(
 );
 
 Future<void> revealCareOverview(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().any((element) => element.widget is Tab)) {
+    await tester.ensureVisible(finder);
+    return;
+  }
   final outerScrollable = find
-      .descendant(of: find.byType(CarePage), matching: find.byType(Scrollable))
+      .descendant(
+        of: find.byKey(const PageStorageKey('care-overview-tab')),
+        matching: find.byType(Scrollable),
+      )
       .first;
   await tester.scrollUntilVisible(finder, 250, scrollable: outerScrollable);
   await tester.pumpAndSettle();
@@ -82,25 +89,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Care hub uses explicit destinations instead of page segments', (
+  testWidgets('Care uses true Overview, Care kit and Activities tabs', (
     tester,
   ) async {
     await tester.pumpWidget(careApp(onAboutHer: () {}, onOpenReminders: () {}));
     await tester.pumpAndSettle();
-    expect(find.text('Care tools'), findsOneWidget);
+    expect(find.text('Overview'), findsOneWidget);
     expect(find.byKey(const ValueKey('care-hub-kit')), findsOneWidget);
     expect(find.byKey(const ValueKey('care-hub-activities')), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('care-hub-contextual-preferences')),
+      find.byKey(const ValueKey('care-overview-inventory-status')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('care-reminders-entry')), findsOneWidget);
-    expect(find.byKey(const ValueKey('care-about-her-entry')), findsOneWidget);
     expect(
-      find.byWidgetPredicate((widget) => widget is TogetherSegmentedControl),
-      findsNothing,
+      find.byKey(const ValueKey('care-overview-activity-status')),
+      findsOneWidget,
     );
-    expect(find.text('Cycle overview'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -310,7 +314,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
       await tester.pumpAndSettle();
       expect(find.text('No supplies tracked yet.'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Explore cycle tracking'));
       await tester.pumpAndSettle();
@@ -460,7 +464,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
     await tester.pumpAndSettle();
     expect(find.text('Care kit'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);
     expect(tester.takeException(), isNull);

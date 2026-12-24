@@ -13,6 +13,8 @@ import "../features/today/today_page.dart";
 import "../features/calendar_page.dart";
 import "../features/care/care_page.dart";
 import "../features/care/care_activities_page.dart";
+import "../features/care/cycle_settings_page.dart";
+import "../features/care/cycle_data_providers.dart";
 import "../features/agenda/agenda_page.dart";
 import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
@@ -316,6 +318,16 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       onBack: back,
       onUnavailable: openUnavailable,
       onDataManagement: openDataManagement,
+      onCycleSettings: openCycleSettings,
+    ),
+  );
+
+  void openCycleSettings() => _pushSpace(
+    '/space/settings/cycle',
+    (_) => CycleSettingsPage(
+      session: sessions.care.cycle,
+      commands: ref.read(cycleDataCommandsProvider(sessions.care)),
+      onChange: sessionChanged,
     ),
   );
 

@@ -27,6 +27,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
     this.presentation = ActivityLibraryPresentation.care,
     this.onProfile,
     this.onBack,
+    this.embedded = false,
     this.personalDataSession,
     this.onOpenReminders,
     this.preferences = const [],
@@ -38,6 +39,7 @@ class CareActivitiesPage extends ConsumerStatefulWidget {
   final ActivityLibraryPresentation presentation;
   final VoidCallback? onProfile;
   final VoidCallback? onBack;
+  final bool embedded;
   final CareApplicationSession? personalDataSession;
   final VoidCallback? onOpenReminders;
   final List<CarePreference> preferences;
@@ -263,24 +265,26 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TogetherSecondaryPageHeader(
-                  onBack: widget.onBack ?? () => Navigator.pop(context),
-                  onProfile: widget.onProfile,
-                ),
-                const SizedBox(height: TogetherSpacing.x24),
-                Text(
-                  isGeneral
-                      ? strings.generalActivityLibraryTitle
-                      : strings.careActivitiesTitle,
-                  style: theme.textTheme.displayLarge,
-                ),
-                const SizedBox(height: TogetherSpacing.x8),
-                Text(
-                  isGeneral
-                      ? strings.generalActivityLibrarySubtitle
-                      : strings.careActivitiesDescription,
-                ),
-                const SizedBox(height: TogetherSpacing.x24),
+                if (!widget.embedded) ...[
+                  TogetherSecondaryPageHeader(
+                    onBack: widget.onBack ?? () => Navigator.pop(context),
+                    onProfile: widget.onProfile,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x24),
+                  Text(
+                    isGeneral
+                        ? strings.generalActivityLibraryTitle
+                        : strings.careActivitiesTitle,
+                    style: theme.textTheme.displayLarge,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  Text(
+                    isGeneral
+                        ? strings.generalActivityLibrarySubtitle
+                        : strings.careActivitiesDescription,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x24),
+                ],
                 _LibrarySummary(activities: allActivities, general: isGeneral),
                 const SizedBox(height: TogetherSpacing.x24),
                 LayoutBuilder(

@@ -1142,11 +1142,13 @@ final class SettingsPage extends ConsumerWidget {
     required this.onBack,
     required this.onUnavailable,
     this.onDataManagement,
+    this.onCycleSettings,
   });
 
   final VoidCallback onBack;
   final ValueChanged<String> onUnavailable;
   final VoidCallback? onDataManagement;
+  final VoidCallback? onCycleSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1205,6 +1207,19 @@ final class SettingsPage extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: TogetherSpacing.x24),
+            TogetherGroupedSection(
+              title: 'Care',
+              rows: [
+                TogetherGroupedRow.destination(
+                  key: const ValueKey('settings-cycle'),
+                  title: 'Cycle settings',
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  onTap:
+                      onCycleSettings ?? () => onUnavailable('Cycle settings'),
+                ),
+              ],
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text(

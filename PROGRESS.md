@@ -1,5 +1,11 @@
 # Together development progress
 
+## D10.6.I5.B accepted; I5.C active — 2026-12-24
+
+Completed Plans/Goals in-place tabs, Care Overview/Care Kit/Activities in-place tabs with actual collections, and a direct Your Space → Settings → Cycle settings route to the existing Care-owned configuration surface. Canonical repositories, Activity Library ownership, Cycle consent/concealment/deletion semantics, and existing Plan/Goal lifecycle remain intact.
+
+Verification: **181 focused Flutter tests passed, zero failed**; `flutter analyze` is clean. On existing emulator-5554, actual taps verified Plans → Goals, Care Overview → Care Kit → Activities, Your Space → Settings → Cycle settings, and Back to Settings. A managed hot restart was needed after hot reload retained stale State fields; it preserved the installed package and Android settings. No owner preference, permission or persistent record changed. `FLAG_SECURE` stayed enabled; no screenshot was captured. The working tree includes I5.B changes pending the package checkpoint. Next eligible work is I5.C Calendar/Schedule/Availability. D10.7 remains open for its existing Cycle runtime states, manual TalkBack and owner visual acceptance; H2–H3 remain pending; D11 remains proposal-only. Production persistence and normal notification delivery remain gated.
+
 ## D10.6.I2–I4 design approval and I5.A start — 2026-12-24
 
 The owner selected Concept C and approved the shared design/date contract after I2. The exact five roots, removal of global FAB, contextual create policy, Calendar Schedule workspace, Plans/Goals and Care peer tabs, global settings hierarchy, all-surface date preference, UX-R10 recessed capsule and phased I5.A–G requirements are normative in the Spec Kit, decision register and UX Constitution. They supersede conflicting four-root/FAB/Care-hub design decisions while preserving historical D10.6 evidence for regression review. I5.A is active; next packages remain in their stated sequence.

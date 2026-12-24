@@ -24,12 +24,14 @@ class PersonalGoalsPage extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onProfile,
     required this.bottomPadding,
+    this.showHeader = true,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback onProfile;
   final double bottomPadding;
+  final bool showHeader;
 
   @override
   ConsumerState<PersonalGoalsPage> createState() => _PersonalGoalsPageState();
@@ -62,18 +64,20 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             widget.bottomPadding,
           ),
           children: [
-            TogetherSecondaryPageHeader(
-              onBack: widget.onBack,
-              onProfile: widget.onProfile,
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text('Goals', style: Theme.of(context).textTheme.displayLarge),
-            const SizedBox(height: TogetherSpacing.x8),
-            Text(
-              'Make room for the habits that matter to you.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
+            if (widget.showHeader) ...[
+              TogetherSecondaryPageHeader(
+                onBack: widget.onBack,
+                onProfile: widget.onProfile,
+              ),
+              const SizedBox(height: TogetherSpacing.x24),
+              Text('Goals', style: Theme.of(context).textTheme.displayLarge),
+              const SizedBox(height: TogetherSpacing.x8),
+              Text(
+                'Make room for the habits that matter to you.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: TogetherSpacing.x24),
+            ],
             if (definitions == null && goals.isLoading)
               const TogetherLoadingState(label: 'Loading goals')
             else if (goals.hasError)

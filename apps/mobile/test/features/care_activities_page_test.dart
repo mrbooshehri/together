@@ -233,7 +233,7 @@ void main() {
     ),
   ];
 
-  testWidgets('Care Overview opens the secondary library and back returns', (
+  testWidgets('Care Activities tab opens the collection in place', (
     tester,
   ) async {
     useMobileViewport(tester);
@@ -241,28 +241,21 @@ void main() {
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     final activityEntry = find.byKey(const ValueKey('care-hub-activities'));
-    await revealCare(tester, activityEntry);
-    await tester.ensureVisible(activityEntry);
     await tester.tap(activityEntry);
     await tester.pumpAndSettle();
 
-    expect(find.text('Your care library.'), findsOneWidget);
-    expect(find.text('Care activities.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('activity-add')), findsOneWidget);
     expect(find.byType(CareActivitiesPage), findsOneWidget);
-    expect(tester.getTopLeft(find.text('together.')).dy, greaterThan(0));
-    expect(
-      tester.getTopLeft(find.text('Care activities.')).dy,
-      greaterThan(tester.getTopLeft(find.text('together.')).dy),
-    );
+    expect(find.byType(TogetherSecondaryPageHeader), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.pageBack();
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);
-    expect(find.byKey(const PageStorageKey<String>('care')), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
-    await tester.pumpAndSettle();
-    expect(find.text('Care.'), findsOneWidget);
+    expect(
+      find.byKey(const PageStorageKey<String>('care-overview-tab')),
+      findsOneWidget,
+    );
     expect(find.byType(CareActivitiesPage), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -1896,11 +1889,8 @@ void main() {
     );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
-    final back = find.byTooltip('Back');
-    await revealLibrary(tester, back);
-    await tester.tap(back);
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
-    await revealCare(tester, find.byKey(const ValueKey('care-hub-activities')));
     await tester.tap(find.byKey(const ValueKey('care-hub-activities')));
     await tester.pumpAndSettle();
     await revealLibrary(tester, find.text('Offer a kind gesture'));
@@ -1927,9 +1917,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final activityEntry = find.byKey(const ValueKey('care-hub-activities'));
-    await revealCare(tester, activityEntry);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(activityEntry);
     await tester.tap(activityEntry);
     await tester.pumpAndSettle();
     await openActivityForm(tester);
@@ -1939,7 +1926,7 @@ void main() {
     );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
 
     tester
@@ -1950,9 +1937,6 @@ void main() {
         .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
         .onSelect(AppDestination.care);
     await tester.pumpAndSettle();
-    await revealCare(tester, activityEntry);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(activityEntry);
     await tester.tap(activityEntry);
     await tester.pumpAndSettle();
     await revealLibrary(tester, find.text('A gesture kept across tabs'));

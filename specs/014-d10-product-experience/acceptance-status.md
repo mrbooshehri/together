@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.A — Shared foundations and five-root application shell
+**Active package:** D10.6.I5.C — Calendar, Schedule and Availability
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** Active; package A in progress
+**D10.6.I5 status:** Active; packages A and B complete at their focused/runtime boundaries; package C in progress
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -311,24 +311,32 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I24-AC-001 Approved architecture and supersession | **Owner-approved; recorded** | Decision register, UX constitution and information-architecture target now name the five roots, removal of global FAB, true peer tabs, Schedule workspace and Settings hierarchy. Conflicting prior direction is marked superseded. |
 | I24-AC-002 Package sequence | **Owner-approved; recorded** | I5.A–G tasks are explicitly tracked in dependency order. |
 | I24-AC-003 Date and UX-R10 contracts | **Owner-approved; recorded** | Global preference applies to listed date surfaces without mutating canonical schedule data. Recessed capsule uses semantic app background token; light/dark visual and owner acceptance remain required in I5.G. |
-| I24-AC-004 Preservation | **In force** | D0–D9 and unaffected D10.6 evidence remain preserved; production gates, `FLAG_SECURE`, privacy and owner settings remain unchanged. I5 implementation evidence is not yet available. |
+| I24-AC-004 Preservation | **Pass at I5.B boundary** | D0–D9 and unaffected D10.6 evidence remain preserved; production gates, `FLAG_SECURE`, privacy and owner settings remain unchanged. I5.A and I5.B evidence is recorded below. |
 
 ## I5 package status
 
 | Package | Status | Acceptance boundary |
 |---|---|---|
 | I5.A Shell and shared foundations | **Implemented; focused and emulator verified** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. Focused shell/theme/responsive suites: 48 passed; analyzer clean. Runtime hierarchy and taps on emulator-5554 verified Plans root, return to Today and contextual Log an action open/cancel. |
-| I5.B Plans and Care workspaces | **Active** | True tabs, real content and Cycle privacy/Settings access. |
-| I5.C Calendar/Schedule/Availability | **Not started** | Calendar Schedule workspace, UX-R10 capsule, date-context creation and Agenda behavior. |
+| I5.B Plans and Care workspaces | **Implemented; focused and emulator verified** | True Plans/Goals tabs, Care Overview/Care Kit/Activities tabs with their canonical collections, and Settings access to the Cycle-owned settings page. Focused suite: 181 passed; analysis clean. Emulator taps verified empty Goals, Care Overview, Care Kit and Activities, then Your Space → Settings → Cycle settings. No owner preference was changed. |
+| I5.C Calendar/Schedule/Availability | **Active** | Calendar Schedule workspace, UX-R10 capsule, date-context creation and Agenda behavior. |
 | I5.D Your Space/Settings | **Not started** | Approved groups and focused settings pages with current owner flows. |
 | I5.E Global date integration | **Not started** | Shared preference, supported input/period conversion and canonical-value preservation. |
 | I5.F App-wide refinement/Insights | **Not started** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
 | I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
 
-I5 is not accepted until package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
+I5 is not accepted until all package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
+
+### I5.B implementation evidence — 2026-12-24
+
+Plans and Goals now share a true in-place two-tab Planning workspace. Each tab retains its collection state; Plan details, editing and Personal Goal lifecycle remain with their existing owners. Care now uses true in-place Overview/Care kit/Activities tabs. Care Kit and the single canonical Activity Library show their real collection UI inside their tabs, while details and editors continue through existing focused flows. Settings now links directly to the same CycleSettingsPage and CycleDataCommands used by Care; local Care entry remains available. Cycle consent, concealment, retention and deletion logic were not changed.
+
+Focused verification: Planning, Care Overview, Care Kit, Activity Library, Cycle settings and app-shell suites passed **181 tests, 0 failures**; `flutter analyze` reported no issues. Emulator-5554 actual taps verified Plans → Goals and the empty-goal state, Care Overview/Care Kit/Activities content, Your Space → Settings → Cycle settings, and Back to Settings. The initial hot reload retained stale State fields and raised a LateInitializationError; a managed hot restart initialized the new tab controller. Existing `dev.together.together` remained installed, and no preference, permission, persistent record or security control was changed. Cycle state semantics are host-test-backed; live consent/record/delete state review remains unverified under the existing D10.7 boundary. `FLAG_SECURE` remained enabled; no screenshot or pixel claim is made.
+
+I5.B is complete at the focused/runtime navigation and collection boundary. I5.C is active.
 
 ### I5.A implementation evidence — 2026-12-24
 
 The root shell now has five destinations (Today, Calendar, Plans, Care, Insights), a transparent five-slot navigation control, no global FAB or action sheet, and root-owned Planning navigation. Existing root stacks are retained across destination selection; secondary navigators continue to hide the dock and Android Back returns to Today from another root. Today exposes Log an action beside its recorded-moments content; general reminder, plan, and remembered-detail creation remain in their owning Calendar, Plans, and Your Space workflows. No domain repository or command owner changed.
 
-Focused verification: `flutter test test/shell/app_shell_test.dart test/shell/accessibility_test.dart test/shell/responsive_test.dart test/app/theme_overlay_test.dart` — **48 passed**; `flutter analyze` — **clean**; `git diff --check` — **clean**. The managed `scripts/flutter-dev` session rebuilt/installed debug in place. Its initial hot reload used stale pre-reload class state and logged transient constructor/map errors; hot restart cleared them. Emulator-5554 accessibility hierarchy and actual taps verified five labelled destinations, Plans content, Today restoration, and Log an action open/cancel. No records, preferences, permissions, installation or security settings were reset or changed. `FLAG_SECURE` was not disabled; no screenshot/pixel claim is made. I5.A is accepted at this focused/runtime boundary. I5.B is active.
+Focused verification: `flutter test test/shell/app_shell_test.dart test/shell/accessibility_test.dart test/shell/responsive_test.dart test/app/theme_overlay_test.dart` — **48 passed**; `flutter analyze` — **clean**; `git diff --check` — **clean**. The managed `scripts/flutter-dev` session rebuilt/installed debug in place. Its initial hot reload used stale pre-reload class state and logged transient constructor/map errors; hot restart cleared them. Emulator-5554 accessibility hierarchy and actual taps verified five labelled destinations, Plans content, Today restoration, and Log an action open/cancel. No records, preferences, permissions, installation or security settings were reset or changed. `FLAG_SECURE` was not disabled; no screenshot/pixel claim is made. I5.A is accepted at this focused/runtime boundary. I5.B is accepted at the focused/runtime boundary; I5.C is active.

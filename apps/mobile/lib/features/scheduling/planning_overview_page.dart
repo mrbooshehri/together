@@ -13,6 +13,7 @@ import 'simple_plan_editor_sheet.dart';
 import 'special_plan_editor_page.dart';
 import 'plan_details_page.dart';
 import 'scheduling_data_providers.dart';
+import '../insights/personal_goals_page.dart';
 
 enum _PlanTypeFilter { all, simple, special }
 
@@ -40,7 +41,9 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
 }
 
 final class PlanningOverviewPageState
-    extends ConsumerState<PlanningOverviewPage> {
+    extends ConsumerState<PlanningOverviewPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _workspaceController;
   final TextEditingController _searchController = TextEditingController();
   final Map<UuidV4, GlobalKey> _planCardKeys = {};
   _PlanTypeFilter _typeFilter = _PlanTypeFilter.all;
@@ -50,8 +53,15 @@ final class PlanningOverviewPageState
   UuidV4? _scheduledRevealPlanId;
 
   @override
+  void initState() {
+    super.initState();
+    _workspaceController = TabController(length: 2, vsync: this);
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
+    _workspaceController.dispose();
     super.dispose();
   }
 
@@ -67,37 +77,76 @@ final class PlanningOverviewPageState
     final plans = ref.watch(planningPlansProvider(widget.application));
     final occasions = ref.watch(planningOccasionsProvider(widget.application));
     final occasionValues = occasions.value ?? const <Occasion>[];
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          key: const PageStorageKey<String>('planning-overview'),
-          padding: EdgeInsetsDirectional.fromSTEB(
-            24,
-            12,
-            24,
-            widget.bottomPadding,
-          ),
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TogetherSecondaryPageHeader(
-              onBack: widget.onBack,
-              onProfile: widget.onProfile,
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 0),
+              child: TogetherShellHeader(onProfile: widget.onProfile),
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text('Planning', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: TogetherSpacing.x24),
-            plans.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: TogetherSpacing.x24),
-                child: Center(
-                  child: TogetherLoadingState(label: 'Loading plans'),
-                ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
+              child: Text('Planning', style: theme.textTheme.displayLarge),
+            ),
+            TabBar(
+              controller: _workspaceController,
+              tabs: const [
+                Tab(text: 'Plans'),
+                Tab(text: 'Goals'),
+              ],
+              labelColor: theme.colorScheme.onSurface,
+              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+              indicatorColor: theme.colorScheme.primary,
+              dividerColor: theme.colorScheme.outlineVariant,
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _workspaceController,
+                children: [
+                  ListView(
+                    key: const PageStorageKey<String>('planning-overview'),
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      24,
+                      16,
+                      24,
+                      widget.bottomPadding,
+                    ),
+                    children: [
+                      plans.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: TogetherSpacing.x24,
+                          ),
+                          child: Center(
+                            child: TogetherLoadingState(label: 'Loading plans'),
+                          ),
+                        ),
+                        error: (error, stackTrace) => _PlanningErrorState(
+                          onRetry: () => ref.invalidate(
+                            planningPlansProvider(widget.application),
+                          ),
+                        ),
+                        data: (values) => _buildCollection(
+                          values,
+                          occasionValues,
+                          occasions.hasValue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  PersonalGoalsPage(
+                    application: widget.application,
+                    onBack: widget.onBack,
+                    onProfile: widget.onProfile,
+                    bottomPadding: widget.bottomPadding,
+                    showHeader: false,
+                  ),
+                ],
               ),
-              error: (error, stackTrace) => _PlanningErrorState(
-                onRetry: () =>
-                    ref.invalidate(planningPlansProvider(widget.application)),
-              ),
-              data: (values) =>
-                  _buildCollection(values, occasionValues, occasions.hasValue),
             ),
           ],
         ),

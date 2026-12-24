@@ -17,6 +17,36 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets('Plans and Goals are peer tabs and keep each workspace', (
+    tester,
+  ) async {
+    final application = _application();
+    await tester.pumpWidget(_app(application));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Plans'), findsOneWidget);
+    expect(find.text('Goals'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('planning-create-first-plan')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Goals'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('goals-create')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('planning-create-first-plan')),
+      findsNothing,
+    );
+    await tester.tap(find.text('Plans'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('planning-create-first-plan')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('goals-create')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty collection and type selection do not create a plan', (
     tester,
   ) async {
@@ -400,14 +430,22 @@ void main() {
     await tester.pumpWidget(_app(application, dark: true, textScale: 1.8));
     await tester.pumpAndSettle();
     expect(find.text('Planning'), findsOneWidget);
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
+    expect(find.text('Unclassified'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.drag(
-      find.byKey(const PageStorageKey<String>('planning-overview')),
-      const Offset(0, -800),
+    final specialFilter = find.byKey(const ValueKey('planning-filter-special'));
+    await tester.scrollUntilVisible(
+      specialFilter,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey<String>('planning-overview')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.pumpAndSettle();
-    final specialFilter = find.byKey(const ValueKey('planning-filter-special'));
-    await tester.ensureVisible(specialFilter);
+    expect(specialFilter.hitTestable(), findsOneWidget);
     await tester.tap(specialFilter);
     await tester.pumpAndSettle();
     expect(find.text('No plans match this filter.'), findsOneWidget);

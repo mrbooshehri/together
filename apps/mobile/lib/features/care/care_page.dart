@@ -53,6 +53,7 @@ class _CarePageState extends ConsumerState<CarePage> {
   Set<int> get completed => _sessions.completedSuggestionIds;
   List<CarePreference> _preferences = const [];
   bool _allowCycleContexts = false;
+  int _workspaceTab = 0;
 
   @override
   void initState() {
@@ -167,38 +168,6 @@ class _CarePageState extends ConsumerState<CarePage> {
     );
   }
 
-  Future<void> _openCareActivities() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CareActivitiesPage(
-          session: activityLibrary,
-          onProfile: widget.onProfile,
-          onOpenReminders: widget.onOpenReminders,
-          personalDataSession: _sessions,
-          preferences: _preferences,
-          allowCycleContexts: _allowCycleContexts,
-          clock: widget.clock,
-        ),
-      ),
-    );
-    _notifySessionChanged();
-  }
-
-  Future<void> _openCareKit() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/care/kit'),
-        builder: (_) => CareKitDestinationPage(
-          session: _sessions,
-          now: (widget.clock ?? DateTime.now)(),
-          onBack: () => Navigator.of(context).pop(),
-          onChanged: _notifySessionChanged,
-        ),
-      ),
-    );
-    _notifySessionChanged();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -229,149 +198,202 @@ class _CarePageState extends ConsumerState<CarePage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          key: const PageStorageKey('care'),
-          padding: EdgeInsetsDirectional.fromSTEB(
-            24,
-            12,
-            24,
-            widget.bottomPadding,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TogetherShellHeader(onProfile: widget.onProfile),
-            const SizedBox(height: 24),
-            Text('Care.', style: theme.textTheme.displayLarge),
-            const SizedBox(height: 12),
-            const Text('Thoughtfulness starts with the little things.'),
-            const SizedBox(height: 24),
-            _CycleCard(
-              now: (widget.clock ?? DateTime.now)(),
-              fixture: _cycleDisplay((widget.clock ?? DateTime.now)()),
-              visible: !cycleSession.hidden,
-              onVisibility: _toggleCycleVisibility,
-              onDetails: cycleSession.enabled && cycleSession.consent
-                  ? _openCycleDetails
-                  : _openCycleSettings,
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 0),
+              child: TogetherShellHeader(onProfile: widget.onProfile),
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherGroupedSection(
-              title: 'Care tools',
-              rows: [
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('care-hub-kit'),
-                  title: 'Care kit',
-                  subtitle: inventory.isEmpty
-                      ? 'Track essentials and supplies.'
-                      : inventorySummary.headline,
-                  leading: const Icon(Icons.inventory_2_outlined),
-                  onTap: () => unawaited(_openCareKit()),
-                ),
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('care-hub-activities'),
-                  title: 'Activity Library',
-                  subtitle: 'Browse thoughtful activities and preparation.',
-                  leading: const Icon(Icons.volunteer_activism_outlined),
-                  onTap: () => unawaited(_openCareActivities()),
-                ),
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('care-hub-contextual-preferences'),
-                  title: 'Contextual preferences',
-                  subtitle: 'Shown with activities that match their context.',
-                  leading: const Icon(Icons.tune_rounded),
-                  onTap: () => unawaited(_openCareActivities()),
-                ),
-                if (widget.onOpenReminders != null)
-                  TogetherGroupedRow.destination(
-                    key: const ValueKey('care-reminders-entry'),
-                    title: 'Reminders',
-                    subtitle: 'Manage user-authored reminders.',
-                    leading: const Icon(Icons.notifications_none_rounded),
-                    onTap: widget.onOpenReminders!,
-                  ),
-                if (widget.onAboutHer != null)
-                  TogetherGroupedRow.destination(
-                    key: const ValueKey('care-about-her-entry'),
-                    title: 'About her',
-                    subtitle: 'Preferences and personal details.',
-                    leading: const Icon(Icons.favorite_border_rounded),
-                    onTap: widget.onAboutHer!,
-                  ),
-              ],
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
+              child: Text('Care.', style: theme.textTheme.displayLarge),
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            if (actionableDemo) ...[
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
+            DefaultTabController(
+              length: 3,
+              child: TabBar(
+                tabs: const [
+                  Tab(text: 'Overview'),
+                  Tab(key: ValueKey('care-hub-kit'), text: 'Care kit'),
+                  Tab(key: ValueKey('care-hub-activities'), text: 'Activities'),
+                ],
+                onTap: (index) => setState(() => _workspaceTab = index),
+                labelColor: theme.colorScheme.onSurface,
+                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                indicatorColor: theme.colorScheme.primary,
+                dividerColor: theme.colorScheme.outlineVariant,
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _workspaceTab,
                 children: [
-                  Text(switch (displayScenario) {
-                    CareScenario.upcoming => 'Prepare with care.',
-                    CareScenario.ongoing => 'Here to support.',
-                    _ => 'Everyday care.',
-                  }, style: theme.textTheme.headlineSmall),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  ListView(
+                    key: const PageStorageKey('care-overview-tab'),
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      24,
+                      16,
+                      24,
+                      widget.bottomPadding,
+                    ),
                     children: [
-                      Text(
-                        '${completed.length} of ${activities.length}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme
-                              .extension<TogetherPalette>()!
-                              .secondaryText,
-                        ),
+                      _CycleCard(
+                        now: now,
+                        fixture: _cycleDisplay(now),
+                        visible: !cycleSession.hidden,
+                        onVisibility: _toggleCycleVisibility,
+                        onDetails: cycleSession.enabled && cycleSession.consent
+                            ? _openCycleDetails
+                            : _openCycleSettings,
                       ),
-                      const SizedBox(width: 8),
-                      TogetherCompletionProgress(
-                        indicatorKey: const ValueKey(
-                          'care-completion-progress',
-                        ),
-                        value: completed.length / activities.length,
+                      const SizedBox(height: TogetherSpacing.x24),
+                      TogetherGroupedSection(
+                        title: 'Care readiness',
+                        rows: [
+                          TogetherGroupedRow.status(
+                            key: const ValueKey(
+                              'care-overview-inventory-status',
+                            ),
+                            title: 'Care kit',
+                            status: inventorySummary.headline,
+                            leading: const Icon(Icons.inventory_2_outlined),
+                          ),
+                          TogetherGroupedRow.status(
+                            key: const ValueKey(
+                              'care-overview-activity-status',
+                            ),
+                            title: 'Activities',
+                            status:
+                                '${activityLibrary.activities.length} saved',
+                            leading: const Icon(
+                              Icons.volunteer_activism_outlined,
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: TogetherSpacing.x24),
+                      if (actionableDemo) ...[
+                        Text(switch (displayScenario) {
+                          CareScenario.upcoming => 'Prepare with care.',
+                          CareScenario.ongoing => 'Here to support.',
+                          _ => 'Everyday care.',
+                        }, style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${completed.length} of ${activities.length}',
+                              ),
+                            ),
+                            SizedBox(
+                              width: 84,
+                              child: TogetherCompletionProgress(
+                                indicatorKey: const ValueKey(
+                                  'care-completion-progress',
+                                ),
+                                value: activities.isEmpty
+                                    ? 0
+                                    : completed.length / activities.length,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: TogetherSpacing.x12),
+                      ] else ...[
+                        Text(
+                          'Little ways to care.',
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        Text(
+                          'Simple ideas for everyday thoughtfulness.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        Text(
+                          'General suggestions, not personalized recommendations or scheduled activities.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme
+                                .extension<TogetherPalette>()!
+                                .secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: TogetherSpacing.x12),
+                      ],
+                      for (
+                        var index = 0;
+                        index < activities.length;
+                        index++
+                      ) ...[
+                        if (index > 0)
+                          const SizedBox(height: TogetherSpacing.x12),
+                        _ActivityCard(
+                          activity: activities[index],
+                          completed:
+                              actionableDemo && completed.contains(index),
+                          actionable: actionableDemo,
+                          onToggle: actionableDemo
+                              ? () {
+                                  setState(() {
+                                    if (!completed.add(index)) {
+                                      completed.remove(index);
+                                    }
+                                  });
+                                  _notifySessionChanged();
+                                }
+                              : null,
+                        ),
+                      ],
+                      if (widget.onOpenReminders != null ||
+                          widget.onAboutHer != null) ...[
+                        const SizedBox(height: TogetherSpacing.x24),
+                        TogetherGroupedSection(
+                          title: 'Care context',
+                          rows: [
+                            if (widget.onAboutHer != null)
+                              TogetherGroupedRow.destination(
+                                key: const ValueKey('care-about-her-entry'),
+                                title: 'About her',
+                                leading: const Icon(
+                                  Icons.favorite_border_rounded,
+                                ),
+                                onTap: widget.onAboutHer!,
+                              ),
+                            if (widget.onOpenReminders != null)
+                              TogetherGroupedRow.destination(
+                                key: const ValueKey('care-reminders-entry'),
+                                title: 'Reminders',
+                                leading: const Icon(
+                                  Icons.notifications_none_rounded,
+                                ),
+                                onTap: widget.onOpenReminders!,
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
+                  ),
+                  CareKitDestinationPage(
+                    session: _sessions,
+                    now: now,
+                    onBack: widget.onProfile,
+                    onChanged: _notifySessionChanged,
+                    embedded: true,
+                  ),
+                  CareActivitiesPage(
+                    session: activityLibrary,
+                    presentation: ActivityLibraryPresentation.care,
+                    embedded: true,
+                    personalDataSession: _sessions,
+                    preferences: _preferences,
+                    allowCycleContexts: _allowCycleContexts,
+                    onOpenReminders: widget.onOpenReminders,
+                    clock: widget.clock,
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-            ] else ...[
-              Text(
-                'Little ways to care.',
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Simple ideas for everyday thoughtfulness.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.extension<TogetherPalette>()!.secondaryText,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            for (var i = 0; i < activities.length; i++) ...[
-              if (i > 0) const SizedBox(height: 12),
-              _ActivityCard(
-                activity: activities[i],
-                completed: actionableDemo && completed.contains(i),
-                actionable: actionableDemo,
-                onToggle: actionableDemo
-                    ? () {
-                        setState(() {
-                          if (!completed.add(i)) completed.remove(i);
-                        });
-                        _notifySessionChanged();
-                      }
-                    : null,
-              ),
-            ],
-            if (!actionableDemo) ...[
-              const SizedBox(height: 8),
-              Text(
-                'General suggestions, not personalized recommendations or scheduled activities.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.extension<TogetherPalette>()!.secondaryText,
-                ),
-              ),
-            ],
+            ),
           ],
         ),
       ),
@@ -790,12 +812,14 @@ class CareKitDestinationPage extends ConsumerWidget {
     required this.now,
     required this.onBack,
     required this.onChanged,
+    this.embedded = false,
   });
 
   final CareApplicationSession session;
   final DateTime now;
   final VoidCallback onBack;
   final VoidCallback onChanged;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -806,10 +830,12 @@ class CareKitDestinationPage extends ConsumerWidget {
           key: const PageStorageKey('care-kit-destination'),
           padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 24),
           children: [
-            TogetherSecondaryPageHeader(onBack: onBack),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text('Care kit', style: Theme.of(context).textTheme.displayLarge),
-            const SizedBox(height: TogetherSpacing.x24),
+            if (!embedded) ...[
+              TogetherSecondaryPageHeader(onBack: onBack),
+              const SizedBox(height: TogetherSpacing.x24),
+              Text('Care kit', style: Theme.of(context).textTheme.displayLarge),
+              const SizedBox(height: TogetherSpacing.x24),
+            ],
             if (state.hasError)
               _CareDataStatus(
                 message: 'Care kit could not be loaded.',

@@ -13,26 +13,6 @@ import 'package:together/l10n/app_localizations.dart';
 
 Future<void> tapCareKitEntry(WidgetTester tester) async {
   final entry = find.byKey(const ValueKey('care-hub-kit'));
-  await tester.scrollUntilVisible(
-    entry,
-    240,
-    scrollable: find
-        .descendant(
-          of: find.byType(CarePage),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  final scrollable = find
-      .descendant(of: find.byType(CarePage), matching: find.byType(Scrollable))
-      .first;
-  for (var attempt = 0; attempt < 4; attempt++) {
-    final rect = tester.getRect(entry);
-    if (rect.top >= 0 && rect.bottom <= tester.view.physicalSize.height) break;
-    await tester.drag(scrollable, Offset(0, rect.top < 0 ? 180 : -180));
-    await tester.pumpAndSettle();
-  }
-  await tester.ensureVisible(entry);
   await tester.tap(entry);
   await tester.pumpAndSettle();
 }
@@ -237,7 +217,7 @@ void main() {
     await tester.tap(find.byTooltip('Increase Comfort supplies'));
     await tester.pumpAndSettle();
     expect(find.text('Restock 1'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);
     expect(find.byKey(const ValueKey('care-hub-kit')), findsOneWidget);

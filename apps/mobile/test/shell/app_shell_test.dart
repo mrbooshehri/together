@@ -15,6 +15,7 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
 import 'package:together/features/care/care_activity_adapter.dart';
 import 'package:together/features/care/care_preferences_model.dart';
+import 'package:together/features/care/cycle_settings_page.dart';
 import "package:together/main.dart";
 
 void scrollToEnd(WidgetTester tester, Finder scrollable) {
@@ -218,10 +219,8 @@ void main() {
     expect(find.text("Make time for what matters."), findsOneWidget);
     await tester.tap(find.text("Care").last);
     await tester.pumpAndSettle();
-    expect(
-      find.text("Thoughtfulness starts with the little things."),
-      findsOneWidget,
-    );
+    expect(find.text('Care.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('care-hub-activities')), findsOneWidget);
     await tester.tap(find.text("Insights").last);
     await tester.pumpAndSettle();
     expect(find.text("Insights."), findsOneWidget);
@@ -573,6 +572,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Settings opens the canonical Cycle settings workspace', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_returningUserApp());
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+
+    final spaceScroll = find
+        .descendant(
+          of: find.byType(YourSpacePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    scrollToEnd(tester, spaceScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('your-space-settings')));
+    await tester.pumpAndSettle();
+
+    final cycleSettingsRow = find.byKey(const ValueKey('settings-cycle'));
+    await tester.ensureVisible(cycleSettingsRow);
+    await tester.tap(cycleSettingsRow);
+    await tester.pumpAndSettle();
+    expect(find.byType(CycleSettingsPage), findsOneWidget);
+    expect(find.text('Cycle settings.'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(CycleSettingsPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('About her remains reachable as a local Your Space destination', (
     tester,
   ) async {
@@ -707,19 +741,12 @@ void main() {
       final careLibraryEntry = find.byKey(
         const ValueKey('care-hub-activities'),
       );
-      await tester.drag(
-        find
-            .descendant(
-              of: find.byKey(const PageStorageKey('care')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-        const Offset(0, -120),
-      );
-      await tester.pumpAndSettle();
       await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
-      expect(find.text('Care activities.'), findsOneWidget);
+      expect(
+        find.byKey(const PageStorageKey<String>('care-activities-library')),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.text(activityName),
         180,
@@ -762,7 +789,10 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Care activities.'), findsOneWidget);
+      expect(
+        find.byKey(const PageStorageKey<String>('care-activities-library')),
+        findsOneWidget,
+      );
       expect(find.text(activityName), findsOneWidget);
       final recovered = application.care.activities.activities.single;
       expect(recovered.id, activity.id);
@@ -896,16 +926,6 @@ void main() {
       final careLibraryEntry = find.byKey(
         const ValueKey('care-hub-activities'),
       );
-      await tester.drag(
-        find
-            .descendant(
-              of: find.byKey(const PageStorageKey('care')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-        const Offset(0, -120),
-      );
-      await tester.pumpAndSettle();
       await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
