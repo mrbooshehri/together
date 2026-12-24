@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.1–D10.6.G are complete at their recorded boundaries. D10.7 remains incomplete: full regression/builds pass, while visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. Supplemental D10.6.H H1 modal inventory/comparative analysis is now recorded; H1 is documentation-only, with current modal pixels/host renderings still an evidence gap. H2 selection and implementation are not started.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I1 adds a documentation-only current-source capability inventory and individual owner feedback register; this package stops at owner review. D10.6.A–G and H1 evidence are preserved. D10.7 remains incomplete: visual owner review, manual assistive-technology review and runtime Cycle record states remain outstanding. H2 concept approval/consolidation is not started. Proposed D11 Reports and Reflection is not authorized for implementation.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -47,7 +47,14 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.G | Remaining feature experience consistency | D10.6.B–F | **Accepted at source/focused/runtime boundary** |
 | D10.6.H H1 | Modal inventory and comparative analysis | Accepted D10.6.B/G modal foundations; read-only source evidence | **Complete at documentation/comparison boundary; installed-app pixels unavailable** |
 | D10.6.H H2 | Modal concept selection and any authorized consolidation | H1 record; explicit owner review/selection | **Not started** |
-| D10.7 | Integrated product-experience acceptance | D10.6.A–G | **In progress; suite/build pass, limited visual/assistive/Cycle evidence** |
+| D10.6.I1 | Product capability inventory and owner feedback register | Current source, accepted D0–D9/D10 records | **Current bounded documentation package; stop at owner review** |
+| D10.6.I2 | Feature grouping and navigation concepts | I1 inventory and owner decisions | **Not started** |
+| D10.6.I3 | Shared visual and interaction decisions | I2 groupings; owner decisions | **Not started** |
+| D10.6.I4 | Global calendar and date experience | I2/I3; owner decision on scope/semantics | **Not started** |
+| D10.6.I5 | Approved product-wide corrections | I2–I4 owner-approved concepts | **Not started** |
+| D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **Not started** |
+| D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |
+| Proposed D11 | Reports and Reflection discovery and delivery | Separate owner authorization required | **Proposal only; implementation not approved** |
 
 ## Phase 0 — Research findings
 
@@ -82,6 +89,12 @@ See [research.md](./research.md). This audit requires no library/platform API de
 - The inventory records current root-sheet, picker-sheet, themed-dialog and direct backup-dialog profiles. H-M15 is a source-confirmed AlertDialog-in-sheet mismatch; accepted D10.6.B/G patterns are preserved. Temporary host test harness passed 4 render cases and was removed; PNGs remain under `docs/design/screenshots/d10h-modal-board/`. Host-font artifacts and lack of feature-specific/runtime captures are disclosed.
 - No application source, screenshots, runtime data, owner preference, permission or security setting was changed. No visual acceptance is claimed while `FLAG_SECURE` is preserved.
 
+## Phase 5 — D10.6.I1 capability inventory and owner feedback
+
+- `product-capability-inventory.md`: CAP-001–CAP-048 mapped to current navigation, entry points, surfaces, scenario relationships, canonical owners, accepted/gated/deferred status and discoverability/competing routes.
+- UX-R01–UX-R20 are recorded individually with owner-observed input, confirmable source facts and unresolved decisions separated. The prioritized I2 owner decision backlog covers ecosystem grouping, Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, global settings/date experience and shared interaction policies.
+- The ordered sequence is I1–I5, H2–H3, D10.7 and proposed D11. D11 is not approved for implementation. This phase changes documentation only and ends before I2/H2/D10.7.
+
 ## Project Structure
 
 ```text
@@ -91,10 +104,13 @@ specs/014-d10-product-experience/
 ├── research.md
 ├── ux-audit.md
 ├── modal-review.md
+├── product-capability-inventory.md
 ├── acceptance-status.md
 ├── quickstart.md
 ├── tasks.md
-└── checklists/requirements.md
+└── checklists/
+    ├── requirements.md
+    └── ux.md
 
 docs/product/ROADMAP.md
 docs/product/ACCEPTANCE_CRITERIA.md

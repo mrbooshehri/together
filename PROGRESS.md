@@ -1,5 +1,11 @@
 # Together development progress
 
+## D10.6.I1 — Product capability inventory and owner feedback — 2026-12-24
+
+Prepared the source-reconciled `specs/014-d10-product-experience/product-capability-inventory.md`: CAP-001–CAP-048 cover current user-facing capabilities, entry points, surfaces, scenario relationships, canonical owners, acceptance/gate boundaries and discoverability/competing routes. UX-R01–UX-R20 distinguish owner-observed concerns, source-confirmed facts and unresolved decisions. The I2 backlog prioritizes ecosystem grouping and Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, Settings/date experience and shared interaction policy.
+
+Only documentation changed; no app source, emulator, settings, permissions, gates or accepted D0–D9 / D10.6.A–G/H1 evidence changed. D10.7 remains open for Cycle runtime states, manual TalkBack and owner visual acceptance. D10.6.I1 is complete at the documentation/source-review boundary and awaits owner review before I2. The roadmap records I1–I5, H2–H3, D10.7 and proposal-only D11 Reports and Reflection. No redesign or D11 implementation is authorized by this package.
+
 ## D8 — Product readiness achievable scope accepted — 2026-12-23
 
 Spec Kit feature 012 records the complete requirement-level status. Existing orientation, Settings organization, appearance, optional authenticated lock and timeout, background concealment, notification permission/status, data management, encrypted backup/restore and repository lifecycle evidence were reused from accepted work. The Settings → Calendar status route was the confirmed disconnected workflow: it now offers **Open Calendar**, which selects the existing Calendar destination and its date-system/source controls. Focused shell tests passed **1/1** for the new route and **1/1** for Settings reachability.

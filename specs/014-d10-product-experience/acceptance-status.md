@@ -261,3 +261,17 @@ The explicit authorization in the current owner request accepts the approved dec
 - Production persistence and normal notification delivery remain gated; this audit does not affect their status.
 - SEC-008, system-backup, holiday licensing, physical-device and release requirements remain outstanding/deferred as recorded in their authoritative documents.
 - D10.6.A–C include approved application changes using session/synthetic data only. The existing app was updated through the managed development session without clearing data; no owner setting, permission or security control changed. `FLAG_SECURE` remains enabled. Full screenshot-based visual acceptance is still unavailable.
+
+## D10.6.I1 — Product capability inventory and owner feedback
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| I1-AC-001 Current-source capability coverage | **Pass, documentation/source review** | `product-capability-inventory.md` records CAP-001–CAP-048 across roots, secondary contexts, collections, editors/details, local/global actions, settings, sensitive Cycle and gated workflows. Routes were checked against app shell and feature source. |
+| I1-AC-002 Required capability fields | **Pass, documentation review** | Each row states purpose, parent/entry points, surfaces/actions, related scenarios, canonical owner, status and discoverability/competing-entry notes. |
+| I1-AC-003 Evidence reconciliation | **Pass, source and accepted-record review** | Current implementation facts are separated from accepted boundaries, owner reports and evidence gaps. Existing D0–D9 and D10 evidence is referenced, not reopened. |
+| I1-AC-004 Owner feedback register UX-R01–UX-R20 | **Pass, documentation review** | Each owner observation has a stable ID, source evidence where available, classification and unresolved next decision. UX-R09/R11 ambiguities are called out rather than overstated. |
+| I1-AC-005 Product organization questions and owner backlog | **Pass, documentation review** | Prioritized decisions cover all requested feature-group relationships and shared interaction policies; no architecture is selected. |
+| I1-AC-006 Roadmap sequence and D11 status | **Pass, documentation review** | I1–I5, H2–H3, open D10.7 and proposed D11 are recorded. D11 is proposal-only and has no implementation authorization. |
+| I1-AC-007 Bounded scope and preservation | **Pass, repository scope review** | Only documentation changed. D0–D9 and D10.6.A–G/H1 evidence, D10.7 open requirements and all security gates are preserved. I2/H2/D10.7/D11 were not started. |
+
+**I1 result:** Complete at the documentation/source-reconciliation boundary; product owner review is required before D10.6.I2. This does not accept a redesign, resolve visual judgment, change production gates or close D10.7.

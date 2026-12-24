@@ -220,3 +220,9 @@ Together debug and release-mode APKs build through Flutter using the normal `tog
 ## D10.6.H — Modal experience review (H1 inventory only)
 
 H1 records the current source-derived modal inventory, four synthetic shared-widget captures and proposal in `specs/014-d10-product-experience/modal-review.md`. The 927-pass D10.7 baseline is unchanged; the temporary host-only render harness passed 4/4 and was removed. Current installed-app modal pixels remain unavailable under `FLAG_SECURE`. One source-confirmed AlertDialog-in-sheet mismatch is identified for owner/concept disposition; no pattern has been selected or implemented. The D10.7 Cycle runtime, TalkBack and owner visual acceptance requirements remain open.
+
+## D10.6.I1 — Product capability inventory and owner feedback
+
+I1 is complete at the documentation/source-review boundary and awaits owner review before I2. The source-reconciled inventory CAP-001–CAP-048 and UX-R01–UX-R20 are in [`product-capability-inventory.md`](../../specs/014-d10-product-experience/product-capability-inventory.md). It distinguishes owner reports from confirmable source facts, maps canonical owners and accepted/gated/deferred behavior, and lists prioritized organization decisions without choosing a redesign.
+
+The ordered record is I1–I5, H2–H3, D10.7; proposed D11 Reports and Reflection is not authorized for implementation. D10.7 remains open for Cycle runtime record/privacy states, manual TalkBack and owner visual acceptance. No source, app state, owner preference, permission, security control or production gate changed.

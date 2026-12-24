@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.5 owner decisions accepted; D10.6.A–G implemented at recorded boundaries; D10.7 integrated UX acceptance in progress
+**Status**: D10.5 owner decisions accepted; D10.6.A–G accepted at recorded boundaries; H1 complete; D10.6.I1 inventory submitted for owner review; D10.7 remains open
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing
@@ -107,6 +107,10 @@ As a user, I can move across representative product journeys with consistent nav
 - **FR-013**: D10.6.H MUST review existing modal surfaces as a bounded supplemental package, preserve D10.6.A–G acceptance and distinguish source-confirmed implementation from visual/runtime evidence.
 - **FR-014**: Modal families, container changes and migrations MUST remain proposals until explicit owner approval; H1 is read-only and MUST NOT modify application source, runtime data, preferences, permissions, production gates or `FLAG_SECURE`.
 - **FR-015**: Modal inventory and proposed consolidation MUST preserve root-overlay behavior, canonical data owners, dirty-state protection, consent/privacy, accessible/keyboard behavior and feature-specific confirmation meaning.
+- **FR-016**: D10.6.I1 MUST reconcile every user-facing product capability and entry point against current source, accepted specifications/tests and canonical data owners; an inventory MUST not infer usability acceptance from test passage.
+- **FR-017**: I1 MUST record UX-R01 through UX-R20 individually and distinguish owner observations, source-confirmed facts, hypotheses and unresolved decisions without claiming unperformed user research.
+- **FR-018**: I1 MUST identify product organization questions and a prioritized owner decision backlog while making no final navigation selection, source change or removal of existing entry points.
+- **FR-019**: I1 MUST record the ordered D10.6.I2–I5 and H2–H3 work, preserve open D10.7 requirements, and describe D11 only as a proposal pending separate owner authorization.
 
 ### D10.1 Active Acceptance Criteria
 
@@ -173,6 +177,16 @@ As a user, I can move across representative product journeys with consistent nav
 - **H1-AC-006**: H1 leaves D10.7 Cycle runtime, TalkBack and owner visual acceptance requirements intact and preserves all D0–D9, security and production-gate boundaries.
 - **H2-AC-001**: Any later visual concept or implementation has explicit owner selection, focused tests and runtime evidence; unselected proposals are not treated as authorization.
 
+### D10.6.I1 Capability inventory and owner feedback
+
+- **I1-AC-001**: A current-source inventory covers all roots, secondary destinations, collection/detail/editor/modal actions, settings, sensitive workflows and feature-local creation/navigation entries with stable capability IDs.
+- **I1-AC-002**: Each inventory item records purpose, current parent/location, entry points/surfaces/actions, related scenarios/capabilities, canonical data owner, implementation/acceptance/gate/defer status, and discoverability or competing-entry concerns.
+- **I1-AC-003**: The inventory reconciles current source with accepted D0–D9 and D10 evidence; source facts, accepted evidence, owner observation and unverified visual hypotheses are distinguishable.
+- **I1-AC-004**: UX-R01–UX-R20 are individually registered and trace to current-source facts, capability IDs or unresolved product decisions without implying approval.
+- **I1-AC-005**: Product organization questions cover Care/Cycle, Planning/Goals, Calendar/Occasions/Reminders, Your Space/libraries, Insights/Reports, global Settings and date presentation, and include a prioritized owner decision backlog.
+- **I1-AC-006**: Roadmap sequence includes I1–I5, H2–H3, open D10.7 and proposed D11 Reports and Reflection; D11 is not approved for implementation.
+- **I1-AC-007**: I1 changes documentation only, preserves D0–D9/D10.6.A–G/H1 evidence and all privacy/security gates, and stops before I2/H2/D10.7/D11.
+
 ## Success Criteria
 
 ### Measurable Outcomes
@@ -191,4 +205,5 @@ As a user, I can move across representative product journeys with consistent nav
 - Existing design and navigation documents include historical snapshots. Current source and explicitly accepted runtime evidence determine the present-state inventory.
 - Visual inspection that would require disabling `FLAG_SECURE` is unavailable and will not be attempted.
 - Current D10.6.H source inventory is not itself proof of visual quality; a host-widget comparison artifact or safe owner review is still needed before visual modal acceptance.
+- D10.6.I1 capability and feedback inventory is source-grounded; user-reported visual concerns remain owner observations until a safe visual review or explicit owner decision establishes a product direction.
 - No preferred redesign is implied by the three known owner observations; D10.5 remains the approval point for concepts.

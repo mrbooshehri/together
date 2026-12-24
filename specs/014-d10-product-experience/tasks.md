@@ -120,3 +120,22 @@
 ## Explicit stop point
 
 D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete at their recorded boundaries. D10.7 regression/build and traceability work is complete; runtime Cycle states, manual TalkBack and owner visual review remain unverified. D10.6.H H1 inventory/comparison is complete as documentation only; modal-specific current visual artifacts remain unverified. Stop before H2 selection/implementation; do not activate production gates or release.
+
+## D10.6.I — Product capability inventory and owner feedback
+
+- [x] T076 [I1] Reconcile current app-shell routes, feature sources, canonical session/repository owners, accepted specifications and existing tests into stable capability inventory CAP-001–CAP-048 in `product-capability-inventory.md`.
+- [x] T077 [I1] Register UX-R01–UX-R20 individually, separating owner observations from source-confirmed facts, hypotheses and decisions.
+- [x] T078 [I1] Record product organization issues and prioritized owner decision backlog without selecting final navigation architecture or removing routes.
+- [x] T079 [I1] Record the proposed I1–I5, H2–H3, D10.7 and D11 sequence; keep D11 proposal-only and retain D10.7 gaps.
+- [x] T080 [I1] Update feature 014 and development records; verify documentation-only scope and stop before I2/H2/D10.7/D11.
+- [ ] T081 [I2] After owner review, prepare feature-grouping and navigation concepts against I1 capability/scenario evidence; no implementation until an approved concept has a bounded implementation specification.
+- [ ] T082 [I3] Define shared visual and interaction decisions after I2 owner direction.
+- [ ] T083 [I4] Resolve global calendar and date experience semantics after required owner decisions.
+- [ ] T084 [I5] Implement only individually approved product-wide corrections with focused runtime acceptance.
+- [ ] T085 [H2–H3] Obtain explicit modal concept decisions and implement only approved, bounded refinements.
+- [ ] T086 [7] Finish D10.7 only when existing visual-owner, TalkBack and Cycle-runtime acceptance evidence is available; preserve the open requirements meanwhile.
+- [ ] T087 [D11 proposal] Obtain separate owner authorization for future Reports and Reflection discovery before creating implementation tasks.
+
+## D10.6.I1 stop point
+
+I1 is limited to current-source inventory and registering the owner observations. No application source, emulator, app data, preferences, permissions, accepted feature evidence or security gate was modified. Await owner review before I2.
