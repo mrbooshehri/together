@@ -375,9 +375,11 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
               icon: Icons.favorite_border_rounded,
               title: strings.careActivitiesEmptyTitle,
               description: strings.careActivitiesEmptyDescription,
-              action: TogetherAddButton(
+              action: TogetherButton(
                 key: const ValueKey('activity-add-first'),
                 label: strings.careActivitiesAddFirst,
+                leadingSymbol: TogetherSymbol.plus,
+                fullWidth: true,
                 onPressed: () => _showActivityForm(
                   initialCategory: isGeneral ? null : selectedCareCategory,
                   initialGeneralCategory: isGeneral

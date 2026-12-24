@@ -124,15 +124,20 @@ abstract final class TogetherTheme {
           outlineVariant: border,
           error: dark ? const Color(0xFFFFB4AB) : TogetherColors.error,
         );
-    final text = TextTheme(
-      displayLarge: TogetherTypography.display,
-      headlineLarge: TogetherTypography.page,
-      headlineSmall: TogetherTypography.section,
-      titleLarge: TogetherTypography.card,
-      bodyMedium: TogetherTypography.body,
-      bodySmall: TogetherTypography.caption,
-      labelLarge: TogetherTypography.label,
-    ).apply(bodyColor: ink, displayColor: ink);
+    final text =
+        TextTheme(
+              displayLarge: TogetherTypography.display,
+              headlineLarge: TogetherTypography.page,
+              headlineSmall: TogetherTypography.section,
+              titleLarge: TogetherTypography.card,
+              bodyMedium: TogetherTypography.body,
+              bodySmall: TogetherTypography.caption,
+              labelLarge: TogetherTypography.label,
+            )
+            .apply(bodyColor: ink, displayColor: ink)
+            .copyWith(
+              bodySmall: TogetherTypography.caption.copyWith(color: secondary),
+            );
     final pill = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(TogetherRadius.pill),
     );

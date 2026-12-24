@@ -193,5 +193,5 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T123 [I5.G] Apply the shared A/C adaptive action header to Calendar Schedule, Today section actions and representative populated collections; use one Care Kit empty-state action.
 - [x] T124 [I5.G] Apply exact grouped Settings categories, divider-free row spacing, selectable Appearance rows, semantic theme-aware icons, meaningful-count policy and visible destination affordance.
 - [x] T125 [I5.G] Add focused responsive, semantic, token and synthetic host-render regression coverage; keep host golden/font limitations distinct from app pixels.
-- [x] T126 [I5.G] Complete full Flutter suite, analysis, maintained-source format check, debug build, safe installed-app runtime verification and handover updates.
+- [x] T126 [I5.G] Complete full Flutter suite, analysis, maintained-source format check, debug build, safe installed-app runtime verification and handover updates, including keyboard-visible Occasion and Reminder interaction.
 - [ ] T127 [I5.G] Obtain owner visual review of all corrected surfaces. Do not equate host renders, tests or UI hierarchy with visual acceptance.

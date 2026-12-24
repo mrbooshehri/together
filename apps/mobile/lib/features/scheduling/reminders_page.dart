@@ -743,8 +743,7 @@ final class _OccasionReminderEditorState
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+  Widget build(BuildContext context) => TogetherModalScrollContent(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -800,6 +799,10 @@ final class _OccasionReminderEditorState
           },
         ),
         const SizedBox(height: 16),
+        TextButton(
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+          child: const Text('Cancel'),
+        ),
         TogetherButton(
           label: widget.isEditing ? 'Update reminder' : 'Save reminder',
           onPressed: () {
@@ -873,6 +876,7 @@ final class _GeneralReminderEditor extends StatefulWidget {
 final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
   late final _title = TextEditingController(text: widget.initialTitle);
   late var _intervalDays = widget.initialIntervalDays;
+  var _titleRequired = false;
 
   @override
   void dispose() {
@@ -882,89 +886,66 @@ final class _GeneralReminderEditorState extends State<_GeneralReminderEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final insets = MediaQuery.viewInsetsOf(context).bottom;
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
-      padding: EdgeInsets.only(bottom: insets),
-      child: LayoutBuilder(
-        builder: (context, constraints) => ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: (constraints.maxHeight - insets).clamp(
-              0,
-              double.infinity,
-            ),
+    return TogetherModalScrollContent(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.isEditing ? 'Edit general reminder' : 'General reminder',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    widget.isEditing
-                        ? 'Edit general reminder'
-                        : 'General reminder',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'A reminder you choose for yourself. It will not be sent automatically.',
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _title,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Reminder name',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: _intervalDays,
-                    decoration: const InputDecoration(
-                      labelText: 'Suggested interval',
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 1,
-                        child: Text('About every day'),
-                      ),
-                      DropdownMenuItem(
-                        value: 3,
-                        child: Text('About every 3 days'),
-                      ),
-                      DropdownMenuItem(
-                        value: 7,
-                        child: Text('About every week'),
-                      ),
-                      DropdownMenuItem(
-                        value: 14,
-                        child: Text('About every 2 weeks'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) setState(() => _intervalDays = value);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TogetherButton(
-                    label: widget.isEditing
-                        ? 'Update reminder'
-                        : 'Save reminder',
-                    onPressed: _title.text.trim().isEmpty
-                        ? null
-                        : () => Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pop((_title.text.trim(), _intervalDays)),
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 8),
+          const Text(
+            'A reminder you choose for yourself. It will not be sent automatically.',
           ),
-        ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _title,
+            onChanged: (_) => setState(() => _titleRequired = false),
+            decoration: const InputDecoration(labelText: 'Reminder name'),
+          ),
+          if (_titleRequired) ...[
+            const SizedBox(height: TogetherSpacing.x4),
+            Text(
+              'Enter a reminder name to continue.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _intervalDays,
+            decoration: const InputDecoration(labelText: 'Suggested interval'),
+            items: const [
+              DropdownMenuItem(value: 1, child: Text('About every day')),
+              DropdownMenuItem(value: 3, child: Text('About every 3 days')),
+              DropdownMenuItem(value: 7, child: Text('About every week')),
+              DropdownMenuItem(value: 14, child: Text('About every 2 weeks')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _intervalDays = value);
+            },
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            child: const Text('Cancel'),
+          ),
+          TogetherButton(
+            label: widget.isEditing ? 'Update reminder' : 'Save reminder',
+            onPressed: () {
+              if (_title.text.trim().isEmpty) {
+                setState(() => _titleRequired = true);
+                return;
+              }
+              Navigator.of(
+                context,
+                rootNavigator: true,
+              ).pop((_title.text.trim(), _intervalDays));
+            },
+          ),
+        ],
       ),
     );
   }

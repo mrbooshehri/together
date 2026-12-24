@@ -349,6 +349,8 @@ void main() {
     );
     await tester.ensureVisible(manageGoals);
     await tester.pumpAndSettle();
+    expect(find.text('View goals'), findsOneWidget);
+    expect(find.text('Create goal'), findsNothing);
     await tester.tap(manageGoals);
     await tester.pumpAndSettle();
     expect(find.text('Goals'), findsOneWidget);
@@ -437,6 +439,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('General reminder'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Synthetic local reminder');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save reminder'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Save reminder')).bottom, lessThan(480));
+    tester.view.resetViewInsets();
     tester.testTextInput.hide();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save reminder'));
@@ -1067,7 +1076,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Likes & dislikes'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add detail'));
+      await tester.tap(find.byKey(const ValueKey('about-her-add-first')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('about-her-title')),
@@ -1092,6 +1101,11 @@ void main() {
       expect(preference.contexts, {PreferenceContext.everyday});
       expect(preference.authoredBy, PreferenceAuthor.user);
       expect(preference.provenance, PreferenceProvenance.explicit);
+      expect(find.byKey(const ValueKey('about-her-add-first')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('about-her-add-detail')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byTooltip('Back').last);
       await tester.pumpAndSettle();

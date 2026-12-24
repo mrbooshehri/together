@@ -355,7 +355,7 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I5.D Your Space/Settings | **Complete at focused/runtime boundary** | Grouped Your Space plus a compact Settings index and focused Appearance, Cycle, Privacy & security, Notifications, Calendar, Data management and About Together pages. 53 focused tests passed; analyzer clean. Emulator taps verified Your Space → Settings → Calendar and Android Back; existing Jalali selection was preserved. |
 | I5.E Global date integration | **Complete at focused/runtime boundary** | Existing global preference now drives user-facing dates, Jalali date entry, Cycle, Agenda and Insights periods. 244 affected-feature tests passed; analyzer and formatting checks clean. Emulator-5554 confirmed Jalali Calendar, Today, and Insights projections without changing stored preference or data. Canonical dates remain unchanged. |
 | I5.F App-wide refinement/Insights | **Complete at focused/runtime boundary** | See I5.F evidence and UX-R01–UX-R20 traceability below. UX-R20 remains proposal-only; dedicated UX-R10 visual comparison and owner acceptance remain in I5.G. |
-| I5.G Integrated verification/owner review | **Implemented and verified; owner visual acceptance pending** | Full suite, analysis, formatting, debug build, safe installed runtime and source-derived UX-R10 comparison are complete. D10.7 remains open for Cycle runtime states, TalkBack and owner visual acceptance. |
+| I5.G Integrated verification/owner review | **Implemented and verified; owner visual acceptance pending** | Final correction pass: full suite **958 passed, 0 failed**, clean analysis, formatting and diff checks; debug build and installed keyboard interaction verified. D10.7 remains open for Cycle runtime states, TalkBack and owner visual acceptance. |
 
 I5 is not accepted until all package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
 
@@ -393,6 +393,35 @@ The shared grouped-list divider now uses the existing theme border token at a re
 | UX-R20 | Proposed D11 Reports and Reflection only; no implementation or Reports redesign. |
 
 **I5.F limitation:** Host tests, source inspection and accessibility hierarchy do not replace the required safe visual comparison and owner acceptance in I5.G. D10.7 Cycle runtime, full manual TalkBack and previously outstanding visual acceptance remain open as separately recorded. I5.G is active.
+
+### D10.6.I5.G — Final corrections and visual polish — 2026-12-25
+
+**Scope and boundary:** This package closes the owner-authorized card/action, About her, goal-boundary, keyboard, and semantic hierarchy corrections. It does not redesign the accepted floating dock, Calendar recessed capsule, sticky Care/Planning headers, segmented workspaces or minimal section actions. The normal Together app, owner preferences/data/permissions and `FLAG_SECURE` remain intact; production persistence and normal notification delivery remain gated. D10.7 is still open. Delete confirmation consolidation and the approved unified dirty-editor discard wording remain deferred to H2–H3.
+
+**Implementation:** Globally empty creation-enabled collections now use a full-width, comfortable Together primary action within the empty state, while compact header actions remain for populated collections. Care Kit, Care Activities, Plans, Goals, recorded-action activity selection and Occasions follow this distinction. About her now has one in-card action when a category is globally empty, one contextual header action when populated, and a distinct filtered-empty state with Clear search. Insights exposes read-only aggregate goal progress with a `View goals` route; goal management remains in Planning → Goals.
+
+Occasion and both general and occasion-linked reminder editors now share `TogetherModalScrollContent`, which constrains long forms to the available viewport and applies the keyboard inset once. The general reminder's previous subtract-insets layout was removed. Occasion and general reminder validation remains in the open form and announces the missing name; explicit Cancel is reachable alongside Save. Occasion autofocus is retained. The wrapper respects reduced-motion preference for its inset transition. The shared body-small style now uses the established supporting-text role rather than inheriting the primary foreground uniformly.
+
+**Owner review disposition:**
+
+| Review item | Disposition and evidence |
+|---|---|
+| Card width, gutters and internal rhythm | Existing shared page gutters and parent-width cards retained; this correction removes local nested editor inset arithmetic. Host responsive suite and current source cover approved widths. A safe installed pixel comparison is unavailable under `FLAG_SECURE`; owner visual review remains pending. |
+| Empty-state creation sizing | Replaced the compact header treatment with the shared comfortable primary button in applicable globally empty collections. Focused feature and shell tests pass. |
+| About her all subpages | Shared collection logic applies the single empty CTA/populated header action pattern across categories; search-filtered empty is preserved. Shell regression checks empty and populated states. |
+| Personal Goals ownership | Insights contains aggregate progress and `View goals`; creation/management remains under Plans → Goals. App-shell regression verifies the route label and absence of an Insights `Create goal` action. |
+| Occasion keyboard obstruction | Actual installed-app keyboard interaction verified: focused name field, validation, Save and Cancel stay above IME; keyboard Back hides IME, Cancel closes the sheet, and editor reopens. Existing owner occasion record was left untouched. |
+| General Reminder keyboard obstruction | Actual installed-app keyboard interaction verified: Save and Cancel remain above IME; blank Save presents validation, typing retains the open keyboard, Android Back dismisses keyboard, Cancel returns to Reminders and reopen works. Synthetic text was not saved. |
+| Shared modal equivalence | OccasionReminder editor now uses the same scroll/inset wrapper and exposes Cancel; host layout coverage includes a fake IME inset. No product-wide modal consolidation was performed. |
+| Text hierarchy | `bodySmall` centrally resolves to Together's secondary semantic foreground; existing base palette and theme roles are unchanged. Analysis and theme regression tests pass. |
+| Other icons, contrast and full-screen visual polish | Existing theme-aware shared icon mechanism and accepted semantic accents are retained. Current evidence does not establish installed pixel contrast for every screen/theme; owner review remains required. |
+| Destructive confirmation consistency | **Deferred to H2–H3**, together with `Discard changes?` consolidation. Existing destructive safeguards were not removed or weakened. |
+
+**Verification:** Full `rtk flutter test` passed **958 tests, zero failures** after the final source changes. `rtk flutter analyze` reported no issues. `dart format --output=none --set-exit-if-changed .` passed (272 Dart files, zero changed); `git diff --check` passed. Focused feature, app-shell and occasion tests passed before the final full-suite run. On emulator-5554, package `dev.together.together` remained installed and the managed Flutter session was used. Real Android IME bounds and control bounds were inspected while the keyboard was visible for Occasion and general Reminder editors. Validation, keyboard dismissal, Cancel, close and reopen were tapped. No record was committed, owner data or preferences were altered, and `FLAG_SECURE` stayed enabled. This is runtime interaction evidence, not installed-app pixel evidence.
+
+**Limitations and acceptance:** The D9 historical baseline was 923 tests; the immediately preceding D10 implementation baseline was 1,063, while this current repository suite enumerates **958** tests. The observed current count is reported without assuming tests from historical runs remain in this checkout. `FLAG_SECURE` prevented safe installed-app screenshots, so cross-screen card-width, semantic color/contrast and owner visual acceptance remain pending. Widget responsiveness and semantic behavior are supporting evidence only. No screenshot bypass was used. The managed app session remains available for owner review.
+
+**I5.G result:** The bounded implementation and verification are complete. **Owner visual acceptance is pending.** H2–H3, D10.7 integrated Cycle/TalkBack acceptance, D11 and production activation were not started.
 
 ### I5.B implementation evidence — 2026-12-24
 

@@ -123,14 +123,6 @@ final class _AboutHerCollectionPageState
                       ),
               ),
             ),
-            const SizedBox(height: TogetherSpacing.x16),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TogetherAddButton(
-                label: 'Add detail',
-                onPressed: () => _edit(),
-              ),
-            ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -163,6 +155,15 @@ final class _AboutHerCollectionPageState
                       ),
                     );
                 if (filtered.isEmpty) {
+                  final globallyEmpty =
+                      query.isEmpty &&
+                      items
+                          .where(
+                            (item) =>
+                                AboutHerCategory.forItem(item) ==
+                                widget.category,
+                          )
+                          .isEmpty;
                   return TogetherEmptyState(
                     icon: query.isEmpty
                         ? widget.category.icon
@@ -173,10 +174,13 @@ final class _AboutHerCollectionPageState
                     description: query.isEmpty
                         ? 'Add only something she has willingly shared.'
                         : 'Try a different search or clear the search field.',
-                    action: query.isEmpty
-                        ? FilledButton(
+                    action: globallyEmpty
+                        ? TogetherButton(
+                            key: const ValueKey('about-her-add-first'),
+                            label: 'Add first detail',
+                            leadingSymbol: TogetherSymbol.plus,
+                            fullWidth: true,
                             onPressed: () => _edit(),
-                            child: const Text('Add first detail'),
                           )
                         : TextButton(
                             onPressed: () => setState(_search.clear),
@@ -186,6 +190,13 @@ final class _AboutHerCollectionPageState
                 }
                 return Column(
                   children: [
+                    TogetherResponsiveActionHeader(
+                      title: 'Saved details',
+                      actionLabel: 'Add detail',
+                      actionKey: const ValueKey('about-her-add-detail'),
+                      onAction: () => _edit(),
+                    ),
+                    const SizedBox(height: TogetherSpacing.x12),
                     for (final item in filtered) ...[
                       TogetherCard(
                         onTap: () => _details(item),

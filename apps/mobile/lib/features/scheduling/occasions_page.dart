@@ -60,9 +60,11 @@ final class OccasionsPage extends ConsumerWidget {
                       icon: Icons.event_outlined,
                       title: 'No occasions yet.',
                       description: 'Add a birthday, anniversary or another date you want to remember.',
-                      action: TogetherAddButton(
+                      action: TogetherButton(
                         key: const ValueKey('occasion-add-first'),
                         label: 'Add occasion',
+                        leadingSymbol: TogetherSymbol.plus,
+                        fullWidth: true,
                         onPressed: () => unawaited(
                           _edit(context, ref, null, initialDate: initialDate),
                         ),
@@ -156,14 +158,14 @@ final class OccasionsPage extends ConsumerWidget {
     DateTime? initialDate,
   }) async {
     final title = TextEditingController(text: existing?.title ?? '');
+    var titleRequired = false;
     var date = existing == null
         ? DateUtils.dateOnly(initialDate ?? application.clock())
         : DateTime(existing.date.year, existing.date.month, existing.date.day);
     final result = await showTogetherModal<bool>(
       context,
       (context) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+        builder: (context, setSheetState) => TogetherModalScrollContent(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,12 +178,20 @@ final class OccasionsPage extends ConsumerWidget {
               TextField(
                 controller: title,
                 autofocus: true,
-                onChanged: (_) => setSheetState(() {}),
+                onChanged: (_) => setSheetState(() => titleRequired = false),
                 decoration: const InputDecoration(
                   labelText: 'Name',
                   hintText: 'For example, an anniversary',
                 ),
               ),
+              if (titleRequired) ...[
+                const SizedBox(height: TogetherSpacing.x4),
+                Text(
+                  'Enter an occasion name to continue.',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -202,10 +212,20 @@ final class OccasionsPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(),
+                child: const Text('Cancel'),
+              ),
               TogetherButton(
                 label: existing == null ? 'Save occasion' : 'Save changes',
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(true),
+                onPressed: () {
+                  if (title.text.trim().isEmpty) {
+                    setSheetState(() => titleRequired = true);
+                    return;
+                  }
+                  Navigator.of(context, rootNavigator: true).pop(true);
+                },
               ),
             ],
           ),

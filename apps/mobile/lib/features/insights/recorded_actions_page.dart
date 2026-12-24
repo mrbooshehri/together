@@ -164,9 +164,11 @@ class _RecordedActionCaptureSheetState
         icon: Icons.auto_awesome_outlined,
         title: 'No activities available',
         description: 'Create an activity to continue this recording.',
-        action: TogetherAddButton(
+        action: TogetherButton(
           key: const ValueKey('quick-log-create-activity'),
           label: 'Create an activity',
+          leadingSymbol: TogetherSymbol.plus,
+          fullWidth: true,
           onPressed: () => _createActivity(activities),
         ),
       );

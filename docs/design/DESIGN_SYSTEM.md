@@ -175,6 +175,10 @@ The Profile Activity Library is a full-page collection using the established sec
 
 This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device behavior, or assistive-technology combinations have been exhaustively reviewed.
 
+### D10.6.I5.G final corrections — 2026-12-25
+
+Globally empty creation-enabled collections use a comfortable, full-width primary action within the empty-state card; populated collections use a compact contextual header action. Filtered-empty states keep a distinct clear-filter route. Together `bodySmall` maps to the semantic supporting foreground while titles and body copy retain the primary foreground role. Occasion and Reminder sheet forms share `TogetherModalScrollContent`: it constrains long content to the viewport, applies the IME inset once, allows scrolling/dismiss-on-drag and disables its inset animation when reduced motion is requested. Feature-owned validation, draft, save and cancel behavior remains with each editor. Installed keyboard interaction was verified; installed pixel contrast and owner visual acceptance remain pending because `FLAG_SECURE` is preserved.
+
 ## D10.6.I2–I4 owner-approved application-wide refinement (2026-12-24)
 
 The latest D10 owner approval supersedes the older four-root/separate-FAB statement above for the application shell. It authorizes the I5 implementation of a five-root genuine floating dock (Today, Calendar, Plans, Care, Insights), no permanent global FAB/action menu, contextual creation, five equal accessible slots, no opaque full-width dock panel, and sufficient reserved end-of-scroll clearance. Labels may wrap naturally and accessible text size must be preserved; no ellipsis, font shrinking or fixed-height clipping for meaningful labels. The dock is hidden on focused secondary workflows and keyboard editing.

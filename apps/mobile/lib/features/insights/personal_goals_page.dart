@@ -186,9 +186,11 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
                 ? 'Goals you complete will be kept here.'
                 : 'Choose a thoughtful habit you would like to make more room for.',
             action: goals.isEmpty && !_showCompleted
-                ? TogetherAddButton(
+                ? TogetherButton(
                     key: const ValueKey('goals-create'),
                     label: 'Create a goal',
+                    leadingSymbol: TogetherSymbol.plus,
+                    fullWidth: true,
                     onPressed: () => _openForm(context),
                   )
                 : null,

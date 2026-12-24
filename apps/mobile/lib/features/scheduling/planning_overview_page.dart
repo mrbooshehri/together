@@ -280,9 +280,11 @@ final class PlanningOverviewPageState
             icon: Icons.calendar_month_outlined,
             title: 'Every moment starts somewhere.',
             description: 'Plan something small for this week, or something special for months from now.',
-            action: TogetherAddButton(
+            action: TogetherButton(
               key: const ValueKey('planning-create-first-plan'),
               label: 'New plan',
+              leadingSymbol: TogetherSymbol.plus,
+              fullWidth: true,
               onPressed: _openPlanTypeSelection,
             ),
           )

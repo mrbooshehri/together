@@ -2024,7 +2024,7 @@ class _PersonalGoalsSummary extends StatelessWidget {
                 key: const ValueKey('insights-manage-goals'),
                 onPressed: onManageGoals,
                 icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: const Text('Manage goals'),
+                label: const Text('View goals'),
               ),
             ),
           ],

@@ -2733,6 +2733,42 @@ class TogetherEmptyState extends StatelessWidget {
   );
 }
 
+/// Scrollable content for a modal editor or detail sheet. The modal route
+/// reacts to Android's IME insets; this viewport keeps long form content and
+/// its actions reachable within the resulting height.
+class TogetherModalScrollContent extends StatelessWidget {
+  const TogetherModalScrollContent({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : TogetherMotion.fast;
+    return AnimatedPadding(
+      duration: duration,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: padding,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class TogetherLoadingState extends StatelessWidget {
   const TogetherLoadingState({super.key, required this.label});
   final String label;
