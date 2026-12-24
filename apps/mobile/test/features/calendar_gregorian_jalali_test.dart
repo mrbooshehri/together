@@ -82,16 +82,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_dateSystemSegment('Jalali'));
       await tester.pumpAndSettle();
-      expect(find.text('Farvardin'), findsOneWidget);
+      expect(find.text('Farvardin 1405'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pumpAndSettle();
-      expect(find.text('Esfand'), findsOneWidget);
-      expect(find.text('1404'), findsOneWidget);
+      expect(find.text('Esfand 1404'), findsOneWidget);
       await tester.tap(find.byTooltip('Next month'));
       await tester.pumpAndSettle();
-      expect(find.text('Farvardin'), findsOneWidget);
-      expect(find.text('1405'), findsOneWidget);
+      expect(find.text('Farvardin 1405'), findsOneWidget);
 
       final nowruz = find.byKey(const ValueKey('calendar-jalali-day-1405-1-1'));
       await tester.ensureVisible(nowruz);
@@ -109,7 +107,7 @@ void main() {
       await tester.tap(_dateSystemSegment('Gregorian'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Year'));
-      expect(find.text('March'), findsOneWidget);
+      expect(find.text('March 2026'), findsOneWidget);
       final month = tester.widget<TableCalendar<void>>(
         find.byType(TableCalendar<void>),
       );
@@ -123,10 +121,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous year'));
       await tester.pumpAndSettle();
-      expect(find.text('1404'), findsOneWidget);
+      expect(find.text('1404 · 12 months'), findsOneWidget);
       await tester.tap(find.byTooltip('Next year'));
       await tester.pumpAndSettle();
-      expect(find.text('1405'), findsOneWidget);
+      expect(find.text('1405 · 12 months'), findsOneWidget);
 
       final yearMonth = find.byKey(
         const ValueKey('calendar-year-month-1405-1'),

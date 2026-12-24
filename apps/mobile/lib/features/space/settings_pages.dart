@@ -20,18 +20,28 @@ final class AppearanceSettingsPage extends ConsumerWidget {
       title: 'Appearance',
       onBack: onBack,
       children: [
-        TogetherCard(
-          child: TogetherSegmentedControl<ThemeMode>(
-            semanticLabel: 'Appearance',
-            selected: mode,
-            segments: const [
-              TogetherSegmentOption(value: ThemeMode.system, label: 'System'),
-              TogetherSegmentOption(value: ThemeMode.light, label: 'Light'),
-              TogetherSegmentOption(value: ThemeMode.dark, label: 'Dark'),
-            ],
-            onSelected: (value) =>
-                ref.read(appearanceControllerProvider.notifier).setMode(value),
-          ),
+        TogetherGroupedSection(
+          title: 'Theme',
+          showDividers: false,
+          rows: [
+            for (final (value, label, symbol) in [
+              (ThemeMode.system, 'System', TogetherSymbol.monitor),
+              (ThemeMode.light, 'Light', TogetherSymbol.sun),
+              (ThemeMode.dark, 'Dark', TogetherSymbol.moon),
+            ])
+              TogetherGroupedRow.setting(
+                key: ValueKey('appearance-${value.name}'),
+                title: label,
+                leading: TogetherSymbolIcon(symbol),
+                selected: mode == value,
+                trailing: mode == value
+                    ? const TogetherSymbolIcon(TogetherSymbol.check)
+                    : const SizedBox(width: TogetherIcons.standard),
+                onTap: () => ref
+                    .read(appearanceControllerProvider.notifier)
+                    .setMode(value),
+              ),
+          ],
         ),
       ],
     );

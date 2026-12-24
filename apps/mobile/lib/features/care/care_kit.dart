@@ -217,27 +217,27 @@ class _CareKitState extends State<CareKit> {
           ),
         ),
         const SizedBox(height: 24),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          children: [
-            Text('The essentials.', style: theme.textTheme.headlineSmall),
-            TogetherAddButton(label: 'Add item', onPressed: () => form()),
-          ],
-        ),
-        const SizedBox(height: 12),
         if (widget.items.isEmpty)
           TogetherEmptyState(
             icon: Icons.inventory_2_outlined,
             title: 'Your care kit is empty.',
             description: 'Start with her everyday essentials, favorite snacks or comfort supplies.',
-            action: FilledButton(
-              onPressed: () => form(),
-              child: const Text('Add first item'),
+            action: TogetherButton(
+              key: const ValueKey('care-kit-add-first-item'),
+              label: 'Add item',
+              leadingSymbol: TogetherSymbol.plus,
+              onPressed: form,
             ),
           )
         else ...[
+          TogetherResponsiveActionHeader(
+            title: 'The essentials.',
+            actionLabel: 'Add item',
+            actionSymbol: TogetherSymbol.plus,
+            actionKey: const ValueKey('care-kit-add-item'),
+            onAction: form,
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
           Wrap(
             spacing: 8,
             runSpacing: 8,

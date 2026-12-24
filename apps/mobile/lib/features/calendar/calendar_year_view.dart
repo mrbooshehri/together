@@ -46,7 +46,7 @@ class CalendarYearView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '12 months',
+                  '$year · 12 months',
                   style: TextStyle(
                     color: Theme.of(context)
                         .extension<TogetherPalette>()!

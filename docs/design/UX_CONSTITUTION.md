@@ -97,3 +97,7 @@ Grouped-list separators use the shared semantic border color at reduced opacity 
 ### I5.G verification note — 2026-12-24
 
 At compact width and 2× text, keep the five independently accessible root destinations in one equal-width row and allow labels to wrap naturally. Do not trade accessibility for a second dock row, truncation or smaller text. The 320 dp/2× Planning route now passes the no-overflow regression. The source-derived light/dark UX-R10 comparison in `docs/design/evidence/d10i5-uxr10/` is review material, not installed-app pixel or owner acceptance.
+
+### I5.G owner correction note — 2026-12-24
+
+UX-R10's recessed Calendar capsule is owner-accepted and preserved. The remaining owner visual corrections use a genuinely rounded floating dock with the approved dark/light surfaces, shared rounded Plans/Care segment controls, compact filled Schedule action, exact grouped Settings categories, selectable Appearance rows, explicit semantic dark-mode icon colors and measured A/C action placement. Empty collections retain one primary creation action; ordinary Settings rows have no divider line; counts remain only for measured meaningful state. Implementation evidence and the remaining focused visual review are recorded in `specs/014-d10-product-experience/acceptance-status.md`. Source-derived visuals and host-widget tests do not count as installed-app visual acceptance.

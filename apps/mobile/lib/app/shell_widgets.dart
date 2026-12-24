@@ -97,6 +97,10 @@ class TogetherNavigationDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final dockSurface = dark
+        ? TogetherColors.navigationDockDark
+        : TogetherColors.navigationDockLight;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : TogetherMotion.standard;
@@ -123,7 +127,7 @@ class TogetherNavigationDock extends StatelessWidget {
                     duration: duration,
                     decoration: BoxDecoration(
                       color: d == selected
-                          ? theme.colorScheme.secondaryContainer
+                          ? TogetherColors.navigationDockSelected
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(TogetherRadius.large),
                     ),
@@ -131,11 +135,11 @@ class TogetherNavigationDock extends StatelessWidget {
                       width: 36,
                       height: 32,
                       child: Icon(
-                        d.icon,
+                        TogetherIconography.of(d.symbol),
                         size: 21,
                         color: d == selected
-                            ? theme.colorScheme.onSecondaryContainer
-                            : theme.colorScheme.onSurfaceVariant,
+                            ? TogetherColors.navigationDockSelectedForeground
+                            : TogetherColors.navigationDockInactive,
                       ),
                     ),
                   ),
@@ -148,7 +152,7 @@ class TogetherNavigationDock extends StatelessWidget {
                       fontWeight: d == selected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: theme.colorScheme.onSurface,
+                      color: TogetherColors.navigationDockInactive,
                     ),
                   ),
                 ],
@@ -164,9 +168,15 @@ class TogetherNavigationDock extends StatelessWidget {
       explicitChildNodes: true,
       label: 'Primary navigation',
       child: Material(
-        color: Colors.transparent,
+        key: const ValueKey('navigation-dock-surface'),
+        color: dockSurface,
+        borderRadius: BorderRadius.circular(TogetherRadius.pill),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TogetherSpacing.x4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: TogetherSpacing.x8,
+            vertical: TogetherSpacing.x4,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

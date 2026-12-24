@@ -183,4 +183,15 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 
 ## D10.6.I5.G owner review boundary
 
-- [ ] T119 [I5.G] Obtain owner visual acceptance of the supplied UX-R10 light/dark comparison. Functional tests and source-derived renders are not owner visual acceptance.
+- [x] T119 [I5.G] Obtain owner visual acceptance of the supplied UX-R10 light/dark comparison. The owner accepted this capsule after inspecting the installed Together app; no screenshot bypass was used.
+
+## D10.6.I5.G — owner visual correction follow-up
+
+- [x] T120 [I5.G] Preserve the owner-accepted UX-R10 recessed Calendar capsule and register this as a bounded correction pass against the existing approved decisions.
+- [x] T121 [I5.G] Restore a rounded floating five-destination dock with exact semantic light/dark tokens, no global FAB or opaque full-width panel, and retain reserved content clearance.
+- [x] T122 [I5.G] Replace Plans/Goals and Care tabs with the shared rounded TogetherSegmentedControl; keep in-place selection and workspace state.
+- [x] T123 [I5.G] Apply the shared A/C adaptive action header to Calendar Schedule, Today section actions and representative populated collections; use one Care Kit empty-state action.
+- [x] T124 [I5.G] Apply exact grouped Settings categories, divider-free row spacing, selectable Appearance rows, semantic theme-aware icons, meaningful-count policy and visible destination affordance.
+- [x] T125 [I5.G] Add focused responsive, semantic, token and synthetic host-render regression coverage; keep host golden/font limitations distinct from app pixels.
+- [x] T126 [I5.G] Complete full Flutter suite, analysis, maintained-source format check, debug build, safe installed-app runtime verification and handover updates.
+- [ ] T127 [I5.G] Obtain owner visual review of all corrected surfaces. Do not equate host renders, tests or UI hierarchy with visual acceptance.

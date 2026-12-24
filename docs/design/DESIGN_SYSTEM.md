@@ -59,7 +59,7 @@ The R0→R8 redesign retains the existing light/dark palette above as its starti
 - Editorial pastel identity, elegant typography and spacious adaptive layouts; floating cards, moderate radii and subtle shadows; soft rounded pastel buttons; circular icon buttons; compact overflow menus; soft-pill segmented controls and filled filters.
 - Sage switches, rounded-square checkboxes with shared interaction states, soft-red destructive actions, rounded-outline icons and no decorative illustrations. Empty states remain editorial; loading uses skeletons; errors use soft-red cards.
 - Dark theme uses soft sage-charcoal surfaces while retaining signature pastels. Appearance remains System/Light/Dark with immediate application and the existing durable, non-sensitive preference source.
-- The target navigation dock is visible on browsing pages, including secondary destinations, and unavailable during modal interactions and active editors.
+- Navigation visibility follows the current owner-approved roots-only policy documented in the D10 I2–I4 amendment below. Earlier visibility guidance for secondary destinations is superseded.
 
 R1.1 is accepted. R1.2 supersedes the earlier R0 dark Save-button treatment for ordinary actions: ordinary Save uses sage, while charcoal remains available only for exceptional emphasis. R1.2 also establishes Lucide as the approved icon family. Feature-page migration remains outside this work package.
 
@@ -67,13 +67,13 @@ R1.1 is accepted. R1.2 supersedes the earlier R0 dark Save-button treatment for 
 
 Production screens and showcases should use the available safe-area width with symmetrical 24 dp horizontal page margins. Avoid fixed content or card widths on phones and avoid duplicated horizontal padding. Stretch section headers, cards, and gradient surfaces to their parent's available width when they are content sections; preserve intrinsic sizing for intentionally compact controls. Distribute two-column grids equally from the available width with a 12 dp gap, and allow labels to wrap. Validate widths and larger text sizes without clipping or horizontal overflow; adapt deliberately for other form factors.
 
-## Phase 2 application shell
+## Phase 2 application shell — historical, superseded
 
-The approved Phase 2 Option A shell adds a near-black 64 dp capsule, four equally distributed destination controls, a separate 60 dp blue-to-sage action, 8 dp gap and 16 dp dock margins above safe insets. Page content retains symmetrical 24 dp safe-area margins. At text scales above 1.4 the capsule uses two rows (120 dp) instead of clipping labels. Floating dock controls and sheets reuse Phase 1 colors, shadows, typography and motion. Preserve existing outstanding accessibility and platform validation.
+The earlier four-destination dock with a separate global action is superseded by the owner-approved D10 I2–I4 shell. Current implementation uses five roots, a rounded floating capsule, no global FAB, no opaque full-width dock panel, and natural label wrapping without shrinking or clipping. See the normative D10 amendment below.
 
 ## Global modal overlays
 
-Application-level sheets are presented through the root navigator so their barrier and content cover the entire application shell, including the floating navigation dock and global quick-action button. Shared presentation uses safe areas, scrolling, and keyboard insets.
+Application-level sheets are presented through the root navigator so their barrier and content cover the entire application shell, including the floating navigation dock. No global quick-action button is present. Shared presentation uses safe areas, scrolling, and keyboard insets.
 
 ## Secondary-page headers
 
@@ -204,7 +204,7 @@ Gregorian/Jalali is a global preference owned through Settings → Calendar and 
 
 ### I5.F shared refinement notes
 
-Grouped-list dividers use the semantic palette border at 62% alpha. Neutral icon foregrounds follow the current color scheme; dark ink is reserved for fixed light pastel tile backgrounds. Settings supporting text is concise but must preserve session-only, permission, delivery, encryption gate and mandatory protection truth. Secondary destination actions keep full labels and a visible directional/action affordance. Count indicators communicate a measured total, readiness, state or progress; decorative and redundant zero badges are omitted. Existing contextual creation and section-action patterns remain in place. The existing Insights reporting-period control navigates the consistency window; do not add a competing calendar navigator. Host tests and accessibility hierarchy do not replace safe owner visual acceptance.
+Grouped-list dividers use the semantic palette border at 62% alpha only in groups where separation is useful; compact Settings groups use comfortable row padding and no internal divider. Neutral icon foregrounds follow explicit semantic theme tokens; dark ink is reserved for fixed light pastel tile backgrounds. Settings supporting text is concise but must preserve session-only, permission, delivery, encryption-gate and mandatory-protection truth. Secondary destination actions keep full labels and a visible directional/action affordance. Count indicators communicate a measured total, readiness, state or progress; decorative and redundant zero badges are omitted. Existing contextual creation and section-action patterns remain in place. The existing Insights reporting-period control navigates the consistency window; do not add a competing calendar navigator. Host tests and accessibility hierarchy do not replace safe owner visual acceptance.
 
 ### I5.G responsive dock and visual evidence
 
@@ -212,13 +212,34 @@ The root dock stays a single row of five equal destinations at large text sizes;
 
 ## Stage 2.4 accepted shared-control baseline
 
-- `TogetherSegmentedControl` is a full-width neutral segmented surface with no per-segment borders or checkmarks. It uses equal-width horizontal segments when labels fit, then a vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Care navigation opts into a 200 ms ease-in-out moving selection, except when reduced motion is requested.
+- `TogetherSegmentedControl` is the shared rounded tonal segment control. Its track and selected segment use the approved light/dark tokens below, with no full-width underline indicator. It uses equal-width horizontal segments when labels fit, then a full-width vertical arrangement when width or text scale requires it. It keeps full labels, semantics, keyboard focus, 48 dp targets and selection through layout changes. Plans and Care workspace tabs use this component; animated selection respects reduced-motion settings.
 - `TogetherFilterPill` supplies compact rounded single- or multi-select filters; feature owners retain their category colors, selection behavior and scrolling/wrapping policy.
 - `TogetherDropdownField` uses a full-width anchored menu aligned to its field, scroll-constrained to available viewport/keyboard space, with full-width option targets and sage selected styling. Back and outside taps dismiss without losing form state.
 - `TogetherDateField` and `showTogetherDatePicker` retain Flutter's accessible native calendar, year/date-input modes, feature-specific bounds and locale-driven weekday order. The selected date uses a readable sage surface in both themes; action buttons have safe margins and accessible targets. A custom Monday-first calendar is intentionally not introduced.
 - Root-level sheets/dialogs and nested fields resolve current theme values while open; they do not depend on stale theme snapshots. Form selections and values survive live appearance changes.
 - Historical D10.5 four-root dock/FAB note: **superseded by the D10.6.I2–I4 owner-approved direction above**. The D10.6 implementation uses five roots, no global FAB and the recessed UX-R10 period capsule.
 - Calendar and Insights share the compact 30 dp visual period-navigation capsule with 48 dp touch targets, merged arrow control and visible dividers. Calendar Month/Year shows a left calendar-check shortcut only away from today; Insights shows it away from its current period. The capsule expands/collapses over about 200 ms with reduced-motion support and stationary arrows. Insights period ranges use localized abbreviated month names.
-- Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the segmented control and 16 dp bottom padding above the safe area.
+- Care kit quantity controls share inventory state; plus on unknown quantity initializes one, and status/summary updates immediately. Profile Appearance has 24 dp before its heading, 12 dp before the selector and 16 dp bottom padding above the safe area.
+
+### D10.6.I5.G owner visual correction token map — 2026-12-24
+
+The following values are centralized in `TogetherColors`; pages consume shared components rather than scattering component colors:
+
+| Component role | Light | Dark | Consumer |
+|---|---:|---:|---|
+| Floating dock surface | `#202320` | `#303A34` | `TogetherNavigationDock` |
+| Dock selected icon surface | `#C5DECB` | `#C5DECB` | `TogetherNavigationDock` |
+| Dock selected icon foreground | `#202320` | `#202320` | `TogetherNavigationDock` |
+| Dock inactive icon and labels | `#E4EAE4` | `#E4EAE4` | `TogetherNavigationDock` |
+| Contextual primary action surface/foreground | `#C5DECB` / `#202320` | `#C5DECB` / `#202320` | `TogetherButton` primary |
+| Segmented track | `#DFE8DD` | `#303630` | `TogetherSegmentedControl` |
+| Selected segment surface/text | `#FFFFFF` / `#202320` | `#526353` / `#F4F4ED` | `TogetherSegmentedControl` |
+| Unselected segment text | `#626860` | `#B3BCB3` | `TogetherSegmentedControl` |
+| Grouped leading icon | `#527359` | `#B5CDB8` | `TogetherGroupedRow` |
+| Grouped trailing chevron | `#626860` | `#B3BCB3` | `TogetherGroupedRow` |
+
+`TogetherTheme` also sets the general `onSurfaceVariant` icon/text role to the secondary foreground token. Feature-specific success, warning, error, category, activity and light-pastel foregrounds keep their existing semantic colors. `TogetherGroupedListCard(showDividers: false)` supports airy Settings grouping without per-row cards or ordinary divider lines. `TogetherResponsiveActionHeader` measures the active title/action at current scale and emits either same-row A or full-width C; it does not truncate or shrink content. Calendar Month/Year headings now display the selected month and year together, and the accepted UX-R10 recessed capsule remains unchanged.
+
+Safe visual evidence for this correction is in `docs/design/evidence/d10i5g/owner-review-components.svg`. It is a source-derived illustration mapped to the approved tokens, not an installed-app capture. Flutter host golden renders exercise the real shared widget composition; the test font fallback means their bitmap labels are not suitable for owner typography review. The owner must review the installed app visually while `FLAG_SECURE` remains enabled; no screenshot bypass is allowed.
 
 This accepted component behavior is the baseline for subsequent UI work. It does not imply all future localized strings, every Material control variant, physical-device behavior, or assistive-technology combinations have been exhaustively reviewed.

@@ -781,27 +781,21 @@ class _Header extends StatelessWidget {
   final String? trailing;
   final VoidCallback? onTrailing;
   @override
-  Widget build(BuildContext c) => Row(
-    children: [
-      Expanded(child: Text(title, style: Theme.of(c).textTheme.headlineSmall)),
-      if (trailing != null)
-        TextButton(
-          onPressed: onTrailing,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(trailing!),
-              const SizedBox(width: TogetherSpacing.x4),
-              Icon(
-                Directionality.of(c).name == 'rtl'
-                    ? Icons.arrow_back_rounded
-                    : Icons.arrow_forward_rounded,
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
+  Widget build(BuildContext c) => trailing == null
+      ? TogetherSectionHeader(title: title)
+      : TogetherResponsiveActionHeader(
+          title: title,
+          titleStyle: Theme.of(c).textTheme.headlineSmall,
+          actionLabel: trailing!.replaceFirst(RegExp(r'\s*→$'), ''),
+          actionIcon: Directionality.of(c).name == 'rtl'
+              ? Icons.arrow_back_rounded
+              : Icons.arrow_forward_rounded,
+          actionAtEnd: true,
+          actionVariant: trailing!.contains('Log an action')
+              ? TogetherButtonVariant.primary
+              : TogetherButtonVariant.secondary,
+          onAction: onTrailing,
+        );
 }
 
 class _Featured extends StatelessWidget {

@@ -827,7 +827,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Next month'));
     await tester.pumpAndSettle();
-    expect(find.text('December'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsOneWidget);
     expect(tester.getSize(capsule), const Size(144, 32));
     expect(tester.getSize(slot), slotSize);
@@ -835,7 +835,7 @@ void main() {
     await tester.tap(shortcut);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Go to today'), findsNothing);
-    expect(find.text('November'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
     expect(tester.getSize(capsule), const Size(96, 32));
     expect(tester.getSize(slot), slotSize);
     expect(tester.getTopLeft(slot), slotPosition);
@@ -897,11 +897,11 @@ void main() {
     await tester.tap(find.text('Jan').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('January'), findsOneWidget);
+    expect(find.text('January 2027'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsOneWidget);
     await tester.tap(shortcut);
     await tester.pumpAndSettle();
-    expect(find.text('November'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsNothing);
     expect(tester.takeException(), isNull);
   });

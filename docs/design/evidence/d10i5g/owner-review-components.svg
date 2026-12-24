@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1040" viewBox="0 0 1080 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Together D10 I5 owner visual review</title>
+  <desc id="desc">Source-derived synthetic component comparison showing the floating five-destination dock, rounded segmented workspace tabs, compact Settings rows, filled Schedule action, and both adaptive title/action layouts in light and dark themes.</desc>
+  <rect width="1080" height="1040" fill="#fafaf8"/>
+  <text x="36" y="42" font-family="Noto Sans, sans-serif" font-size="24" font-weight="700" fill="#202320">D10.6.I5.G · shared component corrections</text>
+  <text x="36" y="68" font-family="Noto Sans, sans-serif" font-size="13" fill="#626860">Source-derived comparison from approved Together tokens and current shared component geometry · synthetic labels and records</text>
+
+  <g transform="translate(24 92)">
+    <rect width="500" height="910" rx="28" fill="#F3F3F0"/>
+    <text x="24" y="40" font-family="Noto Sans, sans-serif" font-size="14" font-weight="700" fill="#626860">LIGHT</text>
+    <text x="24" y="88" font-family="Noto Sans, sans-serif" font-size="30" font-weight="700" fill="#202320">Calendar</text>
+    <rect x="324" y="58" width="152" height="50" rx="25" fill="#C5DECB"/>
+    <path d="M348 72h17v18h-17zM351 68v8M362 68v8M348 78h17" fill="none" stroke="#202320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="375" y="89" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">Schedule</text>
+
+    <rect x="24" y="128" width="452" height="54" rx="27" fill="#DFE8DD"/>
+    <rect x="26" y="130" width="224" height="50" rx="25" fill="#FFFFFF"/>
+    <text x="88" y="162" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">Plans</text>
+    <text x="318" y="162" font-family="Noto Sans, sans-serif" font-size="15" fill="#626860">Goals</text>
+
+    <text x="24" y="228" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#202320">General</text>
+    <rect x="24" y="246" width="452" height="144" rx="22" fill="#FFFFFF"/>
+    <circle cx="58" cy="282" r="11" fill="none" stroke="#527359" stroke-width="2"/>
+    <path d="M54 282h8M58 278v8" stroke="#527359" stroke-width="2" stroke-linecap="round"/>
+    <text x="84" y="288" font-family="Noto Sans, sans-serif" font-size="16" fill="#202320">Appearance</text>
+    <path d="M443 278l6 6-6 6" fill="none" stroke="#626860" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="58" cy="350" r="11" fill="none" stroke="#527359" stroke-width="2"/>
+    <path d="M58 343v14M51 350h14" stroke="#527359" stroke-width="2" stroke-linecap="round"/>
+    <text x="84" y="356" font-family="Noto Sans, sans-serif" font-size="16" fill="#202320">Calendar</text>
+    <path d="M443 346l6 6-6 6" fill="none" stroke="#626860" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="24" y="434" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#202320">Today</text>
+    <rect x="24" y="452" width="452" height="54" rx="27" fill="#C5DECB"/>
+    <text x="46" y="486" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">Log an action</text>
+    <path d="M444 472l8 7-8 7" fill="none" stroke="#202320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="24" y="544" font-family="Noto Sans, sans-serif" font-size="13" fill="#626860">A · inline when title and action both fit</text>
+
+    <text x="24" y="600" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#202320">A naturally long title for a</text>
+    <text x="24" y="624" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#202320">focused collection</text>
+    <rect x="24" y="638" width="452" height="52" rx="26" fill="#C5DECB"/>
+    <text x="166" y="671" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">＋  Create a synthetic record</text>
+    <text x="24" y="714" font-family="Noto Sans, sans-serif" font-size="13" fill="#626860">C · full-width action when inline space is insufficient</text>
+
+    <rect x="24" y="728" width="452" height="118" rx="22" fill="#FFFFFF"/>
+    <rect x="42" y="744" width="38" height="38" rx="12" fill="#F3F3F0"/>
+    <path d="M53 753h16v20H53zM56 750v6M66 750v6M53 760h16" fill="none" stroke="#527359" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="92" y="762" font-family="Noto Sans, sans-serif" font-size="16" font-weight="600" fill="#202320">Your care kit is empty.</text>
+    <text x="92" y="784" font-family="Noto Sans, sans-serif" font-size="13" fill="#626860">Add one item when it is useful.</text>
+    <rect x="92" y="800" width="126" height="36" rx="18" fill="#C5DECB"/>
+    <text x="122" y="823" font-family="Noto Sans, sans-serif" font-size="14" font-weight="600" fill="#202320">＋  Add item</text>
+
+    <rect x="16" y="858" width="468" height="44" rx="22" fill="#202320"/>
+    <g fill="#E4EAE4" font-family="Noto Sans, sans-serif" font-size="10" text-anchor="middle">
+      <circle cx="68" cy="877" r="8" fill="#C5DECB"/><path d="M64 877l4-4 4 4v5h-3v-3h-2v3h-3z" fill="#202320"/>
+      <text x="68" y="896">Today</text><text x="164" y="896">Calendar</text><text x="260" y="896">Plans</text><text x="356" y="896">Care</text><text x="452" y="896">Insights</text>
+      <circle cx="164" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="260" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="356" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="452" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/>
+    </g>
+  </g>
+
+  <g transform="translate(556 92)">
+    <rect width="500" height="910" rx="28" fill="#202421"/>
+    <text x="24" y="40" font-family="Noto Sans, sans-serif" font-size="14" font-weight="700" fill="#B3BCB3">DARK</text>
+    <text x="24" y="88" font-family="Noto Sans, sans-serif" font-size="30" font-weight="700" fill="#F4F4ED">Calendar</text>
+    <rect x="324" y="58" width="152" height="50" rx="25" fill="#C5DECB"/>
+    <path d="M348 72h17v18h-17zM351 68v8M362 68v8M348 78h17" fill="none" stroke="#202320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="375" y="89" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">Schedule</text>
+
+    <rect x="24" y="128" width="452" height="54" rx="27" fill="#303630"/>
+    <rect x="26" y="130" width="224" height="50" rx="25" fill="#526353"/>
+    <text x="88" y="162" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#F4F4ED">Plans</text>
+    <text x="318" y="162" font-family="Noto Sans, sans-serif" font-size="15" fill="#B3BCB3">Goals</text>
+
+    <text x="24" y="228" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#F4F4ED">General</text>
+    <rect x="24" y="246" width="452" height="144" rx="22" fill="#303630"/>
+    <circle cx="58" cy="282" r="11" fill="none" stroke="#B5CDB8" stroke-width="2"/>
+    <path d="M54 282h8M58 278v8" stroke="#B5CDB8" stroke-width="2" stroke-linecap="round"/>
+    <text x="84" y="288" font-family="Noto Sans, sans-serif" font-size="16" fill="#F4F4ED">Appearance</text>
+    <path d="M443 278l6 6-6 6" fill="none" stroke="#B3BCB3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="58" cy="350" r="11" fill="none" stroke="#B5CDB8" stroke-width="2"/>
+    <path d="M58 343v14M51 350h14" stroke="#B5CDB8" stroke-width="2" stroke-linecap="round"/>
+    <text x="84" y="356" font-family="Noto Sans, sans-serif" font-size="16" fill="#F4F4ED">Calendar</text>
+    <path d="M443 346l6 6-6 6" fill="none" stroke="#B3BCB3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="24" y="434" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#F4F4ED">Today</text>
+    <rect x="24" y="452" width="452" height="54" rx="27" fill="#C5DECB"/>
+    <text x="46" y="486" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">Log an action</text>
+    <path d="M444 472l8 7-8 7" fill="none" stroke="#202320" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="24" y="544" font-family="Noto Sans, sans-serif" font-size="13" fill="#B3BCB3">A · inline when title and action both fit</text>
+
+    <text x="24" y="600" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#F4F4ED">A naturally long title for a</text>
+    <text x="24" y="624" font-family="Noto Sans, sans-serif" font-size="20" font-weight="600" fill="#F4F4ED">focused collection</text>
+    <rect x="24" y="638" width="452" height="52" rx="26" fill="#C5DECB"/>
+    <text x="166" y="671" font-family="Noto Sans, sans-serif" font-size="15" font-weight="600" fill="#202320">＋  Create a synthetic record</text>
+    <text x="24" y="714" font-family="Noto Sans, sans-serif" font-size="13" fill="#B3BCB3">C · full-width action when inline space is insufficient</text>
+
+    <rect x="24" y="728" width="452" height="118" rx="22" fill="#303630"/>
+    <rect x="42" y="744" width="38" height="38" rx="12" fill="#202421"/>
+    <path d="M53 753h16v20H53zM56 750v6M66 750v6M53 760h16" fill="none" stroke="#B5CDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="92" y="762" font-family="Noto Sans, sans-serif" font-size="16" font-weight="600" fill="#F4F4ED">Your care kit is empty.</text>
+    <text x="92" y="784" font-family="Noto Sans, sans-serif" font-size="13" fill="#B3BCB3">Add one item when it is useful.</text>
+    <rect x="92" y="800" width="126" height="36" rx="18" fill="#C5DECB"/>
+    <text x="122" y="823" font-family="Noto Sans, sans-serif" font-size="14" font-weight="600" fill="#202320">＋  Add item</text>
+
+    <rect x="16" y="858" width="468" height="44" rx="22" fill="#303A34"/>
+    <g fill="#E4EAE4" font-family="Noto Sans, sans-serif" font-size="10" text-anchor="middle">
+      <circle cx="68" cy="877" r="8" fill="#C5DECB"/><path d="M64 877l4-4 4 4v5h-3v-3h-2v3h-3z" fill="#202320"/>
+      <text x="68" y="896">Today</text><text x="164" y="896">Calendar</text><text x="260" y="896">Plans</text><text x="356" y="896">Care</text><text x="452" y="896">Insights</text>
+      <circle cx="164" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="260" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="356" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/><circle cx="452" cy="877" r="7" fill="none" stroke="#E4EAE4" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>

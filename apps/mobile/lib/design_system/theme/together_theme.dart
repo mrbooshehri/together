@@ -115,6 +115,7 @@ abstract final class TogetherTheme {
         ).copyWith(
           surface: surface,
           onSurface: ink,
+          onSurfaceVariant: secondary,
           primary: ink,
           onPrimary: dark
               ? TogetherColors.darkInverseText
@@ -139,6 +140,8 @@ abstract final class TogetherTheme {
       useMaterial3: true,
       brightness: scheme.brightness,
       colorScheme: scheme,
+      iconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+      primaryIconTheme: IconThemeData(color: scheme.onSurface),
       scaffoldBackgroundColor: canvas,
       textTheme: text,
       extensions: [

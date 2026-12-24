@@ -513,6 +513,11 @@ void main() {
       find.byKey(const ValueKey('settings-data-management')),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-about-together')),
+      120,
+      scrollable: settingsScroll,
+    );
     expect(
       find.byKey(const ValueKey('settings-about-together')),
       findsOneWidget,

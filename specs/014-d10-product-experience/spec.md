@@ -240,6 +240,9 @@ As a user, I can move across representative product journeys with consistent nav
 - **I5F-AC-002**: Insights consistency/calendar month navigation changes query the correct selected-calendar period and preserve metric semantics; Reports receives no redesign.
 - **I5G-AC-001**: Full tests, analysis, maintained-source formatting and debug build results are recorded; representative installed runtime flows and safely rendered visuals are reported separately.
 - **I5G-AC-002**: Owner visual acceptance is obtained where explicitly required; no pixel acceptance is claimed from widget tests or hierarchy alone; `FLAG_SECURE` is preserved.
+- **I5G-AC-003**: After owner accepts UX-R10, any additional approved visual corrections remain a bounded continuation of I5.G; the accepted capsule is preserved, and all other surfaces remain unaccepted until their specific owner review.
+- **I5G-AC-004**: Shared dock, segmented tabs, grouped Settings/Appearance, app-wide icon semantics, Schedule action, A/C responsive headers and Care Kit empty state consume approved centralized tokens and are covered by focused synthetic widget/render tests.
+- **I5G-AC-005**: The selected Calendar system is visible in the period heading together with its year; removing duplicate labels does not change canonical dates or calendar arithmetic.
 
 ## Success Criteria
 

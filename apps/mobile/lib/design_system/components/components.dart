@@ -54,25 +54,38 @@ enum TogetherSymbol {
   arrowBack,
   arrowLeft,
   arrowRight,
+  bell,
   calendar,
   calendarHeart,
+  calendarDays,
+  calendarRange,
+  chartNoAxesColumn,
   check,
   chevronRight,
+  clipboardList,
   close,
   copy,
+  database,
   gift,
   globe,
   heart,
+  house,
+  info,
   lightbulb,
   lock,
   mail,
   message,
   more,
+  moon,
+  palette,
+  monitor,
   eye,
   eyeOff,
   pencil,
   plus,
   search,
+  shieldCheck,
+  sun,
   trash,
 }
 
@@ -84,25 +97,38 @@ abstract final class TogetherIconography {
     TogetherSymbol.arrowBack => LucideIcons.arrowLeftDir,
     TogetherSymbol.arrowLeft => LucideIcons.arrowLeft,
     TogetherSymbol.arrowRight => LucideIcons.arrowRight,
+    TogetherSymbol.bell => LucideIcons.bell,
     TogetherSymbol.calendar => LucideIcons.calendar,
     TogetherSymbol.calendarHeart => LucideIcons.calendarHeart,
+    TogetherSymbol.calendarDays => LucideIcons.calendarDays,
+    TogetherSymbol.calendarRange => LucideIcons.calendarRange,
+    TogetherSymbol.chartNoAxesColumn => LucideIcons.chartNoAxesColumn,
     TogetherSymbol.check => LucideIcons.check,
     TogetherSymbol.chevronRight => LucideIcons.chevronRightDir,
+    TogetherSymbol.clipboardList => LucideIcons.clipboardList,
     TogetherSymbol.close => LucideIcons.x,
     TogetherSymbol.copy => LucideIcons.copy,
+    TogetherSymbol.database => LucideIcons.database,
     TogetherSymbol.gift => LucideIcons.gift,
     TogetherSymbol.globe => LucideIcons.globe,
     TogetherSymbol.heart => LucideIcons.heart,
+    TogetherSymbol.house => LucideIcons.house,
+    TogetherSymbol.info => LucideIcons.info,
     TogetherSymbol.lightbulb => LucideIcons.lightbulb,
     TogetherSymbol.lock => LucideIcons.lock,
     TogetherSymbol.mail => LucideIcons.mail,
     TogetherSymbol.message => LucideIcons.messageCircle,
     TogetherSymbol.more => LucideIcons.ellipsis,
+    TogetherSymbol.moon => LucideIcons.moon,
+    TogetherSymbol.palette => LucideIcons.palette,
+    TogetherSymbol.monitor => LucideIcons.monitor,
     TogetherSymbol.eye => LucideIcons.eye,
     TogetherSymbol.eyeOff => LucideIcons.eyeOff,
     TogetherSymbol.pencil => LucideIcons.pencil,
     TogetherSymbol.plus => LucideIcons.plus,
     TogetherSymbol.search => LucideIcons.search,
+    TogetherSymbol.shieldCheck => LucideIcons.shieldCheck,
+    TogetherSymbol.sun => LucideIcons.sun,
     TogetherSymbol.trash => LucideIcons.trash,
   };
 }
@@ -741,18 +767,24 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
       final dark = theme.brightness == Brightness.dark;
       final outerColor =
           trackColor ??
-          Color.alphaBlend(
-            TogetherColors.sage.withValues(alpha: dark ? 0.12 : 0.32),
-            dark ? TogetherColors.darkCanvas : TogetherColors.canvas,
-          );
+          (dark
+              ? TogetherColors.segmentTrackDark
+              : TogetherColors.segmentTrackLight);
       final resolvedSelectedColor =
           selectedColor ??
           (!enabled
               ? theme.colorScheme.surfaceContainerLow
               : dark
-              ? TogetherColors.darkBorder
-              : TogetherColors.surface);
-      final resolvedSelectedForegroundColor = selectedForegroundColor;
+              ? TogetherColors.segmentSelectedDark
+              : TogetherColors.segmentSelectedLight);
+      final resolvedSelectedForegroundColor =
+          selectedForegroundColor ??
+          (dark
+              ? TogetherColors.segmentSelectedForegroundDark
+              : TogetherColors.segmentSelectedForegroundLight);
+      final unselectedForeground = dark
+          ? TogetherColors.segmentUnselectedForegroundDark
+          : TogetherColors.segmentUnselectedForegroundLight;
       final selectedIndex = segments.indexWhere(
         (segment) => segment.value == selected,
       );
@@ -817,9 +849,8 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
                         color: !enabled
                             ? theme.extension<TogetherPalette>()!.secondaryText
                             : isSelected
-                            ? (resolvedSelectedForegroundColor ??
-                                  theme.colorScheme.onSurface)
-                            : theme.extension<TogetherPalette>()!.secondaryText,
+                            ? resolvedSelectedForegroundColor
+                            : unselectedForeground,
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,
@@ -1739,6 +1770,91 @@ class TogetherSectionHeader extends StatelessWidget {
       if (subtitle != null)
         Text(subtitle!, style: Theme.of(context).textTheme.bodyMedium),
     ],
+  );
+}
+
+/// A title with one action using only the approved inline or full-width
+/// responsive arrangements. The title and action retain their natural size.
+class TogetherResponsiveActionHeader extends StatelessWidget {
+  const TogetherResponsiveActionHeader({
+    super.key,
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+    this.actionSymbol,
+    this.actionIcon,
+    this.actionAtEnd = false,
+    this.actionVariant = TogetherButtonVariant.primary,
+    this.titleStyle,
+    this.actionKey,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final TogetherSymbol? actionSymbol;
+  final IconData? actionIcon;
+  final bool actionAtEnd;
+  final TogetherButtonVariant actionVariant;
+  final TextStyle? titleStyle;
+  final Key? actionKey;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = titleStyle ?? Theme.of(context).textTheme.headlineSmall!;
+      final titlePainter = TextPainter(
+        text: TextSpan(text: title, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final actionPainter = TextPainter(
+        text: TextSpan(text: actionLabel, style: TogetherTypography.label),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final iconWidth = actionSymbol == null && actionIcon == null
+          ? 0.0
+          : TogetherIcons.button + TogetherSpacing.x8;
+      final actionWidth = actionPainter.width + iconWidth + 44;
+      final fitsInline =
+          constraints.maxWidth.isFinite &&
+          titlePainter.width + TogetherSpacing.x12 + actionWidth <=
+              constraints.maxWidth;
+      titlePainter.dispose();
+      actionPainter.dispose();
+
+      final heading = Semantics(header: true, child: Text(title, style: style));
+      final action = TogetherButton(
+        key: actionKey,
+        label: actionLabel,
+        onPressed: onAction,
+        variant: actionVariant,
+        leadingSymbol: actionAtEnd ? null : actionSymbol,
+        leading: actionAtEnd ? null : actionIcon,
+        trailingSymbol: actionAtEnd ? actionSymbol : null,
+        trailing: actionAtEnd ? actionIcon : null,
+        fullWidth: !fitsInline,
+      );
+      if (fitsInline) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: TogetherSpacing.x12),
+            action,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          const SizedBox(height: TogetherSpacing.x8),
+          action,
+        ],
+      );
+    },
   );
 }
 

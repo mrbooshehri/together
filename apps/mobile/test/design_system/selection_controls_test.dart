@@ -13,11 +13,18 @@ Widget _app({
   TextDirection direction = TextDirection.ltr,
 }) => MaterialApp(
   theme: theme ?? TogetherTheme.light(),
-  home: Directionality(
-    textDirection: direction,
-    child: Scaffold(
-      body: Center(
-        child: SizedBox(width: width, child: child),
+  darkTheme: theme?.brightness == Brightness.dark ? theme : null,
+  themeMode: theme?.brightness == Brightness.dark
+      ? ThemeMode.dark
+      : ThemeMode.light,
+  home: Theme(
+    data: theme ?? TogetherTheme.light(),
+    child: Directionality(
+      textDirection: direction,
+      child: Scaffold(
+        body: Center(
+          child: SizedBox(width: width, child: child),
+        ),
       ),
     ),
   ),
@@ -29,6 +36,78 @@ Widget _app({
 );
 
 void main() {
+  testWidgets('segmented workspace tokens match light and dark contract', (
+    tester,
+  ) async {
+    for (final (
+          theme,
+          expectedTrack,
+          selectedSurface,
+          selectedText,
+          unselectedText,
+        )
+        in [
+          (
+            TogetherTheme.light(),
+            TogetherColors.segmentTrackLight,
+            TogetherColors.segmentSelectedLight,
+            TogetherColors.segmentSelectedForegroundLight,
+            TogetherColors.segmentUnselectedForegroundLight,
+          ),
+          (
+            TogetherTheme.dark(),
+            TogetherColors.segmentTrackDark,
+            TogetherColors.segmentSelectedDark,
+            TogetherColors.segmentSelectedForegroundDark,
+            TogetherColors.segmentUnselectedForegroundDark,
+          ),
+        ]) {
+      await tester.pumpWidget(
+        _app(
+          theme: theme,
+          child: const TogetherSegmentedControl<String>(
+            selected: 'plans',
+            segments: [
+              TogetherSegmentOption(
+                value: 'plans',
+                label: 'Plans',
+                key: ValueKey('workspace-plans'),
+                selectedKey: ValueKey('workspace-plans-selected'),
+              ),
+              TogetherSegmentOption(value: 'goals', label: 'Goals'),
+            ],
+            onSelected: _ignoreSelection,
+          ),
+        ),
+      );
+      final trackWidget = tester.widget<Container>(
+        find.byKey(const ValueKey('together-segmented-track')),
+      );
+      expect((trackWidget.decoration! as BoxDecoration).color, expectedTrack);
+      final selected = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('workspace-plans-selected')),
+      );
+      expect((selected.decoration! as BoxDecoration).color, selectedSurface);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('workspace-plans')),
+                matching: find.text('Plans'),
+              ),
+            )
+            .style!
+            .color,
+        selectedText,
+      );
+      expect(
+        tester.widget<Text>(find.text('Goals')).style!.color,
+        unselectedText,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('segmented control reports selection and invokes callback', (
     tester,
   ) async {
@@ -314,20 +393,15 @@ void main() {
       expect(
         selectedDecoration.color,
         theme.brightness == Brightness.light
-            ? TogetherColors.surface
-            : TogetherColors.darkBorder,
+            ? TogetherColors.segmentSelectedLight
+            : TogetherColors.segmentSelectedDark,
       );
       final track = tester.widget<Container>(trackFinder);
       expect(
         (track.decoration! as BoxDecoration).color,
-        Color.alphaBlend(
-          TogetherColors.sage.withValues(
-            alpha: theme.brightness == Brightness.dark ? 0.12 : 0.32,
-          ),
-          theme.brightness == Brightness.dark
-              ? TogetherColors.darkCanvas
-              : TogetherColors.canvas,
-        ),
+        theme.brightness == Brightness.dark
+            ? TogetherColors.segmentTrackDark
+            : TogetherColors.segmentTrackLight,
       );
       expect(tester.takeException(), isNull);
     }

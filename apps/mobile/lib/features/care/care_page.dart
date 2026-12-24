@@ -209,19 +209,26 @@ class _CarePageState extends ConsumerState<CarePage> {
               padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
               child: Text('Care.', style: theme.textTheme.displayLarge),
             ),
-            DefaultTabController(
-              length: 3,
-              child: TabBar(
-                tabs: const [
-                  Tab(text: 'Overview'),
-                  Tab(key: ValueKey('care-hub-kit'), text: 'Care kit'),
-                  Tab(key: ValueKey('care-hub-activities'), text: 'Activities'),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
+              child: TogetherSegmentedControl<int>(
+                semanticLabel: 'Care workspace',
+                selected: _workspaceTab,
+                segments: const [
+                  TogetherSegmentOption(value: 0, label: 'Overview'),
+                  TogetherSegmentOption(
+                    value: 1,
+                    label: 'Care kit',
+                    key: ValueKey('care-hub-kit'),
+                  ),
+                  TogetherSegmentOption(
+                    value: 2,
+                    label: 'Activities',
+                    key: ValueKey('care-hub-activities'),
+                  ),
                 ],
-                onTap: (index) => setState(() => _workspaceTab = index),
-                labelColor: theme.colorScheme.onSurface,
-                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-                indicatorColor: theme.colorScheme.primary,
-                dividerColor: theme.colorScheme.outlineVariant,
+                onSelected: (index) => setState(() => _workspaceTab = index),
+                animateSelection: true,
               ),
             ),
             Expanded(

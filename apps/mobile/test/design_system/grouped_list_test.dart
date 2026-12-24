@@ -78,6 +78,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
+          darkTheme: theme.brightness == Brightness.dark ? theme : null,
+          themeMode: theme.brightness == Brightness.dark
+              ? ThemeMode.dark
+              : ThemeMode.light,
           home: Scaffold(
             body: TogetherGroupedListCard(
               children: const [Text('First'), Text('Second')],
@@ -89,6 +93,49 @@ void main() {
       expect(divider.color, isNotNull);
       expect(divider.color!.a, lessThan(1));
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('groups can use spaced rows without dividers and themed icons', (
+    tester,
+  ) async {
+    for (final (theme, expectedIcon) in [
+      (TogetherTheme.light(), TogetherColors.groupedIconLight),
+      (TogetherTheme.dark(), TogetherColors.groupedIconDark),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          darkTheme: theme.brightness == Brightness.dark ? theme : null,
+          themeMode: theme.brightness == Brightness.dark
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          home: Scaffold(
+            body: Theme(
+              data: theme,
+              child: TogetherGroupedSection(
+                title: 'General',
+                showDividers: false,
+                rows: [
+                  TogetherGroupedRow.destination(
+                    title: 'Appearance',
+                    leading: const Icon(Icons.palette_outlined),
+                    onTap: () {},
+                  ),
+                  TogetherGroupedRow.destination(
+                    title: 'Calendar',
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Divider), findsNothing);
+      final icon = find.byIcon(Icons.palette_outlined);
+      expect(IconTheme.of(tester.element(icon)).color, expectedIcon);
     }
   });
 

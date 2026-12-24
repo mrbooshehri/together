@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 
+import "../design_system/components/components.dart";
 import "../l10n/app_localizations.dart";
 
 enum AppDestination {
@@ -12,6 +13,13 @@ enum AppDestination {
   const AppDestination(this.path, this.icon);
   final String path;
   final IconData icon;
+  TogetherSymbol get symbol => switch (this) {
+    today => TogetherSymbol.house,
+    calendar => TogetherSymbol.calendarDays,
+    plans => TogetherSymbol.clipboardList,
+    care => TogetherSymbol.heart,
+    insights => TogetherSymbol.chartNoAxesColumn,
+  };
   String label(AppLocalizations s) => switch (this) {
     today => s.navToday,
     calendar => s.navCalendar,

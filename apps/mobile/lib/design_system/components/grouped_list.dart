@@ -12,9 +12,14 @@ import 'components.dart'
 /// A compact collection of related rows. The parent owns the 12 dp gap
 /// between this card and adjacent standalone cards.
 class TogetherGroupedListCard extends StatelessWidget {
-  const TogetherGroupedListCard({super.key, required this.children});
+  const TogetherGroupedListCard({
+    super.key,
+    required this.children,
+    this.showDividers = true,
+  });
 
   final List<Widget> children;
+  final bool showDividers;
 
   @override
   Widget build(BuildContext context) => TogetherCard(
@@ -23,7 +28,7 @@ class TogetherGroupedListCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var index = 0; index < children.length; index++) ...[
-          if (index > 0)
+          if (showDividers && index > 0)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 56),
               child: Divider(
@@ -50,12 +55,14 @@ class TogetherGroupedSection extends StatelessWidget {
     required this.rows,
     this.subtitle,
     this.trailing,
+    this.showDividers = true,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final List<Widget> rows;
+  final bool showDividers;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -67,7 +74,7 @@ class TogetherGroupedSection extends StatelessWidget {
         trailing: trailing,
       ),
       const SizedBox(height: TogetherSpacing.x12),
-      TogetherGroupedListCard(children: rows),
+      TogetherGroupedListCard(showDividers: showDividers, children: rows),
     ],
   );
 }
@@ -170,7 +177,16 @@ class TogetherGroupedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final destructive = kind == TogetherGroupedRowKind.destructive;
+    final dark = theme.brightness == Brightness.dark;
     final color = destructive ? theme.colorScheme.error : null;
+    final iconColor = destructive
+        ? theme.colorScheme.error
+        : (dark
+              ? TogetherColors.groupedIconDark
+              : TogetherColors.groupedIconLight);
+    final chevronColor = dark
+        ? TogetherColors.rowChevronDark
+        : TogetherColors.rowChevronLight;
     final needsAction = switch (kind) {
       TogetherGroupedRowKind.destination ||
       TogetherGroupedRowKind.setting ||
@@ -182,10 +198,7 @@ class TogetherGroupedRow extends StatelessWidget {
     final trailingWidget =
         trailing ??
         (kind == TogetherGroupedRowKind.destination
-            ? Icon(
-                Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant,
-              )
+            ? Icon(Icons.chevron_right_rounded, color: chevronColor)
             : null);
 
     return Semantics(
@@ -206,7 +219,7 @@ class TogetherGroupedRow extends StatelessWidget {
                 children: [
                   if (leading != null) ...[
                     IconTheme(
-                      data: IconThemeData(color: color),
+                      data: IconThemeData(color: iconColor),
                       child: leading!,
                     ),
                     const SizedBox(width: TogetherSpacing.x12),

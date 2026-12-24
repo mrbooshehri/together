@@ -44,6 +44,75 @@ void main() {
     expect(count, 1);
   });
 
+  testWidgets('responsive action header uses inline and full-width layouts', (
+    tester,
+  ) async {
+    var actions = 0;
+    tester.view.physicalSize = const Size(600, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      app(
+        SizedBox(
+          width: 552,
+          child: TogetherResponsiveActionHeader(
+            title: 'Calendar',
+            actionLabel: 'Schedule',
+            actionSymbol: TogetherSymbol.calendarRange,
+            actionKey: const ValueKey('responsive-action'),
+            onAction: () => actions++,
+          ),
+        ),
+      ),
+    );
+    expect(
+      (tester.getCenter(find.text('Calendar')).dy -
+              tester
+                  .getCenter(find.byKey(const ValueKey('responsive-action')))
+                  .dy)
+          .abs(),
+      lessThan(24),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('responsive-action'))).width,
+      lessThan(552),
+    );
+    await tester.tap(find.text('Schedule'));
+    expect(actions, 1);
+
+    tester.view.physicalSize = const Size(320, 800);
+    await tester.pumpWidget(
+      app(
+        SizedBox(
+          width: 272,
+          child: TogetherResponsiveActionHeader(
+            title: 'A naturally long page heading',
+            actionLabel: 'Create a synthetic record',
+            actionSymbol: TogetherSymbol.plus,
+            actionKey: const ValueKey('responsive-action-stacked'),
+            onAction: () => actions++,
+          ),
+        ),
+      ),
+    );
+    final stackedAction = tester.widget<TogetherButton>(
+      find.byKey(const ValueKey('responsive-action-stacked')),
+    );
+    expect(stackedAction.fullWidth, isTrue);
+    expect(find.text('A naturally long page heading'), findsOneWidget);
+    expect(find.text('Create a synthetic record'), findsOneWidget);
+    expect(
+      tester
+          .getTopLeft(find.byKey(const ValueKey('responsive-action-stacked')))
+          .dy,
+      greaterThan(
+        tester.getTopLeft(find.text('A naturally long page heading')).dy,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('compact Add button keeps a consistent labeled plus target', (
     tester,
   ) async {

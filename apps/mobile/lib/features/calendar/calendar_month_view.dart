@@ -254,10 +254,8 @@ class _MonthHeader extends StatelessWidget {
         children: [
           Text(
             dateSystem == CalendarDateSystem.gregorian
-                ? DateFormat.MMMM().format(displayed)
-                : JalaliCalendar.monthNames[JalaliDate.fromGregorian(displayed)
-                          .month -
-                      1],
+                ? DateFormat('MMMM yyyy').format(displayed)
+                : '${JalaliCalendar.monthNames[JalaliDate.fromGregorian(displayed).month - 1]} ${JalaliDate.fromGregorian(displayed).year}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           TogetherPeriodNavigator(

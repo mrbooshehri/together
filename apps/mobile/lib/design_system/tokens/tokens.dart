@@ -43,7 +43,23 @@ abstract final class TogetherColors {
       calendarNavIconDark = Color(0xFFE4EAE4),
       navigationDockDark = Color(0xFF303A34),
       navigationDockOutlineDark = Color(0xFF495149),
-      navigationDockInactiveDark = Color(0xFFE4EAE4);
+      navigationDockInactiveDark = Color(0xFFE4EAE4),
+      navigationDockLight = Color(0xFF202320),
+      navigationDockSelected = Color(0xFFC5DECB),
+      navigationDockSelectedForeground = Color(0xFF202320),
+      navigationDockInactive = Color(0xFFE4EAE4),
+      segmentTrackLight = Color(0xFFDFE8DD),
+      segmentTrackDark = Color(0xFF303630),
+      segmentSelectedLight = Color(0xFFFFFFFF),
+      segmentSelectedDark = Color(0xFF526353),
+      segmentSelectedForegroundLight = Color(0xFF202320),
+      segmentSelectedForegroundDark = Color(0xFFF4F4ED),
+      segmentUnselectedForegroundLight = Color(0xFF626860),
+      segmentUnselectedForegroundDark = Color(0xFFB3BCB3),
+      groupedIconLight = Color(0xFF527359),
+      groupedIconDark = Color(0xFFB5CDB8),
+      rowChevronLight = Color(0xFF626860),
+      rowChevronDark = Color(0xFFB3BCB3);
   // Accessible text variant of the approved muted color on light surfaces.
   static const lightSecondaryText = Color(0xFF626860);
   // Active control outlines use existing approved secondary text colors to

@@ -37,7 +37,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
-    await tester.tap(find.text('Add first item'));
+    await tester.tap(find.text('Add item'));
     await tester.pumpAndSettle();
     final name = find.byKey(const ValueKey('inventory-name'));
     await tester.enterText(name, 'Synthetic inventory draft');
@@ -75,7 +75,8 @@ void main() {
     await tapCareKitEntry(tester);
     await tester.pumpAndSettle();
     expect(find.text('Your care kit is empty.'), findsOneWidget);
-    expect(find.text('Add first item'), findsOneWidget);
+    expect(find.text('Add item'), findsOneWidget);
+    expect(find.text('The essentials.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

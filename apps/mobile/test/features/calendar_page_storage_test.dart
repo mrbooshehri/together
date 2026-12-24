@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(
-      label: 'November',
+      label: 'November 2026',
       first: DateTime(2026, 10, 26),
       last: DateTime(2026, 12, 6),
       weeks: 6,
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(
-      label: 'December',
+      label: 'December 2026',
       first: DateTime(2026, 11, 30),
       last: DateTime(2027, 1, 3),
       weeks: 5,
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(
-      label: 'November',
+      label: 'November 2026',
       first: DateTime(2026, 10, 26),
       last: DateTime(2026, 12, 6),
       weeks: 6,
@@ -95,21 +95,21 @@ void main() {
     await tester.pumpAndSettle();
     await _move(tester, Icons.chevron_right);
     _expectMonth(
-      label: 'December',
+      label: 'December 2026',
       first: DateTime(2026, 11, 30),
       last: DateTime(2027, 1, 3),
       weeks: 5,
     );
     await _move(tester, Icons.chevron_left);
     _expectMonth(
-      label: 'November',
+      label: 'November 2026',
       first: DateTime(2026, 10, 26),
       last: DateTime(2026, 12, 6),
       weeks: 6,
     );
     await _move(tester, Icons.chevron_right, 3);
     _expectMonth(
-      label: 'February',
+      label: 'February 2027',
       first: DateTime(2027, 2, 1),
       last: DateTime(2027, 2, 28),
       weeks: 4,
@@ -117,7 +117,7 @@ void main() {
     expect(_day(DateTime(2027, 3, 1)), findsNothing);
     await _move(tester, Icons.chevron_right, 12);
     _expectMonth(
-      label: 'February',
+      label: 'February 2028',
       first: DateTime(2028, 1, 31),
       last: DateTime(2028, 3, 5),
       weeks: 5,
@@ -144,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(
-      label: 'February',
+      label: 'February 2028',
       first: DateTime(2028, 1, 31),
       last: DateTime(2028, 3, 5),
       weeks: 5,
@@ -159,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(
-      label: 'March',
+      label: 'March 2028',
       first: DateTime(2028, 2, 28),
       last: DateTime(2028, 4, 2),
       weeks: 5,
@@ -259,7 +259,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.state<ScrollableState>(scrollable).position.pixels, before);
     _expectMonth(
-      label: 'November',
+      label: 'November 2026',
       first: DateTime(2026, 10, 26),
       last: DateTime(2026, 12, 6),
       weeks: 6,

@@ -1171,72 +1171,70 @@ final class SettingsPage extends StatelessWidget {
           Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
           const SizedBox(height: TogetherSpacing.x24),
           TogetherGroupedSection(
-            title: 'Personalization',
+            title: 'General',
+            showDividers: false,
             rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-appearance'),
                 title: 'Appearance',
-                leading: const Icon(Icons.palette_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.palette),
                 onTap: onAppearance,
+              ),
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-calendar'),
+                title: 'Calendar',
+                leading: const TogetherSymbolIcon(TogetherSymbol.calendarDays),
+                onTap: onCalendar,
+              ),
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-notifications'),
+                title: 'Notifications',
+                leading: const TogetherSymbolIcon(TogetherSymbol.bell),
+                onTap: onNotifications,
               ),
             ],
           ),
           const SizedBox(height: TogetherSpacing.x16),
           TogetherGroupedSection(
             title: 'Care',
+            showDividers: false,
             rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-cycle'),
                 title: 'Cycle settings',
-                leading: const Icon(Icons.calendar_today_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.calendarHeart),
                 onTap: onCycleSettings,
               ),
             ],
           ),
           const SizedBox(height: TogetherSpacing.x16),
           TogetherGroupedSection(
-            title: 'Privacy & security',
+            title: 'Privacy & data',
+            showDividers: false,
             rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-privacy-security'),
                 title: 'Privacy & security',
-                leading: const Icon(Icons.shield_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.shieldCheck),
                 onTap: onPrivacySecurity,
               ),
-            ],
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherGroupedSection(
-            title: 'Notifications & calendar',
-            rows: [
-              TogetherGroupedRow.destination(
-                key: const ValueKey('settings-notifications'),
-                title: 'Notifications',
-                leading: const Icon(Icons.notifications_outlined),
-                onTap: onNotifications,
-              ),
-              TogetherGroupedRow.destination(
-                key: const ValueKey('settings-calendar'),
-                title: 'Calendar',
-                leading: const Icon(Icons.calendar_month_outlined),
-                onTap: onCalendar,
-              ),
-            ],
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherGroupedSection(
-            title: 'Data & information',
-            rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-data-management'),
                 title: 'Data management',
-                leading: const Icon(Icons.storage_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.database),
                 onTap: onDataManagement,
               ),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherGroupedSection(
+            title: 'Information',
+            showDividers: false,
+            rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-about-together'),
                 title: 'About Together',
-                leading: const Icon(Icons.info_outline_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.info),
                 onTap: onAboutTogether,
               ),
             ],

@@ -13,9 +13,7 @@ void main() {
       await tester.pumpWidget(_app(storage));
       await tester.pumpAndSettle();
 
-      expect(find.text('Jalali'), findsOneWidget);
-      expect(find.text('1405'), findsOneWidget);
-      expect(find.text('Farvardin'), findsOneWidget);
+      expect(find.text('Farvardin 1405'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('calendar-jalali-day-1405-1-1')),
         findsOneWidget,
@@ -43,14 +41,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(storage.value, 'jalali');
-    expect(find.text('Farvardin'), findsOneWidget);
+    expect(find.text('Farvardin 1405'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(_app(storage));
     await tester.pumpAndSettle();
 
-    expect(find.text('1405'), findsOneWidget);
-    expect(find.text('Farvardin'), findsOneWidget);
+    expect(find.text('Farvardin 1405'), findsOneWidget);
   });
 
   testWidgets('storage failures leave Gregorian Calendar usable', (
@@ -63,7 +60,7 @@ void main() {
     await tester.pumpWidget(_app(storage));
     await tester.pumpAndSettle();
 
-    expect(find.text('March'), findsOneWidget);
+    expect(find.text('March 2026'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('calendar-settings')));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -74,7 +71,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Farvardin'), findsOneWidget);
+    expect(find.text('Farvardin 1405'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

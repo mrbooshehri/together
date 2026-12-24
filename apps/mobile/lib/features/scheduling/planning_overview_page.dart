@@ -41,9 +41,8 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
 }
 
 final class PlanningOverviewPageState
-    extends ConsumerState<PlanningOverviewPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _workspaceController;
+    extends ConsumerState<PlanningOverviewPage> {
+  int _workspaceTab = 0;
   final TextEditingController _searchController = TextEditingController();
   final Map<UuidV4, GlobalKey> _planCardKeys = {};
   _PlanTypeFilter _typeFilter = _PlanTypeFilter.all;
@@ -53,15 +52,8 @@ final class PlanningOverviewPageState
   UuidV4? _scheduledRevealPlanId;
 
   @override
-  void initState() {
-    super.initState();
-    _workspaceController = TabController(length: 2, vsync: this);
-  }
-
-  @override
   void dispose() {
     _searchController.dispose();
-    _workspaceController.dispose();
     super.dispose();
   }
 
@@ -92,20 +84,30 @@ final class PlanningOverviewPageState
               padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
               child: Text('Planning', style: theme.textTheme.displayLarge),
             ),
-            TabBar(
-              controller: _workspaceController,
-              tabs: const [
-                Tab(text: 'Plans'),
-                Tab(text: 'Goals'),
-              ],
-              labelColor: theme.colorScheme.onSurface,
-              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-              indicatorColor: theme.colorScheme.primary,
-              dividerColor: theme.colorScheme.outlineVariant,
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
+              child: TogetherSegmentedControl<int>(
+                semanticLabel: 'Planning workspace',
+                selected: _workspaceTab,
+                segments: const [
+                  TogetherSegmentOption(
+                    value: 0,
+                    label: 'Plans',
+                    key: ValueKey('planning-workspace-plans'),
+                  ),
+                  TogetherSegmentOption(
+                    value: 1,
+                    label: 'Goals',
+                    key: ValueKey('planning-workspace-goals'),
+                  ),
+                ],
+                onSelected: (index) => setState(() => _workspaceTab = index),
+                animateSelection: true,
+              ),
             ),
             Expanded(
-              child: TabBarView(
-                controller: _workspaceController,
+              child: IndexedStack(
+                index: _workspaceTab,
                 children: [
                   ListView(
                     key: const PageStorageKey<String>('planning-overview'),
@@ -190,26 +192,15 @@ final class PlanningOverviewPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TogetherSectionHeader(
-          title: 'Your plans',
-          trailing: Semantics(
-            label: '${plans.length} ${plans.length == 1 ? 'plan' : 'plans'}',
-            child: TogetherPill(
-              label: '${plans.length}',
-              style: TogetherPillStyle.care,
-            ),
-          ),
-        ),
-        const SizedBox(height: TogetherSpacing.x12),
-        if (plans.isNotEmpty)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TogetherButton(
-              key: const ValueKey('planning-new-plan'),
-              label: 'New plan',
-              leading: Icons.add_rounded,
-              onPressed: _openPlanTypeSelection,
-            ),
+        if (plans.isEmpty)
+          const TogetherSectionHeader(title: 'Your plans')
+        else
+          TogetherResponsiveActionHeader(
+            title: 'Your plans',
+            actionLabel: 'New plan',
+            actionSymbol: TogetherSymbol.plus,
+            actionKey: const ValueKey('planning-new-plan'),
+            onAction: _openPlanTypeSelection,
           ),
         if (plans.isNotEmpty) ...[
           const SizedBox(height: TogetherSpacing.x8),

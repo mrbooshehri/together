@@ -492,7 +492,12 @@ void main() {
     );
     expect(find.text('Plans'), findsOneWidget);
     expect(find.byTooltip('Quick actions'), findsNothing);
-    expect(find.byKey(const ValueKey('navigation-dock-surface')), findsNothing);
+    final dockSurface = find.byKey(const ValueKey('navigation-dock-surface'));
+    expect(dockSurface, findsOneWidget);
+    expect(
+      tester.widget<Material>(dockSurface).color,
+      TogetherColors.navigationDockLight,
+    );
     appearance.value = ThemeMode.dark;
     await tester.pumpAndSettle();
     expect(
@@ -509,11 +514,13 @@ void main() {
           .widget<Icon>(
             find.descendant(
               of: dock,
-              matching: find.byIcon(AppDestination.calendar.icon),
+              matching: find.byIcon(
+                TogetherIconography.of(AppDestination.calendar.symbol),
+              ),
             ),
           )
           .color,
-      Theme.of(tester.element(dock)).colorScheme.onSurfaceVariant,
+      TogetherColors.navigationDockInactive,
     );
     expect(
       tester
@@ -522,15 +529,17 @@ void main() {
           )
           .style!
           .color,
-      Theme.of(tester.element(dock)).colorScheme.onSurface,
+      TogetherColors.navigationDockInactive,
     );
     final selectedToday = find.descendant(
       of: dock,
-      matching: find.byIcon(AppDestination.today.icon),
+      matching: find.byIcon(
+        TogetherIconography.of(AppDestination.today.symbol),
+      ),
     );
     expect(
       tester.widget<Icon>(selectedToday).color,
-      Theme.of(tester.element(dock)).colorScheme.onSecondaryContainer,
+      TogetherColors.navigationDockSelectedForeground,
     );
     expect(tester.getSize(divider).height, 18);
     expect(tester.takeException(), isNull);

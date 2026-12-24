@@ -159,7 +159,7 @@ void main() {
       await tester.tap(find.text('Year'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('12 months'), findsOneWidget);
+      expect(find.text('2026 · 12 months'), findsOneWidget);
       expect(find.text('The year ahead'), findsNothing);
       const demo = bool.fromEnvironment('SHOW_CALENDAR_DEMO');
       expect(find.text('0 events'), findsNWidgets(demo ? 11 : 12));

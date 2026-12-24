@@ -367,7 +367,7 @@ void main() {
 
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('3'), findsNothing);
     expect(find.text('A little walk'), findsOneWidget);
     expect(find.text('A future celebration'), findsOneWidget);
     expect(find.text('An older unclassified plan'), findsOneWidget);
@@ -430,7 +430,10 @@ void main() {
     await tester.pumpWidget(_app(application, dark: true, textScale: 1.8));
     await tester.pumpAndSettle();
     expect(find.text('Planning'), findsOneWidget);
-    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
+    expect(
+      find.byKey(const ValueKey('planning-workspace-plans')),
+      findsOneWidget,
+    );
     expect(find.text('Unclassified'), findsOneWidget);
     expect(tester.takeException(), isNull);
     final specialFilter = find.byKey(const ValueKey('planning-filter-special'));

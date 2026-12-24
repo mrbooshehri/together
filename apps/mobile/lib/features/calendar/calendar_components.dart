@@ -5,25 +5,18 @@ import '../../domain/calendar_source.dart';
 export 'calendar_event_details.dart';
 
 import '../../design_system/design_system.dart';
-import '../../domain/jalali_calendar.dart';
 import 'calendar_category.dart';
 
 class CalendarModeControls extends StatelessWidget {
   const CalendarModeControls({
     super.key,
-    required this.year,
     required this.yearView,
-    required this.dateSystem,
     required this.onYearViewChanged,
-    required this.onDateSystemChanged,
     required this.onOpenSettings,
   });
 
-  final int year;
   final bool yearView;
-  final CalendarDateSystem dateSystem;
   final ValueChanged<bool> onYearViewChanged;
-  final ValueChanged<CalendarDateSystem> onDateSystemChanged;
   final VoidCallback onOpenSettings;
 
   @override
@@ -44,19 +37,6 @@ class CalendarModeControls extends StatelessWidget {
             ],
             onSelected: onYearViewChanged,
           ),
-        ),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text('$year', style: Theme.of(context).textTheme.labelMedium),
-            Text(
-              dateSystem == CalendarDateSystem.gregorian
-                  ? 'Gregorian'
-                  : 'Jalali',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
         ),
         IconButton(
           key: const ValueKey('calendar-settings'),

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G — Integrated verification and owner review
+**Active package:** D10.6.I5.G — Owner visual acceptance corrections
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G implementation, regression and runtime evidence complete; owner visual acceptance remains pending
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; UX-R10 owner-accepted; G corrections implemented and host-render tested; focused owner visual review remains pending
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -120,7 +120,9 @@ H1 found **42 stable modal surface groups**, including shared selection/picker f
 
 The explicit authorization in the current owner request accepts the approved decision register and UX constitution as normative. DD-01 through DD-13 and the additional direct-open rule for Quick Actions → Create reminder take precedence over older candidate concepts. This acceptance does not waive later visual review or any D0–D9 security/persistence boundary.
 
-## D10.6.A acceptance criteria
+## D10.6.A acceptance criteria — historical before I2–I4 Concept C supersession
+
+This table preserves the original D10.6.A execution record. Its four-root and global Quick Actions counts were superseded by the later owner-approved five-root, no-global-FAB architecture. Current shell behavior and evidence are recorded in the I5 owner-correction section below.
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
@@ -196,21 +198,38 @@ The explicit authorization in the current owner request accepts the approved dec
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| I5G-AC-001 Full Flutter regression | **Pass** | `flutter test` passed **941 tests, 0 failures**. The first current run exposed five failures: two Today fixture assertions queried content before scrolling after the day-first layout; two Cycle fixture strings expected the old long date format; and the 320 dp/2× Planning route overflowed because the five-destination dock changed to two rows. Tests now follow the selected date format/scroll state. The dock stays one equally divided row and lets labels wrap, clearing the overflow without shrinking type or truncating labels. |
-| I5G-AC-002 Analysis, maintained-source formatting and diff checks | **Pass** | `flutter analyze` reported no issues. `dart format --output=none --set-exit-if-changed lib test` checked **259 files, 0 changes**. `git diff --check` passes. |
-| I5G-AC-003 Normal debug APK | **Pass** | `flutter build apk --debug --flavor together` built `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. The pinned SQLCipher source signatures/manifest were verified and matching native libraries reused. Flutter emitted existing Kotlin Gradle migration and Android SDK XML version warnings; build succeeded. |
-| I5G-AC-004 Installed runtime and owner-state preservation | **Pass, safe UI/hierarchy** | Managed hot reload completed. On `emulator-5554`, read-only Android accessibility hierarchy showed the Settings → Privacy Back route, the Your Space return path, and the Today root. Actual taps returned through Your Space to Today and selected Plans; the Planning collection loaded with its empty state. Five root targets had equal 195 px bounds at the current 1080 px runtime width; no dock remained in the Settings/Your Space secondary paths. `dev.together.together` remained installed, Jalali remained selected, and no records, permissions, lock state or preference values were changed. FLAG_SECURE remained enabled; no installed-app screenshot was taken. |
-| I5G-AC-005 UX-R10 safe visual comparison | **Evidence supplied; owner acceptance pending** | `docs/design/evidence/d10i5-uxr10/period-capsule-comparison.svg` and `.png` provide a source-derived vector comparison in light and dark. Canvas and card colors were sampled from temporary synthetic host-widget captures of the actual shared component; exact source dimensions and touch targets are labeled. This is not an installed-app pixel capture or owner visual acceptance. |
+| I5G-AC-001 Full Flutter regression | **Pass** | The current complete `flutter test` run passed **945 tests, 0 failures**. The first run after the heading refinement exposed seven stale assertions that expected separate calendar-system labels, month-only titles or a year-only count; assertions now check the selected-calendar month and year together. No product behavior assertion was weakened. |
+| I5G-AC-002 Analysis, maintained-source formatting and diff checks | **Pass** | `flutter analyze` reported no issues. `dart format --output=none --set-exit-if-changed lib test` checked **260 files, 0 changes**. `git diff --check` passes. |
+| I5G-AC-003 Normal debug APK | **Pass** | `flutter build apk --debug --flavor together` built `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. The pinned SQLCipher source signatures/manifest were verified and matching native libraries reused. The existing Kotlin Gradle migration warning did not block the build. |
+| I5G-AC-004 Installed runtime and owner-state preservation | **Pass, safe UI/hierarchy** | Managed hot reload/restart on the existing installed Together app exposed current Dart UI. Actual taps verified Calendar → Schedule → Android Back, Plans → Goals, Care → Care Kit → Activities, Your Space → Settings → Appearance. Accessibility hierarchy confirmed five root destinations, rounded shared-workspace control semantics, one Care Kit empty-state Add item action, exact Settings groups and System/Light/Dark options with the existing System selection. The app remained installed, Jalali/appearance selections and granted Calendar/notification permissions were unchanged, and the Android window retained `SECURE`; no records or preferences were changed and no screenshot was taken. |
+| I5G-AC-005 UX-R10 safe visual comparison | **Owner accepted; implementation preserved** | The owner has inspected the installed recessed Calendar period capsule and accepted it. This correction pass does not alter it. The prior source-derived light/dark comparison remains archived as supporting evidence, not installed-app pixel evidence. |
 | I5G-AC-006 UX-R01–R19 and accepted boundaries | **Pass at implementation/test/runtime evidence boundary** | I5.F's feedback traceability remains authoritative; I5.G closes the responsive dock evidence for UX-R01 and records UX-R10's visual-review boundary. UX-R20 remains proposed D11. No feature owner, security gate or production behavior changed. |
 
-I5.G is ready for owner review but is **not visually accepted** until the owner reviews the supplied light/dark UX-R10 board. This specific approval is the remaining I5 boundary. Do not equate host tests, vector rendering or accessibility hierarchy with installed-app pixel acceptance.
+UX-R10 is visually accepted. The owner has not yet accepted the remaining I5 correction surfaces; see the latest correction execution below. Host tests, vector rendering and accessibility hierarchy do not replace installed-app visual acceptance.
+
+## Latest owner visual correction execution — D10.6.I5.G (2026-12-24)
+
+The owner accepted the UX-R10 recessed Calendar period capsule after inspecting the installed application. That acceptance is preserved; its implementation and appearance were not changed in this correction pass. The rest of I5 visual acceptance remains open until the owner reviews the corrected surfaces below.
+
+| Correction | Status | Focused evidence |
+|---|---|---|
+| Floating dock presentation | **Implemented; host-rendered, focused-tested and runtime hierarchy checked** | The root dock is one rounded floating capsule with five equal targets, approved light/dark surface/icon tokens and no opaque full-width panel. Shell `SafeArea` reserves dock clearance; global FAB remains absent. Existing navigation, large-text and no-overflow tests remain. Owner visual acceptance is pending. |
+| Plans/Goals and Care tabs | **Implemented; host-rendered and interaction-tested** | Both workspaces reuse `TogetherSegmentedControl` with shared rounded track and selected-surface tokens; selection stays in place and retains child workspaces. |
+| Calendar Schedule and selected period title | **Implemented; focused-tested** | Schedule is a sage-filled `TogetherButton` in the shared adaptive A/C header, with the calendar-range icon. Month and year headings identify the selected calendar period directly. The accepted UX-R10 period capsule was untouched. |
+| Hierarchical Settings and Appearance | **Implemented; focused-tested** | Exact General, Care, Privacy & data, and Information groups; ordinary rows have spacing without dividers. Appearance uses System/Light/Dark selectable rows with icons and selected check while retaining the existing preference provider. |
+| Shared dark-mode icons | **Implemented; focused-tested** | Global `onSurfaceVariant` and grouped-row icon/chevron rendering use semantic light/dark foregrounds. Pastel category/gradient semantic colors remain unchanged. |
+| Responsive actions, Care Kit, counts and section navigation | **Implemented; focused-tested** | Shared header selects only inline A or full-width C from measured title/action space. Plans and Care Kit use one contextual create action; empty Care Kit no longer repeats Add actions or introductory copy. Decorative plan count removed; Today’s Agenda/Calendar actions use explicit button affordances. |
+| Safe synthetic visual comparison | **Host render and source-derived board supplied; installed pixels unavailable** | `apps/mobile/test/design_system/d10_i5_visual_review_test.dart` renders the actual shared widgets, dock, A/C action layouts, segmented control and grouped rows in light/dark themes and creates golden fixtures. Widget-test font fallback renders text as blocks, so those goldens are machine regression artifacts, not owner typography boards. `docs/design/evidence/d10i5g/owner-review-components.svg` is a readable source-derived illustration mapped to exact approved tokens. `FLAG_SECURE` stayed enabled; no app screenshot was taken. |
+| Owner visual acceptance | **Pending** | Please inspect the corrected installed surfaces: root dock, Plans and Care workspace tabs, Calendar Schedule header, Settings groups and Appearance rows, in both appearances where convenient. No I5/D10.7 visual acceptance is claimed until this focused review is complete. |
+
+Focused Flutter verification after these changes: **122 tests passed, zero failures** across shared components, selection controls, grouped rows, Calendar/Jalali periods, Care Kit, Planning, shell, overlays and existing visual-theme regressions. Final checks: complete suite **945/945**, clean analysis, 260 Dart files format-checked with no changes, debug APK built, and safe existing-app UI/hierarchy navigation verified. Host render and hierarchy do not replace owner visual acceptance. Production persistence and normal notification delivery remain gated; D10.7 stays open for its existing Cycle runtime, TalkBack and final integrated acceptance requirements.
 
 ## D10.7 integrated UX acceptance status
 
 | Criterion group | Status | Evidence / limitation |
 |---|---|---|
-| Full Flutter regression | **Pass, current I5 suite** | The current complete host suite passed **941 tests, 0 failures**. Earlier D10 runs at 927 remain historical evidence. The latest failures and root-cause corrections are listed under I5G-AC-001. |
-| Analysis, Dart formatting and diff checks | **Pass, current I5 suite** | `flutter analyze` reported no issues; `dart format --output=none --set-exit-if-changed lib test` checked 259 files with 0 changes; `git diff --check` passed. |
+| Full Flutter regression | **Pass, current I5 suite** | The current complete host suite passed **945 tests, 0 failures**. Earlier D10 runs at 927 and 941 remain historical evidence. The latest stale period-label assertions and correction are listed under I5G-AC-001. |
+| Analysis, Dart formatting and diff checks | **Pass, current I5 suite** | `flutter analyze` reported no issues; `dart format --output=none --set-exit-if-changed lib test` checked 260 files with 0 changes; `git diff --check` passed. |
 | Debug and release-mode APK builds | **Debug pass; release evidence historical** | Current `flutter build apk --debug --flavor together` succeeded. The release-mode artifact from the prior accepted build boundary used development signing and was not installed or distributed; no new release build was required by I5.G. |
 | Installed app and shell/navigation | **Pass at existing accepted and current empty-state boundaries** | Final managed reload completed (56 libraries reloaded, no exception). ADB hierarchy confirmed installed package `dev.together.together`, root dock on the returned Care root, and no dock/FAB on Planning/Settings. Actual tap flow opened Simple Plan and its equal-width Cancel/Save footer; cancel returned to Planning with 0 plans. Current runtime also opened Calendar settings, Care and grouped Your Space/Settings without changing controls. Earlier accepted A/B/C/F runtime evidence remains reusable. |
 | Eight integrated journeys and Cycle runtime states | **Partial / unverified for Cycle records** | J1–J7 retain accepted D0–D9 and D10.6 test/runtime evidence, mapped below. J8’s Care-owned optional Cycle routes and privacy lifecycle remain source/test-backed, but no runtime consent/record fixture was used because that would change the owner’s Cycle setting; record/visible/concealed/history/deletion runtime states remain unverified. |
@@ -241,7 +260,7 @@ I5.G is ready for owner review but is **not visually accepted** until the owner 
 |---|---|---|
 | UX-001 / DS-01 Calendar control hierarchy | Compact Month/Year toolbar; Calendar settings owns date-system/source controls | **Verified by tests and installed hierarchy** |
 | UX-002 / DS-02 Care selector semantics | Page navigation is now explicit grouped rows in one Care hub | **Verified by focused tests and runtime** |
-| UX-003 / DS-03–04 shell navigation | N1 root-only dock, reserved floating layout, root-only global FAB, contextual Back elsewhere | **Verified by shell tests and route hierarchy** |
+| UX-003 / DS-03–04 shell navigation | Five-root floating dock only at permanent roots; no global FAB; contextual creation and Back elsewhere | **Verified by shell tests and current route hierarchy; focused visual owner review pending** |
 | UX-004 summary/Insights hierarchy | Removed redundant Today attention copy and repeated Insight tagline; canonical metrics and history disclosure remain | **Implemented/tested; full visual scan order awaits owner review** |
 | UX-005 Calendar source discoverability | Source manager moved behind secondary Calendar settings action | **Verified in focused and runtime flow** |
 | UX-006 reminder mental models / DS-05 | General and message-linked reminders share a read index with explicit type/owner while retaining separate repositories and editors | **Verified by focused tests and prior runtime evidence** |
@@ -361,12 +380,12 @@ The shared grouped-list divider now uses the existing theme border token at a re
 | UX-R07 | Care/Cycle relationships and direct Settings access were implemented in I5.B; runtime sensitive Cycle-state acceptance remains in D10.7. |
 | UX-R08 | Insights and listed date surfaces use the global calendar scope from I5.E; Jalali period/range behavior is tested and observed. |
 | UX-R09 | Existing Insights period navigator also drives the consistency window; selected-period range navigation/return is regression-tested and tapped on emulator. No duplicate control; no Monthly Reports redesign. |
-| UX-R10 | Shared recessed capsule and light/dark host behavior remain accepted in I5.C; a dedicated source-derived light/dark vector board is in `docs/design/evidence/d10i5-uxr10/`. The board is ready for owner visual acceptance; installed-app pixel acceptance remains unavailable under FLAG_SECURE. |
+| UX-R10 | Owner accepted the installed recessed capsule. Shared component and light/dark host behavior remain accepted in I5.C; the source-derived comparison in `docs/design/evidence/d10i5-uxr10/` remains supporting evidence. This does not accept the other I5 correction surfaces. |
 | UX-R11 | Agenda spacing and conditional Today control were implemented/tested in I5.C; selected-date behavior is retained. |
 | UX-R12 | Theme-derived neutral icons and intentional dark ink on fixed pastel surfaces are retained; representative dark contrast assertions and overlay tests pass. App-wide pixel review is not claimed. |
 | UX-R13 | Global action menu removed; existing creation capabilities remain local to Today, Calendar/Schedule, Plans and Your Space owners, verified in I5.A–E. |
 | UX-R14 | Today’s Agenda action has label plus directional icon; host tap test and installed route/Back verify reachability. |
-| UX-R15 | Meaningful counts remain for measured progress, readiness and labelled collection state; no generic decorative zero badge was added. Existing count semantics/tests are retained. |
+| UX-R15 | Meaningful counts remain for measured progress and readiness; the decorative Your Plans zero badge is removed. Existing count semantics/tests are retained. |
 | UX-R16 | Existing section actions remain explicitly labelled; no generic “View all” system or redundant action was added. Source review confirms local destinations are owner-contextual. |
 | UX-R17 | Care Concept B is implemented as true Overview/Care Kit/Activities tabs with actual content; separator treatment shared with grouped cards. Owner visual acceptance and D10.7 Cycle states remain open. |
 | UX-R18 | Personal Goal management is in the Plans workspace; action-derived aggregate progress remains in Insights. I5.B and existing goal/Insights tests are reused. |

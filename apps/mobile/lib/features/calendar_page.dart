@@ -382,56 +382,15 @@ class CalendarPageState extends State<CalendarPage>
           children: [
             TogetherShellHeader(onProfile: widget.onProfile),
             const SizedBox(height: 24),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final titleStyle = Theme.of(context).textTheme.displayLarge;
-                final painter = TextPainter(
-                  text: TextSpan(text: s.calendarTitle, style: titleStyle),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                final titleWidth = painter.width;
-                painter.dispose();
-                final actionTextPainter = TextPainter(
-                  text: const TextSpan(
-                    text: 'Schedule',
-                    style: TogetherTypography.label,
-                  ),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                final actionWidth =
-                    actionTextPainter.width +
-                    TogetherSpacing.x8 +
-                    TogetherIcons.button +
-                    44;
-                actionTextPainter.dispose();
-                final fits =
-                    titleWidth + 12 + actionWidth <= constraints.maxWidth;
-                final title = Text(s.calendarTitle, style: titleStyle);
-                final action = TogetherButton(
-                  key: const ValueKey('calendar-open-schedule'),
-                  label: 'Schedule',
-                  variant: TogetherButtonVariant.secondary,
-                  trailing: Icons.arrow_forward_rounded,
-                  fullWidth: !fits,
-                  onPressed: widget.onSchedule == null
-                      ? null
-                      : () => widget.onSchedule!.call(selected, dateSystem),
-                );
-                return fits
-                    ? Row(
-                        children: [
-                          Expanded(child: title),
-                          const SizedBox(width: 12),
-                          action,
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [title, const SizedBox(height: 8), action],
-                      );
-              },
+            TogetherResponsiveActionHeader(
+              title: s.calendarTitle,
+              titleStyle: Theme.of(context).textTheme.displayLarge,
+              actionLabel: 'Schedule',
+              actionSymbol: TogetherSymbol.calendarRange,
+              actionKey: const ValueKey('calendar-open-schedule'),
+              onAction: widget.onSchedule == null
+                  ? null
+                  : () => widget.onSchedule!.call(selected, dateSystem),
             ),
             if (_externalCalendarQueryFailed) ...[
               const SizedBox(height: 12),
@@ -443,11 +402,8 @@ class CalendarPageState extends State<CalendarPage>
             ],
             const SizedBox(height: 28),
             CalendarModeControls(
-              year: dateSystem.yearOf(displayed),
               yearView: yearView,
-              dateSystem: dateSystem,
               onYearViewChanged: (value) => setState(() => yearView = value),
-              onDateSystemChanged: _setDateSystem,
               onOpenSettings: openCalendarSettings,
             ),
             if (scheduledState?.hasError ?? false) ...[
