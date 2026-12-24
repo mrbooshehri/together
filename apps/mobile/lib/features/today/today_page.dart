@@ -28,6 +28,7 @@ class TodayPage extends ConsumerStatefulWidget {
     required this.onCalendar,
     required this.onInsights,
     required this.onPlanning,
+    this.onLogAction,
     this.onAgenda,
     this.clock,
     this.agendaSession,
@@ -37,6 +38,7 @@ class TodayPage extends ConsumerStatefulWidget {
     this.demoSettings,
   });
   final VoidCallback onProfile, onCalendar, onInsights, onPlanning;
+  final VoidCallback? onLogAction;
   final void Function(DateTime, AgendaSession?)? onAgenda;
   final double bottomPadding;
   final DateTime Function()? clock;
@@ -371,8 +373,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         const SizedBox(height: 32),
         _Header(
           title: s.littleThings,
-          trailing: s.insights,
-          onTrailing: widget.onInsights,
+          trailing: widget.onLogAction == null ? s.insights : 'Log an action',
+          onTrailing: widget.onLogAction ?? widget.onInsights,
         ),
         const SizedBox(height: 12),
         TogetherGradientCard(
@@ -417,8 +419,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         _Header(
           key: const ValueKey('today-recent-moments-section'),
           title: 'Little moments',
-          trailing: 'Insights',
-          onTrailing: widget.onInsights,
+          trailing: widget.onLogAction == null ? 'Insights' : 'Log an action',
+          onTrailing: widget.onLogAction ?? widget.onInsights,
         ),
         const SizedBox(height: 12),
         TogetherCard(

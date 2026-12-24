@@ -20,17 +20,14 @@ import "../features/insights/insights_reports_page.dart";
 import "../features/insights/recorded_actions_page.dart";
 import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
-import "../domain/planning_models.dart";
 import "../features/ideas/saved_ideas_page.dart";
 import "../features/messages/message_treasury_page.dart";
 import "../features/scheduling/planning_overview_page.dart";
 import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/reminders_page.dart";
-import "../features/scheduling/special_plan_editor_page.dart";
 import "../features/space/your_space_page.dart";
 import "../features/space/data_management_page.dart";
 import "../features/space/about_her_collection.dart";
-import "../features/care/care_personal_data_providers.dart";
 import "../domain/value_types.dart";
 import "../features/scheduling/scheduling_data_providers.dart";
 import "../features/scheduling/reminder_notification_scheduler.dart";
@@ -54,21 +51,15 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         () => _syncActiveRootDepth(destination),
       ),
   };
-  final planningNavigator = GlobalKey<NavigatorState>();
   final spaceNavigator = GlobalKey<NavigatorState>();
   final planningOverviewKey = GlobalKey<PlanningOverviewPageState>();
-  bool planningVisible = false;
-  bool planningInitialized = false;
   bool spaceVisible = false;
   bool _checkingReminderReconciliation = false;
   bool spaceInitialized = false;
   bool spaceInitializationPending = false;
   final List<VoidCallback> _afterSpaceInitialization = [];
-  bool spaceFromPlanning = false;
   bool spaceReturnDirectly = false;
   int spaceDirectDepth = 0;
-  bool planningEditorVisible = false;
-  late final _PlanningEditorObserver _planningEditorObserver;
   bool modalOpen = false;
   bool nested = false;
   late ApplicationSessions sessions;
@@ -78,11 +69,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_reconcileRemindersAfterResume());
-    _planningEditorObserver = _PlanningEditorObserver((visible) {
-      if (mounted && planningEditorVisible != visible) {
-        setState(() => planningEditorVisible = visible);
-      }
-    });
   }
 
   @override
@@ -126,10 +112,9 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       ref.read(applicationSessionsProvider.notifier).refresh();
 
   void select(AppDestination destination) {
-    if (selected == destination && !spaceVisible && !planningVisible) return;
+    if (selected == destination && !spaceVisible) return;
     setState(() {
       spaceVisible = false;
-      planningVisible = false;
       selected = destination;
       nested = navigators[selected]!.currentState?.canPop() ?? false;
     });
@@ -159,23 +144,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
         space!.pop();
         if (spaceReturnDirectly) spaceDirectDepth--;
       } else {
-        setState(() {
-          spaceVisible = false;
-          planningVisible = spaceFromPlanning;
-        });
-      }
-      return;
-    }
-    if (planningVisible) {
-      final planning = planningNavigator.currentState;
-      if (planning?.canPop() ?? false) {
-        planning!.pop();
-      } else {
-        setState(() {
-          planningVisible = false;
-          selected = AppDestination.today;
-          nested = navigators[selected]!.currentState?.canPop() ?? false;
-        });
+        setState(() => spaceVisible = false);
       }
       return;
     }
@@ -195,7 +164,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openYourSpace() {
     if (!spaceVisible) {
-      spaceFromPlanning = planningVisible;
       setState(() => spaceVisible = true);
       _initializeSpaceAfterFrame();
     }
@@ -331,7 +299,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       openAboutHer();
       return;
     }
-    spaceFromPlanning = planningVisible;
     spaceReturnDirectly = true;
     spaceDirectDepth = 0;
     setState(() => spaceVisible = true);
@@ -358,67 +325,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   );
 
   void openPlanning() {
-    final planning = planningNavigator.currentState;
-    if (!planningInitialized && planning != null) {
-      planning.pushReplacement<void, void>(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/planning'),
-          builder: (_) => PlanningOverviewPage(
-            key: planningOverviewKey,
-            application: sessions,
-            onBack: back,
-            onProfile: showProfile,
-            bottomPadding: MediaQuery.paddingOf(context).bottom + 24,
-          ),
-        ),
-      );
-      planningInitialized = true;
-    }
-    setState(() {
-      spaceVisible = false;
-      planningVisible = true;
-    });
-  }
-
-  Future<void> openPlanTypeSelection({
-    bool returnToOriginOnCancel = false,
-  }) async {
-    final originTab = selected;
-    final originPlanning = planningVisible;
-    final originSpace = spaceVisible;
-    final plan = await showPlanCreationFlow(
-      context,
-      sessions,
-      onSpecialPlanSelected: () async {
-        openPlanning();
-        await WidgetsBinding.instance.endOfFrame;
-        return planningNavigator.currentState?.push<MomentPlan>(
-              MaterialPageRoute<MomentPlan>(
-                settings: const RouteSettings(name: '/planning/special/new'),
-                builder: (_) => SpecialPlanEditorPage(
-                  application: sessions,
-                  onBack: back,
-                  onProfile: showProfile,
-                ),
-              ),
-            ) ??
-            Future<MomentPlan?>.value();
-      },
-    );
-    if (!mounted) return;
-    if (plan == null) {
-      if (returnToOriginOnCancel) {
-        setState(() {
-          selected = originTab;
-          planningVisible = originPlanning;
-          spaceVisible = originSpace;
-        });
-      }
-      return;
-    }
-    openPlanning();
-    await WidgetsBinding.instance.endOfFrame;
-    planningOverviewKey.currentState?.revealCreatedPlan(plan);
+    select(AppDestination.plans);
   }
 
   Future<T?> sheet<T>(WidgetBuilder builder) async {
@@ -462,57 +369,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     setState(() => nested = true);
   }
 
-  Future<void> showQuickActions() async {
-    final closed = Completer<void>();
-    final result = await sheet<QuickAction>(
-      (context) => QuickActionsSheet(
-        onSelected: (_) {
-          if (!closed.isCompleted) closed.complete();
-        },
-      ),
-    );
-    if (!mounted || result == null) return;
-    await closed.future;
-    if (mounted) _handleQuickAction(result);
-  }
-
-  void _handleQuickAction(QuickAction result) {
-    if (!mounted) return;
-    switch (result) {
-      case QuickAction.logGesture:
-        openActionCapture();
-      case QuickAction.createReminder:
-        unawaited(createGeneralReminderFromQuickAction(context, ref, sessions));
-      case QuickAction.planMoment:
-        unawaited(openPlanTypeSelection(returnToOriginOnCancel: true));
-      case QuickAction.rememberSomething:
-        unawaited(_openRememberSomething());
-    }
-  }
-
-  Future<void> _openRememberSomething() async {
-    final saved = await showTogetherModal<bool>(
-      context,
-      (_) => AboutHerPreferenceEditorSheet(
-        category: AboutHerCategory.interests,
-        now: sessions.clock(),
-        onSave: (value) async {
-          await ref
-              .read(carePersonalDataCommandsProvider(sessions.care))
-              .savePreference(value, isNew: true);
-          ref.read(applicationSessionsProvider.notifier).refresh();
-        },
-      ),
-      isDismissible: false,
-      enableDrag: false,
-    );
-    if (saved == true && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Detail saved in About her')),
-      );
-    }
-  }
-
   void _pushContextPage({
     required String name,
     required WidgetBuilder builder,
@@ -521,9 +377,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       _pushSpace(name, builder);
       return;
     }
-    final navigator = planningVisible
-        ? planningNavigator.currentState
-        : navigators[selected]!.currentState;
+    final navigator = navigators[selected]!.currentState;
     navigator?.push(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: name),
@@ -623,20 +477,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     final activeRootHasChildren =
         navigators[selected]?.currentState?.canPop() ?? nested;
     final showRootNavigation =
-        !keyboard &&
-        !planningVisible &&
-        !spaceVisible &&
-        !planningEditorVisible &&
-        !nested &&
-        !activeRootHasChildren;
+        !keyboard && !spaceVisible && !nested && !activeRootHasChildren;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: PopScope<Object?>(
-        canPop:
-            selected == AppDestination.today &&
-            !nested &&
-            !planningVisible &&
-            !spaceVisible,
+        canPop: selected == AppDestination.today && !nested && !spaceVisible,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) back();
         },
@@ -648,7 +493,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                   child: TogetherNavigationDock(
                     selected: selected,
                     onSelect: select,
-                    onQuickActions: showQuickActions,
                   ),
                 )
               : null,
@@ -683,6 +527,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   onInsights: () =>
                                       select(AppDestination.insights),
                                   onPlanning: openPlanning,
+                                  onLogAction: openActionCapture,
                                 )
                               : destination == AppDestination.calendar
                               ? CalendarPage(
@@ -705,6 +550,14 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   sessions: sessions.care,
                                   onSessionChanged: sessionChanged,
                                 )
+                              : destination == AppDestination.plans
+                              ? PlanningOverviewPage(
+                                  key: planningOverviewKey,
+                                  application: sessions,
+                                  onBack: back,
+                                  onProfile: showProfile,
+                                  bottomPadding: 24,
+                                )
                               : destination == AppDestination.insights
                               ? InsightsPage(
                                   onProfile: showProfile,
@@ -726,22 +579,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                       ),
                     ),
                 ],
-              ),
-              Positioned.fill(
-                child: Offstage(
-                  key: const ValueKey('planning-navigator-layer'),
-                  offstage: !planningVisible,
-                  child: Navigator(
-                    key: planningNavigator,
-                    observers: [_planningEditorObserver],
-                    onGenerateRoute: (_) => MaterialPageRoute<void>(
-                      settings: const RouteSettings(
-                        name: '/planning-placeholder',
-                      ),
-                      builder: (_) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
               ),
               Positioned.fill(
                 key: const ValueKey('space-navigator-layer'),
@@ -885,83 +722,6 @@ class PlaceholderPage extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class QuickActionsSheet extends StatelessWidget {
-  const QuickActionsSheet({super.key, required this.onSelected});
-
-  final ValueChanged<QuickAction> onSelected;
-
-  Future<void> _select(BuildContext context, QuickAction action) async {
-    final route = ModalRoute.of(context);
-    Navigator.of(context).pop(action);
-    await route?.completed;
-    onSelected(action);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
-    return TogetherSheetFrame(
-      title: s.quickTitle,
-      description: s.quickDescription,
-      children: [
-        TogetherActionRow(
-          title: s.logGesture,
-          description: s.logGestureDescription,
-          icon: Icons.edit_outlined,
-          onTap: () => _select(context, QuickAction.logGesture),
-        ),
-        TogetherActionRow(
-          title: s.createReminder,
-          description: s.createReminderDescription,
-          icon: Icons.notifications_none_rounded,
-          onTap: () => _select(context, QuickAction.createReminder),
-        ),
-        TogetherActionRow(
-          title: s.planMoment,
-          description: s.planMomentDescription,
-          icon: Icons.event_outlined,
-          onTap: () => _select(context, QuickAction.planMoment),
-        ),
-        TogetherActionRow(
-          title: 'Remember something',
-          description: 'Save a detail to your About her collection.',
-          icon: Icons.bookmark_add_outlined,
-          onTap: () => _select(context, QuickAction.rememberSomething),
-        ),
-      ],
-    );
-  }
-}
-
-final class _PlanningEditorObserver extends NavigatorObserver {
-  _PlanningEditorObserver(this.onEditorVisibilityChanged);
-
-  final ValueChanged<bool> onEditorVisibilityChanged;
-
-  bool _isEditor(Route<dynamic>? route) {
-    final name = route?.settings.name;
-    return name == '/planning/special/new' ||
-        name == '/planning/special/edit' ||
-        name == '/planning/simple/new' ||
-        name == '/planning/simple/edit';
-  }
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onEditorVisibilityChanged(_isEditor(route));
-  }
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    onEditorVisibilityChanged(_isEditor(previousRoute));
-  }
-
-  @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    onEditorVisibilityChanged(_isEditor(newRoute));
   }
 }
 

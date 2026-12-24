@@ -62,7 +62,6 @@ void main() {
                   child: TogetherNavigationDock(
                     selected: AppDestination.today,
                     onSelect: (_) {},
-                    onQuickActions: () {},
                   ),
                 ),
               ),
@@ -72,36 +71,34 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getTopLeft(find.byTooltip('Quick actions')).dx, 16);
-    expect(
-      tester.getSize(find.byTooltip('Quick actions')).height,
-      greaterThanOrEqualTo(48),
-    );
+    for (final label in ['Today', 'Calendar', 'Plans', 'Care', 'Insights']) {
+      expect(find.text(label), findsOneWidget);
+      expect(tester.getSize(find.text(label)).height, greaterThanOrEqualTo(24));
+    }
+    expect(find.byTooltip('Quick actions'), findsNothing);
   });
-  testWidgets('Quick Log opens capture and Planning opens its type selector', (
-    tester,
-  ) async {
-    const actionTimeChannel = MethodChannel(
-      'dev.together.together/action_time_v1',
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(actionTimeChannel, (call) async {
-          if (call.method == 'currentTimeZoneId') return 'Etc/UTC';
-          return {'year': 2026, 'month': 12, 'day': 6, 'hour': 12, 'minute': 0};
-        });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(actionTimeChannel, null),
-    );
-    for (final label in [
-      'Log an action',
-      'Create a reminder',
-      'Plan a moment',
-      'Remember something',
-    ]) {
+  testWidgets(
+    'Plans is a primary destination and Today keeps contextual logging',
+    (tester) async {
+      const actionTimeChannel = MethodChannel(
+        'dev.together.together/action_time_v1',
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(actionTimeChannel, (call) async {
+            if (call.method == 'currentTimeZoneId') return 'Etc/UTC';
+            return {
+              'year': 2026,
+              'month': 12,
+              'day': 6,
+              'hour': 12,
+              'minute': 0,
+            };
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(actionTimeChannel, null),
+      );
       await tester.pumpWidget(
         const TogetherApp(
           authenticationPlatform: TestAuthenticationPlatform(),
@@ -111,46 +108,16 @@ void main() {
       await tester.pumpAndSettle();
       await enterTestApplication(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Quick actions'));
+      await tester.tap(find.text('Plans').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
+      expect(find.text('Your plans'), findsOneWidget);
+      expect(find.text('Your goals'), findsNothing);
+      await tester.tap(find.text('Today').last);
       await tester.pumpAndSettle();
-      if (label == 'Log an action') {
-        expect(find.text('Log an action'), findsOneWidget);
-        expect(find.text('No activities available'), findsOneWidget);
-        expect(
-          find.text('This feature is awaiting design and implementation.'),
-          findsNothing,
-        );
-      } else {
-        if (label == 'Remember something') {
-          expect(find.byKey(const ValueKey('about-her-title')), findsOneWidget);
-          expect(
-            find.text('This feature is awaiting design and implementation.'),
-            findsNothing,
-          );
-        } else if (label == 'Plan a moment') {
-          expect(find.text('What would you like to plan?'), findsOneWidget);
-          expect(
-            find.text('This feature is awaiting design and implementation.'),
-            findsNothing,
-          );
-        } else {
-          expect(find.text('General reminder'), findsOneWidget);
-          expect(
-            find.textContaining('It will not be sent automatically.'),
-            findsOneWidget,
-          );
-          expect(
-            find.text('This feature is awaiting design and implementation.'),
-            findsNothing,
-          );
-        }
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-    }
-  });
+      expect(find.text('Today.'), findsOneWidget);
+      expect(find.byTooltip('Quick actions'), findsNothing);
+    },
+  );
 
   testWidgets('Profile History opens the effective action history', (
     tester,

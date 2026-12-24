@@ -449,7 +449,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('period divider and quick action adapt to both themes', (
+  testWidgets('period control and floating dock adapt to both themes', (
     tester,
   ) async {
     final appearance = ValueNotifier(ThemeMode.light);
@@ -470,7 +470,6 @@ void main() {
               TogetherNavigationDock(
                 selected: AppDestination.today,
                 onSelect: (_) {},
-                onQuickActions: _noop,
               ),
             ],
           ),
@@ -484,10 +483,7 @@ void main() {
     final monthArrowSurface = find.byKey(
       const ValueKey('calendar-month-navigation-arrow-capsule'),
     );
-    final fab = find.byKey(const ValueKey('quick-actions-fab-surface'));
-    final dock = find.byKey(const ValueKey('navigation-dock-surface'));
-    BoxDecoration fabDecoration() =>
-        tester.widget<Container>(fab).decoration! as BoxDecoration;
+    final dock = find.byType(TogetherNavigationDock);
     expect(tester.getSize(divider).height, 20);
     expect(
       tester.widget<Container>(divider).color,
@@ -503,20 +499,11 @@ void main() {
           .color,
       TogetherColors.calendarNavArrowLight,
     );
-    expect(fabDecoration().color, ShellTokens.actionLight);
-    expect(
-      tester
-          .widget<Icon>(find.descendant(of: fab, matching: find.byType(Icon)))
-          .color,
-      TogetherColors.ink,
-    );
-    BoxDecoration dockDecoration() =>
-        tester.widget<Container>(dock).decoration! as BoxDecoration;
-    expect(dockDecoration().color, TogetherColors.ink);
-    expect(dockDecoration().border, isNull);
+    expect(find.text('Plans'), findsOneWidget);
+    expect(find.byTooltip('Quick actions'), findsNothing);
+    expect(find.byKey(const ValueKey('navigation-dock-surface')), findsNothing);
     appearance.value = ThemeMode.dark;
     await tester.pumpAndSettle();
-    expect(fabDecoration().color, ShellTokens.actionDark);
     expect(
       tester.widget<Container>(divider).color,
       TogetherColors.calendarNavDividerDark,
@@ -531,11 +518,6 @@ void main() {
           .color,
       TogetherColors.calendarNavArrowDark,
     );
-    expect(dockDecoration().color, TogetherColors.navigationDockDark);
-    expect(
-      dockDecoration().border,
-      Border.all(color: TogetherColors.navigationDockOutlineDark),
-    );
     expect(
       tester
           .widget<Icon>(
@@ -545,7 +527,7 @@ void main() {
             ),
           )
           .color,
-      TogetherColors.navigationDockInactiveDark,
+      Theme.of(tester.element(dock)).colorScheme.onSurfaceVariant,
     );
     expect(
       tester
@@ -554,13 +536,16 @@ void main() {
           )
           .style!
           .color,
-      TogetherColors.navigationDockInactiveDark,
+      Theme.of(tester.element(dock)).colorScheme.onSurface,
     );
     final selectedToday = find.descendant(
       of: dock,
       matching: find.byIcon(AppDestination.today.icon),
     );
-    expect(tester.widget<Icon>(selectedToday).color, TogetherColors.ink);
+    expect(
+      tester.widget<Icon>(selectedToday).color,
+      Theme.of(tester.element(dock)).colorScheme.onSecondaryContainer,
+    );
     expect(tester.getSize(divider).height, 20);
     expect(tester.takeException(), isNull);
   });

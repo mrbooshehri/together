@@ -35,13 +35,13 @@ void main() {
           isNull,
           reason: 'initial shell $width at $scale',
         );
-        expect(
-          MediaQuery.textScalerOf(
-            tester.element(find.byTooltip('Quick actions')),
-          ).scale(10),
-          10 * scale,
-        );
-        for (final label in ['Today', 'Calendar', 'Care', 'Insights']) {
+        for (final label in [
+          'Today',
+          'Calendar',
+          'Plans',
+          'Care',
+          'Insights',
+        ]) {
           await tester.tap(find.text(label).last);
           await tester.pumpAndSettle();
           expect(
@@ -50,14 +50,11 @@ void main() {
             reason: '$label at $width and $scale',
           );
         }
-        expect(
-          tester.getRect(find.byTooltip('Quick actions')).right,
-          lessThanOrEqualTo(width - 16),
-        );
+        expect(find.byTooltip('Quick actions'), findsNothing);
       });
     }
   }
-  testWidgets('root action modal covers dock before tabs can change', (
+  testWidgets('root navigation changes between five destinations by tap', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 800);
@@ -74,46 +71,11 @@ void main() {
     await enterTestApplication(tester);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Calendar').last);
+    await tester.tap(find.text('Plans').last);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Log an action'), findsOneWidget);
-    expect(find.text('Create a reminder'), findsOneWidget);
-    expect(find.text('Plan a moment'), findsOneWidget);
-    expect(find.text('Remember something'), findsOneWidget);
+    expect(find.text('Your plans'), findsOneWidget);
     await tester.tapAt(tester.getCenter(find.text('Care').last));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Log an action'), findsNothing);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      AppDestination.calendar,
-    );
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Plan a moment'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('What would you like to plan?'), findsOneWidget);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      AppDestination.calendar,
-    );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('What would you like to plan?'), findsNothing);
-    expect(
-      tester
-          .widget<TogetherNavigationDock>(find.byType(TogetherNavigationDock))
-          .selected,
-      AppDestination.calendar,
-    );
-    await tester.tap(find.text('Care').last);
     await tester.pump(const Duration(milliseconds: 500));
     expect(
       tester
@@ -121,6 +83,7 @@ void main() {
           .selected,
       AppDestination.care,
     );
+    expect(find.byTooltip('Quick actions'), findsNothing);
   });
   testWidgets('landscape layout', (tester) async {
     tester.view.physicalSize = const Size(800, 360);

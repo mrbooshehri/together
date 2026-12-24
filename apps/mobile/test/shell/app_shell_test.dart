@@ -45,45 +45,16 @@ void main() {
     expect(find.text('The little things add up.'), findsNothing);
   });
 
-  testWidgets('Planning navigator retains its synthetic nested route', (
-    tester,
-  ) async {
+  testWidgets('Plans is a primary root destination', (tester) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
-    final planningHost = find.byWidgetPredicate(
-      (widget) =>
-          widget is Offstage &&
-          widget.child is Navigator &&
-          (widget.child as Navigator).key is GlobalKey<NavigatorState> &&
-          widget.key == const ValueKey('planning-navigator-layer'),
-      skipOffstage: false,
-    );
-    expect(planningHost, findsOneWidget);
-    final navigatorWidget =
-        (planningHost.evaluate().single.widget as Offstage).child as Navigator;
-    final planningNavigator = Navigator.of(
-      tester.element(find.byKey(navigatorWidget.key!, skipOffstage: false)),
-    );
-    planningNavigator.push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const Scaffold(body: Text('Synthetic planning child')),
-      ),
-    );
+    await tester.tap(find.text('Plans').last);
     await tester.pumpAndSettle();
-    expect(planningNavigator.canPop(), isTrue);
-
-    await tester.tap(find.text('Calendar').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Care').last);
-    await tester.pumpAndSettle();
-    expect(planningNavigator.canPop(), isTrue);
-
-    planningNavigator.pop();
-    await tester.pumpAndSettle();
-    expect(planningNavigator.canPop(), isFalse);
+    expect(find.text('Your plans'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -107,11 +78,6 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
-    await tester.pumpAndSettle();
-    expect(find.text('Planning'), findsOneWidget);
-    expect(find.text('Every moment starts somewhere.'), findsOneWidget);
-
     final todayScroll = tester
         .state<ScrollableState>(
           find
@@ -123,6 +89,11 @@ void main() {
         )
         .position;
     final todayOffset = todayScroll.pixels;
+    await tester.tap(find.byKey(const ValueKey('today-your-plans')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your plans'), findsOneWidget);
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
+
     final application = ProviderScope.containerOf(
       tester.element(find.byType(TogetherAppShell)),
     ).read(applicationSessionsProvider).sessions;
@@ -136,92 +107,11 @@ void main() {
       await application.scheduling.watchPlans(MomentPlanQuery()).first,
       isEmpty,
     );
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.text('Today').last);
     await tester.pumpAndSettle();
     expect(find.byType(TogetherAppShell), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsOneWidget);
     expect(todayScroll.pixels, todayOffset);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Plan a moment opens the shared plan type selection sheet', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_returningUserApp());
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Plan a moment'));
-    await tester.pumpAndSettle();
-    expect(find.text('Simple plan'), findsOneWidget);
-    expect(find.text('Special plan'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('plan-type-special')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('continue-special-plan')));
-    await tester.pumpAndSettle();
-    expect(find.text('Make it memorable.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('special-plan-cancel')));
-    await tester.pumpAndSettle();
-    expect(find.text('Make the little things count.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Quick Action creates a Simple Plan and opens it in Planning', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_returningUserApp());
-    await tester.pumpAndSettle();
-    await enterTestApplication(tester);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Plan a moment'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('plan-type-simple')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
-    await tester.pumpAndSettle();
-    expect(find.text('Plan a little moment'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const ValueKey('simple-plan-name')),
-      'A small shared adventure',
-    );
-    tester.testTextInput.hide();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
-    await tester.pumpAndSettle();
-
-    final application = ProviderScope.containerOf(
-      tester.element(find.byType(TogetherAppShell)),
-    ).read(applicationSessionsProvider).sessions;
-    expect(
-      await application.scheduling.watchPlans(MomentPlanQuery()).first,
-      hasLength(1),
-    );
-    expect(find.text('A small shared adventure'), findsOneWidget);
-    expect(find.text('Showing 1 of 1 plans'), findsOneWidget);
-    expect(find.byType(TogetherNavigationDock), findsNothing);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.textContaining('1 saved plans'),
-      160,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const PageStorageKey('today')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.textContaining('1 saved plans'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -348,10 +238,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('navigation-dock-surface')),
-        findsNothing,
-      );
+      expect(find.byType(TogetherNavigationDock), findsNothing);
       expect(find.byTooltip('Quick actions'), findsNothing);
       expect(find.text('Reminders'), findsOneWidget);
       expect(
@@ -468,117 +355,36 @@ void main() {
     expect(find.text('Insights.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets("four Quick Actions and appearance work", (tester) async {
+  testWidgets('Calendar reminder collection keeps local creation reachable', (
+    tester,
+  ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Quick actions"));
+    await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    expect(find.text("Log an action"), findsOneWidget);
-    expect(find.text("Create a reminder"), findsOneWidget);
-    expect(find.text("Plan a moment"), findsOneWidget);
-    expect(find.text("Remember something"), findsOneWidget);
-    expect(find.byType(TogetherActionRow), findsNWidgets(4));
-    expect(find.text("Write a message"), findsNothing);
-    expect(find.text("Save an idea"), findsNothing);
-    expect(find.text("Add an occasion"), findsNothing);
-    expect(
-      find.text(
-        'Save a reminder for later; notification delivery is not scheduled.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('workflow is not available yet.'), findsNothing);
-    expect(
-      find.textContaining('management is not available yet.'),
-      findsNothing,
-    );
-    await tester.tap(find.text('Log an action'));
-    final viewportHeight =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    var footerVisible = false;
-    for (var frame = 0; frame < 12 && !footerVisible; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      final sheet = find.byType(BottomSheet);
-      footerVisible =
-          find
-              .text('Record something that has already happened.')
-              .evaluate()
-              .isNotEmpty &&
-          sheet.evaluate().isNotEmpty &&
-          tester.getRect(sheet.last).bottom <= viewportHeight;
-    }
-    expect(tester.takeException(), isNull);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(
-      find.text('Record something that has already happened.'),
-      findsOneWidget,
-    );
-    expect(footerVisible, isTrue);
-    expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('cancel-action')));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-    await tester.tap(find.byTooltip("Profile and settings"));
+    await tester.tap(find.widgetWithText(ActionChip, 'Reminders'));
     await tester.pumpAndSettle();
-    expect(find.text("Your Space"), findsOneWidget);
-    final spaceScroll = find
-        .descendant(
-          of: find.byType(YourSpacePage),
-          matching: find.byType(Scrollable),
-        )
+    await tester.tap(find.text('Add a general reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('General reminder'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Synthetic local reminder');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save reminder'));
+    await tester.pumpAndSettle();
+    final application = ProviderScope.containerOf(
+      tester.element(find.byType(TogetherAppShell)),
+    ).read(applicationSessionsProvider).sessions;
+    final reminders = await application.scheduling
+        .watchReminderDefinitions()
         .first;
-    scrollToEnd(tester, spaceScroll);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('your-space-settings')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text("Dark"));
-    await tester.tap(find.text("Dark"));
-    await tester.pumpAndSettle();
-    expect(
-      Theme.of(tester.element(find.text("Appearance"))).brightness,
-      Brightness.dark,
-    );
+    expect(reminders, hasLength(1));
+    expect(reminders.single.title, 'Synthetic local reminder');
+    expect(find.byTooltip('Quick actions'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'Quick Action opens the general reminder editor directly and preserves origin',
-    (tester) async {
-      await tester.pumpWidget(_returningUserApp());
-      await tester.pumpAndSettle();
-      await enterTestApplication(tester);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byTooltip('Quick actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Create a reminder'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('General reminder'), findsOneWidget);
-      expect(find.text('Reminders'), findsNothing);
-      await tester.enterText(
-        find.byType(TextField),
-        'Synthetic quick reminder',
-      );
-      tester.testTextInput.hide();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save reminder'));
-      await tester.pumpAndSettle();
-
-      final application = ProviderScope.containerOf(
-        tester.element(find.byType(TogetherAppShell)),
-      ).read(applicationSessionsProvider).sessions;
-      final reminders = await application.scheduling
-          .watchReminderDefinitions()
-          .first;
-      expect(reminders, hasLength(1));
-      expect(reminders.single.title, 'Synthetic quick reminder');
-      expect(find.text('Make the little things count.'), findsOneWidget);
-      expect(find.byTooltip('Quick actions'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('secondary route hides root dock and Back restores it', (
     tester,
@@ -588,27 +394,18 @@ void main() {
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey('navigation-dock-surface')),
-      findsOneWidget,
-    );
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('navigation-dock-surface')),
-      findsOneWidget,
-    );
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
     await tester.tap(find.text('Occasions'));
     await tester.pumpAndSettle();
     expect(find.text('No occasions yet.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-dock-surface')), findsNothing);
+    expect(find.byType(TogetherNavigationDock), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('navigation-dock-surface')),
-      findsOneWidget,
-    );
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
     expect(find.text('Calendar'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -776,54 +573,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Remember something saves to the shared About her collection', (
+  testWidgets('About her remains reachable as a local Your Space destination', (
     tester,
   ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Quick actions'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Remember something'),
-      120,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Remember something'));
-    await tester.pumpAndSettle();
-    expect(find.text('Remember something'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('about-her-title')));
-    await tester.enterText(
-      find.byKey(const ValueKey('about-her-title')),
-      'Synthetic favorite place',
-    );
-    tester.testTextInput.hide();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('about-her-save')));
-    await tester.pumpAndSettle();
-
-    final application = ProviderScope.containerOf(
-      tester.element(find.byType(TogetherAppShell)),
-    ).read(applicationSessionsProvider).sessions;
-    expect(application.care.preferences, hasLength(1));
-    expect(
-      application.care.preferences.single.title,
-      'Synthetic favorite place',
-    );
-    expect(
-      application.care.preferences.single.canonicalCategoryCode?.value,
-      'about.interests',
-    );
-    expect(find.text('Today'), findsOneWidget);
-
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('your-space-about-her')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Interests & wishes').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Synthetic favorite place'), findsOneWidget);
+    expect(find.byType(AboutHerPage), findsOneWidget);
+    expect(find.text('About her'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -882,10 +644,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('message-add')));
       await tester.pumpAndSettle();
       expect(find.text('Write a message').last, findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('navigation-dock-surface')),
-        findsNothing,
-      );
+      expect(find.byType(TogetherNavigationDock), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Message Treasury'), findsOneWidget);

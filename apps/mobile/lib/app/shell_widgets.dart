@@ -90,20 +90,17 @@ class TogetherNavigationDock extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelect,
-    required this.onQuickActions,
   });
   final AppDestination? selected;
   final ValueChanged<AppDestination> onSelect;
-  final VoidCallback onQuickActions;
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final inactiveColor = dark
-        ? TogetherColors.navigationDockInactiveDark
-        : TogetherColors.darkInk;
-    final expanded = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final columns = textScale >= 1.4 && MediaQuery.sizeOf(context).width < 520
+        ? 3
+        : AppDestination.values.length;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : TogetherMotion.standard;
@@ -116,33 +113,46 @@ class TogetherNavigationDock extends StatelessWidget {
         child: ExcludeSemantics(
           child: InkWell(
             onTap: () => onSelect(d),
-            borderRadius: BorderRadius.circular(TogetherRadius.pill),
-            child: AnimatedContainer(
-              duration: duration,
-              decoration: BoxDecoration(
-                color: d == selected
-                    ? TogetherColors.darkInk
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(TogetherRadius.pill),
+            borderRadius: BorderRadius.circular(TogetherRadius.large),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: TogetherSpacing.x4,
+                vertical: TogetherSpacing.x4,
               ),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    d.icon,
-                    size: 22,
-                    color: d == selected ? TogetherColors.ink : inactiveColor,
+                  AnimatedContainer(
+                    duration: duration,
+                    decoration: BoxDecoration(
+                      color: d == selected
+                          ? theme.colorScheme.secondaryContainer
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(TogetherRadius.large),
+                    ),
+                    child: SizedBox(
+                      width: 36,
+                      height: 32,
+                      child: Icon(
+                        d.icon,
+                        size: 21,
+                        color: d == selected
+                            ? theme.colorScheme.onSecondaryContainer
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: TogetherSpacing.x4),
                   Text(
                     d.label(s),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 10,
-                      height: 1.1,
-                      fontWeight: FontWeight.w600,
-                      color: d == selected ? TogetherColors.ink : inactiveColor,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: d == selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -153,72 +163,32 @@ class TogetherNavigationDock extends StatelessWidget {
       ),
     );
     final destinations = AppDestination.values;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Container(
-            key: const ValueKey('navigation-dock-surface'),
-            height: expanded ? 120 : ShellTokens.dockHeight,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: dark
-                  ? TogetherColors.navigationDockDark
-                  : TogetherColors.ink,
-              border: dark
-                  ? Border.all(color: TogetherColors.navigationDockOutlineDark)
-                  : null,
-              borderRadius: BorderRadius.circular(TogetherRadius.extraLarge),
-              boxShadow: TogetherShadows.floating,
-            ),
-            child: expanded
-                ? Column(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: destinations.take(2).map(item).toList(),
-                        ),
-                      ),
-                      Expanded(
-                        child: Row(
-                          children: destinations.skip(2).map(item).toList(),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: destinations.map(item).toList(),
-                  ),
-          ),
+    final rows = <Widget>[];
+    for (var start = 0; start < destinations.length; start += columns) {
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var column = 0; column < columns; column++)
+              if (start + column < destinations.length)
+                item(destinations[start + column])
+              else
+                const Expanded(child: SizedBox.shrink()),
+          ],
         ),
-        const SizedBox(width: TogetherSpacing.x8),
-        Container(
-          key: const ValueKey('quick-actions-fab-surface'),
-          width: ShellTokens.actionSize,
-          height: ShellTokens.actionSize,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? ShellTokens.actionDark
-                : ShellTokens.actionLight,
-            boxShadow: TogetherShadows.floating,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: IconButton(
-              tooltip: s.quickActions,
-              onPressed: onQuickActions,
-              icon: const Icon(
-                Icons.add_rounded,
-                color: TogetherColors.ink,
-                size: 28,
-              ),
-            ),
-          ),
+      );
+    }
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Primary navigation',
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: TogetherSpacing.x4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: rows),
         ),
-      ],
+      ),
     );
   }
 }

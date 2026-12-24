@@ -317,8 +317,8 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 
 | Package | Status | Acceptance boundary |
 |---|---|---|
-| I5.A Shell and shared foundations | **Active** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. |
-| I5.B Plans and Care workspaces | **Not started** | True tabs, real content and Cycle privacy/Settings access. |
+| I5.A Shell and shared foundations | **Implemented; focused and emulator verified** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. Focused shell/theme/responsive suites: 48 passed; analyzer clean. Runtime hierarchy and taps on emulator-5554 verified Plans root, return to Today and contextual Log an action open/cancel. |
+| I5.B Plans and Care workspaces | **Active** | True tabs, real content and Cycle privacy/Settings access. |
 | I5.C Calendar/Schedule/Availability | **Not started** | Calendar Schedule workspace, UX-R10 capsule, date-context creation and Agenda behavior. |
 | I5.D Your Space/Settings | **Not started** | Approved groups and focused settings pages with current owner flows. |
 | I5.E Global date integration | **Not started** | Shared preference, supported input/period conversion and canonical-value preservation. |
@@ -326,3 +326,9 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
 
 I5 is not accepted until package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
+
+### I5.A implementation evidence — 2026-12-24
+
+The root shell now has five destinations (Today, Calendar, Plans, Care, Insights), a transparent five-slot navigation control, no global FAB or action sheet, and root-owned Planning navigation. Existing root stacks are retained across destination selection; secondary navigators continue to hide the dock and Android Back returns to Today from another root. Today exposes Log an action beside its recorded-moments content; general reminder, plan, and remembered-detail creation remain in their owning Calendar, Plans, and Your Space workflows. No domain repository or command owner changed.
+
+Focused verification: `flutter test test/shell/app_shell_test.dart test/shell/accessibility_test.dart test/shell/responsive_test.dart test/app/theme_overlay_test.dart` — **48 passed**; `flutter analyze` — **clean**; `git diff --check` — **clean**. The managed `scripts/flutter-dev` session rebuilt/installed debug in place. Its initial hot reload used stale pre-reload class state and logged transient constructor/map errors; hot restart cleared them. Emulator-5554 accessibility hierarchy and actual taps verified five labelled destinations, Plans content, Today restoration, and Log an action open/cancel. No records, preferences, permissions, installation or security settings were reset or changed. `FLAG_SECURE` was not disabled; no screenshot/pixel claim is made. I5.A is accepted at this focused/runtime boundary. I5.B is active.

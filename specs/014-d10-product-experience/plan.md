@@ -51,8 +51,8 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I2 | Product ecosystem and information architecture concepts | Accepted I1 and owner review | **Owner-approved; Concept C selected, I5 authorized** |
 | D10.6.I3 | Shared visual and interaction decisions | Owner-approved design contract | **Owner-approved; UX-R10 recessed capsule contract included** |
 | D10.6.I4 | Global calendar and date experience | Owner-approved global preference and preservation rules | **Owner-approved; implementation in I5.E** |
-| D10.6.I5.A | Shared foundations and application shell | I2–I4; existing architecture/components | **Active** |
-| D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Planned** |
+| D10.6.I5.A | Shared foundations and application shell | I2–I4; existing architecture/components | **Implemented and focused/runtime verified** |
+| D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Active** |
 | D10.6.I5.C | Calendar, Schedule and Availability | I5.A/B shared foundations | **Planned** |
 | D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Planned** |
 | D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Planned** |

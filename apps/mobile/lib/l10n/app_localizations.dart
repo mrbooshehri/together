@@ -172,6 +172,12 @@ abstract class AppLocalizations {
   /// **'Calendar'**
   String get navCalendar;
 
+  /// No description provided for @navPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get navPlans;
+
   /// No description provided for @navCare.
   ///
   /// In en, this message translates to:
@@ -207,6 +213,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Make time for what matters.'**
   String get calendarDescription;
+
+  /// No description provided for @plansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans.'**
+  String get plansTitle;
+
+  /// No description provided for @plansDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Make room for what matters.'**
+  String get plansDescription;
 
   /// No description provided for @careTitle.
   ///

@@ -163,9 +163,9 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 
 ## D10.6.I5 — phased approved implementation
 
-- [ ] T098 [I5.A] Remove global FAB/Quick Actions while preserving Log action, general reminder creation, Plan a moment and Remember something through contextual canonical workflows.
-- [ ] T099 [I5.A] Add Plans as fifth independent root and implement genuine five-slot floating dock with non-opaque background, accessible full labels, safe scroll clearance, keyboard/secondary hiding and restored root state.
-- [ ] T100 [I5.A] Add app-shell regression for five destinations, tap navigation, retained date/filter/scroll state, Back, creation reachability, 320–600dp and large text.
+- [x] T098 [I5.A] Remove global FAB/Quick Actions while preserving Log action, general reminder creation, Plan a moment and Remember something through contextual canonical workflows.
+- [x] T099 [I5.A] Add Plans as fifth independent root and implement genuine five-slot floating dock with non-opaque background, accessible full labels, safe scroll clearance, keyboard/secondary hiding and restored root state.
+- [x] T100 [I5.A] Add app-shell regression for five destinations, tap navigation, retained date/filter/scroll state, Back, creation reachability, 320–600dp and large text.
 - [ ] T101 [I5.B] Implement true Plans/Goals in-place tabs using existing Planning and Personal Goal owners; preserve goal lifecycle, plan workspace actions and derived Insights progress.
 - [ ] T102 [I5.B] Implement true Care Overview/Care Kit/Activities tabs with actual collections and existing actions; retain one Activity Library owner and contextual preference flows.
 - [ ] T103 [I5.B] Add direct Settings access to the existing Cycle settings owner; verify synthetic privacy states and retain local Care entry.

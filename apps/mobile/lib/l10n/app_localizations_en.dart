@@ -49,6 +49,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCalendar => 'Calendar';
 
   @override
+  String get navPlans => 'Plans';
+
+  @override
   String get navCare => 'Care';
 
   @override
@@ -65,6 +68,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarDescription => 'Make time for what matters.';
+
+  @override
+  String get plansTitle => 'Plans.';
+
+  @override
+  String get plansDescription => 'Make room for what matters.';
 
   @override
   String get careTitle => 'Care.';
