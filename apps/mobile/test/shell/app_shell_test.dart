@@ -14,6 +14,7 @@ import 'package:together/domain/canonical_care_models.dart'
 import 'package:together/domain/repository_contracts.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/space/settings_pages.dart';
 import 'package:together/features/agenda/agenda_page.dart';
 import 'package:together/features/scheduling/occasions_page.dart';
 import 'package:together/features/scheduling/schedule_page.dart';
@@ -278,10 +279,19 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('schedule-calendar-sources')));
     await tester.pumpAndSettle();
-    expect(find.text('Calendar settings'), findsOneWidget);
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('calendar-date-system-selector')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-calendar-sources')));
+    await tester.pumpAndSettle();
     expect(find.text('Calendar sources'), findsOneWidget);
     expect(find.byTooltip('Quick actions'), findsNothing);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Schedule'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -442,7 +452,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Your Space connects About her and Settings', (tester) async {
+  testWidgets('Your Space and Settings expose grouped focused workflows', (
+    tester,
+  ) async {
     await tester.pumpWidget(_returningUserApp());
     await tester.pumpAndSettle();
     await enterTestApplication(tester);
@@ -450,84 +462,148 @@ void main() {
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
     expect(find.text('Your Space'), findsOneWidget);
+    expect(find.text('Your library'), findsOneWidget);
+    expect(find.text('Quick access'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('your-space-about-her')));
     await tester.pumpAndSettle();
-    final aboutScroll = find
-        .descendant(
-          of: find.byType(AboutHerPage),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    expect(
-      find.text('A place for details she has chosen to share.'),
-      findsOneWidget,
-    );
-    scrollToEnd(tester, aboutScroll);
-    await tester.pumpAndSettle();
-    expect(find.text('Boundaries'), findsOneWidget);
-    tester.state<ScrollableState>(aboutScroll).position.jumpTo(0);
-    await tester.pumpAndSettle();
+    expect(find.byType(AboutHerPage), findsOneWidget);
     await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
-    final spaceScroll = find
+    final returnSpaceScroll = find
         .descendant(
           of: find.byType(YourSpacePage),
           matching: find.byType(Scrollable),
         )
         .first;
-    scrollToEnd(tester, spaceScroll);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('your-space-settings')),
+      120,
+      scrollable: returnSpaceScroll,
+    );
+    expect(find.text('Application'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('your-space-settings')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('your-space-settings')));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsOneWidget);
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('settings-privacy-status')),
-    );
-    expect(
-      find.textContaining('Encrypted production storage is not enabled yet.'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-        'Use synthetic data until the required security checks pass.',
-      ),
-      findsOneWidget,
-    );
     final settingsScroll = find
         .descendant(
           of: find.byType(SettingsPage),
           matching: find.byType(Scrollable),
         )
         .first;
-    scrollToEnd(tester, settingsScroll);
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-appearance')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-cycle')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('settings-privacy-security')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-notifications')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('settings-calendar')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-data-management')),
+      120,
+      scrollable: settingsScroll,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-data-management')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-about-together')),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-privacy-security')),
+      120,
+      scrollable: settingsScroll,
+    );
     await tester.ensureVisible(
-      find.byKey(const ValueKey('settings-application-lock')),
+      find.byKey(const ValueKey('settings-privacy-security')),
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-privacy-security')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacySecuritySettingsPage), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('settings-session-storage-status')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-production-storage-status')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-mandatory-protection-status')),
+      findsOneWidget,
+    );
+    final privacyScroll = find
+        .descendant(
+          of: find.byType(PrivacySecuritySettingsPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('application-lock-toggle')),
+      120,
+      scrollable: privacyScroll,
     );
     expect(
       find.byKey(const ValueKey('application-lock-toggle')),
       findsOneWidget,
     );
     expect(find.text('1 minute of inactivity'), findsOneWidget);
-    expect(find.text('Lock now'), findsOneWidget);
+    tester.state<ScrollableState>(privacyScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
     tester.state<ScrollableState>(settingsScroll).position.jumpTo(0);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.byKey(const ValueKey('settings-appearance')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppearanceSettingsPage), findsOneWidget);
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Appearance'))).brightness,
+      Theme.of(tester.element(find.byType(AppearanceSettingsPage))).brightness,
       Brightness.dark,
     );
-    scrollToEnd(tester, settingsScroll);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings-notifications')),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-notifications')),
+      120,
+      scrollable: settingsScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-notifications')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsSettingsPage), findsOneWidget);
     expect(
       find.byKey(const ValueKey('notification-permission-panel')),
       findsOneWidget,
     );
     expect(find.text('Notifications'), findsOneWidget);
-    await tester.ensureVisible(find.text('Data management'));
-    await tester.tap(find.text('Data management'));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('settings-data-management')),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-data-management')),
+      120,
+      scrollable: settingsScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-data-management')));
     await tester.pumpAndSettle();
     scrollToEnd(tester, find.byType(Scrollable).last);
     await tester.pumpAndSettle();
@@ -540,7 +616,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Settings Calendar status opens existing Calendar controls', (
+  testWidgets('Settings Calendar opens the shared Calendar settings page', (
     tester,
   ) async {
     await tester.pumpWidget(_returningUserApp());
@@ -549,59 +625,58 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile and settings'));
     await tester.pumpAndSettle();
-
     final spaceScroll = find
         .descendant(
           of: find.byType(YourSpacePage),
           matching: find.byType(Scrollable),
         )
         .first;
-    scrollToEnd(tester, spaceScroll);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('your-space-settings')),
+      120,
+      scrollable: spaceScroll,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('your-space-settings')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('your-space-settings')));
     await tester.pumpAndSettle();
-
     final settingsScroll = find
         .descendant(
           of: find.byType(SettingsPage),
           matching: find.byType(Scrollable),
         )
         .first;
-    scrollToEnd(tester, settingsScroll);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.descendant(
-        of: find.byType(SettingsPage),
-        matching: find.text('Calendar'),
-      ),
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-calendar')),
+      120,
+      scrollable: settingsScroll,
     );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SettingsPage),
-        matching: find.text('Calendar'),
-      ),
-    );
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-calendar')));
     await tester.pumpAndSettle();
-
-    expect(find.byType(UnavailableDestinationPage), findsOneWidget);
-    expect(
-      find.text('Calendar access remains optional and read-only.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Open Calendar'));
+    await tester.tap(find.byKey(const ValueKey('settings-calendar')));
     await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('calendar-date-system-selector')),
-      findsNothing,
-    );
-    await tester.tap(find.byKey(const ValueKey('calendar-settings')));
-    await tester.pumpAndSettle();
-
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
     expect(
       find.byKey(const ValueKey('calendar-date-system-selector')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('settings-calendar-sources')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-calendar-sources')));
+    await tester.pumpAndSettle();
+    expect(find.text('Calendar sources'), findsOneWidget);
+    expect(find.byTooltip('Quick actions'), findsNothing);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('your-space-settings')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

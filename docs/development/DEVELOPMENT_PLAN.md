@@ -252,3 +252,9 @@ The first-run orientation on Today is optional and leaves Today as the starting 
 ## Authority and references
 
 Product and design decisions: `docs/adr/DECISIONS.md`, `docs/product/PRD.md`, `docs/design/DESIGN_APPROVALS.md`. Security status: `docs/development/SECURITY_BACKLOG.md`. Historical acceptance: `docs/development/HANDOVER.md` and `docs/product/ROADMAP.md`. The M0 audit documents are current-state assessment, not authorization to implement their proposals.
+
+## D10.6.I5.D — Your Space and hierarchical Settings — 2026-12-24
+
+Your Space uses the approved grouped destinations and Settings is now a compact grouped index with dedicated focused pages. Existing preference, security, permission and gated-data owners remain authoritative. Calendar settings call through the existing Calendar page owner, and Cycle settings reuse the existing Cycle-owned page.
+
+**Verification:** 53 focused shell/application/theme/grouped-list/Jalali tests passed, analyzer clean. On emulator-5554, taps verified Your Space → Settings → Calendar and Android Back; the existing Jalali preference remained selected. No permission/security setting changed and FLAG_SECURE remains enabled. I5.D is complete at the focused/runtime boundary; I5.E global date integration is next.

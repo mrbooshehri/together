@@ -7,7 +7,9 @@ import '../../design_system/design_system.dart';
 import 'reminder_notification_scheduler.dart';
 
 final class NotificationPermissionPanel extends ConsumerStatefulWidget {
-  const NotificationPermissionPanel({super.key});
+  const NotificationPermissionPanel({super.key, this.showTitle = true});
+
+  final bool showTitle;
 
   @override
   ConsumerState<NotificationPermissionPanel> createState() =>
@@ -119,8 +121,13 @@ final class _NotificationPermissionPanelState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: TogetherSpacing.x8),
+          if (widget.showTitle) ...[
+            Text(
+              'Notifications',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+          ],
           Text(details.$1),
           const SizedBox(height: TogetherSpacing.x12),
           TogetherButton(

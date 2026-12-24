@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.C — Calendar, Schedule and Availability
+**Active package:** D10.6.I5.E — Global date-system integration
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** Active; packages A and B complete at their focused/runtime boundaries; package C in progress
+**D10.6.I5 status:** Active; packages A–D complete at focused/runtime boundaries; package E next
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -320,8 +320,8 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I5.A Shell and shared foundations | **Implemented; focused and emulator verified** | Five roots/no global FAB, responsive dock, state/Back and contextual creation reachability. Focused shell/theme/responsive suites: 48 passed; analyzer clean. Runtime hierarchy and taps on emulator-5554 verified Plans root, return to Today and contextual Log an action open/cancel. |
 | I5.B Plans and Care workspaces | **Implemented; focused and emulator verified** | True Plans/Goals tabs, Care Overview/Care Kit/Activities tabs with their canonical collections, and Settings access to the Cycle-owned settings page. Focused suite: 181 passed; analysis clean. Emulator taps verified empty Goals, Care Overview, Care Kit and Activities, then Your Space → Settings → Cycle settings. No owner preference was changed. |
 | I5.C Calendar/Schedule/Availability | **Implemented; focused and emulator verified** | Schedule workspace, Availability and shared Calendar settings access, selected-date occasion creation, Agenda spacing/Today behavior and recessed capsule are verified. UX-R10 dedicated light/dark comparison and owner visual acceptance remain required in I5.G. |
-| I5.D Your Space/Settings | **Not started** | Approved groups and focused settings pages with current owner flows. |
-| I5.E Global date integration | **Not started** | Shared preference, supported input/period conversion and canonical-value preservation. |
+| I5.D Your Space/Settings | **Complete at focused/runtime boundary** | Grouped Your Space plus a compact Settings index and focused Appearance, Cycle, Privacy & security, Notifications, Calendar, Data management and About Together pages. 53 focused tests passed; analyzer clean. Emulator taps verified Your Space → Settings → Calendar and Android Back; existing Jalali selection was preserved. |
+| I5.E Global date integration | **Active next** | Shared preference consumption, supported input/period conversion and canonical-value preservation. |
 | I5.F App-wide refinement/Insights | **Not started** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
 | I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
 
@@ -341,10 +341,16 @@ Calendar now has a responsive title/Schedule header action and no prominent Cale
 
 Focused verification passed **125 tests, zero failures** across Agenda, app shell, Calendar period/source controls, Cycle calendar history, theme overlays and date/time controls. `flutter analyze` is clean. Tests cover Schedule open/Reminders/back, Availability and source settings, selected-date occasion editor context, shared light/dark capsule semantics, period callbacks, date-picker behavior and Agenda spacing/Today visibility. Existing emulator-5554 actual taps and accessibility hierarchy verified Calendar → Schedule, Schedule → Availability and Android Back, plus Schedule → Calendar settings; the Calendar root and five-slot dock were restored. The device remained `dev.together.together`; the managed Flutter session was restarted after stale hot-reload constructor errors and the route then rendered correctly. The existing Jalali preference was observed and left unchanged; no owner permission or persistent record was changed. `FLAG_SECURE` remained enabled; no screenshot/pixel evidence is claimed.
 
-**UX-R10:** functionally implemented and host-test verified in light and dark themes. Dedicated visual comparison material and owner visual acceptance remain pending for I5.G; this is not pixel or visual acceptance. No production persistence or notification behavior changed. I5.C is complete at the focused/runtime route boundary; I5.D is next.
+**UX-R10:** functionally implemented and host-test verified in light and dark themes. Dedicated visual comparison material and owner visual acceptance remain pending for I5.G; this is not pixel or visual acceptance. No production persistence or notification behavior changed. I5.C and I5.D are complete at the focused/runtime route boundary; I5.E is active next.
 
 ### I5.A implementation evidence — 2026-12-24
 
 The root shell now has five destinations (Today, Calendar, Plans, Care, Insights), a transparent five-slot navigation control, no global FAB or action sheet, and root-owned Planning navigation. Existing root stacks are retained across destination selection; secondary navigators continue to hide the dock and Android Back returns to Today from another root. Today exposes Log an action beside its recorded-moments content; general reminder, plan, and remembered-detail creation remain in their owning Calendar, Plans, and Your Space workflows. No domain repository or command owner changed.
 
 Focused verification: `flutter test test/shell/app_shell_test.dart test/shell/accessibility_test.dart test/shell/responsive_test.dart test/app/theme_overlay_test.dart` — **48 passed**; `flutter analyze` — **clean**; `git diff --check` — **clean**. The managed `scripts/flutter-dev` session rebuilt/installed debug in place. Its initial hot reload used stale pre-reload class state and logged transient constructor/map errors; hot restart cleared them. Emulator-5554 accessibility hierarchy and actual taps verified five labelled destinations, Plans content, Today restoration, and Log an action open/cancel. No records, preferences, permissions, installation or security settings were reset or changed. `FLAG_SECURE` was not disabled; no screenshot/pixel claim is made. I5.A is accepted at this focused/runtime boundary. I5.B is accepted at the focused/runtime boundary; I5.C is active.
+
+### I5.D implementation evidence — 2026-12-24
+
+Your Space uses the approved About her, Your library, Quick access and Application group labels. Settings is a compact grouped navigation index with focused pages for Appearance, Cycle settings, Privacy & security, Notifications, Calendar, Data management and About Together. Calendar controls call back into CalendarPage's existing preference/source owners; Cycle opens the existing Care-owned configuration surface. The pages preserve existing lock controls, Android permission workflow, session-only and production-gate disclosures, mandatory protection status, and data/backup availability disclosures.
+
+Focused shell, application state, theme-overlay, grouped-list and Jalali Calendar suites passed 53 tests, 0 failures. Flutter analysis passed clean. On the existing emulator, actual taps verified Today → Your Space → Settings, the grouped Settings index, Calendar settings (Gregorian/Jalali and device calendar access), and Android Back restored Settings. The existing Jalali selection and installed package were preserved. No lock, permissions or other owner settings were changed; FLAG_SECURE remains enabled. No screenshot is claimed. I5.D is complete at its focused/runtime route boundary; I5.E is active.

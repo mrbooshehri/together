@@ -32,6 +32,7 @@ class CalendarPage extends StatefulWidget {
     required this.bottomPadding,
     this.onAgenda,
     this.onSchedule,
+    this.onOpenCalendarSettings,
     this.clock,
     this.demoSettings,
     this.sessions,
@@ -41,6 +42,7 @@ class CalendarPage extends StatefulWidget {
   final void Function(DateTime, AgendaSession?)? onAgenda;
   final void Function(DateTime selectedDate, CalendarDateSystem dateSystem)?
   onSchedule;
+  final VoidCallback? onOpenCalendarSettings;
   final double bottomPadding;
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
@@ -238,7 +240,19 @@ class CalendarPageState extends State<CalendarPage>
     showTogetherModal<void>(context, (_) => CalendarEventDetails(event: event));
   }
 
-  void openCalendarSettings() => _showCalendarSettings();
+  void openCalendarSettings() {
+    final open = widget.onOpenCalendarSettings;
+    if (open == null) {
+      unawaited(_showCalendarSettings());
+    } else {
+      open();
+    }
+  }
+
+  void openCalendarSources() => unawaited(_showCalendarSources());
+
+  void setDateSystemFromSettings(CalendarDateSystem next) =>
+      _setDateSystem(next);
 
   @override
   Widget build(BuildContext context) {
@@ -406,7 +420,7 @@ class CalendarPageState extends State<CalendarPage>
               dateSystem: dateSystem,
               onYearViewChanged: (value) => setState(() => yearView = value),
               onDateSystemChanged: _setDateSystem,
-              onOpenSettings: _showCalendarSettings,
+              onOpenSettings: openCalendarSettings,
             ),
             if (scheduledState?.hasError ?? false) ...[
               const SizedBox(height: 12),
@@ -571,13 +585,16 @@ class CalendarPageState extends State<CalendarPage>
             label: 'Manage calendar sources',
             onPressed: () {
               Navigator.of(sheetContext).pop();
-              showTogetherModal<void>(context, _buildSourcesSheet);
+              _showCalendarSources();
             },
           ),
         ],
       ),
     );
   }
+
+  Future<void> _showCalendarSources() =>
+      showTogetherModal<void>(context, _buildSourcesSheet);
 
   void _scheduleExternalCalendarQuery(
     List<CalendarSourceConfiguration> configuredSources,

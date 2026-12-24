@@ -321,3 +321,11 @@ Implemented the approved five-root shell (Today, Calendar, Plans, Care, Insights
 **Verification:** Four focused suites passed **48 tests** (shell, accessibility, responsive and theme overlay); `flutter analyze` and `git diff --check` passed. The managed session rebuilt/installed debug in place. A stale-class error during the first hot reload was resolved by hot restart. Emulator-5554 hierarchy and taps verified five labelled destinations, Plans content, return to Today and Log an action open/cancel. No records/preferences/permissions were changed, no app data was cleared, and `FLAG_SECURE` stayed enabled. No screenshot is claimed.
 
 **Status:** I5.A is accepted at the focused/runtime boundary. I5.B (Plans/Goals and Care peer workspaces) is active. I5.C–G are pending; D10.7 stays open, H2–H3 are unstarted and proposed D11 remains unauthorized.
+
+## D10.6.I5.D — Your Space and hierarchical Settings — 2026-12-24
+
+Implemented the approved Your Space group labels and replaced the long mixed settings screen with a compact grouped index plus focused Appearance, Cycle, Privacy & security, Notifications, Calendar, Data management and About Together pages. Calendar selections/sources and Cycle settings continue to use their existing canonical state owners. Notification permission and actual delivery remain distinct; session-only persistence, production gate, mandatory protections, and data/backup disclosures remain visible.
+
+**Verification:** 53 focused tests passed; flutter analyze clean. Emulator-5554 actual taps verified Your Space → Settings → Calendar and Android Back. The stored Jalali selection was observed and preserved. The installed package remained present; no preference, permission, or lock value changed. No screenshot was captured; FLAG_SECURE remains enabled. Diff check pending package commit.
+
+**Status:** I5.D complete at focused/runtime boundary. I5.E global date-system integration is next. I5.G must still gather safe light/dark UX-R10 visual comparisons and owner acceptance. D10.7, H2–H3, proposed D11 and production activation remain out of scope.

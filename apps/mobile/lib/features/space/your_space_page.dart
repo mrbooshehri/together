@@ -10,11 +10,9 @@ import '../../domain/availability_models.dart';
 import '../../domain/public_holiday_streaks.dart';
 import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
-import '../scheduling/notification_permission_panel.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
 import 'about_her_collection.dart';
-import '../../security/application_lock.dart';
 
 /// Retained secondary-context landing page for personal collections and settings.
 final class YourSpacePage extends StatelessWidget {
@@ -90,7 +88,7 @@ final class YourSpacePage extends StatelessWidget {
           ),
           const SizedBox(height: TogetherSpacing.x24),
           TogetherGroupedSection(
-            title: 'Time and History',
+            title: 'Quick access',
             rows: [
               TogetherGroupedRow.destination(
                 title: 'Availability',
@@ -106,7 +104,7 @@ final class YourSpacePage extends StatelessWidget {
           ),
           const SizedBox(height: TogetherSpacing.x24),
           TogetherGroupedSection(
-            title: 'Settings',
+            title: 'Application',
             rows: [
               TogetherGroupedRow.destination(
                 key: const ValueKey('your-space-settings'),
@@ -1136,236 +1134,119 @@ String _weekdayLabel(Set<int> days) {
 String _weekdayShort(int day) =>
     const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1];
 
-final class SettingsPage extends ConsumerWidget {
+final class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     required this.onBack,
-    required this.onUnavailable,
-    this.onDataManagement,
-    this.onCycleSettings,
+    required this.onAppearance,
+    required this.onCycleSettings,
+    required this.onPrivacySecurity,
+    required this.onNotifications,
+    required this.onCalendar,
+    required this.onDataManagement,
+    required this.onAboutTogether,
   });
 
   final VoidCallback onBack;
-  final ValueChanged<String> onUnavailable;
-  final VoidCallback? onDataManagement;
-  final VoidCallback? onCycleSettings;
+  final VoidCallback onAppearance;
+  final VoidCallback onCycleSettings;
+  final VoidCallback onPrivacySecurity;
+  final VoidCallback onNotifications;
+  final VoidCallback onCalendar;
+  final VoidCallback onDataManagement;
+  final VoidCallback onAboutTogether;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(appearanceControllerProvider);
-    final lock = ref.watch(applicationLockProvider);
-    final lockController = ref.read(applicationLockProvider.notifier);
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            24,
-            12,
-            24,
-            MediaQuery.paddingOf(context).bottom + 24,
-          ),
-          children: [
-            TogetherSecondaryPageHeader(onBack: onBack),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Personalization',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Appearance',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x12),
-                  TogetherSegmentedControl<ThemeMode>(
-                    semanticLabel: 'Appearance',
-                    selected: mode,
-                    segments: const [
-                      TogetherSegmentOption(
-                        value: ThemeMode.system,
-                        label: 'System',
-                      ),
-                      TogetherSegmentOption(
-                        value: ThemeMode.light,
-                        label: 'Light',
-                      ),
-                      TogetherSegmentOption(
-                        value: ThemeMode.dark,
-                        label: 'Dark',
-                      ),
-                    ],
-                    onSelected: (value) => ref
-                        .read(appearanceControllerProvider.notifier)
-                        .setMode(value),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherGroupedSection(
-              title: 'Care',
-              rows: [
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('settings-cycle'),
-                  title: 'Cycle settings',
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  onTap:
-                      onCycleSettings ?? () => onUnavailable('Cycle settings'),
-                ),
-              ],
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Privacy & security',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            const TogetherCard(
-              key: ValueKey('settings-privacy-status'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Personal content is held in this session and is not saved after the app process ends.',
-                  ),
-                  SizedBox(height: TogetherSpacing.x12),
-                  Text(
-                    'Encrypted production storage is not enabled yet. Use synthetic data until the required security checks pass.',
-                  ),
-                  SizedBox(height: TogetherSpacing.x12),
-                  Text(
-                    'Cycle consent, concealment and deletion are managed separately in Care settings.',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherCard(
-              key: const ValueKey('settings-application-lock'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Application lock',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  const Text(
-                    'This optional screen lock uses Android system authentication. Disabling it or changing its timeout requires Android authentication. Background content concealment and recent-app screenshot protection always stay on. It does not replace encrypted storage.',
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  SwitchListTile.adaptive(
-                    key: const ValueKey('application-lock-toggle'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Application lock'),
-                    subtitle: const Text(
-                      'Ask Android to authenticate when Together is opened.',
-                    ),
-                    value: lock.lockEnabled,
-                    onChanged: lock.busy
-                        ? null
-                        : (value) => lockController.setLockEnabled(value),
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  Text(
-                    'Lock after',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  InputDecorator(
-                    key: const ValueKey('application-lock-timeout'),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<ApplicationLockTimeout>(
-                        value: lock.timeout,
-                        isExpanded: true,
-                        items: ApplicationLockTimeout.values
-                            .map(
-                              (timeout) => DropdownMenuItem(
-                                value: timeout,
-                                child: Text(timeout.label),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: lock.busy
-                            ? null
-                            : (value) {
-                                if (value != null) {
-                                  lockController.setTimeout(value);
-                                }
-                              },
-                      ),
-                    ),
-                  ),
-                  if (lock.settingsMessage.isNotEmpty) ...[
-                    const SizedBox(height: TogetherSpacing.x8),
-                    Text(
-                      lock.settingsMessage,
-                      key: const ValueKey('application-lock-settings-message'),
-                    ),
-                  ],
-                  if (lock.lockEnabled) ...[
-                    const SizedBox(height: TogetherSpacing.x12),
-                    TogetherButton(
-                      label: 'Lock now',
-                      variant: TogetherButtonVariant.secondary,
-                      onPressed: lockController.lockNow,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Notifications & calendar',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            const NotificationPermissionPanel(),
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherGroupedListCard(
-              children: [
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('settings-calendar'),
-                  title: 'Calendar',
-                  leading: const Icon(Icons.calendar_month_outlined),
-                  onTap: () => onUnavailable('Calendar'),
-                ),
-              ],
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherGroupedSection(
-              title: 'Data & information',
-              rows: [
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('settings-data-management'),
-                  title: 'Data management',
-                  leading: const Icon(Icons.storage_outlined),
-                  onTap:
-                      onDataManagement ??
-                      () => onUnavailable('Data management'),
-                ),
-                TogetherGroupedRow.destination(
-                  title: 'About Together',
-                  leading: const Icon(Icons.info_outline_rounded),
-                  onTap: () => onUnavailable('About Together'),
-                ),
-              ],
-            ),
-          ],
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          24,
+          12,
+          24,
+          MediaQuery.paddingOf(context).bottom + 24,
         ),
+        children: [
+          TogetherSecondaryPageHeader(onBack: onBack),
+          const SizedBox(height: TogetherSpacing.x24),
+          Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
+          const SizedBox(height: TogetherSpacing.x24),
+          TogetherGroupedSection(
+            title: 'Personalization',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-appearance'),
+                title: 'Appearance',
+                leading: const Icon(Icons.palette_outlined),
+                onTap: onAppearance,
+              ),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherGroupedSection(
+            title: 'Care',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-cycle'),
+                title: 'Cycle settings',
+                leading: const Icon(Icons.calendar_today_outlined),
+                onTap: onCycleSettings,
+              ),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherGroupedSection(
+            title: 'Privacy & security',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-privacy-security'),
+                title: 'Privacy & security',
+                leading: const Icon(Icons.shield_outlined),
+                onTap: onPrivacySecurity,
+              ),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherGroupedSection(
+            title: 'Notifications & calendar',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-notifications'),
+                title: 'Notifications',
+                leading: const Icon(Icons.notifications_outlined),
+                onTap: onNotifications,
+              ),
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-calendar'),
+                title: 'Calendar',
+                leading: const Icon(Icons.calendar_month_outlined),
+                onTap: onCalendar,
+              ),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          TogetherGroupedSection(
+            title: 'Data & information',
+            rows: [
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-data-management'),
+                title: 'Data management',
+                leading: const Icon(Icons.storage_outlined),
+                onTap: onDataManagement,
+              ),
+              TogetherGroupedRow.destination(
+                key: const ValueKey('settings-about-together'),
+                title: 'About Together',
+                leading: const Icon(Icons.info_outline_rounded),
+                onTap: onAboutTogether,
+              ),
+            ],
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 final class UnavailableDestinationPage extends StatelessWidget {

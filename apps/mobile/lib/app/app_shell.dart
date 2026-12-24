@@ -30,6 +30,7 @@ import "../features/scheduling/occasions_page.dart";
 import "../features/scheduling/reminders_page.dart";
 import "../features/scheduling/schedule_page.dart";
 import "../features/space/your_space_page.dart";
+import "../features/space/settings_pages.dart";
 import "../features/space/data_management_page.dart";
 import "../features/space/about_her_collection.dart";
 import "../domain/value_types.dart";
@@ -269,8 +270,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
           onOccasions: () => openOccasions(),
           onReminders: openReminders,
           onAvailability: openAvailability,
-          onCalendarSources: () =>
-              calendarPageKey.currentState?.openCalendarSettings(),
+          onCalendarSources: () => openCalendarSettings(),
         ),
       );
 
@@ -339,10 +339,48 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     '/space/settings',
     (_) => SettingsPage(
       onBack: back,
-      onUnavailable: openUnavailable,
-      onDataManagement: openDataManagement,
+      onAppearance: openAppearanceSettings,
       onCycleSettings: openCycleSettings,
+      onPrivacySecurity: openPrivacySecuritySettings,
+      onNotifications: openNotificationSettings,
+      onCalendar: openCalendarSettings,
+      onDataManagement: openDataManagement,
+      onAboutTogether: openAboutTogether,
     ),
+  );
+
+  void openAppearanceSettings() => _pushSpace(
+    '/space/settings/appearance',
+    (_) => AppearanceSettingsPage(onBack: back),
+  );
+
+  void openPrivacySecuritySettings() => _pushSpace(
+    '/space/settings/privacy-security',
+    (_) => PrivacySecuritySettingsPage(onBack: back),
+  );
+
+  void openNotificationSettings() => _pushSpace(
+    '/space/settings/notifications',
+    (_) => NotificationsSettingsPage(onBack: back),
+  );
+
+  void openCalendarSettings() {
+    final calendar = calendarPageKey.currentState;
+    _pushContextPage(
+      name: '/settings/calendar',
+      builder: (_) => CalendarSettingsPage(
+        onBack: back,
+        dateSystem: calendar?.dateSystem ?? CalendarDateSystem.gregorian,
+        onDateSystemChanged: (system) =>
+            calendar?.setDateSystemFromSettings(system),
+        onCalendarSources: () => calendar?.openCalendarSources(),
+      ),
+    );
+  }
+
+  void openAboutTogether() => _pushSpace(
+    '/space/settings/about-together',
+    (_) => AboutTogetherSettingsPage(onBack: back),
   );
 
   void openCycleSettings() => _pushSpace(
@@ -569,6 +607,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   key: calendarPageKey,
                                   onAgenda: openAgenda,
                                   onSchedule: openSchedule,
+                                  onOpenCalendarSettings: openCalendarSettings,
                                   onProfile: showProfile,
                                   bottomPadding: 24,
                                   clock: sessions.clock,

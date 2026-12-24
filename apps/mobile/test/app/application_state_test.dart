@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/features/care/care_inventory.dart';
-import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/space/settings_pages.dart';
 import 'package:together/main.dart';
 
 void main() {
@@ -227,13 +227,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('your-space-settings')));
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('settings-appearance')));
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Dark'));
         await tester.tap(find.text('Dark'));
         await tester.pumpAndSettle();
 
         expect(storage.value, 'dark');
         expect(
-          Theme.of(tester.element(find.byType(SettingsPage))).brightness,
+          Theme.of(tester.element(find.byType(AppearanceSettingsPage)))
+              .brightness,
           Brightness.dark,
         );
         expect(tester.takeException(), isNull);
