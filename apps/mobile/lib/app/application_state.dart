@@ -16,6 +16,7 @@ import '../features/insights/recorded_action_session.dart';
 import '../features/ideas/saved_idea_session.dart';
 import '../features/messages/message_treasury_session.dart';
 import '../features/scheduling/scheduling_sessions.dart';
+import '../domain/jalali_calendar.dart';
 import 'demo_configuration.dart';
 
 typedef AppClock = DateTime Function();
@@ -43,6 +44,15 @@ abstract interface class CalendarDateSystemStorage {
   Future<void> writeCalendarDateSystem(String value);
 }
 
+final calendarDateSystemStorageProvider = Provider<CalendarDateSystemStorage>(
+  (ref) => SharedPreferencesCalendarDateSystemStorage(),
+);
+
+final calendarDateSystemProvider =
+    NotifierProvider<CalendarDateSystemController, CalendarDateSystem>(
+      CalendarDateSystemController.new,
+    );
+
 final class SharedPreferencesCalendarDateSystemStorage
     implements CalendarDateSystemStorage {
   static const _key = 'together.calendar.dateSystem';
@@ -57,6 +67,48 @@ final class SharedPreferencesCalendarDateSystemStorage
   @override
   Future<void> writeCalendarDateSystem(String value) =>
       _instance.setString(_key, value);
+}
+
+/// Global display preference. Canonical dates remain Gregorian civil dates or
+/// instants; this controller only selects their user-facing calendar basis.
+final class CalendarDateSystemController extends Notifier<CalendarDateSystem> {
+  late CalendarDateSystemStorage _storage;
+  Future<void> _writes = Future<void>.value();
+  bool _restored = false;
+
+  @override
+  CalendarDateSystem build() {
+    _storage = ref.watch(calendarDateSystemStorageProvider);
+    return CalendarDateSystem.gregorian;
+  }
+
+  Future<void> restore() async {
+    if (_restored) return;
+    try {
+      state = switch (await _storage.readCalendarDateSystem()) {
+        'jalali' => CalendarDateSystem.jalali,
+        _ => CalendarDateSystem.gregorian,
+      };
+    } catch (_) {
+      state = CalendarDateSystem.gregorian;
+    }
+    _restored = true;
+  }
+
+  void setSystem(CalendarDateSystem next) {
+    if (state == next) return;
+    state = next;
+    _writes = _writes.catchError((Object _) {}).then((_) async {
+      if (state != next) return;
+      try {
+        await _storage.writeCalendarDateSystem(next.name);
+      } catch (_) {
+        // A non-sensitive display preference cannot block calendar use.
+      }
+    });
+  }
+
+  Future<void> flushWrites() => _writes;
 }
 
 abstract interface class OnboardingSettingsStorage {

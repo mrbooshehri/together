@@ -55,8 +55,8 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I5.B | Planning and Care workspaces | I5.A shell | **Complete at focused/runtime boundary** |
 | D10.6.I5.C | Calendar, Schedule and Availability | I5.A/B shared foundations | **Complete at focused/runtime boundary; UX-R10 owner visual review remains in I5.G** |
 | D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Complete at focused/runtime boundary** |
-| D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Next** |
-| D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Planned** |
+| D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Complete at focused/runtime boundary** |
+| D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Active** |
 | D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Planned; owner visual acceptance remains required** |
 | D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **Not started** |
 | D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |

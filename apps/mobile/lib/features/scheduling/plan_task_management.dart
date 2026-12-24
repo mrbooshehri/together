@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
@@ -485,7 +485,7 @@ class _PlanTaskManagementSectionState
                       ),
                       if (task.deadline != null)
                         TogetherPill(
-                          label: DateFormat.yMMMd().format(
+                          label: context.formatCalendarDate(
                             DateTime(
                               task.deadline!.year,
                               task.deadline!.month,
@@ -772,7 +772,7 @@ final class PlanTaskDetailsSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final date = task.createdAt == null
         ? null
-        : DateFormat.yMMMd().format(task.createdAt!.toDateTime().toLocal());
+        : context.formatCalendarDate(task.createdAt!.toDateTime().toLocal());
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -833,7 +833,7 @@ final class PlanTaskDetailsSheet extends ConsumerWidget {
                   if (task.deadline != null)
                     TogetherPill(
                       label:
-                          'Due ${DateFormat.yMMMd().format(DateTime(task.deadline!.year, task.deadline!.month, task.deadline!.day))}',
+                          'Due ${context.formatCalendarDate(DateTime(task.deadline!.year, task.deadline!.month, task.deadline!.day))}',
                       style: TogetherPillStyle.connection,
                     ),
                 ],
@@ -1013,7 +1013,7 @@ final class PlanTaskDetailsSheet extends ConsumerWidget {
                       const SizedBox(height: TogetherSpacing.x4),
                       Text(
                         '${milestone.status == PlanMilestoneStatus.reached ? 'Reached' : 'Upcoming'} · '
-                        '${milestone.targetDate == null ? 'Date not decided' : DateFormat.yMMMd().format(DateTime(milestone.targetDate!.year, milestone.targetDate!.month, milestone.targetDate!.day))}',
+                        '${milestone.targetDate == null ? 'Date not decided' : context.formatCalendarDate(DateTime(milestone.targetDate!.year, milestone.targetDate!.month, milestone.targetDate!.day))}',
                       ),
                     ],
                   ),
@@ -1160,7 +1160,7 @@ class _PlanStepMilestonesSheetState
                       title: Text(milestone.name),
                       subtitle: Text(
                         '${milestone.status == PlanMilestoneStatus.reached ? 'Reached' : 'Upcoming'} · '
-                        '${milestone.targetDate == null ? 'Date not decided' : DateFormat.yMMMd().format(DateTime(milestone.targetDate!.year, milestone.targetDate!.month, milestone.targetDate!.day))}',
+                        '${milestone.targetDate == null ? 'Date not decided' : context.formatCalendarDate(DateTime(milestone.targetDate!.year, milestone.targetDate!.month, milestone.targetDate!.day))}',
                       ),
                       onChanged: _saving
                           ? null
@@ -1544,7 +1544,7 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                               label: 'Deadline (optional)',
                               value: _deadline == null
                                   ? null
-                                  : DateFormat.yMMMd().format(
+                                  : context.formatCalendarDate(
                                       DateTime(
                                         _deadline!.year,
                                         _deadline!.month,

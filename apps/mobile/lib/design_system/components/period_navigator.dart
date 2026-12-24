@@ -148,28 +148,57 @@ class TogetherPeriodNavigator extends StatelessWidget {
             top: 0,
             width: 48,
             height: 48,
-            child: Semantics(
-              label: showCurrentPeriodShortcut ? currentPeriodLabel : null,
-              button: true,
-              enabled: showCurrentPeriodShortcut,
-              child: IconButton(
-                key: ValueKey('$shortcutKeyPrefix-current-period-button'),
-                tooltip: showCurrentPeriodShortcut ? currentPeriodLabel : null,
-                onPressed: showCurrentPeriodShortcut ? onCurrentPeriod : null,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
-                ),
-                style: IconButton.styleFrom(
-                  foregroundColor: arrowColor,
-                  backgroundColor: Colors.transparent,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(TogetherRadius.pill),
+            child: IgnorePointer(
+              ignoring: !showCurrentPeriodShortcut,
+              child: ExcludeFocus(
+                excluding: !showCurrentPeriodShortcut,
+                child: ExcludeSemantics(
+                  excluding: !showCurrentPeriodShortcut,
+                  child: AnimatedOpacity(
+                    opacity: showCurrentPeriodShortcut ? 1 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    child: Semantics(
+                      container: true,
+                      label: showCurrentPeriodShortcut
+                          ? currentPeriodLabel
+                          : null,
+                      button: true,
+                      enabled: showCurrentPeriodShortcut,
+                      child: IconButton(
+                        key: ValueKey(
+                          '$shortcutKeyPrefix-current-period-button',
+                        ),
+                        tooltip: showCurrentPeriodShortcut
+                            ? currentPeriodLabel
+                            : null,
+                        onPressed: showCurrentPeriodShortcut
+                            ? onCurrentPeriod
+                            : null,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        style: IconButton.styleFrom(
+                          foregroundColor: arrowColor,
+                          backgroundColor: Colors.transparent,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              TogetherRadius.pill,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.event_available_outlined,
+                          size: 18,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.event_available_outlined, size: 18),
               ),
             ),
           ),

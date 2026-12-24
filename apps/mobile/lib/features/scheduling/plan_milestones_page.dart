@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
@@ -288,7 +289,7 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
               Text(
                 milestone.targetDate == null
                     ? 'Date not decided'
-                    : DateFormat.yMMMd().format(
+                    : context.formatCalendarDate(
                         _asDateTime(milestone.targetDate!),
                       ),
               ),
@@ -638,7 +639,7 @@ class _PlanMilestoneEditorSheetState
                           label: 'Target date (optional)',
                           value: _date == null
                               ? null
-                              : DateFormat.yMMMd().format(_asDateTime(_date!)),
+                              : context.formatCalendarDate(_asDateTime(_date!)),
                           placeholder: 'Date not decided',
                           onPressed: _saving ? null : _selectDate,
                           onClear: _date == null || _saving
@@ -908,11 +909,11 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                     Text(
                       milestone.targetDate == null
                           ? 'Date not decided'
-                          : 'Target ${DateFormat.yMMMd().format(_asDateTime(milestone.targetDate!))}',
+                          : 'Target ${context.formatCalendarDate(_asDateTime(milestone.targetDate!))}',
                     ),
                     const SizedBox(height: TogetherSpacing.x8),
                     Text(
-                      'Added ${DateFormat.yMMMd().format(milestone.createdAt.toDateTime())}',
+                      'Added ${context.formatCalendarDate(milestone.createdAt.toDateTime())}',
                     ),
                     if (milestone.notes != null) ...[
                       const SizedBox(height: TogetherSpacing.x12),
@@ -922,8 +923,8 @@ final class PlanMilestoneDetailsSheet extends ConsumerWidget {
                       const SizedBox(height: TogetherSpacing.x12),
                       Text(
                         milestone.status == PlanMilestoneStatus.reached
-                            ? 'Last reached ${DateFormat.yMMMd().add_jm().format(latestReached.occurredAt.toDateTime())}'
-                            : 'Previously reached ${DateFormat.yMMMd().add_jm().format(latestReached.occurredAt.toDateTime())}',
+                            ? 'Last reached ${context.formatCalendarDate(latestReached.occurredAt.toDateTime())} · ${DateFormat.jm().format(latestReached.occurredAt.toDateTime())}'
+                            : 'Previously reached ${context.formatCalendarDate(latestReached.occurredAt.toDateTime())} · ${DateFormat.jm().format(latestReached.occurredAt.toDateTime())}',
                       ),
                     ],
                   ],

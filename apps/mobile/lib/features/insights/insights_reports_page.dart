@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/insights_models.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/recorded_action_insights_adapter.dart';
 import 'recorded_action_providers.dart';
 
@@ -35,11 +36,12 @@ class InsightsReportsPage extends ConsumerWidget {
     final report = InsightsAnalyticsCalculator.calculate(
       actions: actions ?? const <InsightActionRecord>[],
       reminders: const [],
-      period: InsightsReportingPeriod.month(),
+      period: InsightsReportingPeriod.month(
+        calendarSystem: context.calendarDateSystem,
+      ),
       now: now,
     );
     final locale = Localizations.localeOf(context).toString();
-    final dateFormat = intl.DateFormat.yMMMMd(locale);
 
     return Scaffold(
       body: SafeArea(
@@ -58,7 +60,7 @@ class InsightsReportsPage extends ConsumerWidget {
             Text('Reports.', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: TogetherSpacing.x8),
             Text(
-              '${dateFormat.format(report.period.current.start)} – ${dateFormat.format(report.period.current.end)}',
+              '${context.formatCalendarDate(report.period.current.start, style: CalendarDateFormatStyle.long, locale: locale)} – ${context.formatCalendarDate(report.period.current.end, style: CalendarDateFormatStyle.long, locale: locale)}',
             ),
             const SizedBox(height: TogetherSpacing.x24),
             if (state.hasError)

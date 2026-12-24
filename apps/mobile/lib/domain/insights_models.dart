@@ -1,4 +1,5 @@
 import 'activity_definition.dart';
+import 'jalali_calendar.dart';
 import 'value_types.dart';
 
 /// Analytics labels are deliberately separate from Care library categories.
@@ -117,30 +118,52 @@ final class InsightsDateRange {
 final class InsightsReportingPeriod {
   const InsightsReportingPeriod._(
     this.kind, {
+    this.calendarSystem = CalendarDateSystem.gregorian,
     this.start,
     this.end,
     this.anchor,
   });
 
-  factory InsightsReportingPeriod.week() =>
-      const InsightsReportingPeriod._(InsightsPeriodKind.week);
-  factory InsightsReportingPeriod.month() =>
-      const InsightsReportingPeriod._(InsightsPeriodKind.month);
-  factory InsightsReportingPeriod.quarter() =>
-      const InsightsReportingPeriod._(InsightsPeriodKind.quarter);
-  factory InsightsReportingPeriod.year() =>
-      const InsightsReportingPeriod._(InsightsPeriodKind.year);
+  factory InsightsReportingPeriod.week({
+    CalendarDateSystem calendarSystem = CalendarDateSystem.gregorian,
+  }) => InsightsReportingPeriod._(
+    InsightsPeriodKind.week,
+    calendarSystem: calendarSystem,
+  );
+  factory InsightsReportingPeriod.month({
+    CalendarDateSystem calendarSystem = CalendarDateSystem.gregorian,
+  }) => InsightsReportingPeriod._(
+    InsightsPeriodKind.month,
+    calendarSystem: calendarSystem,
+  );
+  factory InsightsReportingPeriod.quarter({
+    CalendarDateSystem calendarSystem = CalendarDateSystem.gregorian,
+  }) => InsightsReportingPeriod._(
+    InsightsPeriodKind.quarter,
+    calendarSystem: calendarSystem,
+  );
+  factory InsightsReportingPeriod.year({
+    CalendarDateSystem calendarSystem = CalendarDateSystem.gregorian,
+  }) => InsightsReportingPeriod._(
+    InsightsPeriodKind.year,
+    calendarSystem: calendarSystem,
+  );
 
   /// Selects the natural period containing [date], including historical
   /// periods. Custom ranges continue to use [custom].
   factory InsightsReportingPeriod.forDate(
     InsightsPeriodKind kind,
-    DateTime date,
-  ) {
+    DateTime date, {
+    CalendarDateSystem calendarSystem = CalendarDateSystem.gregorian,
+  }) {
     if (kind == InsightsPeriodKind.custom) {
       throw ArgumentError('Use custom() to select a custom date range.');
     }
-    return InsightsReportingPeriod._(kind, anchor: _dateOnly(date));
+    return InsightsReportingPeriod._(
+      kind,
+      anchor: _dateOnly(date),
+      calendarSystem: calendarSystem,
+    );
   }
 
   factory InsightsReportingPeriod.custom(DateTime start, DateTime end) {
@@ -153,6 +176,7 @@ final class InsightsReportingPeriod {
   }
 
   final InsightsPeriodKind kind;
+  final CalendarDateSystem calendarSystem;
   final DateTime? start;
   final DateTime? end;
   final DateTime? anchor;
@@ -187,7 +211,7 @@ final class InsightsReportingPeriod {
       );
     }
 
-    final natural = _naturalRange(kind, anchor ?? today);
+    final natural = _naturalRange(kind, anchor ?? today, calendarSystem);
     if (natural.start.isAfter(today)) {
       throw ArgumentError('Reporting period cannot be in the future.');
     }
@@ -196,7 +220,11 @@ final class InsightsReportingPeriod {
       natural.start,
       selectedIsCurrent ? today : natural.end,
     );
-    final previousNatural = _previousNaturalRange(kind, natural.start);
+    final previousNatural = _previousNaturalRange(
+      kind,
+      natural.start,
+      calendarSystem,
+    );
     final previous = selectedIsCurrent
         ? InsightsDateRange(
             previousNatural.start,
@@ -355,24 +383,39 @@ int _calendarDaysBetween(DateTime start, DateTime end) => DateTime.utc(
   end.day,
 ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
 
-InsightsDateRange _naturalRange(InsightsPeriodKind kind, DateTime today) {
+InsightsDateRange _naturalRange(
+  InsightsPeriodKind kind,
+  DateTime today,
+  CalendarDateSystem calendarSystem,
+) {
+  final year = calendarSystem.yearOf(today);
+  final month = calendarSystem.monthOf(today);
+  DateTime monthStart(int monthIndex) {
+    final absolute = year * 12 + month - 1 + monthIndex;
+    final nextYear = absolute ~/ 12;
+    final nextMonth = absolute % 12 + 1;
+    return calendarSystem.firstDayOfMonth(nextYear, nextMonth);
+  }
+
   final start = switch (kind) {
     InsightsPeriodKind.week => today.subtract(
       Duration(days: today.weekday - 1),
     ),
-    InsightsPeriodKind.month => DateTime(today.year, today.month),
-    InsightsPeriodKind.quarter => DateTime(
-      today.year,
-      ((today.month - 1) ~/ 3) * 3 + 1,
+    InsightsPeriodKind.month => calendarSystem.firstDayOfMonth(year, month),
+    InsightsPeriodKind.quarter => monthStart(
+      ((month - 1) ~/ 3) * 3 + 1 - month,
     ),
-    InsightsPeriodKind.year => DateTime(today.year),
+    InsightsPeriodKind.year => calendarSystem.firstDayOfYear(year),
     InsightsPeriodKind.custom => throw StateError('Custom is not natural.'),
   };
   final end = switch (kind) {
     InsightsPeriodKind.week => start.add(const Duration(days: 6)),
-    InsightsPeriodKind.month => DateTime(start.year, start.month + 1, 0),
-    InsightsPeriodKind.quarter => DateTime(start.year, start.month + 3, 0),
-    InsightsPeriodKind.year => DateTime(start.year + 1, 1, 0),
+    InsightsPeriodKind.month => monthEnd(start, calendarSystem, 1),
+    InsightsPeriodKind.quarter => monthEnd(start, calendarSystem, 3),
+    InsightsPeriodKind.year =>
+      calendarSystem
+          .firstDayOfYear(calendarSystem.yearOf(start) + 1)
+          .subtract(const Duration(days: 1)),
     InsightsPeriodKind.custom => throw StateError('Custom is not natural.'),
   };
   return InsightsDateRange(start, end);
@@ -381,26 +424,19 @@ InsightsDateRange _naturalRange(InsightsPeriodKind kind, DateTime today) {
 InsightsDateRange _previousNaturalRange(
   InsightsPeriodKind kind,
   DateTime currentStart,
+  CalendarDateSystem calendarSystem,
 ) {
-  final start = switch (kind) {
-    InsightsPeriodKind.week => currentStart.subtract(const Duration(days: 7)),
-    InsightsPeriodKind.month => DateTime(
-      currentStart.year,
-      currentStart.month - 1,
-    ),
-    InsightsPeriodKind.quarter => DateTime(
-      currentStart.year,
-      currentStart.month - 3,
-    ),
-    InsightsPeriodKind.year => DateTime(currentStart.year - 1),
-    InsightsPeriodKind.custom => throw StateError('Custom is not natural.'),
-  };
-  final end = switch (kind) {
-    InsightsPeriodKind.week => start.add(const Duration(days: 6)),
-    InsightsPeriodKind.month => DateTime(start.year, start.month + 1, 0),
-    InsightsPeriodKind.quarter => DateTime(start.year, start.month + 3, 0),
-    InsightsPeriodKind.year => DateTime(start.year + 1, 1, 0),
-    InsightsPeriodKind.custom => throw StateError('Custom is not natural.'),
-  };
-  return InsightsDateRange(start, end);
+  if (kind == InsightsPeriodKind.custom) {
+    throw StateError('Custom is not natural.');
+  }
+  final priorDay = currentStart.subtract(const Duration(days: 1));
+  return _naturalRange(kind, priorDay, calendarSystem);
+}
+
+DateTime monthEnd(DateTime start, CalendarDateSystem system, int monthCount) {
+  final year = system.yearOf(start);
+  final month = system.monthOf(start);
+  final absolute = year * 12 + month - 1 + monthCount;
+  final next = system.firstDayOfMonth(absolute ~/ 12, absolute % 12 + 1);
+  return next.subtract(const Duration(days: 1));
 }

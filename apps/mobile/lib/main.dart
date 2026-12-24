@@ -4,6 +4,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "app/app_shell.dart";
 import "app/application_state.dart";
+import "app/calendar_date_system_scope.dart";
 import "app/demo_configuration.dart";
 import "design_system/design_system.dart";
 import "design_system/showcase/design_system_showcase.dart";
@@ -98,6 +99,7 @@ class _AppearanceBootstrapState extends ConsumerState<_AppearanceBootstrap> {
   Future<void> _restoreStartupSettings() async {
     await Future.wait([
       ref.read(appearanceControllerProvider.notifier).restore(),
+      ref.read(calendarDateSystemProvider.notifier).restore(),
       ref.read(applicationLockProvider.notifier).restoreSettings(),
     ]);
   }
@@ -119,9 +121,12 @@ class _TogetherMaterialApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(appearanceControllerProvider);
+    final dateSystem = ref.watch(calendarDateSystemProvider);
     return MaterialApp(
-      builder: (context, child) =>
-          ApplicationLockGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => CalendarDateSystemScope(
+        system: dateSystem,
+        child: ApplicationLockGate(child: child ?? const SizedBox.shrink()),
+      ),
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

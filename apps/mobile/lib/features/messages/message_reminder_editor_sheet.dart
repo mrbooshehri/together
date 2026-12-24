@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/message_reminder.dart';
@@ -263,7 +264,11 @@ class _MessageReminderEditorSheetState
           }
         },
         icon: const Icon(Icons.calendar_today_rounded),
-        label: Text('${value.month}/${value.day}/${value.year}'),
+        label: Text(
+          context.formatCalendarDate(
+            DateTime(value.year, value.month, value.day),
+          ),
+        ),
       ),
     ],
   );
@@ -281,24 +286,27 @@ class _MessageReminderEditorSheetState
     }
   }
 
-  Widget _resolvedOccasionSummary(AsyncValue<List<Occasion>> values) =>
-      values.maybeWhen(
-        data: (items) {
-          final occasion = items
-              .where((item) => item.id == _occasionId)
-              .firstOrNull;
-          if (occasion == null) {
-            return const Text(
-              'Choose an available occasion to see its reminder date.',
-            );
-          }
-          final date = MessageReminderOffset.values.contains(_offset)
-              ? _subtract(occasion.date, _offset.daysBefore)
-              : occasion.date;
-          return Text('Resolved date: ${date.month}/${date.day}/${date.year}');
-        },
-        orElse: () => const SizedBox.shrink(),
+  Widget _resolvedOccasionSummary(
+    AsyncValue<List<Occasion>> values,
+  ) => values.maybeWhen(
+    data: (items) {
+      final occasion = items
+          .where((item) => item.id == _occasionId)
+          .firstOrNull;
+      if (occasion == null) {
+        return const Text(
+          'Choose an available occasion to see its reminder date.',
+        );
+      }
+      final date = MessageReminderOffset.values.contains(_offset)
+          ? _subtract(occasion.date, _offset.daysBefore)
+          : occasion.date;
+      return Text(
+        'Resolved date: ${context.formatCalendarDate(DateTime(date.year, date.month, date.day))}',
       );
+    },
+    orElse: () => const SizedBox.shrink(),
+  );
 
   Widget _scheduleSummary(AsyncValue<List<Occasion>> occasions) {
     final date = _resolvedDate(occasions.asData?.value);
@@ -312,7 +320,7 @@ class _MessageReminderEditorSheetState
         borderRadius: BorderRadius.circular(TogetherRadius.medium),
       ),
       child: Text(
-        'Reminder configured for ${date.month}/${date.day}/${date.year} at $_time.',
+        'Reminder configured for ${context.formatCalendarDate(DateTime(date.year, date.month, date.day))} at $_time.',
       ),
     );
   }

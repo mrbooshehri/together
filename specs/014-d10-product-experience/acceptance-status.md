@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.E — Global date-system integration
+**Active package:** D10.6.I5.F — Application-wide refinement and Insights
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** Active; packages A–D complete at focused/runtime boundaries; package E next
+**D10.6.I5 status:** Active; packages A–E complete at focused/runtime boundaries; F and G remain open
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -321,8 +321,8 @@ The latest owner approval selects **Concept C: Today, Calendar, Plans, Care, Ins
 | I5.B Plans and Care workspaces | **Implemented; focused and emulator verified** | True Plans/Goals tabs, Care Overview/Care Kit/Activities tabs with their canonical collections, and Settings access to the Cycle-owned settings page. Focused suite: 181 passed; analysis clean. Emulator taps verified empty Goals, Care Overview, Care Kit and Activities, then Your Space → Settings → Cycle settings. No owner preference was changed. |
 | I5.C Calendar/Schedule/Availability | **Implemented; focused and emulator verified** | Schedule workspace, Availability and shared Calendar settings access, selected-date occasion creation, Agenda spacing/Today behavior and recessed capsule are verified. UX-R10 dedicated light/dark comparison and owner visual acceptance remain required in I5.G. |
 | I5.D Your Space/Settings | **Complete at focused/runtime boundary** | Grouped Your Space plus a compact Settings index and focused Appearance, Cycle, Privacy & security, Notifications, Calendar, Data management and About Together pages. 53 focused tests passed; analyzer clean. Emulator taps verified Your Space → Settings → Calendar and Android Back; existing Jalali selection was preserved. |
-| I5.E Global date integration | **Active next** | Shared preference consumption, supported input/period conversion and canonical-value preservation. |
-| I5.F App-wide refinement/Insights | **Not started** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
+| I5.E Global date integration | **Complete at focused/runtime boundary** | Existing global preference now drives user-facing dates, Jalali date entry, Cycle, Agenda and Insights periods. 244 affected-feature tests passed; analyzer and formatting checks clean. Emulator-5554 confirmed Jalali Calendar, Today, and Insights projections without changing stored preference or data. Canonical dates remain unchanged. |
+| I5.F App-wide refinement/Insights | **Active** | UX-R01–R19 plus Insights month navigation, with UX-R20 deferred to proposed D11. |
 | I5.G Integrated verification/owner review | **Not started** | Full regression, analysis, format/build, safe runtime and required visual owner acceptance. |
 
 I5 is not accepted until all package evidence exists. D10.7 remains open for its existing Cycle runtime, TalkBack and final visual acceptance. H2–H3 remains pending. D11 Reports and Reflection is proposal-only.
@@ -354,3 +354,9 @@ Focused verification: `flutter test test/shell/app_shell_test.dart test/shell/ac
 Your Space uses the approved About her, Your library, Quick access and Application group labels. Settings is a compact grouped navigation index with focused pages for Appearance, Cycle settings, Privacy & security, Notifications, Calendar, Data management and About Together. Calendar controls call back into CalendarPage's existing preference/source owners; Cycle opens the existing Care-owned configuration surface. The pages preserve existing lock controls, Android permission workflow, session-only and production-gate disclosures, mandatory protection status, and data/backup availability disclosures.
 
 Focused shell, application state, theme-overlay, grouped-list and Jalali Calendar suites passed 53 tests, 0 failures. Flutter analysis passed clean. On the existing emulator, actual taps verified Today → Your Space → Settings, the grouped Settings index, Calendar settings (Gregorian/Jalali and device calendar access), and Android Back restored Settings. The existing Jalali selection and installed package were preserved. No lock, permissions or other owner settings were changed; FLAG_SECURE remains enabled. No screenshot is claimed. I5.D is complete at its focused/runtime route boundary; I5.E is active.
+
+### I5.E implementation evidence — 2026-12-24
+
+The existing `together.calendar.dateSystem` key is restored before the application shell opens and exposed through one app-scoped display context. Settings → Calendar and Calendar Month/Year use the same provider; changes project into Today, Agenda, calendar/date controls, Occasions, both reminder types, Availability, Planning dates, Cycle, inventory expiry, personal records, Activity History, Goals, Insights and Reports. Selected-calendar date pickers preserve canonical Gregorian civil values. Month/year and Insights month/quarter/year boundaries use the selected calendar; week boundaries retain their existing Monday rule. The Cycle grid uses the selected calendar's day numbers/months. A shared period shortcut is invisible and out of focus/semantics on the current period and becomes actionable when navigating away.
+
+Verification: **244 focused tests passed, zero failed** across global preference/picker, Jalali arithmetic, Calendar Month/Year, Agenda, Cycle, Insights/reports, actions, Planning, reminders, Care inventory/preferences and Availability. `flutter analyze` is clean; 43 maintained changed Dart files pass `dart format --output=none --set-exit-if-changed`; `git diff --check` passes. The emulator's pre-existing Jalali preference was preserved. After a managed hot restart, filtered accessibility hierarchy checks showed Calendar `1405`, Today `3 Dey 1405`, and Insights `1–30 Dey 1405`. No owner preference, record, permission, installation or security control changed; no screenshot was captured and `FLAG_SECURE` remains enabled. Date projection changes do not write canonical records or invoke reminder scheduling. Existing calendar/recurrence/notification evidence was reused.

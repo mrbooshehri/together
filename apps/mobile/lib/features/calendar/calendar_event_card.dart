@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import 'calendar_category.dart';
 
 class CalendarEventCard extends StatelessWidget {
@@ -36,11 +38,18 @@ class CalendarEventCard extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                DateFormat('MMM').format(date).toUpperCase(),
+                context
+                    .formatCalendarDate(
+                      date,
+                      style: CalendarDateFormatStyle.monthYear,
+                    )
+                    .split(' ')
+                    .first
+                    .toUpperCase(),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
               Text(
-                date.day.toString(),
+                context.calendarDateSystem.dayOf(date).toString(),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ],

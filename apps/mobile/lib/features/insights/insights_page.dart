@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/insights_demo_fixtures.dart';
 import '../../domain/insights_goals.dart';
 import '../../domain/insights_models.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../domain/recorded_action_insights_adapter.dart';
 import 'recorded_action_providers.dart';
 import 'personal_goal_providers.dart';
@@ -77,7 +80,11 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   InsightsReportingPeriod get _selectedPeriod =>
-      InsightsReportingPeriod.forDate(_kind, _anchor);
+      InsightsReportingPeriod.forDate(
+        _kind,
+        _anchor,
+        calendarSystem: CalendarDateSystemScope.of(context),
+      );
 
   InsightsResolvedPeriod _resolve(DateTime now) => _selectedPeriod.resolve(now);
 
@@ -99,6 +106,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       final currentStart = InsightsReportingPeriod.forDate(
         _kind,
         _today,
+        calendarSystem: _selectedPeriod.calendarSystem,
       ).resolve(_today).calendarPeriod.start;
       if (candidate.isAfter(currentStart)) return;
     }
@@ -173,6 +181,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final currentStart = InsightsReportingPeriod.forDate(
       _kind,
       _today,
+      calendarSystem: _selectedPeriod.calendarSystem,
     ).resolve(_today).calendarPeriod.start;
     final isCurrent = resolved.calendarPeriod.start == currentStart;
 
@@ -404,7 +413,11 @@ class _PeriodHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = _formatRange(range, locale);
+    final label = _formatRange(
+      range,
+      locale,
+      CalendarDateSystemScope.of(context),
+    );
     final date = Text(
       label,
       key: const ValueKey('insights-period-start'),
@@ -767,9 +780,15 @@ class _ActivityTrendChartState extends State<_ActivityTrendChart> {
   };
 
   String _selectedBucketLabel(InsightsChartBucket bucket) {
+    final system = CalendarDateSystemScope.of(context);
     final date = bucket.range.dayCount == 1
-        ? intl.DateFormat.yMMMMd(widget.locale).format(bucket.range.start)
-        : _formatRange(bucket.range, widget.locale);
+        ? formatDateInCalendar(
+            bucket.range.start,
+            system: system,
+            locale: widget.locale,
+            style: CalendarDateFormatStyle.long,
+          )
+        : _formatRange(bucket.range, widget.locale, system);
     final count = bucket.actionCount;
     return '$date · $count ${count == 1 ? 'action' : 'actions'}';
   }
@@ -809,10 +828,19 @@ class _TrendBar extends StatelessWidget {
     final normalizedHeight = count == null || maxCount == 0
         ? 0.0
         : availableBarHeight * count / maxCount;
-    final dateRange = _axisLabel(slot.range, locale, periodKind);
+    final system = CalendarDateSystemScope.of(context);
+    final dateRange = _axisLabel(slot.range, locale, periodKind, system);
     if (slot.isUpcoming) {
-      final start = intl.DateFormat.yMMMMd(locale).format(slot.range.start);
-      final end = intl.DateFormat.yMMMMd(locale).format(slot.range.end);
+      final start = context.formatCalendarDate(
+        slot.range.start,
+        style: CalendarDateFormatStyle.long,
+        locale: locale,
+      );
+      final end = context.formatCalendarDate(
+        slot.range.end,
+        style: CalendarDateFormatStyle.long,
+        locale: locale,
+      );
       return Semantics(
         label: '$start to $end, upcoming dates, no activity count yet',
         child: ExcludeSemantics(
@@ -859,8 +887,16 @@ class _TrendBar extends StatelessWidget {
         ),
       );
     }
-    final start = intl.DateFormat.yMMMMd(locale).format(bucket!.range.start);
-    final end = intl.DateFormat.yMMMMd(locale).format(bucket.range.end);
+    final start = context.formatCalendarDate(
+      bucket!.range.start,
+      style: CalendarDateFormatStyle.long,
+      locale: locale,
+    );
+    final end = context.formatCalendarDate(
+      bucket.range.end,
+      style: CalendarDateFormatStyle.long,
+      locale: locale,
+    );
     final accessibleRange = bucket.range.dayCount == 1
         ? start
         : '$start to $end';
@@ -931,19 +967,28 @@ String _axisLabel(
   InsightsDateRange range,
   String locale,
   InsightsPeriodKind periodKind,
+  CalendarDateSystem system,
 ) {
   if (periodKind == InsightsPeriodKind.quarter ||
       periodKind == InsightsPeriodKind.year) {
-    return intl.DateFormat.MMM(locale).format(range.start);
+    if (system == CalendarDateSystem.gregorian) {
+      return intl.DateFormat.MMM(locale).format(range.start);
+    }
+    return formatDateInCalendar(
+      range.start,
+      system: system,
+      locale: locale,
+      style: CalendarDateFormatStyle.monthYear,
+    );
   }
   if (range.dayCount == 1) {
     return intl.DateFormat.E(locale).format(range.start);
   }
-  if (range.start.month == range.end.month &&
-      range.start.year == range.end.year) {
-    return '${intl.DateFormat.d(locale).format(range.start)}–${intl.DateFormat.d(locale).format(range.end)}';
+  if (system.monthOf(range.start) == system.monthOf(range.end) &&
+      system.yearOf(range.start) == system.yearOf(range.end)) {
+    return '${system.dayOf(range.start)}–${system.dayOf(range.end)}';
   }
-  return '${intl.DateFormat.MMMd(locale).format(range.start)}–${intl.DateFormat.MMMd(locale).format(range.end)}';
+  return '${formatDateInCalendar(range.start, system: system, locale: locale)}–${formatDateInCalendar(range.end, system: system, locale: locale)}';
 }
 
 class _CategoryGrid extends StatelessWidget {
@@ -1227,7 +1272,11 @@ class _ConsistencyCard extends StatelessWidget {
                     if (window != null) ...[
                       const SizedBox(height: TogetherSpacing.x4),
                       Text(
-                        _formatRange(window!.range, locale),
+                        _formatRange(
+                          window!.range,
+                          locale,
+                          context.calendarDateSystem,
+                        ),
                         key: const ValueKey('insights-consistency-range'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.secondaryText,
@@ -1455,8 +1504,10 @@ class _ConsistencyHeatmapState extends State<_ConsistencyHeatmap> {
     final selected = widget.window.days.firstWhere(
       (day) => day.date == widget.selectedDate,
     );
-    final date = intl.DateFormat.yMMMMEEEEd(widget.locale)
-        .format(selected.date);
+    final date = context.formatCalendarWeekdayDate(
+      selected.date,
+      locale: widget.locale,
+    );
     final count = selected.actionCount;
     final summary = count == null
         ? 'Activity history coverage unavailable.'
@@ -1501,7 +1552,7 @@ class _ConsistencyDayCell extends StatelessWidget {
     final textColor = count != null && count >= 3
         ? Colors.white
         : theme.colorScheme.onSurface;
-    final date = intl.DateFormat.yMMMMd(locale).format(day.date);
+    final date = context.formatCalendarDate(day.date, locale: locale);
     final selectedCopy = selected ? ', selected' : '';
     final label = count == null
         ? '$date, activity history coverage unavailable$selectedCopy'
@@ -1537,7 +1588,7 @@ class _ConsistencyDayCell extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    intl.DateFormat.d(locale).format(day.date),
+                    context.calendarDateSystem.dayOf(day.date).toString(),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: textColor,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -2177,21 +2228,41 @@ class _UnclassifiedSummary extends StatelessWidget {
   );
 }
 
-String _formatRange(InsightsDateRange range, String locale) {
+String _formatRange(
+  InsightsDateRange range,
+  String locale,
+  CalendarDateSystem system,
+) {
   final start = range.start;
   final end = range.end;
-  final day = intl.DateFormat.d(locale);
-  final year = intl.DateFormat.y(locale);
-  final monthDay = intl.DateFormat.MMMd(locale);
-  final endYear = year.format(end);
-  if (start.year == end.year && start.month == end.month) {
-    return '${monthDay.format(start)} – ${day.format(end)}, $endYear';
+  if (system == CalendarDateSystem.gregorian) {
+    final day = intl.DateFormat.d(locale);
+    final year = intl.DateFormat.y(locale);
+    final monthDay = intl.DateFormat.MMMd(locale);
+    final endYear = year.format(end);
+    if (start.year == end.year && start.month == end.month) {
+      return '${monthDay.format(start)} – ${day.format(end)}, $endYear';
+    }
+    if (start.year == end.year) {
+      return '${monthDay.format(start)} – ${monthDay.format(end)}, $endYear';
+    }
+    final fullMonthDay = intl.DateFormat.yMMMd(locale);
+    return '${fullMonthDay.format(start)} – ${fullMonthDay.format(end)}';
   }
-  if (start.year == end.year) {
-    return '${monthDay.format(start)} – ${monthDay.format(end)}, $endYear';
+  if (system.yearOf(start) == system.yearOf(end) &&
+      system.monthOf(start) == system.monthOf(end)) {
+    final month = formatDateInCalendar(
+      start,
+      system: system,
+      locale: locale,
+      style: CalendarDateFormatStyle.monthYear,
+    ).split(' ').first;
+    return '${system.dayOf(start)}–${system.dayOf(end)} $month ${system.yearOf(end)}';
   }
-  final fullMonthDay = intl.DateFormat.yMMMd(locale);
-  return '${fullMonthDay.format(start)} – ${fullMonthDay.format(end)}';
+  if (system.yearOf(start) == system.yearOf(end)) {
+    return '${formatDateInCalendar(start, system: system, locale: locale)} – ${formatDateInCalendar(end, system: system, locale: locale)}';
+  }
+  return '${formatDateInCalendar(start, system: system, locale: locale)} – ${formatDateInCalendar(end, system: system, locale: locale)}';
 }
 
 DateTime _dateOnly(DateTime value) {

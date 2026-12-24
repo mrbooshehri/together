@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/canonical_care_models.dart';
@@ -339,7 +339,6 @@ class _PreferenceDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final date = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     final muted = theme.extension<TogetherPalette>()!.secondaryText;
     Widget row(IconData icon, String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -388,9 +387,13 @@ class _PreferenceDetails extends StatelessWidget {
         row(
           Icons.event_outlined,
           'Expires',
-          '${date.format(item.expiresOn!)} · ${item.isExpired(now) ? 'Expired' : 'Active'}',
+          '${context.formatCalendarDate(item.expiresOn!)} · ${item.isExpired(now) ? 'Expired' : 'Active'}',
         ),
-      row(Icons.update_outlined, 'Last updated', date.format(item.updatedAt)),
+      row(
+        Icons.update_outlined,
+        'Last updated',
+        context.formatCalendarDate(item.updatedAt),
+      ),
     ];
     return Material(
       color: theme.colorScheme.surface,
@@ -667,9 +670,6 @@ class _PreferenceFormState extends State<_PreferenceForm> {
         ? TogetherColors.darkCanvas
         : TogetherColors.canvas;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
-    final formatter = DateFormat.yMMMd(
-      Localizations.localeOf(context).toString(),
-    );
     InputDecoration decoration(String hint) => InputDecoration(
       hintText: hint,
       filled: true,
@@ -859,7 +859,7 @@ class _PreferenceFormState extends State<_PreferenceForm> {
                                   label: 'Expiration date',
                                   value: expiry == null
                                       ? null
-                                      : formatter.format(expiry!),
+                                      : context.formatCalendarDate(expiry!),
                                   placeholder: 'Select expiration date',
                                   error: expiryError
                                       ? 'Select a valid expiration date'

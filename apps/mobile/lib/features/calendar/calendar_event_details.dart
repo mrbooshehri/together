@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../l10n/app_localizations.dart';
 import 'calendar_fixtures.dart';
 
@@ -96,7 +99,7 @@ class CalendarEventDetails extends StatelessWidget {
                           ),
                           child: Semantics(
                             label:
-                                '${DateFormat.yMMMMEEEEd(locale).format(event.date)}, ${end == null ? time : '$time – $end'}',
+                                '${context.formatCalendarWeekdayDate(event.date, locale: locale)}, ${end == null ? time : '$time – $end'}',
                             excludeSemantics: true,
                             child: Row(
                               children: [
@@ -112,13 +115,20 @@ class CalendarEventDetails extends StatelessWidget {
                                   child: Column(
                                     children: [
                                       Text(
-                                        DateFormat.MMM(locale)
-                                            .format(event.date)
+                                        context
+                                            .formatCalendarDate(
+                                              event.date,
+                                              style: CalendarDateFormatStyle
+                                                  .monthYear,
+                                              locale: locale,
+                                            )
+                                            .split(' ')
+                                            .first
                                             .toUpperCase(),
                                         style: theme.textTheme.labelSmall,
                                       ),
                                       Text(
-                                        '${event.date.day}',
+                                        '${context.calendarDateSystem.dayOf(event.date)}',
                                         style: theme.textTheme.titleLarge,
                                       ),
                                     ],
@@ -131,7 +141,7 @@ class CalendarEventDetails extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '${DateFormat.EEEE(locale).format(event.date)} · ${DateFormat.y(locale).format(event.date)}',
+                                        '${DateFormat.EEEE(locale).format(event.date)} · ${context.calendarDateSystem.yearOf(event.date)}',
                                         style: theme.textTheme.titleMedium,
                                       ),
                                       const SizedBox(height: 4),

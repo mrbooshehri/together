@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/personal_message.dart';
@@ -329,7 +330,7 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
                 ),
               const SizedBox(height: TogetherSpacing.x8),
               Text(
-                'Updated ${_formatDate(message.modifiedAt.toDateTime())}',
+                'Updated ${context.formatCalendarDate(message.modifiedAt.toDateTime())}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -340,8 +341,6 @@ class _MessageTreasuryPageState extends ConsumerState<MessageTreasuryPage> {
       ],
     ),
   );
-
-  String _formatDate(DateTime date) => '${date.month}/${date.day}/${date.year}';
 
   Future<void> _openEditor({PersonalMessage? existing}) async {
     if (_modalOpen) return;

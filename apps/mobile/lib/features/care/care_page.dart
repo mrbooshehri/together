@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../../app/shell_widgets.dart';
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/demo_configuration.dart';
 import '../../design_system/design_system.dart';
 import 'care_fixtures.dart';
@@ -546,7 +546,7 @@ class _CycleCard extends StatelessWidget {
                 if (fixture.scenario == CareScenario.upcoming &&
                     fixture.nextPeriod != null)
                   Text(
-                    'Estimated next period · ${DateFormat.MMMMd(locale).format(fixture.nextPeriod!)}',
+                    'Estimated next period · ${context.formatCalendarDate(fixture.nextPeriod!, locale: locale)}',
                   ),
                 if (fixture.scenario == CareScenario.ongoing &&
                     fixture.confirmedDay != null)
@@ -568,7 +568,7 @@ class _CycleCard extends StatelessWidget {
                 if (tracked && fixture.lastRecorded != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Last recorded · ${DateFormat.yMMMd(locale).format(fixture.lastRecorded!)}',
+                    'Last recorded · ${context.formatCalendarDate(fixture.lastRecorded!, locale: locale)}',
                   ),
                 ],
                 if (fixture.scenario == CareScenario.upcoming)

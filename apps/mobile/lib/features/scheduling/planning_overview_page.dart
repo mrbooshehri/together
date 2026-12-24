@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
@@ -732,7 +732,12 @@ final class _PlanCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      _planDateLabel(plan, occasion, occasionsAvailable),
+                      _planDateLabel(
+                        context,
+                        plan,
+                        occasion,
+                        occasionsAvailable,
+                      ),
                       style: theme.textTheme.bodySmall,
                     ),
                     TogetherPill(
@@ -769,6 +774,7 @@ String _specialPlanCategoryLabel(SpecialPlanCategory category) =>
     };
 
 String _planDateLabel(
+  BuildContext context,
   MomentPlan plan,
   Occasion? occasion,
   bool occasionsAvailable,
@@ -777,11 +783,15 @@ String _planDateLabel(
   if (anchor.kind == PlanAnchorKind.standalone) {
     final date = anchor.date;
     if (date == null) return 'Date not decided';
-    return DateFormat.yMMMd().format(DateTime(date.year, date.month, date.day));
+    return context.formatCalendarDate(
+      DateTime(date.year, date.month, date.day),
+    );
   }
   if (occasion != null) {
     final date = occasion.date;
-    return DateFormat.yMMMd().format(DateTime(date.year, date.month, date.day));
+    return context.formatCalendarDate(
+      DateTime(date.year, date.month, date.day),
+    );
   }
   return occasionsAvailable ? 'Occasion date unavailable' : 'Loading occasion';
 }

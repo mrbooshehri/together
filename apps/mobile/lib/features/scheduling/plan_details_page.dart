@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/plan_inspiration_link.dart';
 import '../../domain/saved_idea.dart';
 import '../../domain/personal_message.dart';
@@ -673,7 +674,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     final next = projection.nextUpcoming;
     final dateText = next == null
         ? 'No upcoming dated steps yet.'
-        : '${DateFormat.MMMd().format(DateTime(next.date!.year, next.date!.month, next.date!.day))} · ${next.title}';
+        : '${context.formatCalendarDate(DateTime(next.date!.year, next.date!.month, next.date!.day))} · ${next.title}';
     return TogetherGradientCard(
       key: const ValueKey('special-plan-timeline-summary'),
       gradient: TogetherGradient.connection,
@@ -1133,7 +1134,7 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
               ),
               if (task.deadline != null)
                 Text(
-                  DateFormat.MMMd().format(
+                  context.formatCalendarDate(
                     DateTime(
                       task.deadline!.year,
                       task.deadline!.month,
@@ -1512,8 +1513,10 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     return '${_formatDate(anchor.date!)}${anchor.time == null ? '' : ' · ${anchor.time}'}';
   }
 
-  String _formatDate(LocalDate date) =>
-      DateFormat.yMMMMd().format(DateTime(date.year, date.month, date.day));
+  String _formatDate(LocalDate date) => context.formatCalendarDate(
+    DateTime(date.year, date.month, date.day),
+    style: CalendarDateFormatStyle.long,
+  );
 
   Widget _messageState(
     BuildContext context,

@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:table_calendar/table_calendar.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import 'care_fixtures.dart';
 
 const _recorded = Color(0xffbcd3e9);
@@ -14,6 +16,11 @@ const _todayPill = Color(0xffc5decb);
 const _preparation = Color(0xffebe6d2);
 const _rangeRadius = 10.0;
 const _legendMarkerRadius = 4.0;
+
+bool _sameCivilDay(DateTime first, DateTime second) =>
+    first.year == second.year &&
+    first.month == second.month &&
+    first.day == second.day;
 
 enum CycleDayStatus { ordinary, recorded, estimated, preparation }
 
@@ -256,29 +263,32 @@ String cycleDayDescription(
   CycleSession session,
   DateTime day,
   DateTime today,
-  String locale,
-) {
+  String locale, {
+  CalendarDateSystem system = CalendarDateSystem.gregorian,
+}) {
   final range = cycleDayRange(session, day, today);
   if (range == null) return _statusLabel(CycleDayStatus.ordinary);
-  final monthDay = DateFormat.MMMd(locale);
-  final full = DateFormat.yMMMd(locale);
+  String monthDay(DateTime date) =>
+      formatDateInCalendar(date, system: system, locale: locale);
+  String full(DateTime date) =>
+      formatDateInCalendar(date, system: system, locale: locale);
   final sameMonth =
-      range.start.year == range.end.year &&
-      range.start.month == range.end.month;
+      system.yearOf(range.start) == system.yearOf(range.end) &&
+      system.monthOf(range.start) == system.monthOf(range.end);
   final span = range.start == range.end
-      ? full.format(range.start)
+      ? full(range.start)
       : sameMonth
-      ? '${DateFormat.MMMM(locale).format(range.start)} ${range.start.day}–${range.end.day}'
-      : '${full.format(range.start)} – ${full.format(range.end)}';
+      ? '${formatDateInCalendar(range.start, system: system, locale: locale, style: CalendarDateFormatStyle.monthYear).split(' ').first} ${system.dayOf(range.start)}–${system.dayOf(range.end)}'
+      : '${full(range.start)} – ${full(range.end)}';
 
   return switch (range.status) {
     CycleDayStatus.recorded when range.ongoing =>
-      'Ongoing period · Started ${monthDay.format(range.start)}',
+      'Ongoing period · Started ${monthDay(range.start)}',
     CycleDayStatus.recorded => 'Recorded period · $span',
     CycleDayStatus.estimated when range.continuation =>
       'Estimated continuation · $span',
     CycleDayStatus.estimated when !range.durationKnown =>
-      'Estimated start · ${full.format(range.start)}',
+      'Estimated start · ${full(range.start)}',
     CycleDayStatus.estimated => 'Estimated period · $span',
     CycleDayStatus.preparation => 'Preparation window · $span',
     CycleDayStatus.ordinary => _statusLabel(CycleDayStatus.ordinary),
@@ -294,28 +304,45 @@ class CycleCalendar extends StatefulWidget {
 }
 
 class _CycleCalendarState extends State<CycleCalendar> {
-  final _bucket = PageStorageBucket();
   late DateTime selected = (widget.clock ?? DateTime.now)();
   late DateTime focused = selected;
-  void move(int delta) =>
-      setState(() => focused = DateTime(focused.year, focused.month + delta));
+  void move(int delta, CalendarDateSystem system) {
+    final year = system.yearOf(focused);
+    final month = system.monthOf(focused) + delta;
+    final targetYear = month < 1
+        ? year - 1
+        : month > 12
+        ? year + 1
+        : year;
+    final targetMonth = month < 1
+        ? 12
+        : month > 12
+        ? 1
+        : month;
+    setState(() {
+      focused = system.firstDayOfMonth(targetYear, targetMonth);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final today = (widget.clock ?? DateTime.now)();
     final locale = Localizations.localeOf(context).toString();
+    final dateSystem = context.calendarDateSystem;
     final description = cycleDayDescription(
       widget.session,
       selected,
       today,
       locale,
+      system: dateSystem,
     );
-    final textScale = MediaQuery.textScalerOf(context).scale(14);
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final selectionSize = math.max(32.0, textScale + 10);
     Widget cell(DateTime day, {bool outside = false}) {
       final range = cycleRangeEdges(widget.session, day, today);
       final color = range == null ? null : _statusColor(range.status);
-      final isSelected = isSameDay(day, selected);
+      final isSelected = _sameCivilDay(day, selected);
       final corners = BorderRadius.only(
         topLeft: range == null || !range.continuesLeft
             ? const Radius.circular(_rangeRadius)
@@ -330,6 +357,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
             ? const Radius.circular(_rangeRadius)
             : Radius.zero,
       );
+      final dayNumber = dateSystem.dayOf(day);
       return SizedBox.expand(
         key: ValueKey('cycle-day-${day.year}-${day.month}-${day.day}'),
         child: Stack(
@@ -365,7 +393,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
               ),
             Center(
               child: Text(
-                '${day.day}',
+                '$dayNumber',
                 style: TextStyle(
                   color: color != null
                       ? TogetherColors.ink
@@ -397,6 +425,77 @@ class _CycleCalendarState extends State<CycleCalendar> {
       );
     }
 
+    Widget monthGrid() {
+      final year = dateSystem.yearOf(focused);
+      final month = dateSystem.monthOf(focused);
+      final first = dateSystem.firstDayOfMonth(year, month);
+      final count = dateSystem.daysInMonth(year, month);
+      const firstWeekday = DateTime.monday;
+      final leading = (first.weekday - firstWeekday + 7) % 7;
+      final rows = (leading + count + 6) ~/ 7;
+      final scale = MediaQuery.textScalerOf(context);
+      final rowHeight = math.max(44.0, scale.scale(18) + 14);
+      final weekdayHeight = math.max(22.0, scale.scale(12) + 4);
+      return Column(
+        children: [
+          Row(
+            children: [
+              for (var index = 0; index < 7; index++)
+                Expanded(
+                  child: SizedBox(
+                    height: weekdayHeight,
+                    child: Center(
+                      child: Text(
+                        DateFormat.E(locale)
+                            .format(first.add(Duration(days: index)))
+                            .toUpperCase(),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          for (var row = 0; row < rows; row++)
+            Row(
+              children: [
+                for (var column = 0; column < 7; column++)
+                  Expanded(
+                    child: SizedBox(
+                      height: rowHeight,
+                      child: Builder(
+                        builder: (context) {
+                          final index = row * 7 + column - leading;
+                          final date = first.add(Duration(days: index));
+                          final outside = index < 0 || index >= count;
+                          return Semantics(
+                            button: true,
+                            selected: _sameCivilDay(date, selected),
+                            label: context.formatCalendarWeekdayDate(
+                              date,
+                              locale: locale,
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => setState(() {
+                                  selected = date;
+                                  focused = date;
+                                }),
+                                child: cell(date, outside: outside),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -408,15 +507,16 @@ class _CycleCalendarState extends State<CycleCalendar> {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
-              final textScale = MediaQuery.textScalerOf(context).scale(12) / 12;
-              final compact = constraints.maxWidth < 400 || textScale > 1.25;
-              final title = compact
-                  ? DateFormat(
-                      'MMM yyyy',
-                      Localizations.localeOf(context).toString(),
-                    ).format(focused)
-                  : DateFormat.yMMMM(Localizations.localeOf(context).toString())
-                        .format(focused);
+              final compact =
+                  constraints.maxWidth < 400 ||
+                  MediaQuery.textScalerOf(context).scale(12) > 15;
+              final title = context.formatCalendarDate(
+                focused,
+                style: compact
+                    ? CalendarDateFormatStyle.compactMonthYear
+                    : CalendarDateFormatStyle.monthYear,
+                locale: locale,
+              );
               final controls = Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
@@ -469,13 +569,13 @@ class _CycleCalendarState extends State<CycleCalendar> {
                     variant: TogetherPeriodSurface.month,
                     previousLabel: 'Previous month',
                     nextLabel: 'Next month',
-                    onPrevious: () => move(-1),
-                    onNext: () => move(1),
+                    onPrevious: () => move(-1, dateSystem),
+                    onNext: () => move(1, dateSystem),
                   ),
                 ],
               );
 
-              if (constraints.maxWidth < 270 ||
+              if (constraints.maxWidth < 250 ||
                   (textScale > 1.25 && constraints.maxWidth < 360) ||
                   textScale > 1.5) {
                 return Wrap(
@@ -493,11 +593,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
               return Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      style: theme.textTheme.titleLarge,
-                    ),
+                    child: Text(title, style: theme.textTheme.titleLarge),
                   ),
                   const SizedBox(width: 8),
                   controls,
@@ -505,50 +601,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
               );
             },
           ),
-          PageStorage(
-            bucket: _bucket,
-            child: TableCalendar<void>(
-              firstDay: DateTime(1900),
-              lastDay: DateTime(2100, 12, 31),
-              focusedDay: focused,
-              currentDay: today,
-              headerVisible: false,
-              startingDayOfWeek: StartingDayOfWeek.monday,
-              rowHeight: math.max(
-                44,
-                MediaQuery.textScalerOf(context).scale(18) + 14,
-              ),
-              daysOfWeekHeight: math.max(
-                22,
-                MediaQuery.textScalerOf(context).scale(12) + 4,
-              ),
-              selectedDayPredicate: (day) => isSameDay(day, selected),
-              onDaySelected: (day, _) => setState(() {
-                selected = day;
-                focused = day;
-              }),
-              onPageChanged: (day) => setState(() => focused = day),
-              calendarBuilders: CalendarBuilders<void>(
-                dowBuilder: (context, day) {
-                  final locale = Localizations.localeOf(context).toString();
-                  final full = DateFormat.EEEE(locale).format(day);
-                  final short = MediaQuery.textScalerOf(context).scale(12) > 16
-                      ? DateFormat.EEEEE(locale).format(day)
-                      : DateFormat.E(locale).format(day);
-                  return Semantics(
-                    label: full,
-                    child: Center(
-                      child: Text(short, style: const TextStyle(fontSize: 12)),
-                    ),
-                  );
-                },
-                defaultBuilder: (_, day, _) => cell(day),
-                todayBuilder: (_, day, _) => cell(day),
-                selectedBuilder: (_, day, _) => cell(day),
-                outsideBuilder: (_, day, _) => cell(day, outside: true),
-              ),
-            ),
-          ),
+          monthGrid(),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -602,7 +655,11 @@ class _CycleCalendarState extends State<CycleCalendar> {
           ),
           const Divider(height: 32),
           Text(
-            DateFormat.yMMMMd(locale).format(selected),
+            context.formatCalendarDate(
+              selected,
+              style: CalendarDateFormatStyle.long,
+              locale: locale,
+            ),
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
@@ -772,13 +829,13 @@ class CycleHistory extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              DateFormat.yMMMd().format(record.start),
+                              context.formatCalendarDate(record.start),
                               style: theme.textTheme.titleMedium,
                             ),
                             Text(
                               record.end == null
                                   ? 'Ongoing'
-                                  : 'Ended ${DateFormat.yMMMd().format(record.end!)}',
+                                  : 'Ended ${context.formatCalendarDate(record.end!)}',
                             ),
                           ],
                         ),

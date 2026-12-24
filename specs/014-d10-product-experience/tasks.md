@@ -172,8 +172,8 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T104 [I5.C] Add visible Calendar Schedule route and grouped Occasions/Reminders, Availability/sources workspace; preserve date context, Back and read-only external events.
 - [x] T105 [I5.C] Implement recessed shared period capsule and selected-date creation; improve Agenda date-cell spacing and conditional Today button.
 - [x] T106 [I5.D] Implement approved Your Space group labels and compact Settings index with dedicated focused settings pages and all existing controls/disclosures.
-- [ ] T107 [I5.E] Move/reuse Gregorian/Jalali storage behind global Settings → Calendar and make all listed date surfaces/pickers consume the same preference.
-- [ ] T108 [I5.E] Verify calendar-aware date entry/period arithmetic, conversion round trips and preservation of canonical stored dates, recurrence anchors, scheduled occurrence times and event instants.
+- [x] T107 [I5.E] Reuse the existing `together.calendar.dateSystem` preference through Settings → Calendar and apply it to user-facing date projections, date pickers, Agenda, Cycle and Insights without creating another preference owner.
+- [x] T108 [I5.E] Verify Jalali date-entry conversion and selected-calendar month/year boundaries; retain canonical civil dates/instants, recurrence anchors and scheduled occurrences. Existing recurrence/scheduler evidence is reused because display conversion has no write path to those owners.
 - [ ] T109 [I5.F] Apply shared typography/spacing, dark icon contrast, subtle grouped separators, meaningful count, destination-action and title/action layout rules across affected screens.
 - [ ] T110 [I5.F] Provide Insights consistency-calendar month navigation using the selected calendar period without a redundant navigator or Reports redesign.
 - [ ] T111 [I5.F] Trace UX-R01–UX-R19 to correction/retained behavior and explicit evidence; keep UX-R20 proposal-only.

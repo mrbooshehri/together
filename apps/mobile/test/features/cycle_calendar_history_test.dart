@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/app/calendar_date_system_scope.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/cycle_calendar_history.dart';
 import 'package:together/features/care/cycle_details_page.dart';
@@ -115,6 +117,37 @@ void main() {
     await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('cycle calendar uses the global Jalali month and day', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: CalendarDateSystemScope(
+          system: CalendarDateSystem.jalali,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: CycleCalendar(
+                session: CycleSession(),
+                clock: () => DateTime(2026, 12, 24),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dey 1405'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cycle-day-2026-12-24')),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
   testWidgets('cycle calendar header stays in one row at phone width', (

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import 'cycle_calendar_history.dart';
 
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/value_types.dart';
 import 'care_fixtures.dart';
 import 'cycle_settings_page.dart';
@@ -88,7 +89,7 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
         builder: (context) => AlertDialog(
           title: const Text('Delete period record?'),
           content: Text(
-            'Delete the record starting ${DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(record.start)}?',
+            'Delete the record starting ${context.formatCalendarDate(record.start, locale: Localizations.localeOf(context).toString())}?',
           ),
           actions: [
             TextButton(
@@ -322,9 +323,6 @@ class _CycleRecordFormState extends State<_CycleRecordForm> {
     final input = theme.brightness == Brightness.dark
         ? TogetherColors.darkCanvas
         : TogetherColors.canvas;
-    final formatter = DateFormat.yMMMMd(
-      Localizations.localeOf(context).toString(),
-    );
     Widget dateField(
       String label,
       DateTime? value,
@@ -332,7 +330,13 @@ class _CycleRecordFormState extends State<_CycleRecordForm> {
       String emptyLabel = '',
     }) => TogetherDateField(
       label: label,
-      value: value == null ? null : formatter.format(value),
+      value: value == null
+          ? null
+          : context.formatCalendarDate(
+              value,
+              style: CalendarDateFormatStyle.long,
+              locale: Localizations.localeOf(context).toString(),
+            ),
       placeholder: emptyLabel,
       onPressed: onTap,
     );
@@ -396,7 +400,10 @@ class _CycleRecordFormState extends State<_CycleRecordForm> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    formatter.format(widget.existing!.start),
+                                    context.formatCalendarDate(
+                                      widget.existing!.start,
+                                      style: CalendarDateFormatStyle.long,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -592,7 +599,6 @@ class _CycleRecordDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final date = DateFormat.yMMMMd(locale);
     final ordered = session.calculations.records;
     final index = ordered.indexWhere((item) => item.id == record.id);
     final cycleLength = index > 0
@@ -637,12 +643,14 @@ class _CycleRecordDetails extends StatelessWidget {
       metadataRow(
         Icons.event_outlined,
         'Start date',
-        date.format(record.start),
+        context.formatCalendarDate(record.start, locale: locale),
       ),
       metadataRow(
         Icons.event_available_outlined,
         'End date',
-        record.end == null ? 'Ongoing' : date.format(record.end!),
+        record.end == null
+            ? 'Ongoing'
+            : context.formatCalendarDate(record.end!, locale: locale),
       ),
       metadataRow(
         Icons.schedule_outlined,
@@ -719,7 +727,11 @@ class _CycleRecordDetails extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    DateFormat.yMMMM(locale).format(record.start),
+                    context.formatCalendarDate(
+                      record.start,
+                      style: CalendarDateFormatStyle.monthYear,
+                      locale: locale,
+                    ),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

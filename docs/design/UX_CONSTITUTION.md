@@ -85,3 +85,7 @@ The 2026-12-24 owner approval is normative and supersedes the conflicting D10.5 
 ## Owner-approved I5 architecture amendment — 2026-12-24
 
 The latest owner-approved five-root architecture and interaction contract in feature 014 supersedes conflicting older D10.5 four-root/FAB/Care-hub statements. The normative source is [the feature decision register](../../specs/014-d10-product-experience/decision-register.md). This amendment preserves all unaffected requirements, canonical owners, privacy and production gates. Calendar, Plans, Care, Settings and global date details are summarized in that register and implemented only through approved I5 packages.
+
+### I5.E evidence note — 2026-12-24
+
+The established Settings → Calendar preference is consumed by one application-level scope and retained under `together.calendar.dateSystem`. Visible dates and supported pickers use the selected calendar, while canonical storage, event instants, recurrence basis and scheduled occurrences remain unchanged. I5.E evidence and remaining I5.F/G work are recorded in feature 014 acceptance status.

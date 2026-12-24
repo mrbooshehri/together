@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/value_types.dart';
@@ -458,7 +458,6 @@ class _InventoryDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final format = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(
@@ -498,10 +497,10 @@ class _InventoryDetails extends StatelessWidget {
                 'Stock status: ${item.expiryStatus(now) == ExpiryStatus.expired ? 'Expired' : stockLabel(item.stock)}',
               ),
               Text(
-                'Expiry: ${item.expiry == null ? 'No expiry recorded' : '${format.format(item.expiry!)} · ${expiryLabel(item.expiryStatus(now))}'}',
+                'Expiry: ${item.expiry == null ? 'No expiry recorded' : '${context.formatCalendarDate(item.expiry!)} · ${expiryLabel(item.expiryStatus(now))}'}',
               ),
               Text(
-                'Last checked: ${item.checked == null ? 'Not checked' : format.format(item.checked!)}',
+                'Last checked: ${item.checked == null ? 'Not checked' : context.formatCalendarDate(item.checked!)}',
               ),
               if (item.notes?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
@@ -704,7 +703,6 @@ class _InventoryFormState extends State<_InventoryForm> {
     final inputColor = theme.brightness == Brightness.dark
         ? TogetherColors.darkCanvas
         : TogetherColors.canvas;
-    final format = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     InputDecoration decoration(String hint) => InputDecoration(
       hintText: hint,
       filled: true,
@@ -923,7 +921,7 @@ class _InventoryFormState extends State<_InventoryForm> {
                                 label: 'Expiry date (optional)',
                                 value: expiry == null
                                     ? null
-                                    : format.format(expiry!),
+                                    : context.formatCalendarDate(expiry!),
                                 placeholder: 'Add expiry date',
                                 onPressed: () async {
                                   final picked = await showTogetherDatePicker(

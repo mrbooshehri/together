@@ -33,6 +33,8 @@ class CalendarPage extends StatefulWidget {
     this.onAgenda,
     this.onSchedule,
     this.onOpenCalendarSettings,
+    this.onGlobalDateSystemChanged,
+    this.initialDateSystem,
     this.clock,
     this.demoSettings,
     this.sessions,
@@ -43,6 +45,8 @@ class CalendarPage extends StatefulWidget {
   final void Function(DateTime selectedDate, CalendarDateSystem dateSystem)?
   onSchedule;
   final VoidCallback? onOpenCalendarSettings;
+  final ValueChanged<CalendarDateSystem>? onGlobalDateSystemChanged;
+  final CalendarDateSystem? initialDateSystem;
   final double bottomPadding;
   final DateTime Function()? clock;
   final DemoSettings? demoSettings;
@@ -64,7 +68,8 @@ class CalendarPageState extends State<CalendarPage>
   late final CalendarDateSystemStorage _dateSystemStorage =
       widget.calendarDateSystemStorage ??
       SharedPreferencesCalendarDateSystemStorage();
-  CalendarDateSystem dateSystem = CalendarDateSystem.gregorian;
+  late CalendarDateSystem dateSystem =
+      widget.initialDateSystem ?? CalendarDateSystem.gregorian;
   Future<void> _preferenceWrites = Future<void>.value();
   bool _preferenceChangeRequested = false;
   bool yearView = false;
@@ -87,7 +92,25 @@ class CalendarPageState extends State<CalendarPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _restoreDateSystem();
+    if (widget.onGlobalDateSystemChanged == null) {
+      _restoreDateSystem();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CalendarPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialDateSystem;
+    if (widget.onGlobalDateSystemChanged != null &&
+        next != null &&
+        oldWidget.initialDateSystem != next &&
+        next != dateSystem) {
+      setState(() {
+        dateSystem = next;
+        displayed = _periodStartForDate(next, selected);
+        _externalCalendarQueryKey = null;
+      });
+    }
   }
 
   Future<void> _restoreDateSystem() async {
@@ -116,6 +139,11 @@ class CalendarPageState extends State<CalendarPage>
       displayed = _periodStartForDate(next, selected);
       _externalCalendarQueryKey = null;
     });
+    final globalChange = widget.onGlobalDateSystemChanged;
+    if (globalChange != null) {
+      globalChange(next);
+      return;
+    }
     final value = next.name;
     _preferenceWrites = _preferenceWrites.catchError((Object _) {}).then((
       _,

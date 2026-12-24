@@ -1,5 +1,11 @@
 # Together development progress
 
+## D10.6.I5.E complete; I5.F active — 2026-12-24
+
+Applied the existing global Gregorian/Jalali preference to all reviewed user-facing date projections and supported date pickers. Insights month/quarter/year boundaries and Cycle/Agenda date cells now use selected-calendar values while canonical dates and schedule owners remain unchanged. The preference remains at its existing storage key.
+
+**Verification:** 244 affected-feature tests passed, zero failed. Flutter analysis and a 43-file maintained-source format check passed; `git diff --check` passed. Managed emulator inspection confirmed the preserved Jalali preference in Calendar (`1405`), Today (`3 Dey 1405`) and Insights (`1–30 Dey 1405`). No owner setting, data, permission, install or security state changed; no screenshot or pixel acceptance is claimed. I5.G remains pending. I5.F is now active; UX-R20 remains proposed D11 and D10.7/H2–H3 boundaries remain open.
+
 ## D10.6.I5.C accepted; I5.D active — 2026-12-24
 
 Calendar now routes through a visible Schedule action into a focused workspace grouping Occasions/Reminders and Availability/Calendar sources. Selected-date context reaches occasion creation. Calendar and supported date-picker period controls share the recessed app-canvas capsule; Agenda has 4 dp date-cell gutters and shows Today only off the current date.

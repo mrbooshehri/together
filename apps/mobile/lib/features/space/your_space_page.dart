@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:convert';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/availability_models.dart';
@@ -588,7 +589,7 @@ final class AvailabilityPage extends ConsumerWidget {
                               const SizedBox(width: TogetherSpacing.x12),
                               Expanded(
                                 child: Text(
-                                  '${item.date.year}-${item.date.month.toString().padLeft(2, '0')}-${item.date.day.toString().padLeft(2, '0')} · Unavailable',
+                                  '${context.formatCalendarDate(DateTime(item.date.year, item.date.month, item.date.day))} · Unavailable',
                                 ),
                               ),
                               IconButton(
@@ -650,7 +651,7 @@ final class AvailabilityPage extends ConsumerWidget {
                               const SizedBox(width: TogetherSpacing.x12),
                               Expanded(
                                 child: Text(
-                                  '${item.date.year}-${item.date.month.toString().padLeft(2, '0')}-${item.date.day.toString().padLeft(2, '0')} · ${item.startTime}–${item.endTime}',
+                                  '${context.formatCalendarDate(DateTime(item.date.year, item.date.month, item.date.day))} · ${item.startTime}–${item.endTime}',
                                 ),
                               ),
                               IconButton(
@@ -893,7 +894,7 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Confirm ${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')} · ${widget.start.format(context)}–${widget.end.format(context)}',
+          'Confirm ${context.formatCalendarDate(widget.date)} · ${widget.start.format(context)}–${widget.end.format(context)}',
         ),
         TextField(
           controller: _timezone,
@@ -1079,7 +1080,7 @@ final class _IranHolidayList extends StatelessWidget {
                     ),
                     const SizedBox(height: TogetherSpacing.x8),
                     Text(
-                      '${_formatHolidayDate(streak.start)}–${_formatHolidayDate(streak.end)}',
+                      '${context.formatCalendarDate(streak.start)}–${context.formatCalendarDate(streak.end)}',
                     ),
                     const SizedBox(height: TogetherSpacing.x8),
                     const Text(
@@ -1121,9 +1122,6 @@ final class _IranHolidayList extends StatelessWidget {
 
   static String _jalaliDate(Map<String, dynamic> date) =>
       '${date['year']}/${date['month'].toString().padLeft(2, '0')}/${date['day'].toString().padLeft(2, '0')}';
-
-  static String _formatHolidayDate(DateTime date) =>
-      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }
 
 String _weekdayLabel(Set<int> days) {

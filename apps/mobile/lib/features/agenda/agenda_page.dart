@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../app/demo_configuration.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../l10n/app_localizations.dart';
 import 'agenda_data.dart';
 import '../calendar/calendar_event_details.dart';
@@ -100,7 +103,11 @@ class _AgendaPageState extends State<AgendaPage> {
                       style: theme.textTheme.headlineSmall,
                     ),
                     Text(
-                      DateFormat.yMMMMd(locale).format(selected),
+                      context.formatCalendarDate(
+                        selected,
+                        style: CalendarDateFormatStyle.long,
+                        locale: locale,
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                     ),
                   ],
@@ -203,8 +210,10 @@ class _AgendaPageState extends State<AgendaPage> {
                                 (item) =>
                                     DateUtils.isSameDay(item.event.date, date),
                               );
-                              final label = DateFormat.yMMMMEEEEd(locale)
-                                  .format(date);
+                              final label = context.formatCalendarWeekdayDate(
+                                date,
+                                locale: locale,
+                              );
                               return Padding(
                                 padding: EdgeInsetsDirectional.only(
                                   end: i == 6 ? 0 : 4,
@@ -256,7 +265,7 @@ class _AgendaPageState extends State<AgendaPage> {
                                                 ),
                                               ),
                                               Text(
-                                                '${date.day}',
+                                                '${context.calendarDateSystem.dayOf(date)}',
                                                 style: TextStyle(
                                                   color: active
                                                       ? TogetherColors.surface

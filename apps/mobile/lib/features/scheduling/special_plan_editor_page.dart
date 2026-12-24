@@ -4,12 +4,13 @@ import 'dart:ui' show SemanticsValidationResult;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
@@ -195,12 +196,13 @@ final class _SpecialPlanEditorPageState
                             label: 'Target date',
                             value: _date == null
                                 ? null
-                                : DateFormat.yMMMMd().format(
+                                : context.formatCalendarDate(
                                     DateTime(
                                       _date!.year,
                                       _date!.month,
                                       _date!.day,
                                     ),
+                                    style: CalendarDateFormatStyle.long,
                                   ),
                             placeholder: 'Choose a date',
                             error: _dateError,

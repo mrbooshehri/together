@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/activity_definition.dart';
 import '../../domain/activity_snapshot.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/recorded_actions.dart';
 import '../../domain/value_types.dart';
 import '../care/care_activity_providers.dart';
@@ -224,16 +225,14 @@ class _RecordedActionCaptureSheetState
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
               child: TogetherDateField(
                 label: 'Action date',
-                value:
-                    DateFormat.yMMMMd(
-                      Localizations.localeOf(context).toString(),
-                    ).format(
-                      DateTime(
-                        displayDate.year,
-                        displayDate.month,
-                        displayDate.day,
-                      ),
-                    ),
+                value: context.formatCalendarDate(
+                  DateTime(
+                    displayDate.year,
+                    displayDate.month,
+                    displayDate.day,
+                  ),
+                  style: CalendarDateFormatStyle.long,
+                ),
                 placeholder: 'Choose date',
                 semanticLabel: 'Action date',
                 onPressed: _chooseDate,
@@ -768,12 +767,14 @@ class _ActionHistoryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context).toString();
-    final date = DateFormat.yMMMMd(locale).format(
+    final date = context.formatCalendarDate(
       DateTime(
         action.originalLocalDate.year,
         action.originalLocalDate.month,
         action.originalLocalDate.day,
       ),
+      style: CalendarDateFormatStyle.long,
+      locale: locale,
     );
     return TogetherCard(
       child: Semantics(
@@ -844,12 +845,14 @@ class _RecordedActionDetailsState
             ),
             const SizedBox(height: 12),
             Text(
-              DateFormat.yMMMMd(locale).format(
+              context.formatCalendarDate(
                 DateTime(
                   action.originalLocalDate.year,
                   action.originalLocalDate.month,
                   action.originalLocalDate.day,
                 ),
+                style: CalendarDateFormatStyle.long,
+                locale: locale,
               ),
             ),
             localFields.when(

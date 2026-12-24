@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/canonical_care_models.dart'
@@ -331,7 +331,7 @@ final class _AboutHerDetails extends StatelessWidget {
         ],
         if (item.expiresOn != null) ...[
           const SizedBox(height: 8),
-          Text('Expires ${DateFormat.yMMMd().format(item.expiresOn!)}'),
+          Text('Expires ${context.formatCalendarDate(item.expiresOn!)}'),
         ],
         const SizedBox(height: 16),
         Row(
@@ -628,7 +628,7 @@ final class _AboutHerEditorState extends State<AboutHerPreferenceEditorSheet> {
                           label: Text(
                             _expiry == null
                                 ? 'Choose expiration date'
-                                : DateFormat.yMMMd().format(_expiry!),
+                                : context.formatCalendarDate(_expiry!),
                           ),
                         ),
                       if (_error != null)

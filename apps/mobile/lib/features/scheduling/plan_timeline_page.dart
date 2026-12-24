@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
@@ -139,7 +141,10 @@ final class _PlanTimelinePageState extends ConsumerState<PlanTimelinePage> {
     final monthGroups = <String, List<PlanTimelineEntry>>{};
     for (final entry in dated) {
       final date = entry.date!;
-      final month = DateFormat.yMMMM().format(DateTime(date.year, date.month));
+      final month = context.formatCalendarDate(
+        DateTime(date.year, date.month),
+        style: CalendarDateFormatStyle.monthYear,
+      );
       monthGroups.putIfAbsent(month, () => []).add(entry);
     }
     final datedWidgets = <Widget>[];
@@ -210,8 +215,9 @@ final class _PlanTimelinePageState extends ConsumerState<PlanTimelinePage> {
               Text(
                 projection.planTargetDate == null
                     ? 'Date not decided'
-                    : DateFormat.yMMMMd().format(
+                    : context.formatCalendarDate(
                         _date(projection.planTargetDate!),
+                        style: CalendarDateFormatStyle.long,
                       ),
               ),
               const SizedBox(height: TogetherSpacing.x4),

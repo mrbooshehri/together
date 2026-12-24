@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/demo_configuration.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import '../../security/application_lock.dart';
@@ -451,14 +454,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
                         Expanded(child: Text(action.snapshot.activityName)),
                         const SizedBox(width: 8),
                         Text(
-                          DateFormat.yMMMd(
-                            Localizations.localeOf(context).toString(),
-                          ).format(
+                          context.formatCalendarDate(
                             DateTime(
                               action.originalLocalDate.year,
                               action.originalLocalDate.month,
                               action.originalLocalDate.day,
                             ),
+                            locale: Localizations.localeOf(context).toString(),
                           ),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -618,7 +620,7 @@ final class _LookingAhead extends StatelessWidget {
               ),
               title: Text(events[index].title),
               subtitle: Text(
-                '${DateFormat.MMMEd(locale).format(events[index].date)}'
+                '${context.formatCalendarWeekdayDate(events[index].date, locale: locale)}'
                 '${events[index].time == null ? '' : ' · ${events[index].timeLabel(context)}'}',
               ),
             ),
@@ -691,7 +693,7 @@ class _DateTile extends StatelessWidget {
   @override
   Widget build(BuildContext c) => Semantics(
     button: true,
-    label: DateFormat.yMMMMd().format(date),
+    label: c.formatCalendarDate(date, style: CalendarDateFormatStyle.long),
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -705,8 +707,20 @@ class _DateTile extends StatelessWidget {
         child: Column(
           children: [
             Text(DateFormat('EEE').format(date).toUpperCase()),
-            Text(date.day.toString(), style: Theme.of(c).textTheme.titleLarge),
-            Text(DateFormat('MMM').format(date).toUpperCase()),
+            Text(
+              c.calendarDateSystem.dayOf(date).toString(),
+              style: Theme.of(c).textTheme.titleLarge,
+            ),
+            Text(
+              c
+                  .formatCalendarDate(
+                    date,
+                    style: CalendarDateFormatStyle.monthYear,
+                  )
+                  .split(' ')
+                  .first
+                  .toUpperCase(),
+            ),
           ],
         ),
       ),

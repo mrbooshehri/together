@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/calendar_date_system_scope.dart';
 import '../../l10n/app_localizations.dart';
 import 'calendar_fixtures.dart';
 
@@ -42,9 +42,10 @@ class CalendarDailySheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        DateFormat.yMMMMEEEEd(
-                          Localizations.localeOf(context).toString(),
-                        ).format(date),
+                        context.formatCalendarWeekdayDate(
+                          date,
+                          locale: Localizations.localeOf(context).toString(),
+                        ),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(s.calendarEventCount(ordered.length)),

@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Current period'), findsNothing);
     expect(currentButton, findsOneWidget);
     expect(tester.getSize(capsule).width, 96);
-    expect(tester.getSize(capsule).height, 30);
+    expect(tester.getSize(capsule).height, 32);
     expect(find.byTooltip('Go to current period'), findsNothing);
     expect(tester.getSize(currentButton), const Size(48, 48));
     expect(tester.getSize(previous), const Size(48, 48));
@@ -204,7 +204,7 @@ void main() {
     final initialNext = tester.getCenter(next).dx;
     final initialHeadingHeight = tester.getSize(heading).height;
     expect(tester.getSize(capsule).width, 96);
-    expect(tester.getSize(capsule).height, 30);
+    expect(tester.getSize(capsule).height, 32);
     expect(tester.getSize(previous), const Size(48, 48));
     expect(tester.getSize(next), const Size(48, 48));
     expect(tester.getRect(previous).overlaps(tester.getRect(next)), isFalse);
@@ -226,7 +226,7 @@ void main() {
     expect(_opacityFor(tester, shortcutDivider), lessThan(1));
     await tester.pumpAndSettle();
     expect(tester.getSize(capsule).width, 144);
-    expect(tester.getSize(capsule).height, 30);
+    expect(tester.getSize(capsule).height, 32);
     expect(
       tester.getRect(shortcut).overlaps(tester.getRect(previous)),
       isFalse,

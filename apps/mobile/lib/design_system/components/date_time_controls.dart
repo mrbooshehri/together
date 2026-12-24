@@ -2,6 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/calendar_date_system_scope.dart';
+import '../../domain/calendar_date_format.dart';
+import '../../domain/jalali_calendar.dart';
 import '../tokens/tokens.dart';
 import '../theme/together_theme.dart';
 import 'components.dart'
@@ -104,8 +107,7 @@ class _TogetherDateFieldState extends State<TogetherDateField> {
     final palette = theme.extension<TogetherPalette>()!;
     final dateText = widget.selectedDate == null
         ? widget.value
-        : MaterialLocalizations.of(context)
-              .formatMediumDate(widget.selectedDate!);
+        : context.formatCalendarDate(widget.selectedDate!);
     final effectiveText = dateText ?? widget.placeholder;
     final active = widget.enabled && !widget.readOnly;
     return Column(
@@ -338,6 +340,7 @@ Future<DateTime?> showTogetherDatePicker({
   assert(!firstDate.isAfter(lastDate));
   assert(!initialDate.isBefore(firstDate) && !initialDate.isAfter(lastDate));
   final textDirection = Directionality.of(context);
+  final dateSystem = CalendarDateSystemScope.of(context);
   final rootContext = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<DateTime>(
     context: rootContext,
@@ -353,6 +356,7 @@ Future<DateTime?> showTogetherDatePicker({
     builder: (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherDatePickerSheet(
+        dateSystem: dateSystem,
         initialDate: _day(initialDate),
         firstDate: _day(firstDate),
         lastDate: _day(lastDate),
@@ -372,6 +376,7 @@ Future<DateTime?> showTogetherDatePicker({
 
 class _TogetherDatePickerSheet extends StatefulWidget {
   const _TogetherDatePickerSheet({
+    required this.dateSystem,
     required this.initialDate,
     required this.firstDate,
     required this.lastDate,
@@ -385,6 +390,7 @@ class _TogetherDatePickerSheet extends StatefulWidget {
     this.currentDate,
     this.selectableDayPredicate,
   });
+  final CalendarDateSystem dateSystem;
   final DateTime initialDate, firstDate, lastDate;
   final DateTime? currentDate;
   final String purposeLabel, cancelLabel, selectLabel;
@@ -406,16 +412,33 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
   void initState() {
     super.initState();
     _selected = widget.initialDate;
-    _month = DateTime(_selected.year, _selected.month);
+    _month = _monthStart(_selected);
   }
 
   void _moveMonth(int delta) {
-    final next = DateTime(_month.year, _month.month + delta);
-    final first = DateTime(widget.firstDate.year, widget.firstDate.month);
-    final last = DateTime(widget.lastDate.year, widget.lastDate.month);
+    final year = widget.dateSystem.yearOf(_month);
+    final month = widget.dateSystem.monthOf(_month) + delta;
+    final nextYear = month < 1
+        ? year - 1
+        : month > 12
+        ? year + 1
+        : year;
+    final nextMonth = month < 1
+        ? 12
+        : month > 12
+        ? 1
+        : month;
+    final next = widget.dateSystem.firstDayOfMonth(nextYear, nextMonth);
+    final first = _monthStart(widget.firstDate);
+    final last = _monthStart(widget.lastDate);
     if (next.isBefore(first) || next.isAfter(last)) return;
     setState(() => _month = next);
   }
+
+  DateTime _monthStart(DateTime date) => widget.dateSystem.firstDayOfMonth(
+    widget.dateSystem.yearOf(date),
+    widget.dateSystem.monthOf(date),
+  );
 
   bool _canSelect(DateTime date) =>
       !date.isBefore(widget.firstDate) &&
@@ -457,6 +480,7 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
+                      dateSystem: widget.dateSystem,
                       selectedDate: _selected,
                       selectableDayPredicate: widget.selectableDayPredicate,
                       onMonthChanged: (month) => setState(() => _month = month),
@@ -475,7 +499,7 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
                       },
                       onDateSelected: (date) => setState(() {
                         _selected = date;
-                        _month = DateTime(date.year, date.month);
+                        _month = _monthStart(date);
                       }),
                     ),
                     if (widget.showShortcuts)
@@ -545,11 +569,12 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
 
 DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);
 
-/// A compact, seven-column Gregorian month grid shared by date and range
+/// A compact, seven-column calendar month grid shared by date and range
 /// sheets. Month navigation is independent from the provisional selection.
 class _TogetherCalendarMonth extends StatelessWidget {
   const _TogetherCalendarMonth({
     required this.month,
+    this.dateSystem = CalendarDateSystem.gregorian,
     required this.firstDate,
     required this.lastDate,
     required this.currentDate,
@@ -564,6 +589,7 @@ class _TogetherCalendarMonth extends StatelessWidget {
   });
 
   final DateTime month, firstDate, lastDate;
+  final CalendarDateSystem dateSystem;
   final DateTime? currentDate, selectedDate, rangeStart, rangeEnd;
   final SelectableDayPredicate? selectableDayPredicate;
   final ValueChanged<DateTime> onMonthChanged, onDateSelected;
@@ -573,17 +599,29 @@ class _TogetherCalendarMonth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
-    final firstOfMonth = DateTime(month.year, month.month, 1);
-    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final year = dateSystem.yearOf(month);
+    final monthNumber = dateSystem.monthOf(month);
+    final firstOfMonth = dateSystem.firstDayOfMonth(year, monthNumber);
+    final daysInMonth = dateSystem.daysInMonth(year, monthNumber);
     final firstWeekday = firstOfMonth.weekday % 7;
     final leadingDays =
         (firstWeekday - localizations.firstDayOfWeekIndex + 7) % 7;
     final weekCount = ((leadingDays + daysInMonth + 6) ~/ 7);
     final weekdayNames = localizations.narrowWeekdays;
-    final previous = DateTime(month.year, month.month - 1);
-    final next = DateTime(month.year, month.month + 1);
-    final firstMonth = DateTime(firstDate.year, firstDate.month);
-    final lastMonth = DateTime(lastDate.year, lastDate.month);
+    final previous = monthNumber == 1
+        ? dateSystem.firstDayOfMonth(year - 1, 12)
+        : dateSystem.firstDayOfMonth(year, monthNumber - 1);
+    final next = monthNumber == 12
+        ? dateSystem.firstDayOfMonth(year + 1, 1)
+        : dateSystem.firstDayOfMonth(year, monthNumber + 1);
+    final firstMonth = dateSystem.firstDayOfMonth(
+      dateSystem.yearOf(firstDate),
+      dateSystem.monthOf(firstDate),
+    );
+    final lastMonth = dateSystem.firstDayOfMonth(
+      dateSystem.yearOf(lastDate),
+      dateSystem.monthOf(lastDate),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -594,7 +632,12 @@ class _TogetherCalendarMonth extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  localizations.formatMonthYear(month),
+                  formatDateInCalendar(
+                    month,
+                    system: dateSystem,
+                    locale: Localizations.localeOf(context).toString(),
+                    style: CalendarDateFormatStyle.monthYear,
+                  ),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -650,6 +693,7 @@ class _TogetherCalendarMonth extends StatelessWidget {
                               context,
                               localizations,
                               day: week * 7 + weekday - leadingDays + 1,
+                              firstOfMonth: firstOfMonth,
                               daysInMonth: daysInMonth,
                             ),
                           ),
@@ -668,10 +712,11 @@ class _TogetherCalendarMonth extends StatelessWidget {
     BuildContext context,
     MaterialLocalizations localizations, {
     required int day,
+    required DateTime firstOfMonth,
     required int daysInMonth,
   }) {
     if (day < 1 || day > daysInMonth) return const SizedBox.expand();
-    final date = DateTime(month.year, month.month, day);
+    final date = firstOfMonth.add(Duration(days: day - 1));
     final isEnabled =
         !date.isBefore(firstDate) &&
         !date.isAfter(lastDate) &&
@@ -693,12 +738,22 @@ class _TogetherCalendarMonth extends StatelessWidget {
       'together-range-band-${date.year}-${date.month}-${date.day}',
     );
     return Semantics(
-      label: localizations.formatFullDate(date),
+      label: formatDateInCalendar(
+        date,
+        system: dateSystem,
+        locale: Localizations.localeOf(context).toString(),
+        style: CalendarDateFormatStyle.long,
+      ),
       button: true,
       selected: selected,
       enabled: isEnabled,
       child: Tooltip(
-        message: localizations.formatFullDate(date),
+        message: formatDateInCalendar(
+          date,
+          system: dateSystem,
+          locale: Localizations.localeOf(context).toString(),
+          style: CalendarDateFormatStyle.long,
+        ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -793,7 +848,7 @@ class TogetherDateRangeField extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<TogetherPalette>()!;
     final text = value.isComplete
-        ? '${MaterialLocalizations.of(context).formatMediumDate(value.start!)} – ${MaterialLocalizations.of(context).formatMediumDate(value.end!)}'
+        ? '${context.formatCalendarDate(value.start!)} – ${context.formatCalendarDate(value.end!)}'
         : placeholder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -860,6 +915,7 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
 }) {
   assert(!firstDate.isAfter(lastDate));
   final textDirection = Directionality.of(context);
+  final dateSystem = CalendarDateSystemScope.of(context);
   final root = Navigator.of(context, rootNavigator: true).context;
   return showModalBottomSheet<TogetherDateRange>(
     context: root,
@@ -875,6 +931,7 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
     builder: (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherDateRangeSheet(
+        dateSystem: dateSystem,
         initialRange: initialRange,
         firstDate: _day(firstDate),
         lastDate: _day(lastDate),
@@ -891,6 +948,7 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
 
 class _TogetherDateRangeSheet extends StatefulWidget {
   const _TogetherDateRangeSheet({
+    required this.dateSystem,
     required this.initialRange,
     required this.firstDate,
     required this.lastDate,
@@ -901,6 +959,7 @@ class _TogetherDateRangeSheet extends StatefulWidget {
     required this.confirmLabel,
     this.currentDate,
   });
+  final CalendarDateSystem dateSystem;
   final TogetherDateRange initialRange;
   final DateTime firstDate, lastDate;
   final DateTime? currentDate;
@@ -924,20 +983,36 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
     _start = widget.initialRange.start;
     _end = widget.initialRange.end;
     final visible = _start ?? widget.currentDate ?? DateTime.now();
-    _month = DateTime(visible.year, visible.month);
+    _month = _monthStart(visible);
   }
 
   void _moveMonth(int delta) {
-    final next = DateTime(_month.year, _month.month + delta);
-    final first = DateTime(widget.firstDate.year, widget.firstDate.month);
-    final last = DateTime(widget.lastDate.year, widget.lastDate.month);
+    final year = widget.dateSystem.yearOf(_month);
+    final month = widget.dateSystem.monthOf(_month) + delta;
+    final nextYear = month < 1
+        ? year - 1
+        : month > 12
+        ? year + 1
+        : year;
+    final nextMonth = month < 1
+        ? 12
+        : month > 12
+        ? 1
+        : month;
+    final next = widget.dateSystem.firstDayOfMonth(nextYear, nextMonth);
+    final first = _monthStart(widget.firstDate);
+    final last = _monthStart(widget.lastDate);
     if (next.isBefore(first) || next.isAfter(last)) return;
     setState(() => _month = next);
   }
 
+  DateTime _monthStart(DateTime date) => widget.dateSystem.firstDayOfMonth(
+    widget.dateSystem.yearOf(date),
+    widget.dateSystem.monthOf(date),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final localizations = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     final first = _day(widget.firstDate);
     final last = _day(widget.lastDate);
@@ -985,6 +1060,7 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                   children: [
                     _TogetherCalendarMonth(
                       month: _month,
+                      dateSystem: widget.dateSystem,
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
@@ -1016,7 +1092,7 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                             _end = null;
                           }
                           _choosingEnd = true;
-                          _month = DateTime(selected.year, selected.month);
+                          _month = _monthStart(selected);
                         } else {
                           _end = selected;
                         }
@@ -1043,7 +1119,12 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    localizations.formatMediumDate(_start!),
+                                    formatDateInCalendar(
+                                      _start!,
+                                      system: widget.dateSystem,
+                                      locale: Localizations.localeOf(context)
+                                          .toString(),
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -1053,7 +1134,12 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                                 ),
                                 Expanded(
                                   child: Text(
-                                    localizations.formatMediumDate(_end!),
+                                    formatDateInCalendar(
+                                      _end!,
+                                      system: widget.dateSystem,
+                                      locale: Localizations.localeOf(context)
+                                          .toString(),
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),

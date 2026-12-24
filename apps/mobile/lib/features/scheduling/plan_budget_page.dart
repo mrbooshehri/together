@@ -3,9 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/budget_money.dart';
@@ -1172,7 +1172,7 @@ final class _ExpenseDetailsSheet extends StatelessWidget {
           _financialLineStatic(
             context,
             'Spending date',
-            DateFormat.yMMMd().format(
+            context.formatCalendarDate(
               DateTime(
                 expense.actualSpendingDate!.year,
                 expense.actualSpendingDate!.month,

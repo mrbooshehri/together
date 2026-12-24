@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/insights_goals.dart';
@@ -1343,8 +1343,7 @@ String _goalFailureMessage(RepositoryFailure failure, String action) =>
     : 'Goal could not be $action. Your other changes are unchanged; try again.';
 
 String _dateLabel(BuildContext context, DateTime date) =>
-    DateFormat.yMMMd(Localizations.localeOf(context).toString())
-        .format(date.toLocal());
+    context.formatCalendarDate(date.toLocal());
 
 final personalGoalIdGeneratorProvider = Provider<UuidV4Generator>(
   (ref) => SecureUuidV4Generator(),

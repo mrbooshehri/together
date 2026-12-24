@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/personal_message.dart';
@@ -84,7 +85,7 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
               Text(_message.title!, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              'Created ${_formatDate(_message.createdAt.toDateTime())} · Modified ${_formatDate(_message.modifiedAt.toDateTime())}',
+              'Created ${context.formatCalendarDate(_message.createdAt.toDateTime())} · Modified ${context.formatCalendarDate(_message.modifiedAt.toDateTime())}',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 20),
@@ -311,7 +312,7 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
     final date =
         reminder.date ?? _subtract(occasion!.date, reminder.offset!.daysBefore);
     final time = reminder.resolvedTime;
-    return '${date.month}/${date.day}/${date.year} · ${time.toString()}';
+    return '${context.formatCalendarDate(DateTime(date.year, date.month, date.day))} · ${time.toString()}';
   }
 
   LocalDate _subtract(LocalDate date, int days) {
@@ -450,8 +451,6 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
       await _mutateReminder(reminder.cancel(_now()));
     }
   }
-
-  String _formatDate(DateTime date) => '${date.month}/${date.day}/${date.year}';
 
   Future<void> _copy() async {
     await copyMessageBody(_message.body);

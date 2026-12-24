@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/shell_widgets.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/jalali_calendar.dart';
 
@@ -30,13 +30,11 @@ final class SchedulePage extends StatelessWidget {
 
   String _dateLabel(BuildContext context, DateTime date) {
     final locale = Localizations.localeOf(context).toString();
-    if (dateSystem == CalendarDateSystem.gregorian) {
-      return DateFormat.yMMMMEEEEd(locale).format(date);
-    }
-    final jalali = JalaliDate.fromGregorian(date);
-    return '${DateFormat.EEEE(locale).format(date)}, '
-        '${jalali.day} ${JalaliCalendar.monthNames[jalali.month - 1]}, '
-        '${jalali.year}';
+    return formatWeekdayDateInCalendar(
+      date,
+      system: dateSystem,
+      locale: locale,
+    );
   }
 
   @override

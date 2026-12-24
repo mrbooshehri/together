@@ -1,5 +1,13 @@
 # Together Handover
 
+## D10.6.I5.E — Global date-system integration — 2026-12-24
+
+Feature 014 tasks T107–T108 are complete at the focused/runtime boundary. One existing provider restores `together.calendar.dateSystem` before shell startup and the app scope supplies selected-calendar date formatting. Calendar settings and the Calendar root share the provider. Date entry, Today/Agenda, Cycle, Planning, Availability, reminders, personal records, inventory, Goals, Insights and Reports display the selected system; canonical civil dates/instants and recurrence/scheduled-occurrence data remain untouched.
+
+Verification: 244 targeted tests passed across global preference/picker, Jalali date arithmetic, Calendar, Agenda, Cycle, Insights/reports, actions, Planning, reminders, Care and Availability. Analysis, 43-file formatting and diff checks passed. The existing emulator retained Jalali and showed `1405` in Calendar, `3 Dey 1405` in Today and `1–30 Dey 1405` in Insights after a managed hot restart. No setting, permission, record or security control was changed; the installed package remains present and FLAG_SECURE remains enabled. Production persistence and normal notification delivery remain gated.
+
+Next: I5.F applies the already approved shared visual/interaction rules and completes the UX-R01–R19 plus Insights month-navigation pass. Do not start I5.G until F is integrated. Preserve outstanding D10.7 Cycle runtime, TalkBack and owner visual acceptance; H2–H3 remain unstarted and proposed D11 remains unauthorized.
+
 ## D6 Care — feature 010 accepted; approved functional scope reviewed — 2026-12-23
 
 Feature 010 (`specs/010-care-activity-reminder-access/`) is accepted at its bounded navigation scope. Source tracing confirmed the app shell passes the existing `openReminders` callback to CarePage, CarePage passes it to CareActivitiesPage, and Activity Details conditionally renders the action when the callback is available. The first installed inspection did not expose the action. After restoring the current managed debug app, returning to Care and opening Activities in a fresh route showed the callback and action. The action sits below the viewport on the smaller 600 dp widget test, so the app-shell regression scrolls it into view before tapping.

@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/calendar_date_format.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
 
@@ -94,12 +95,13 @@ final class OccasionsPage extends ConsumerWidget {
                                           height: TogetherSpacing.x4,
                                         ),
                                         Text(
-                                          DateFormat.yMMMMd().format(
+                                          context.formatCalendarDate(
                                             DateTime(
                                               occasion.date.year,
                                               occasion.date.month,
                                               occasion.date.day,
                                             ),
+                                            style: CalendarDateFormatStyle.long,
                                           ),
                                         ),
                                       ],
@@ -183,7 +185,12 @@ final class OccasionsPage extends ConsumerWidget {
                   if (picked != null) setSheetState(() => date = picked);
                 },
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(DateFormat.yMMMMd().format(date)),
+                label: Text(
+                  context.formatCalendarDate(
+                    date,
+                    style: CalendarDateFormatStyle.long,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               TogetherButton(

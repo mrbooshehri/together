@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
+import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
@@ -482,7 +483,7 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                       final target = targetFor(occurrence);
                       final timing = target == null
                           ? 'Schedule unavailable'
-                          : '${DateFormat.yMMMd(locale).format(target.$1)}${target.$2 == null ? '' : ' · ${DateFormat.jm(locale).format(target.$1)}'}';
+                          : '${context.formatCalendarDate(target.$1, locale: locale)}${target.$2 == null ? '' : ' · ${DateFormat.jm(locale).format(target.$1)}'}';
                       return Padding(
                         padding: const EdgeInsets.only(
                           bottom: TogetherSpacing.x12,
@@ -684,7 +685,7 @@ String _messageReminderTiming(
     hour: reminder.time.hour,
     minute: reminder.time.minute,
   );
-  return '${DateFormat.yMMMd(locale).format(value)} · ${MaterialLocalizations.of(context).formatTimeOfDay(time)}';
+  return '${context.formatCalendarDate(value, locale: locale)} · ${MaterialLocalizations.of(context).formatTimeOfDay(time)}';
 }
 
 String _messageReminderStatus(MessageReminderStatus status) => switch (status) {

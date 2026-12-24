@@ -6,6 +6,7 @@ import '../support/activity_definition_builder.dart';
 import 'package:together/domain/insights_calculator.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/domain/value_types.dart';
 
 void main() {
@@ -61,6 +62,23 @@ void main() {
   });
 
   group('Insights reporting periods', () {
+    test('Jalali month and year periods use selected calendar boundaries', () {
+      final jalaliMonth = InsightsReportingPeriod.forDate(
+        InsightsPeriodKind.month,
+        DateTime(2026, 3, 21),
+        calendarSystem: CalendarDateSystem.jalali,
+      ).resolve(DateTime(2026, 4, 2));
+      expect(jalaliMonth.calendarPeriod.start, DateTime(2026, 3, 21));
+      expect(jalaliMonth.calendarPeriod.end, DateTime(2026, 4, 20));
+
+      final jalaliYear = InsightsReportingPeriod.forDate(
+        InsightsPeriodKind.year,
+        DateTime(2026, 3, 21),
+        calendarSystem: CalendarDateSystem.jalali,
+      ).resolve(DateTime(2026, 4, 2));
+      expect(jalaliYear.calendarPeriod.start, DateTime(2026, 3, 21));
+      expect(jalaliYear.calendarPeriod.end, DateTime(2027, 3, 20));
+    });
     test('week uses Monday through the current local day', () {
       final report = InsightsAnalyticsCalculator.calculate(
         actions: const [],

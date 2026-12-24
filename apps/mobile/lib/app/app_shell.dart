@@ -370,9 +370,11 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       name: '/settings/calendar',
       builder: (_) => CalendarSettingsPage(
         onBack: back,
-        dateSystem: calendar?.dateSystem ?? CalendarDateSystem.gregorian,
-        onDateSystemChanged: (system) =>
-            calendar?.setDateSystemFromSettings(system),
+        dateSystem: ref.read(calendarDateSystemProvider),
+        onDateSystemChanged: (system) {
+          ref.read(calendarDateSystemProvider.notifier).setSystem(system);
+          calendar?.setDateSystemFromSettings(system);
+        },
         onCalendarSources: () => calendar?.openCalendarSources(),
       ),
     );
@@ -544,6 +546,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   @override
   Widget build(BuildContext context) {
     final sessionSnapshot = ref.watch(applicationSessionsProvider);
+    final dateSystem = ref.watch(calendarDateSystemProvider);
     sessions = sessionSnapshot.sessions;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -608,6 +611,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
                                   onAgenda: openAgenda,
                                   onSchedule: openSchedule,
                                   onOpenCalendarSettings: openCalendarSettings,
+                                  initialDateSystem: dateSystem,
+                                  onGlobalDateSystemChanged: (system) => ref
+                                      .read(calendarDateSystemProvider.notifier)
+                                      .setSystem(system),
                                   onProfile: showProfile,
                                   bottomPadding: 24,
                                   clock: sessions.clock,
