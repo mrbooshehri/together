@@ -27,6 +27,10 @@ void main() {
     expect(find.text('Plans'), findsOneWidget);
     expect(find.text('Goals'), findsOneWidget);
     expect(
+      find.byIcon(TogetherIconography.of(TogetherSymbol.flag)),
+      findsOneWidget,
+    );
+    expect(
       find.byKey(const ValueKey('planning-create-first-plan')),
       findsOneWidget,
     );

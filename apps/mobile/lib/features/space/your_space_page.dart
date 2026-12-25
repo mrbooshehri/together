@@ -63,7 +63,7 @@ final class YourSpacePage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('your-space-about-her'),
                 title: 'About her',
-                leading: const Icon(Icons.favorite_border_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.bookHeart),
                 onTap: onAboutHer,
               ),
             ],
@@ -74,17 +74,17 @@ final class YourSpacePage extends StatelessWidget {
             rows: [
               TogetherGroupedRow.destination(
                 title: 'Message Treasury',
-                leading: const Icon(Icons.mail_outline_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.mails),
                 onTap: onMessages,
               ),
               TogetherGroupedRow.destination(
                 title: 'Saved Ideas',
-                leading: const Icon(Icons.lightbulb_outline_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.lightbulb),
                 onTap: onIdeas,
               ),
               TogetherGroupedRow.destination(
                 title: 'Activity Library',
-                leading: const Icon(Icons.auto_stories_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.library),
                 onTap: onActivityLibrary,
               ),
             ],
@@ -95,12 +95,12 @@ final class YourSpacePage extends StatelessWidget {
             rows: [
               TogetherGroupedRow.destination(
                 title: 'Availability',
-                leading: const Icon(Icons.schedule_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.clock4),
                 onTap: onAvailability,
               ),
               TogetherGroupedRow.destination(
                 title: 'Activity History',
-                leading: const Icon(Icons.history_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.history),
                 onTap: onActivityHistory,
               ),
             ],
@@ -112,7 +112,7 @@ final class YourSpacePage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('your-space-settings'),
                 title: 'Settings',
-                leading: const Icon(Icons.tune_rounded),
+                leading: const TogetherSymbolIcon(TogetherSymbol.settings),
                 onTap: onSettings,
               ),
             ],
@@ -1280,19 +1280,19 @@ final class SettingsPage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-appearance'),
                 title: 'Appearance',
-                leading: const TogetherSymbolIcon(TogetherSymbol.palette),
+                leading: const TogetherSymbolIcon(TogetherSymbol.sunMoon),
                 onTap: onAppearance,
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-calendar'),
                 title: 'Calendar',
-                leading: const TogetherSymbolIcon(TogetherSymbol.calendarDays),
+                leading: const TogetherSymbolIcon(TogetherSymbol.calendarCog),
                 onTap: onCalendar,
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-notifications'),
                 title: 'Notifications',
-                leading: const TogetherSymbolIcon(TogetherSymbol.bell),
+                leading: const TogetherSymbolIcon(TogetherSymbol.alarmClock),
                 onTap: onNotifications,
               ),
             ],
@@ -1305,7 +1305,7 @@ final class SettingsPage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('settings-cycle'),
                 title: 'Cycle settings',
-                leading: const TogetherSymbolIcon(TogetherSymbol.calendarHeart),
+                leading: const TogetherSymbolIcon(TogetherSymbol.refreshCw),
                 onTap: onCycleSettings,
               ),
             ],

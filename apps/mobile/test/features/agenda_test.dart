@@ -220,6 +220,51 @@ void main() {
     expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Agenda follows today across midnight and preserves history', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 24, 23, 59, 59);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AgendaPage(
+          initialDate: DateTime(2026, 12, 24),
+          clock: () => now,
+          items: const [],
+          onBack: () {},
+          onProfile: () {},
+          bottomPadding: 24,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('December 24, 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('agenda-date-2026-12-25')));
+    await tester.pumpAndSettle();
+    expect(find.text('December 25, 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
+
+    now = DateTime(2026, 12, 25, 0, 0, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('December 25, 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+
+    now = DateTime(2026, 12, 26, 8);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('December 25, 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('agenda-today-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('December 26, 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'groups chronological activities and completes only actionable items',
     (tester) async {

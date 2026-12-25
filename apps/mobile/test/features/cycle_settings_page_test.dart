@@ -610,7 +610,7 @@ void main() {
       expect(tester.widget<Semantics>(option).properties.enabled, isFalse);
       expect(
         (tester
-                    .widget<AnimatedContainer>(
+                    .widget<Container>(
                       find.byKey(const ValueKey('preparation-selected-7')),
                     )
                     .decoration

@@ -51,6 +51,7 @@ enum TogetherButtonVariant {
 
 enum TogetherSymbol {
   activity,
+  alarmClock,
   arrowBack,
   arrowLeft,
   arrowRight,
@@ -59,6 +60,7 @@ enum TogetherSymbol {
   calendarHeart,
   calendarDays,
   calendarRange,
+  calendarCog,
   chartNoAxesColumn,
   check,
   chevronRight,
@@ -66,27 +68,41 @@ enum TogetherSymbol {
   close,
   copy,
   database,
+  briefcaseMedical,
+  bookHeart,
+  clock4,
   gift,
   globe,
   heart,
+  handHeart,
   house,
+  history,
   info,
   lightbulb,
+  library,
   lock,
   mail,
+  mails,
   message,
   more,
   moon,
+  notebookPen,
   palette,
+  partyPopper,
   monitor,
   eye,
   eyeOff,
   pencil,
   plus,
+  flag,
+  refreshCw,
   search,
+  settings,
   shieldCheck,
   sun,
+  sunMoon,
   trash,
+  userRound,
 }
 
 /// Semantic icon mapping for shared UI. Feature code can name an action
@@ -94,6 +110,7 @@ enum TogetherSymbol {
 abstract final class TogetherIconography {
   static IconData of(TogetherSymbol symbol) => switch (symbol) {
     TogetherSymbol.activity => LucideIcons.activity,
+    TogetherSymbol.alarmClock => LucideIcons.alarmClock,
     TogetherSymbol.arrowBack => LucideIcons.arrowLeftDir,
     TogetherSymbol.arrowLeft => LucideIcons.arrowLeft,
     TogetherSymbol.arrowRight => LucideIcons.arrowRight,
@@ -102,6 +119,7 @@ abstract final class TogetherIconography {
     TogetherSymbol.calendarHeart => LucideIcons.calendarHeart,
     TogetherSymbol.calendarDays => LucideIcons.calendarDays,
     TogetherSymbol.calendarRange => LucideIcons.calendarRange,
+    TogetherSymbol.calendarCog => LucideIcons.calendarCog,
     TogetherSymbol.chartNoAxesColumn => LucideIcons.chartNoAxesColumn,
     TogetherSymbol.check => LucideIcons.check,
     TogetherSymbol.chevronRight => LucideIcons.chevronRightDir,
@@ -109,27 +127,41 @@ abstract final class TogetherIconography {
     TogetherSymbol.close => LucideIcons.x,
     TogetherSymbol.copy => LucideIcons.copy,
     TogetherSymbol.database => LucideIcons.database,
+    TogetherSymbol.briefcaseMedical => LucideIcons.briefcaseMedical,
+    TogetherSymbol.bookHeart => LucideIcons.bookHeart,
+    TogetherSymbol.clock4 => LucideIcons.clock4,
     TogetherSymbol.gift => LucideIcons.gift,
     TogetherSymbol.globe => LucideIcons.globe,
     TogetherSymbol.heart => LucideIcons.heart,
+    TogetherSymbol.handHeart => LucideIcons.handHeart,
     TogetherSymbol.house => LucideIcons.house,
+    TogetherSymbol.history => LucideIcons.history,
     TogetherSymbol.info => LucideIcons.info,
     TogetherSymbol.lightbulb => LucideIcons.lightbulb,
+    TogetherSymbol.library => LucideIcons.library,
     TogetherSymbol.lock => LucideIcons.lock,
     TogetherSymbol.mail => LucideIcons.mail,
+    TogetherSymbol.mails => LucideIcons.mails,
     TogetherSymbol.message => LucideIcons.messageCircle,
     TogetherSymbol.more => LucideIcons.ellipsis,
     TogetherSymbol.moon => LucideIcons.moon,
+    TogetherSymbol.notebookPen => LucideIcons.notebookPen,
     TogetherSymbol.palette => LucideIcons.palette,
+    TogetherSymbol.partyPopper => LucideIcons.partyPopper,
     TogetherSymbol.monitor => LucideIcons.monitor,
     TogetherSymbol.eye => LucideIcons.eye,
     TogetherSymbol.eyeOff => LucideIcons.eyeOff,
     TogetherSymbol.pencil => LucideIcons.pencil,
     TogetherSymbol.plus => LucideIcons.plus,
+    TogetherSymbol.flag => LucideIcons.flag,
+    TogetherSymbol.refreshCw => LucideIcons.refreshCw,
     TogetherSymbol.search => LucideIcons.search,
+    TogetherSymbol.settings => LucideIcons.settings,
     TogetherSymbol.shieldCheck => LucideIcons.shieldCheck,
     TogetherSymbol.sun => LucideIcons.sun,
+    TogetherSymbol.sunMoon => LucideIcons.sunMoon,
     TogetherSymbol.trash => LucideIcons.trash,
+    TogetherSymbol.userRound => LucideIcons.userRound,
   };
 }
 
@@ -690,12 +722,14 @@ class TogetherSegmentOption<T> {
   const TogetherSegmentOption({
     required this.value,
     required this.label,
+    this.icon,
     this.key,
     this.selectedKey,
   });
 
   final T value;
   final String label;
+  final IconData? icon;
   final Key? key;
   final Key? selectedKey;
 }
@@ -713,7 +747,7 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
     required this.onSelected,
     this.semanticLabel,
     this.enabled = true,
-    this.animateSelection = false,
+    this.animateSelection = true,
     this.trackColor,
     this.selectedColor,
     this.selectedForegroundColor,
@@ -727,7 +761,8 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
 
   /// Moves a shared selection surface when the selected value changes.
   ///
-  /// Defaults to false so existing selectors retain their current behavior.
+  /// Defaults to the shared traveling selection motion. Set false only for a
+  /// control whose established semantics are not a mutually exclusive state.
   final bool animateSelection;
 
   /// Optional colors for a context-specific approved variant. When omitted,
@@ -754,7 +789,9 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
           textScaler: scaler,
           maxLines: 1,
         )..layout();
-        if (painter.width > widestLabel) widestLabel = painter.width;
+        final iconSpace = segment.icon == null ? 0.0 : TogetherIcons.inline + 6;
+        final contentWidth = painter.width + iconSpace;
+        if (contentWidth > widestLabel) widestLabel = contentWidth;
       }
       const segmentHorizontalPadding = 8.0;
       const trackInset = 2.0;
@@ -788,13 +825,15 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
       final selectedIndex = segments.indexWhere(
         (segment) => segment.value == selected,
       );
-      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      final reduceMotion = TogetherMotion.shouldReduce(context);
       final motionDuration = animateSelection && !reduceMotion
-          ? const Duration(milliseconds: 200)
+          ? TogetherMotion.selection
           : Duration.zero;
 
       Widget selectionSurface() => Container(
-        key: const ValueKey('together-segmented-selection'),
+        key:
+            segments[selectedIndex].selectedKey ??
+            const ValueKey('together-segmented-selection'),
         decoration: BoxDecoration(
           color: resolvedSelectedColor,
           borderRadius: BorderRadius.circular(TogetherRadius.pill),
@@ -841,19 +880,55 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
                       horizontal: segmentHorizontalPadding,
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      segment.label,
-                      textAlign: TextAlign.center,
-                      softWrap: vertical,
-                      style: labelStyle?.copyWith(
-                        color: !enabled
-                            ? theme.extension<TogetherPalette>()!.secondaryText
-                            : isSelected
-                            ? resolvedSelectedForegroundColor
-                            : unselectedForeground,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
+                    child: AnimatedDefaultTextStyle(
+                      duration: motionDuration,
+                      curve: Curves.easeOutCubic,
+                      style:
+                          labelStyle?.copyWith(
+                            color: !enabled
+                                ? theme
+                                      .extension<TogetherPalette>()!
+                                      .secondaryText
+                                : isSelected
+                                ? resolvedSelectedForegroundColor
+                                : unselectedForeground,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ) ??
+                          const TextStyle(),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (segment.icon != null) ...[
+                            TweenAnimationBuilder<Color?>(
+                              tween: ColorTween(
+                                begin: isSelected
+                                    ? resolvedSelectedForegroundColor
+                                    : unselectedForeground,
+                                end: isSelected
+                                    ? resolvedSelectedForegroundColor
+                                    : unselectedForeground,
+                              ),
+                              duration: motionDuration,
+                              curve: Curves.easeOutCubic,
+                              builder: (context, color, _) => Icon(
+                                segment.icon,
+                                size: TogetherIcons.inline,
+                                color: color,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Flexible(
+                            child: Text(
+                              segment.label,
+                              textAlign: TextAlign.center,
+                              softWrap: vertical,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -881,7 +956,7 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
           width: segmentWidth,
           height: rowHeight,
           duration: motionDuration,
-          curve: Curves.easeInOut,
+          curve: Curves.easeOutCubic,
           child: selectionSurface(),
         );
       }
@@ -1108,6 +1183,7 @@ class TogetherCard extends StatelessWidget {
     this.variant,
     this.padding,
     this.featuredColor = TogetherColors.sage,
+    this.contentColor,
     this.prominent = false,
     this.onTap,
     this.elevated = false,
@@ -1117,6 +1193,7 @@ class TogetherCard extends StatelessWidget {
   final TogetherCardVariant? variant;
   final EdgeInsetsGeometry? padding;
   final Color featuredColor;
+  final Color? contentColor;
   @Deprecated('Use variant: TogetherCardVariant.featured')
   final bool prominent, elevated;
   final VoidCallback? onTap;
@@ -1154,6 +1231,11 @@ class TogetherCard extends StatelessWidget {
             ? theme.colorScheme.surfaceContainerHighest
             : TogetherColors.canvas,
     };
+    final foreground =
+        contentColor ??
+        (effectiveVariant == TogetherCardVariant.featured
+            ? TogetherColors.ink
+            : null);
     final radius = BorderRadius.circular(radiusValue);
     final wantsShadow =
         (effectiveVariant == TogetherCardVariant.standard || elevated) &&
@@ -1173,21 +1255,21 @@ class TogetherCard extends StatelessWidget {
             borderRadius: radius,
             child: Padding(
               padding: padding ?? defaultPadding,
-              child: effectiveVariant == TogetherCardVariant.featured
+              child: foreground != null
                   ? Theme(
                       // Explicit textTheme styles inside a featured card
                       // must keep the approved dark foreground in both
                       // appearances, just like inherited body text.
                       data: theme.copyWith(
                         textTheme: theme.textTheme.apply(
-                          bodyColor: TogetherColors.ink,
-                          displayColor: TogetherColors.ink,
+                          bodyColor: foreground,
+                          displayColor: foreground,
                         ),
                       ),
                       child: DefaultTextStyle.merge(
-                        style: const TextStyle(color: TogetherColors.ink),
+                        style: TextStyle(color: foreground),
                         child: IconTheme(
-                          data: const IconThemeData(color: TogetherColors.ink),
+                          data: IconThemeData(color: foreground),
                           child: child,
                         ),
                       ),

@@ -225,3 +225,14 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T134 [I5.G] Combine the Insights granularity selector, concise selected-period label and recessed period navigator in one responsive semantic card; preserve selected-calendar boundaries and current-period behavior.
 - [x] T135 [I5.G] Verify period-card geometry, Gregorian/Jalali and cross-year labels, empty/populated goal states, full regressions, analysis, formatting, debug build and safe managed-app runtime reload; update the acceptance record and stop at owner visual review.
 - [ ] T133 [I5.G] Complete full suite, analysis, formatting and debug build (passed). New correction surfaces' manual installed-app tap/visual verification is **blocked**: CUA inventory returned no apps/windows, and the active DTD Flutter driver reports “The flutter driver extension is not enabled.” Managed hot reload and runtime-error query succeeded/clean, but do not satisfy UI-interaction acceptance. Resolve access to the normal emulator UI, then perform safe taps and preserve the owner visual review boundary.
+
+## D10.6.I5.G — current-date and shared selection refinement
+
+- [x] T148 [I5.G] Apply the whole-item dark-sage dock selection and shared 300 ms traveling selection behavior to mutually exclusive controls; support interrupted retargeting and platform reduced-motion settings.
+- [x] T149 [I5.G] Centralize and apply the requested semantic Lucide mappings for root navigation, Schedule, Planning/Care and Settings.
+- [x] T150 [I5.G] Preserve the single Occasions Schedule entry and date prefill; add a focused app-facing route test for the exact grouped destinations.
+- [x] T151 [I5.G] Refresh Today, Calendar and Agenda from the application-local clock at midnight, resume and relevant updates; preserve deliberate historical selection and use active-calendar period boundaries.
+- [x] T152 [I5.G] Add fake-clock, schedule, card/suggestion, icon, equal-slot, selection-interruption, reduced-motion and responsive regression coverage.
+- [x] T153a [I5.G] Run full Flutter tests, analysis, maintained-source format check, diff check and debug build. Results: 977 passed/0 failed; analysis clean; 265 maintained Dart files format-clean; diff clean; debug APK built.
+- [ ] T153b [I5.G] Verify changed current-source UI in the existing installed app. **Blocked:** hot reload rejected shared widget API field changes; hot restart could discard unsaved session-only state. Prior safe taps were against the pre-change installed build and are not claimed for this package.
+- [x] T154 [I5.G] Update design system, skill references, D10 Spec Kit and development records; review the diff and commit/push without changing emulator data or preferences.

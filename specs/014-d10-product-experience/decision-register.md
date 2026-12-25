@@ -27,6 +27,19 @@
 | DD-20 | UX-R10 period navigation capsule is one rounded compound control with canvas-background semantic fill, recessed in its parent surface; no raised fill, prominent border, elevation or shadow. Apply to compatible Calendar, Insights and date-picker navigators. Independent arrows retain accessible/pressed/focus/disabled behavior; synthetic light/dark comparison and owner visual acceptance are required. |
 | DD-21 | Keep Together’s warm minimal editorial identity and existing token system. Typography directions are mapped to current roles and accessibility scaling; spacing uses 4/8/12/16/24/32 dp relationships. |
 
+## D10.6.I5.G owner-approved refinement — current
+
+The following refinements are normative for the latest I5.G correction package and supersede only the earlier selected-icon-circle treatment and generic peer-selection motion detail. All other owner-approved architecture and modal decisions remain unchanged.
+
+| ID | Normative decision |
+|---|---|
+| G-DD-01 | The floating dock selection surface covers the complete selected destination (icon and label) as one dark-sage rounded surface. Selected icon and label use the sage foreground; inactive icon/label remain muted but accessible. Five equal slot widths and positions remain stable. The previous small selected-icon circle is explicitly superseded. |
+| G-DD-02 | Mutually exclusive selections use one traveling surface with 300 ms ease-out motion, smooth foreground transition and gentle dock icon scaling. A rapid change retargets from the current rendered location. No first-render animation; reduced-motion platform/media settings make the transition immediate. The decoration has no separate semantics and never intercepts input. |
+| G-DD-03 | Shared semantic icons use the vendored Lucide identifiers through `TogetherIconography`; component mappings are centralized and tested. Existing state/category and platform-specific symbols retain their semantic role. |
+| G-DD-04 | Cards use informational/empty, record, feature-destination and featured-summary families. Card geometry is parent-owned under one 24 dp gutter; content padding uses established 16–20 dp tokens, heights are content-driven, and pastel emphasis is reserved for meaningful summary/category/state. Empty primary creation actions are comfortable and intrinsic when they fit; section actions remain compact. |
+| G-DD-05 | Today, Calendar and Agenda use the shared application-local injected clock. Current-day state refreshes on local midnight, application resume and parent/root updates; following-today advances while deliberate historical selection and browsed periods are preserved. Today navigation synchronizes selection and active-calendar period. |
+| G-DD-06 | Schedule contains only Occasions and Reminders under Scheduled moments, plus Availability and Calendar sources under Time management. Occasions retains selected-date prefill through the Schedule route. |
+
 ## Historical D10.5 decisions (superseded where conflicting)
 
 The earlier four-root N1 dock, four-action global Quick Actions, Care hub with dedicated pages, grouped four-section Settings, and initial Calendar settings placement were accepted and implemented at their recorded D10.5/D10.6 boundaries. The latest owner decision supersedes these for I5. Preserve their historical evidence and unaffected behavior, but do not use them to block the five-root/contextual-creation/true-tab architecture.

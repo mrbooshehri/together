@@ -62,6 +62,7 @@ class CalendarPageState extends State<CalendarPage>
   late DateTime today;
   late DateTime displayed;
   late DateTime selected;
+  late bool _followsToday;
   Timer? _midnightRefresh;
   late final CalendarDateSystemStorage _dateSystemStorage =
       widget.calendarDateSystemStorage ??
@@ -92,6 +93,7 @@ class CalendarPageState extends State<CalendarPage>
     today = _readToday();
     displayed = _periodStartForDate(dateSystem, today);
     selected = today;
+    _followsToday = true;
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnightRefresh();
     if (widget.onGlobalDateSystemChanged == null) {
@@ -209,6 +211,7 @@ class CalendarPageState extends State<CalendarPage>
     if (!_overlapsCalendarRange(start, endExclusive)) return;
     setState(() {
       displayed = _boundedPeriodStart(start);
+      _followsToday = false;
       _externalCalendarQueryKey = null;
     });
   }
@@ -220,6 +223,7 @@ class CalendarPageState extends State<CalendarPage>
     if (!_overlapsCalendarRange(start, endExclusive)) return;
     setState(() {
       displayed = _boundedPeriodStart(start);
+      _followsToday = false;
       _externalCalendarQueryKey = null;
     });
   }
@@ -236,6 +240,7 @@ class CalendarPageState extends State<CalendarPage>
         canonicalDate.month,
         canonicalDate.day,
       );
+      _followsToday = DateUtils.isSameDay(selected, today);
       _externalCalendarQueryKey = null;
     });
     widget.onAgenda?.call(
@@ -263,9 +268,8 @@ class CalendarPageState extends State<CalendarPage>
   DateTime _readToday() => DateUtils.dateOnly(_readNow());
 
   void _advanceCurrentDay(DateTime nextToday) {
-    final wasFollowingToday = DateUtils.isSameDay(selected, today);
     today = DateUtils.dateOnly(nextToday);
-    if (wasFollowingToday) {
+    if (_followsToday) {
       selected = today;
       displayed = _periodStartForDate(dateSystem, today);
     }
@@ -306,6 +310,7 @@ class CalendarPageState extends State<CalendarPage>
       today = now;
       selected = now;
       displayed = _periodStartForDate(dateSystem, selected);
+      _followsToday = true;
       _externalCalendarQueryKey = null;
     });
     _scheduleMidnightRefresh();
@@ -499,6 +504,7 @@ class CalendarPageState extends State<CalendarPage>
                         setState(() {
                           selected = DateTime(d.year, d.month, d.day);
                           displayed = _periodStartForDate(dateSystem, d);
+                          _followsToday = DateUtils.isSameDay(selected, today);
                           _externalCalendarQueryKey = null;
                         });
                         if (widget.onAgenda != null) {

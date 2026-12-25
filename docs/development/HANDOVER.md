@@ -34,6 +34,10 @@ Synthetic light/dark host-render boards from the preceding I5.G package remain i
 
 This follow-up adds measurable geometry checks for embedded Care/Planning card bounds, empty-action button width/alignment, and Insights period title/navigator placement. The changed-area suite passed 197/197 and the complete suite passed 959/959. Managed-app hot reload succeeded and the Dart runtime error query was clear. CUA reports no accessible application windows in this session, so these new surfaces were not manually tapped or pixel-inspected on the installed app; the host geometry assertions are not a substitute for that runtime/owner visual check. Existing editor runtime evidence above remains valid. Owner visual acceptance is still required.
 
+## D10.6.I5.G current-date and selection refinement — 2026-12-25
+
+Source work extends accepted I5.G with the owner-approved whole-item floating dock state (selected surface `#405747`, semantic sage icon/label), one 300 ms ease-out traveling selection across mutually exclusive controls, rapid retargeting, and reduced-motion behavior. The vendored Lucide mapping is centralized. Today, Calendar and Agenda use the shared application session clock, refresh on local midnight/resume/relevant parent updates, and preserve intentional history. Schedule has one Occasions entry and retains selected-date prefill. Focused tests are added for the schedule route, historical Agenda return, today rollover/card tone and selection geometry. Full-suite/analyzer/build and managed emulator tap checks remain in progress; D10.7 stays open.
+
 ## D10.6.I5.E — Global date-system integration — 2026-12-24
 
 Feature 014 tasks T107–T108 are complete at the focused/runtime boundary. One existing provider restores `together.calendar.dateSystem` before shell startup and the app scope supplies selected-calendar date formatting. Calendar settings and the Calendar root share the provider. Date entry, Today/Agenda, Cycle, Planning, Availability, reminders, personal records, inventory, Goals, Insights and Reports display the selected system; canonical civil dates/instants and recurrence/scheduled-occurrence data remain untouched.

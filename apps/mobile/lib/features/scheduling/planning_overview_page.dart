@@ -112,7 +112,7 @@ final class PlanningOverviewPageState
                 tabs: TogetherSegmentedControl<int>(
                   semanticLabel: 'Planning workspace',
                   selected: _workspaceTab,
-                  segments: const [
+                  segments: [
                     TogetherSegmentOption(
                       value: 0,
                       label: 'Plans',
@@ -121,6 +121,7 @@ final class PlanningOverviewPageState
                     TogetherSegmentOption(
                       value: 1,
                       label: 'Goals',
+                      icon: TogetherIconography.of(TogetherSymbol.flag),
                       key: ValueKey('planning-workspace-goals'),
                     ),
                   ],

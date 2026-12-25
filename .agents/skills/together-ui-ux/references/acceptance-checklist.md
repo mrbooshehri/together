@@ -14,6 +14,16 @@
 - [ ] `FLAG_SECURE`, synthetic-data boundary, security gates and owner preferences are preserved.
 - [ ] Outstanding owner decisions and verification gaps are recorded; no unapproved redesign or feature is claimed accepted.
 
+## Selection and card geometry
+
+- [ ] Root dock has exactly five equal-width hit regions in one row. The rounded selected surface covers icon plus label; icon is 27 dp selected and 22 dp unselected. Selection does not shift slot geometry.
+- [ ] Selection completes in 300 ms with ease-out cubic, starts without an initial-render transition, and on interruption continues from the current rendered location. Reduced-motion mode sets the selection transition to zero duration.
+- [ ] Test selected, intermediate, retargeted and completed indicator rectangles plus selected semantics; labels/hit targets remain stable.
+- [ ] Card comparisons use equivalent parent width and exactly one 24 dp gutter. Standard card content inset is 16–20 dp; related standalone cards use the parent-owned 12 dp gap.
+- [ ] Empty-state action is at least 48 dp high, intrinsically sized when content fits, and aligned to the card content edge within 0.5 dp. It fills only when measured label/icon/padding exceeds available width.
+- [ ] Verify these layouts at 320, 360, 393, 430 and 600 dp, at 1× and 2× text, in light and dark themes. No horizontal overflow, clipped meaningful text or forced font shrink is present.
+- [ ] Today, Calendar and Agenda use the shared injected local clock. Fake-clock tests cover midnight rollover, resume, historical-selection preservation, Calendar/Agenda return and active-calendar month/year boundaries.
+
 ## Measurable layout checks
 
 - [ ] On phone layouts, each page applies one 24 dp horizontal gutter. Embedded Care/Planning content does not add a second horizontal gutter; equivalent card edges align within 0.5 dp.

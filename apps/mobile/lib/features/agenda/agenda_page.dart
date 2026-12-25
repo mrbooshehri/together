@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -36,7 +37,7 @@ class AgendaPage extends StatefulWidget {
   State<AgendaPage> createState() => _AgendaPageState();
 }
 
-class _AgendaPageState extends State<AgendaPage> {
+class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
   late final AgendaSession _session =
       widget.session ??
       AgendaSession(
@@ -48,18 +49,90 @@ class _AgendaPageState extends State<AgendaPage> {
       );
   List<AgendaItem> get items => _session.items;
   late DateTime selected = DateUtils.dateOnly(widget.initialDate);
+  late DateTime _currentDay = _readToday();
+  late bool _followsToday = DateUtils.isSameDay(selected, _currentDay);
   late DateTime stripStart = _initialStripStart();
+  Timer? _midnightTimer;
+
+  DateTime _readToday() =>
+      DateUtils.dateOnly((widget.clock ?? DateTime.now)().toLocal());
+
   DateTime _initialStripStart() {
-    final today = DateUtils.dateOnly((widget.clock ?? DateTime.now)());
-    final end = DateTime(today.year, today.month, today.day + 6);
-    return selected.isBefore(today) || selected.isAfter(end) ? selected : today;
+    final end = DateTime(
+      _currentDay.year,
+      _currentDay.month,
+      _currentDay.day + 6,
+    );
+    return selected.isBefore(_currentDay) || selected.isAfter(end)
+        ? selected
+        : _currentDay;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnightRefresh();
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final current = (widget.clock ?? DateTime.now)().toLocal();
+    final midnight = DateTime(current.year, current.month, current.day + 1);
+    _midnightTimer = Timer(
+      midnight.difference(current) + const Duration(milliseconds: 100),
+      _refreshCurrentDay,
+    );
+  }
+
+  void _refreshCurrentDay() {
+    if (!mounted) return;
+    final next = _readToday();
+    if (!DateUtils.isSameDay(_currentDay, next)) {
+      final followedToday = _followsToday;
+      setState(() {
+        _currentDay = next;
+        if (followedToday) {
+          selected = next;
+          stripStart = next;
+        }
+      });
+    }
+    _scheduleMidnightRefresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshCurrentDay();
+  }
+
+  @override
+  void didUpdateWidget(covariant AgendaPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clock != widget.clock) {
+      final next = _readToday();
+      final followedToday = _followsToday;
+      _currentDay = next;
+      if (followedToday) {
+        selected = next;
+        stripStart = next;
+      }
+      _scheduleMidnightRefresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnightTimer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final today = DateUtils.dateOnly((widget.clock ?? DateTime.now)());
+    final today = _currentDay;
     final dayItems = agendaForDay(items, selected);
     final actionable = dayItems.where((item) => item.actionable).length;
     final done = dayItems
@@ -119,6 +192,7 @@ class _AgendaPageState extends State<AgendaPage> {
                       onTap: () => setState(() {
                         selected = today;
                         stripStart = selected;
+                        _followsToday = true;
                       }),
                       borderRadius: BorderRadius.circular(TogetherRadius.pill),
                       child: SizedBox(
@@ -237,8 +311,13 @@ class _AgendaPageState extends State<AgendaPage> {
                                     ),
                                   ),
                                   child: InkWell(
-                                    onTap: () =>
-                                        setState(() => selected = date),
+                                    onTap: () => setState(() {
+                                      selected = date;
+                                      _followsToday = DateUtils.isSameDay(
+                                        selected,
+                                        _currentDay,
+                                      );
+                                    }),
                                     borderRadius: BorderRadius.circular(14),
                                     child: Semantics(
                                       label: label,

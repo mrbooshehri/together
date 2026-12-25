@@ -24,23 +24,34 @@ final class AppearanceSettingsPage extends ConsumerWidget {
           title: 'Theme',
           showDividers: false,
           rows: [
-            for (final (value, label, symbol) in [
-              (ThemeMode.system, 'System', TogetherSymbol.monitor),
-              (ThemeMode.light, 'Light', TogetherSymbol.sun),
-              (ThemeMode.dark, 'Dark', TogetherSymbol.moon),
-            ])
-              TogetherGroupedRow.setting(
-                key: ValueKey('appearance-${value.name}'),
-                title: label,
-                leading: TogetherSymbolIcon(symbol),
-                selected: mode == value,
-                trailing: mode == value
-                    ? const TogetherSymbolIcon(TogetherSymbol.check)
-                    : const SizedBox(width: TogetherIcons.standard),
-                onTap: () => ref
-                    .read(appearanceControllerProvider.notifier)
-                    .setMode(value),
-              ),
+            TogetherSegmentedControl<ThemeMode>(
+              key: const ValueKey('appearance-theme-selection'),
+              semanticLabel: 'Appearance',
+              selected: mode,
+              segments: [
+                TogetherSegmentOption(
+                  value: ThemeMode.system,
+                  label: 'System',
+                  icon: TogetherIconography.of(TogetherSymbol.monitor),
+                  key: const ValueKey('appearance-system'),
+                ),
+                TogetherSegmentOption(
+                  value: ThemeMode.light,
+                  label: 'Light',
+                  icon: TogetherIconography.of(TogetherSymbol.sun),
+                  key: const ValueKey('appearance-light'),
+                ),
+                TogetherSegmentOption(
+                  value: ThemeMode.dark,
+                  label: 'Dark',
+                  icon: TogetherIconography.of(TogetherSymbol.moon),
+                  key: const ValueKey('appearance-dark'),
+                ),
+              ],
+              onSelected: (value) => ref
+                  .read(appearanceControllerProvider.notifier)
+                  .setMode(value),
+            ),
           ],
         ),
       ],

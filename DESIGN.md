@@ -139,6 +139,16 @@ Use the centralized 12, 18, 24, 28, 32 dp and pill radii. Group related navigati
 - **Collections:** empty global collections show one useful in-card create action. Filtered-empty states explain that no records match without pretending the collection itself is empty. Populated collections retain local creation and record management.
 - **Calendar period control:** use `TogetherPeriodNavigator`; preserve the recessed canvas cutout and independent accessible targets.
 
+### Card families and semantic icons
+
+Use the four established card families through `TogetherCard` variants: informational/empty-state cards (icon aligned with title, supporting copy below); record cards (outline icon, grouped title/metadata, chevron only when navigable); feature destination cards (tonal icon container, title/description, whole-row navigation); and featured summary cards (semantic tonal surface reserved for meaningful emphasis). Use content-driven height, one 24 dp parent gutter, 16–20 dp internal padding from tokens, and consistent 8–12 dp icon/text gaps. Empty-state create actions are normal comfortable sage actions (48 dp minimum) aligned to card content; populated-section actions may use compact contextual treatment. Never nest another page gutter in embedded collections.
+
+Use `TogetherIconography` for shared semantic glyphs. Root dock: house, calendar-days, notebook-pen, hand-heart, chart-no-axes-column. Planning/Care/Schedule: flag, briefcase-medical, refresh-cw, calendar-range, party-popper, alarm-clock, clock-4, calendar-cog. Your Space: user-round, book-heart, mails, lightbulb, library, history. Settings: settings, sun-moon, calendar-cog, alarm-clock, refresh-cw, shield-check, database, info. Preserve category/status and Android platform icons where their meaning is specific.
+
+### Selection state and motion
+
+Mutually exclusive state controls use the shared `TogetherSegmentedControl` and `TogetherMotion.selection` (300 ms, ease-out cubic). One selection surface travels from the previous segment to the next; text/icon foregrounds transition smoothly and labels, targets and surrounding geometry stay stable. Rapid changes retarget from the current visual position. The five-root dock uses the same motion language with one selected surface covering the whole item, a 27 dp selected icon and 22 dp inactive icon; its selected surface is the semantic dark-sage token and selected foreground/label use the accessible sage token. This explicitly supersedes the older small selected-icon circle. Reduce motion immediately when Flutter's media setting or platform accessibility feature requests it; initial rendering is not animated.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -155,6 +165,6 @@ Use the centralized 12, 18, 24, 28, 32 dp and pill radii. Group related navigati
 - **Don't** use truncation, forced font shrinking, fixed-height clipping, or inaccessible touch targets for meaningful content.
 - **Don't** treat passing functional tests as visual or accessibility acceptance.
 
-## Known review items (not approved patterns)
+## Remaining acceptance boundary (not approved patterns)
 
-These items remain owner review or focused correction work; their current implementation is not a design standard: normal-sized creation actions inside cards; consistent card widths; duplicate creation buttons in About her subpages; Personal Goals management exclusively under Planning; keyboard obstruction in Occasion and Reminder editors; unified destructive confirmation dialogs; and improved semantic text/icon hierarchy. The approved discard confirmation and its product-wide modal migration remain within the separate D10.6.H2–H3 modal package. Do not silently treat these issues as closed or begin that package from this document.
+The current I5 refinement implements the normal-sized in-card action, aligned shared card geometry, About her single-action pattern, Planning-only goal management, keyboard-safe Occasion/Reminder forms, semantic text/icon hierarchy, date synchronization and shared selection motion. Their automated and runtime evidence is recorded in Spec Kit feature 014; remaining installed-app visual judgment belongs to the owner and D10.7. H3 modal visuals are owner-accepted. Further product-wide modal changes remain outside this package; do not treat host tests as owner visual acceptance.

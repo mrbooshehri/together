@@ -341,6 +341,10 @@ void main() {
   testWidgets('Today explains and dismisses a relevant saved activity', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final app = ApplicationSessions.create(
       clock: () => DateTime(2026, 6, 15, 9),
       demoSettings: const DemoSettings(),
@@ -400,7 +404,12 @@ void main() {
       find.textContaining('You saved “Synthetic evening walk”'),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Why this suggestion?'));
+    await tester.scrollUntilVisible(
+      find.text('Why this suggestion?'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Why this suggestion?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('matches an active Like'), findsOneWidget);
     expect(find.textContaining('does not assume availability'), findsOneWidget);
@@ -422,6 +431,10 @@ void main() {
   testWidgets('Today explains and dismisses a saved upcoming occasion', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -465,12 +478,45 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('A little thought'), findsOneWidget);
+    expect(find.text('A little thought'), findsNothing);
+    expect(find.text('Why this suggestion?'), findsOneWidget);
     expect(
       find.textContaining('Synthetic anniversary is coming up in 5 days.'),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Why this suggestion?'));
+    final reminderCard = find.ancestor(
+      of: find.textContaining('Synthetic anniversary is coming up in 5 days.'),
+      matching: find.byType(TogetherCard),
+    );
+    expect(reminderCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: reminderCard,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Material &&
+              widget.color == TogetherColors.todayReminderLight,
+        ),
+      ),
+      findsOneWidget,
+    );
+    final leadingIcon = find.descendant(
+      of: reminderCard,
+      matching: find.byIcon(
+        TogetherIconography.of(TogetherSymbol.calendarHeart),
+      ),
+    );
+    expect(leadingIcon, findsOneWidget);
+    expect(
+      tester.getRect(leadingIcon).top,
+      closeTo(tester.getRect(find.text('An occasion is coming up.')).top, 1),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Why this suggestion?'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Why this suggestion?'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('based only on an occasion you saved'),
@@ -497,6 +543,91 @@ void main() {
     expect(find.text('Nothing urgent.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Today date and occasion wording roll over and refresh on resume',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var now = DateTime(2026, 12, 24, 23, 59, 59);
+      final app = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      await app.scheduling.saveOccasion(
+        Occasion(
+          id: UuidV4.parse('00000000-0000-4000-8000-000000000221'),
+          title: 'Synthetic next-day occasion',
+          date: LocalDate(2026, 12, 25),
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databasePersistenceGateProvider.overrideWithValue(false),
+            onboardingSettingsStorageProvider.overrideWithValue(
+              _OnboardingStorage()..completed = true,
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: TogetherTheme.light(),
+            home: TodayPage(
+              onProfile: () {},
+              onCalendar: () {},
+              onInsights: () {},
+              onPlanning: () {},
+              bottomPadding: 24,
+              clock: () => now,
+              sessions: app,
+              demoSettings: const DemoSettings(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('today-date-tile')),
+          matching: find.text('24'),
+        ),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text('An occasion is coming up.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('is coming up tomorrow.'), findsOneWidget);
+
+      now = DateTime(2026, 12, 25, 0, 0, 1);
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('today-date-tile')),
+          matching: find.text('25'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('is coming up today.'), findsOneWidget);
+
+      now = DateTime(2026, 12, 26, 8);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('today-date-tile')),
+          matching: find.text('26'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Today shows canonical records in the agenda section', (
     tester,

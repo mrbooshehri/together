@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -54,12 +56,12 @@ class TodayPage extends ConsumerStatefulWidget {
   ConsumerState<TodayPage> createState() => _TodayPageState();
 }
 
-class _TodayPageState extends ConsumerState<TodayPage> {
-  late final DateTime now = (widget.clock ?? DateTime.now)();
+class _TodayPageState extends ConsumerState<TodayPage>
+    with WidgetsBindingObserver {
+  late DateTime now;
+  Timer? _midnightTimer;
   bool get demo => (widget.demoSettings ?? DemoConfiguration.current).today;
-  late final AgendaSession _demoAgenda =
-      widget.agendaSession ??
-      AgendaSession(items: demo ? demoAgenda(now) : const []);
+  late AgendaSession _demoAgenda;
   bool completed = false;
   bool snoozed = false;
   bool? _onboardingCompleted;
@@ -76,7 +78,73 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    now = _localNow();
+    _demoAgenda = _createDemoAgenda();
+    _scheduleMidnightRefresh();
     _restoreOnboarding();
+  }
+
+  DateTime _localNow() => (widget.clock ?? DateTime.now)().toLocal();
+
+  AgendaSession _createDemoAgenda() =>
+      widget.agendaSession ??
+      AgendaSession(items: demo ? demoAgenda(now) : const []);
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final current = _localNow();
+    final nextLocalMidnight = DateTime(
+      current.year,
+      current.month,
+      current.day + 1,
+    );
+    final untilMidnight = nextLocalMidnight.difference(current);
+    _midnightTimer = Timer(
+      untilMidnight + const Duration(milliseconds: 100),
+      _refreshCurrentDay,
+    );
+  }
+
+  void _refreshCurrentDay() {
+    if (!mounted) return;
+    final next = _localNow();
+    if (!DateUtils.isSameDay(now, next)) {
+      setState(() {
+        now = next;
+        if (widget.agendaSession == null && demo) {
+          _demoAgenda = _createDemoAgenda();
+        }
+      });
+    }
+    _scheduleMidnightRefresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshCurrentDay();
+  }
+
+  @override
+  void didUpdateWidget(covariant TodayPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _localNow();
+    final dayChanged = !DateUtils.isSameDay(now, next);
+    if (dayChanged) now = next;
+    if (oldWidget.clock != widget.clock ||
+        oldWidget.agendaSession != widget.agendaSession ||
+        oldWidget.demoSettings != widget.demoSettings ||
+        dayChanged) {
+      _demoAgenda = _createDemoAgenda();
+      _scheduleMidnightRefresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnightTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreOnboarding() async {
@@ -306,7 +374,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         demo: demo,
         suggestion: suggestions[alternative],
         contextualThought: visibleThought != null
-            ? '${visibleThought.title} is coming up ${visibleThought.daysUntil == 0 ? 'today' : 'in ${visibleThought.daysUntil} days'}. If helpful, take a moment to consider whether you want to prepare.'
+            ? '${visibleThought.title} is coming up ${_occasionTiming(visibleThought.daysUntil)}. If helpful, take a moment to consider whether you want to prepare.'
             : visibleActivityThought == null
             ? null
             : 'You saved “${visibleActivityThought.name}” for future planning. See whether it fits what you both want today.',
@@ -689,7 +757,7 @@ final class _YourPlansEntry extends StatelessWidget {
 }
 
 class _DateTile extends StatelessWidget {
-  const _DateTile({required this.date, required this.onTap});
+  const _DateTile({super.key, required this.date, required this.onTap});
   final DateTime date;
   final VoidCallback onTap;
   @override
@@ -757,7 +825,11 @@ class _TodayHeading extends StatelessWidget {
               children: [
                 copy,
                 const SizedBox(height: 12),
-                _DateTile(date: date, onTap: onCalendar),
+                _DateTile(
+                  key: const ValueKey('today-date-tile'),
+                  date: date,
+                  onTap: onCalendar,
+                ),
               ],
             )
           : Row(
@@ -765,7 +837,11 @@ class _TodayHeading extends StatelessWidget {
               children: [
                 Expanded(child: copy),
                 const SizedBox(width: 12),
-                _DateTile(date: date, onTap: onCalendar),
+                _DateTile(
+                  key: const ValueKey('today-date-tile'),
+                  date: date,
+                  onTap: onCalendar,
+                ),
               ],
             );
     },
@@ -837,40 +913,61 @@ class _Featured extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final s = AppLocalizations.of(c)!;
+    final contextual = contextualThought != null;
+    final theme = Theme.of(c);
+    final dark = theme.brightness == Brightness.dark;
     return TogetherCard(
+      variant: contextual ? TogetherCardVariant.featured : null,
+      featuredColor: dark
+          ? TogetherColors.todayReminderDark
+          : TogetherColors.todayReminderLight,
+      contentColor: contextual
+          ? dark
+                ? TogetherColors.todayReminderDarkForeground
+                : TogetherColors.ink
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (demo || completed || contextualThought != null)
+          if (demo || completed)
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TogetherPill(
-                  label: completed
-                      ? s.completed
-                      : contextualThought != null
-                      ? 'A little thought'
-                      : s.featuredGesture,
+                  label: completed ? s.completed : s.featuredGesture,
                 ),
-                if (onWhy != null)
-                  IconButton(
-                    tooltip: s.whySuggestion,
-                    onPressed: onWhy,
-                    icon: const Icon(Icons.info_outline),
-                  ),
               ],
             ),
-          Text(
-            completed
-                ? s.completedGesture
-                : demo
-                ? s.featuredHeading
-                : contextualThought != null
-                ? contextualHeading
-                : 'Nothing urgent.',
-            style: Theme.of(c).textTheme.headlineSmall,
-          ),
+          if (contextual)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  TogetherIconography.of(TogetherSymbol.calendarHeart),
+                  size: TogetherIcons.button,
+                  color: dark
+                      ? TogetherColors.todayReminderDarkForeground
+                      : TogetherColors.groupedIconLight,
+                ),
+                const SizedBox(width: TogetherSpacing.x8),
+                Expanded(
+                  child: Text(
+                    contextualHeading,
+                    style: Theme.of(c).textTheme.headlineSmall,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              completed
+                  ? s.completedGesture
+                  : demo
+                  ? s.featuredHeading
+                  : 'Nothing urgent.',
+              style: Theme.of(c).textTheme.headlineSmall,
+            ),
           const SizedBox(height: 8),
           Text(
             snoozed
@@ -904,17 +1001,43 @@ class _Featured extends StatelessWidget {
                   variant: TogetherButtonVariant.text,
                 ),
               ],
-            )
-          else if (contextualThought != null && onDismissThought != null)
-            TextButton(
-              onPressed: onDismissThought,
-              child: const Text('Not now'),
             ),
+          if (onWhy != null ||
+              (contextualThought != null && onDismissThought != null)) ...[
+            const SizedBox(height: TogetherSpacing.x4),
+            Wrap(
+              spacing: TogetherSpacing.x8,
+              runSpacing: TogetherSpacing.x4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (onWhy != null)
+                  TextButton.icon(
+                    onPressed: onWhy,
+                    icon: Icon(
+                      TogetherIconography.of(TogetherSymbol.info),
+                      size: TogetherIcons.inline,
+                    ),
+                    label: Text(s.whySuggestion),
+                  ),
+                if (contextualThought != null && onDismissThought != null)
+                  TextButton(
+                    onPressed: onDismissThought,
+                    child: const Text('Not now'),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+String _occasionTiming(int daysUntil) => switch (daysUntil) {
+  0 => 'today',
+  1 => 'tomorrow',
+  _ => 'in $daysUntil days',
+};
 
 class _Info extends StatelessWidget {
   const _Info({

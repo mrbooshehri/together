@@ -464,6 +464,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
     await tester.pumpAndSettle();
     expect(find.text('Care kit'), findsOneWidget);
+    expect(
+      find.byIcon(TogetherIconography.of(TogetherSymbol.briefcaseMedical)),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);

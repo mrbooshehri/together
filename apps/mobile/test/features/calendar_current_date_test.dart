@@ -36,6 +36,27 @@ void main() {
       isNull,
     );
 
+    state.month(-1);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('calendar-current-period-button')),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    state.month(1);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('calendar-current-period-button')),
+          )
+          .onPressed,
+      isNull,
+    );
+
     await tester.tap(
       find.byKey(const ValueKey('calendar-jalali-day-1405-10-2')),
     );
@@ -180,6 +201,68 @@ void main() {
     expect(state.selected, DateTime(2026, 12, 24));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'historical selection survives opening and returning from Agenda',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var now = DateTime(2026, 12, 25, 12);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CalendarPage(
+            clock: () => now,
+            initialDateSystem: CalendarDateSystem.jalali,
+            onGlobalDateSystemChanged: (_) {},
+            onProfile: () {},
+            bottomPadding: 24,
+            onAgenda: (date, _) {
+              Navigator.of(tester.element(find.byType(CalendarPage)))
+                  .push<void>(
+                    MaterialPageRoute(
+                      builder: (context) => Scaffold(
+                        body: Center(
+                          child: TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text('Agenda ${date.day}'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final state = tester.state<CalendarPageState>(find.byType(CalendarPage));
+
+      await tester.tap(
+        find.byKey(const ValueKey('calendar-jalali-day-1405-10-3')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Agenda 24'), findsOneWidget);
+      await tester.tap(find.text('Agenda 24'));
+      await tester.pumpAndSettle();
+
+      expect(state.selected, DateTime(2026, 12, 24));
+      expect(state.today, DateTime(2026, 12, 25));
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey('calendar-current-period-button')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('month and year current periods use the active calendar', (
     tester,

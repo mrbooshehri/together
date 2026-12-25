@@ -844,7 +844,7 @@ class ProfileSheet extends ConsumerWidget {
       children: [
         TogetherActionRow(
           title: s.preferences,
-          icon: Icons.tune_rounded,
+          symbol: TogetherSymbol.settings,
           onTap: () => Navigator.pop(context, ProfileDestination.preferences),
         ),
         const Padding(
@@ -853,34 +853,34 @@ class ProfileSheet extends ConsumerWidget {
         ),
         TogetherActionRow(
           title: 'Message Treasury',
-          icon: Icons.mail_outline_rounded,
+          symbol: TogetherSymbol.mails,
           onTap: () =>
               Navigator.pop(context, ProfileDestination.messageTreasury),
         ),
         TogetherActionRow(
           title: s.giftIdeas,
-          icon: Icons.card_giftcard_rounded,
+          symbol: TogetherSymbol.gift,
           onTap: () => Navigator.pop(context, ProfileDestination.giftIdeas),
         ),
         TogetherActionRow(
           title: s.activityLibrary,
-          icon: Icons.auto_stories_outlined,
+          symbol: TogetherSymbol.library,
           onTap: () =>
               Navigator.pop(context, ProfileDestination.activityLibrary),
         ),
         TogetherActionRow(
           title: s.history,
-          icon: Icons.history_rounded,
+          symbol: TogetherSymbol.history,
           onTap: () => Navigator.pop(context, ProfileDestination.history),
         ),
         TogetherActionRow(
           title: s.workingHours,
-          icon: Icons.schedule_rounded,
+          symbol: TogetherSymbol.clock4,
           onTap: () => Navigator.pop(context, ProfileDestination.workingHours),
         ),
         TogetherActionRow(
           title: s.settingsPrivacy,
-          icon: Icons.shield_outlined,
+          symbol: TogetherSymbol.shieldCheck,
           onTap: () =>
               Navigator.pop(context, ProfileDestination.settingsPrivacy),
         ),

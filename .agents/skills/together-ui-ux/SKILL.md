@@ -21,6 +21,7 @@ Invoke this skill for any user-facing Flutter change, review, visual correction,
 - Follow Material Design 3 and current Flutter accessibility practices while preserving Together's accepted visual identity and native platform behavior.
 - Keep layouts content-driven and responsive. Support safe-area widths, text scaling, RTL readiness, keyboard-visible editing, semantics, focus order, and accessible touch targets.
 - Preserve light/dark semantic contrast. Do not substitute arbitrary colors or rely on null/default icon foregrounds where semantic color is required.
+- Use the four documented Together card families and central iconography mapping. Mutually exclusive peer selections use the shared traveling selection component; the selected dock background covers the complete item, not an icon-only circle.
 - Respect reduced-motion settings. Prefer Flutter animation primitives already used by Together; avoid adding dependencies without explicit review.
 - Label current-state defects as defects or unresolved review items, never as intended standards.
 

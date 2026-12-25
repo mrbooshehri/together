@@ -45,13 +45,13 @@ final class SchedulePage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-occasions'),
                 title: 'Occasions',
-                leading: const Icon(Icons.celebration_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.partyPopper),
                 onTap: () => onOccasions(selectedDate),
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-reminders'),
                 title: 'Reminders',
-                leading: const Icon(Icons.notifications_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.alarmClock),
                 onTap: onReminders,
               ),
             ],
@@ -63,13 +63,13 @@ final class SchedulePage extends StatelessWidget {
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-availability'),
                 title: 'Availability',
-                leading: const Icon(Icons.schedule_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.clock4),
                 onTap: onAvailability,
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-calendar-sources'),
                 title: 'Calendar sources',
-                leading: const Icon(Icons.calendar_view_month_outlined),
+                leading: const TogetherSymbolIcon(TogetherSymbol.calendarCog),
                 onTap: onCalendarSources,
               ),
             ],

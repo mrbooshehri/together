@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.H3 focused corrections — Calendar current-date lifecycle and Schedule duplication
+**Active package:** D10.6.I5.G — implementation and host verification complete; current-source installed-app verification blocked; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -509,3 +509,21 @@ Focused shell, application state, theme-overlay, grouped-list and Jalali Calenda
 The existing `together.calendar.dateSystem` key is restored before the application shell opens and exposed through one app-scoped display context. Settings → Calendar and Calendar Month/Year use the same provider; changes project into Today, Agenda, calendar/date controls, Occasions, both reminder types, Availability, Planning dates, Cycle, inventory expiry, personal records, Activity History, Goals, Insights and Reports. Selected-calendar date pickers preserve canonical Gregorian civil values. Month/year and Insights month/quarter/year boundaries use the selected calendar; week boundaries retain their existing Monday rule. The Cycle grid uses the selected calendar's day numbers/months. A shared period shortcut is invisible and out of focus/semantics on the current period and becomes actionable when navigating away.
 
 Verification: **244 focused tests passed, zero failed** across global preference/picker, Jalali arithmetic, Calendar Month/Year, Agenda, Cycle, Insights/reports, actions, Planning, reminders, Care inventory/preferences and Availability. `flutter analyze` is clean; 43 maintained changed Dart files pass `dart format --output=none --set-exit-if-changed`; `git diff --check` passes. The emulator's pre-existing Jalali preference was preserved. After a managed hot restart, filtered accessibility hierarchy checks showed Calendar `1405`, Today `3 Dey 1405`, and Insights `1–30 Dey 1405`. No owner preference, record, permission, installation or security control changed; no screenshot was captured and `FLAG_SECURE` remains enabled. Date projection changes do not write canonical records or invoke reminder scheduling. Existing calendar/recurrence/notification evidence was reused.
+
+
+### D10.6.I5.G — current-date synchronization and shared selection refinement (latest verification, 2026-12-25)
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Schedule contains one Occasions destination and retains selected-date context | **Pass (host)** | `schedule_page_test.dart` verifies the exact four destination set, one Occasions route and selected date callback. |
+| Today, Calendar and Agenda use a consistent local current day and preserve intentional history | **Pass (host)** | Injected-clock tests cover 3→4 Dey 1405 at Dec 24→25, Today selection, resume, date-system periods and historical Agenda return. Calendar and Agenda use active-calendar period values. |
+| Shared selection motion and semantic iconography | **Pass (host)** | Centralized Lucide identifier tests; equal dock slots; 300 ms travel, intermediate/completed and interrupted selection states, reduced-motion, accessible selection and responsive widths. |
+| Today reminder and card semantics | **Pass (host)** | Synthetic suggestion tests verify cream tonal card, aligned semantic icon/title, explanatory action, quiet dismissal and date-aware wording without invented records. |
+| Responsive, theme and accessibility constraints | **Pass (host)** | Changed widget suite includes 320/360/393/430/600 dp, 2× text, light/dark, no-overflow and target/selection checks. Updated synthetic host light/dark component goldens are not installed-app pixel evidence. |
+| Full host regression | **Pass** | Full `flutter test`: **977 passed, zero failed**. |
+| Analysis, formatting and diff | **Pass** | `flutter analyze` clean; maintained-source `dart format --output=none --set-exit-if-changed lib test`: **265 files, no changes**; `git diff --check` clean. |
+| Normal Together debug APK | **Pass** | `flutter build apk --debug --flavor together` built `build/app/outputs/flutter-apk/app-together-debug.apk`. Gradle emitted the existing Kotlin Gradle Plugin migration warning; build succeeded. |
+| Current-source installed-app interaction | **Blocked** | The managed session is running and retained. Hot reload rejected class field changes in shared const widget types; hot restart could discard unsaved session-only state. No install or restart was done. Safe UI taps performed during this session were on the pre-change installed build and are not evidence for the new selection/date behavior. |
+| Owner visual acceptance | **Pending** | No screenshot bypass was used; `FLAG_SECURE` remains enabled. Synthetic host renders are supporting evidence only. Owner review of the current installed package is still required. |
+
+The managed emulator, app package and owner data/preferences/permissions were preserved. Production persistence and normal notification delivery remain gated. The owner-accepted H3 modal visuals and UX-R10 recessed Calendar capsule remain separately accepted and unchanged. D10.7 remains open for integrated acceptance, outstanding Cycle runtime states, TalkBack and owner visual review. H2–H3, D11 and production activation were not reopened.

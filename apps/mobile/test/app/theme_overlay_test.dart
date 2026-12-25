@@ -524,10 +524,18 @@ void main() {
     );
     expect(
       tester
-          .widget<Text>(
-            find.descendant(of: dock, matching: find.text('Calendar')),
+          .widget<AnimatedDefaultTextStyle>(
+            find
+                .ancestor(
+                  of: find.descendant(
+                    of: dock,
+                    matching: find.text('Calendar'),
+                  ),
+                  matching: find.byType(AnimatedDefaultTextStyle),
+                )
+                .first,
           )
-          .style!
+          .style
           .color,
       TogetherColors.navigationDockInactive,
     );
@@ -539,7 +547,7 @@ void main() {
     );
     expect(
       tester.widget<Icon>(selectedToday).color,
-      TogetherColors.navigationDockSelectedForeground,
+      TogetherColors.navigationDockSelectionForeground,
     );
     expect(tester.getSize(divider).height, 18);
     expect(tester.takeException(), isNull);

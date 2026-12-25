@@ -318,7 +318,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 TogetherActionRow(
                   title: 'Activity history',
                   description: 'Review the actions you have recorded.',
-                  icon: Icons.history_rounded,
+                  symbol: TogetherSymbol.history,
                   onTap: widget.onOpenHistory!,
                 ),
               const SizedBox(height: TogetherSpacing.x8),
@@ -326,7 +326,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 TogetherActionRow(
                   title: 'Reports',
                   description: 'Review a factual summary of recorded moments.',
-                  icon: Icons.assessment_outlined,
+                  symbol: TogetherSymbol.chartNoAxesColumn,
                   onTap: widget.onOpenReports!,
                 ),
             ],

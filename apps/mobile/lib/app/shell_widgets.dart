@@ -27,7 +27,7 @@ class TogetherShellHeader extends StatelessWidget {
         onPressed: onProfile,
         tooltip: AppLocalizations.of(context)!.profileSettings,
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        icon: const Icon(Icons.person_outline_rounded),
+        icon: const TogetherSymbolIcon(TogetherSymbol.userRound),
       ),
     ],
   );
@@ -87,7 +87,7 @@ class TogetherSecondaryPageHeader extends StatelessWidget {
         tooltip: AppLocalizations.of(context)!.back,
         onPressed: onBack,
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        icon: const Icon(Icons.arrow_back_rounded),
+        icon: const TogetherSymbolIcon(TogetherSymbol.arrowBack),
       ),
       Expanded(
         child: Text('together.', style: Theme.of(context).textTheme.titleLarge),
@@ -99,7 +99,7 @@ class TogetherSecondaryPageHeader extends StatelessWidget {
           onPressed: onProfile,
           tooltip: AppLocalizations.of(context)!.profileSettings,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: const Icon(Icons.person_outline_rounded),
+          icon: const TogetherSymbolIcon(TogetherSymbol.userRound),
         ),
     ],
   );
@@ -129,89 +129,183 @@ class TogetherNavigationDock extends StatelessWidget {
     final dockSurface = dark
         ? TogetherColors.navigationDockDark
         : TogetherColors.navigationDockLight;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : TogetherMotion.standard;
-    Widget item(AppDestination d) => Expanded(
-      child: Semantics(
-        button: true,
-        onTap: () => onSelect(d),
-        selected: d == selected,
-        label: d.label(s),
-        child: ExcludeSemantics(
-          child: InkWell(
-            onTap: () => onSelect(d),
-            borderRadius: BorderRadius.circular(TogetherRadius.large),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TogetherSpacing.x4,
-                vertical: TogetherSpacing.x4,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: duration,
-                    decoration: BoxDecoration(
-                      color: d == selected
-                          ? TogetherColors.navigationDockSelected
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(TogetherRadius.large),
-                    ),
-                    child: SizedBox(
-                      width: 36,
-                      height: 32,
-                      child: Icon(
-                        TogetherIconography.of(d.symbol),
-                        size: 21,
-                        color: d == selected
-                            ? TogetherColors.navigationDockSelectedForeground
-                            : TogetherColors.navigationDockInactive,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: TogetherSpacing.x4),
-                  Text(
-                    d.label(s),
-                    textAlign: TextAlign.center,
-                    softWrap: true,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: d == selected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: TogetherColors.navigationDockInactive,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
     final destinations = AppDestination.values;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Primary navigation',
-      child: Material(
-        key: const ValueKey('navigation-dock-surface'),
-        color: dockSurface,
-        borderRadius: BorderRadius.circular(TogetherRadius.pill),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TogetherSpacing.x8,
-            vertical: TogetherSpacing.x4,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              for (final destination in destinations) item(destination),
-            ],
-          ),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const inset = TogetherSpacing.x8;
+          const segmentInset = TogetherSpacing.x4;
+          final innerWidth = constraints.maxWidth - inset * 2;
+          final segmentWidth = innerWidth / destinations.length;
+          final textStyle = theme.textTheme.labelSmall?.copyWith(
+            fontWeight: FontWeight.w500,
+          );
+          var labelHeight = 0.0;
+          for (final destination in destinations) {
+            final painter = TextPainter(
+              text: TextSpan(text: destination.label(s), style: textStyle),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              textAlign: TextAlign.center,
+            )..layout(maxWidth: segmentWidth - segmentInset * 2);
+            if (painter.height > labelHeight) labelHeight = painter.height;
+          }
+          const iconBox = 28.0;
+          const rowVerticalInset = 4.0;
+          const iconLabelGap = TogetherSpacing.x4;
+          final rowHeight =
+              rowVerticalInset * 2 + iconBox + iconLabelGap + labelHeight;
+          final animationsDisabled = TogetherMotion.shouldReduce(context);
+          final selectionDuration = animationsDisabled
+              ? Duration.zero
+              : TogetherMotion.selection;
+          return Material(
+            key: const ValueKey('navigation-dock-surface'),
+            color: dockSurface,
+            borderRadius: BorderRadius.circular(TogetherRadius.pill),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: inset),
+              child: SizedBox(
+                height: rowHeight,
+                child: Stack(
+                  children: [
+                    if (selected != null)
+                      AnimatedPositionedDirectional(
+                        key: const ValueKey('navigation-dock-selection'),
+                        start: segmentWidth * destinations.indexOf(selected!),
+                        top: 2,
+                        bottom: 2,
+                        width: segmentWidth,
+                        duration: selectionDuration,
+                        curve: Curves.easeOutCubic,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: segmentInset,
+                          ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color:
+                                  TogetherColors.navigationDockSelectionSurface,
+                              borderRadius: BorderRadius.circular(
+                                TogetherRadius.large,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        for (final destination in destinations)
+                          Expanded(
+                            child: Semantics(
+                              key: ValueKey(
+                                'navigation-destination-${destination.name}',
+                              ),
+                              button: true,
+                              onTap: () => onSelect(destination),
+                              selected: destination == selected,
+                              label: destination.label(s),
+                              child: ExcludeSemantics(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => onSelect(destination),
+                                    borderRadius: BorderRadius.circular(
+                                      TogetherRadius.large,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: segmentInset,
+                                        vertical: rowVerticalInset,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: iconBox,
+                                            height: iconBox,
+                                            child: Center(
+                                              child: AnimatedScale(
+                                                scale: destination == selected
+                                                    ? 1
+                                                    : 22 / 27,
+                                                duration: selectionDuration,
+                                                curve: Curves.easeOutCubic,
+                                                child: TweenAnimationBuilder<Color?>(
+                                                  tween: ColorTween(
+                                                    begin:
+                                                        destination == selected
+                                                        ? TogetherColors
+                                                              .navigationDockSelectionForeground
+                                                        : TogetherColors
+                                                              .navigationDockInactive,
+                                                    end: destination == selected
+                                                        ? TogetherColors
+                                                              .navigationDockSelectionForeground
+                                                        : TogetherColors
+                                                              .navigationDockInactive,
+                                                  ),
+                                                  duration: selectionDuration,
+                                                  curve: Curves.easeOutCubic,
+                                                  builder:
+                                                      (
+                                                        context,
+                                                        color,
+                                                        _,
+                                                      ) => Icon(
+                                                        TogetherIconography.of(
+                                                          destination.symbol,
+                                                        ),
+                                                        size: 27,
+                                                        color: color,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: iconLabelGap),
+                                          AnimatedDefaultTextStyle(
+                                            duration: selectionDuration,
+                                            curve: Curves.easeOutCubic,
+                                            style:
+                                                textStyle?.copyWith(
+                                                  color: destination == selected
+                                                      ? TogetherColors
+                                                            .navigationDockSelectedLabel
+                                                      : TogetherColors
+                                                            .navigationDockInactive,
+                                                  fontWeight:
+                                                      destination == selected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                ) ??
+                                                const TextStyle(),
+                                            child: Text(
+                                              destination.label(s),
+                                              textAlign: TextAlign.center,
+                                              softWrap: true,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -221,13 +315,13 @@ class TogetherActionRow extends StatelessWidget {
   const TogetherActionRow({
     super.key,
     required this.title,
-    required this.icon,
+    required this.symbol,
     required this.onTap,
     this.description,
   });
   final String title;
   final String? description;
-  final IconData icon;
+  final TogetherSymbol symbol;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ListTile(
@@ -237,7 +331,10 @@ class TogetherActionRow extends StatelessWidget {
     ),
     leading: CircleAvatar(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
+      child: TogetherSymbolIcon(
+        symbol,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     ),
     title: Text(title),
     subtitle: description == null ? null : Text(description!),

@@ -300,14 +300,18 @@ class _CarePageState extends ConsumerState<CarePage> {
                     TogetherGroupedRow.destination(
                       key: const ValueKey('care-about-her-entry'),
                       title: 'About her',
-                      leading: const Icon(Icons.favorite_border_rounded),
+                      leading: const TogetherSymbolIcon(
+                        TogetherSymbol.bookHeart,
+                      ),
                       onTap: widget.onAboutHer!,
                     ),
                   if (widget.onOpenReminders != null)
                     TogetherGroupedRow.destination(
                       key: const ValueKey('care-reminders-entry'),
                       title: 'Reminders',
-                      leading: const Icon(Icons.notifications_none_rounded),
+                      leading: const TogetherSymbolIcon(
+                        TogetherSymbol.alarmClock,
+                      ),
                       onTap: widget.onOpenReminders!,
                     ),
                 ],
@@ -353,11 +357,14 @@ class _CarePageState extends ConsumerState<CarePage> {
                 tabs: TogetherSegmentedControl<int>(
                   semanticLabel: 'Care workspace',
                   selected: _workspaceTab,
-                  segments: const [
+                  segments: [
                     TogetherSegmentOption(value: 0, label: 'Overview'),
                     TogetherSegmentOption(
                       value: 1,
                       label: 'Care kit',
+                      icon: TogetherIconography.of(
+                        TogetherSymbol.briefcaseMedical,
+                      ),
                       key: ValueKey('care-hub-kit'),
                     ),
                     TogetherSegmentOption(
@@ -470,6 +477,14 @@ class _CycleCard extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  Icon(
+                    TogetherIconography.of(TogetherSymbol.refreshCw),
+                    size: TogetherIcons.button,
+                    color: fixture.scenario == CareScenario.disabled
+                        ? theme.colorScheme.primary
+                        : textColor,
+                  ),
+                  const SizedBox(width: TogetherSpacing.x8),
                   Expanded(
                     child: Text(
                       'Cycle overview',

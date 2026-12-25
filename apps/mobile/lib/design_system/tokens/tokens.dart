@@ -47,6 +47,9 @@ abstract final class TogetherColors {
       navigationDockLight = Color(0xFF202320),
       navigationDockSelected = Color(0xFFC5DECB),
       navigationDockSelectedForeground = Color(0xFF202320),
+      navigationDockSelectionSurface = Color(0xFF405747),
+      navigationDockSelectionForeground = Color(0xFFC5DECB),
+      navigationDockSelectedLabel = Color(0xFFC5DECB),
       navigationDockInactive = Color(0xFFE4EAE4),
       segmentTrackLight = Color(0xFFDFE8DD),
       segmentTrackDark = Color(0xFF303630),
@@ -62,6 +65,9 @@ abstract final class TogetherColors {
       sectionActionDark = Color(0xFFB5CDB8),
       rowChevronLight = Color(0xFF626860),
       rowChevronDark = Color(0xFFB3BCB3);
+  static const todayReminderLight = cream,
+      todayReminderDark = Color(0xFF403B2C),
+      todayReminderDarkForeground = Color(0xFFF4F4ED);
   // Accessible text variant of the approved muted color on light surfaces.
   static const lightSecondaryText = Color(0xFF626860);
   // Active control outlines use existing approved secondary text colors to
@@ -126,7 +132,16 @@ abstract final class TogetherRadius {
 abstract final class TogetherMotion {
   static const fast = Duration(milliseconds: 180),
       standard = Duration(milliseconds: 220),
-      slow = Duration(milliseconds: 250);
+      slow = Duration(milliseconds: 250),
+      selection = Duration(milliseconds: 300);
+
+  static bool shouldReduce(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .accessibilityFeatures
+          .reduceMotion;
 }
 
 abstract final class TogetherIcons {

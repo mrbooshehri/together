@@ -67,6 +67,7 @@ void main() {
           theme: theme,
           child: const TogetherSegmentedControl<String>(
             selected: 'plans',
+            animateSelection: false,
             segments: [
               TogetherSegmentOption(
                 value: 'plans',
@@ -90,18 +91,30 @@ void main() {
       expect((selected.decoration! as BoxDecoration).color, selectedSurface);
       expect(
         tester
-            .widget<Text>(
-              find.descendant(
-                of: find.byKey(const ValueKey('workspace-plans')),
-                matching: find.text('Plans'),
-              ),
+            .widget<AnimatedDefaultTextStyle>(
+              find
+                  .ancestor(
+                    of: find.text('Plans'),
+                    matching: find.byType(AnimatedDefaultTextStyle),
+                  )
+                  .first,
             )
-            .style!
+            .style
             .color,
         selectedText,
       );
       expect(
-        tester.widget<Text>(find.text('Goals')).style!.color,
+        tester
+            .widget<AnimatedDefaultTextStyle>(
+              find
+                  .ancestor(
+                    of: find.text('Goals'),
+                    matching: find.byType(AnimatedDefaultTextStyle),
+                  )
+                  .first,
+            )
+            .style
+            .color,
         unselectedText,
       );
       expect(tester.takeException(), isNull);
@@ -187,7 +200,7 @@ void main() {
               ),
             )
             .duration,
-        const Duration(milliseconds: 200),
+        TogetherMotion.selection,
       );
       await tester.tap(find.text('Year'));
       await tester.pump();
@@ -360,6 +373,7 @@ void main() {
           theme: theme,
           child: const TogetherSegmentedControl<String>(
             selected: 'month',
+            animateSelection: false,
             segments: [
               TogetherSegmentOption(value: 'week', label: 'Week'),
               TogetherSegmentOption(

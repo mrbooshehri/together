@@ -1,5 +1,9 @@
 # Together development progress
 
+# D10.6.I5.G — current-date and selection refinement — 2026-12-25
+
+Implemented the approved whole-item floating-dock selection, shared 300 ms traveling selection motion with interrupted retargeting and reduced-motion behavior, centralized semantic Lucide mappings, Goals/Care kit/Cycle symbols, and date refresh/follow rules across Today, Calendar and Agenda. Schedule retains only one Occasions entry while carrying the selected date into its existing editor route. Added injected-clock, Agenda-return, Schedule, card-tone and selection regression checks. Full Flutter suite: 977 passed, zero failed; analysis clean; 265 maintained Dart files format-clean; diff check clean; normal debug APK built. Current-source installed-app checks remain blocked because hot reload rejected shared widget API changes and restarting could discard session-only state. H3 modal visuals and UX-R10 remain accepted; owner visual acceptance of these refinements remains pending.
+
 ## D10.6.H3 focused corrections — Calendar date lifecycle and Schedule — 2026-12-25
 
 Removed Schedule's duplicate Add an occasion destination and date-specific section. The remaining Occasions row carries the Calendar-selected date through Schedule into the existing Occasions page and creation editor. Calendar now initializes and compares periods in its active date system, refreshes the current local day at midnight, on app resume and widget updates, advances the selected date only when it was following today, and synchronizes the Today action with its period and marker. App shell passes the same injected clock to Agenda. Gregorian/Jalali Month and Year current-period comparisons now use active-calendar values.

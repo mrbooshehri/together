@@ -149,23 +149,23 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             onAction: () => _openForm(context),
           ),
           const SizedBox(height: TogetherSpacing.x12),
-          Wrap(
-            spacing: TogetherSpacing.x8,
-            runSpacing: TogetherSpacing.x8,
-            children: [
-              TogetherFilterPill(
-                key: const ValueKey('goals-tab-active'),
+          TogetherSegmentedControl<bool>(
+            semanticLabel: 'Goal status',
+            selected: _showCompleted,
+            segments: const [
+              TogetherSegmentOption(
+                value: false,
                 label: 'Active',
-                selected: !_showCompleted,
-                onPressed: () => setState(() => _showCompleted = false),
+                key: ValueKey('goals-tab-active'),
               ),
-              TogetherFilterPill(
-                key: const ValueKey('goals-tab-completed'),
+              TogetherSegmentOption(
+                value: true,
                 label: 'Completed',
-                selected: _showCompleted,
-                onPressed: () => setState(() => _showCompleted = true),
+                key: ValueKey('goals-tab-completed'),
               ),
             ],
+            onSelected: (completed) =>
+                setState(() => _showCompleted = completed),
           ),
           const SizedBox(height: TogetherSpacing.x16),
         ],

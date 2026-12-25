@@ -9,5 +9,9 @@ Reuse components from `apps/mobile/lib/design_system/components/` and tokens fro
 - Use `TogetherPeriodNavigator` for approved Calendar/Insights period navigation; preserve the recessed canvas capsule.
 - Use shared fields, date/time controls, modal helpers and theme. Do not create local copies of existing patterns.
 - Keep empty, filtered-empty, unavailable, concealed, disabled, error and populated states semantically distinct.
+- Use TogetherCard's established `featured`, `standard`, `compactRecord` and `inlineSupporting` variants for informational/empty, neutral, record and supporting surfaces. Align record identity/metadata and show a trailing chevron only for navigation; use a tonal leading icon container for feature destinations. Do not add a competing card family without an approved need.
+- Use `TogetherIconography`/`TogetherSymbolIcon` for shared semantic glyphs. Keep common mappings centralized; feature-specific status/category and Android-platform glyphs may remain specific.
+- Mutually exclusive peer selections use `TogetherSegmentedControl` and its whole-surface traveling selection. Do not animate filters, independent toggles, action buttons or destructive choices.
+- Empty-state primary actions are full-comfort sage buttons (minimum 48 dp) inside the state card; compact contextual actions belong in populated section headers. Keep card gutter, width and content padding owned by the parent exactly once.
 - Form field state, validation, Save/Cancel, dirty confirmation and origin restoration follow the owning workflow.
 - Current owner review items are not implicit component requirements until resolved by the owner.
