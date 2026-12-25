@@ -1,5 +1,13 @@
 # Together development progress
 
+# D10.6.I5.G — Unified Calendar Month/Year and filters — 2026-12-25
+
+Calendar Month and Year now share one rounded card, one mode control and the accepted recessed period navigator. A fixed responsive body reservation accommodates six-week Month content and four Year rows; switching modes animates only content inside that region. Year uses a 3×4 grid, complete month names, current-period styling and relevant category markers without zero counts or empty placeholders. Selecting a month opens Month view.
+
+The six Calendar chips now wrap naturally and double as the event-color key. One filter projection drives Month markers, Year markers and Coming up; filter choice survives mode and period changes. The standalone legend is gone. Gregorian/Jalali calculations and prior date synchronization behavior are preserved.
+
+Verification: complete suite **985 passed / 0 failed**; `flutter analyze` clean; maintained `lib` and `test` format check covered 266 files with zero changes; `git diff --check` clean; normal Together debug APK built. Focused geometry, filtering, 5/6-week, full month-name, responsive, light/dark and reduced-motion tests pass. Managed hot reload was rejected because const `TogetherCard` fields were removed; a hot restart could discard session-only state, so no restart or reinstall was done. Current-source installed-app taps and visual acceptance remain blocked/pending. The installed app, permissions, preferences, data and `FLAG_SECURE` were left unchanged. D10.7 remains open.
+
 # D10.6.I5.G — current-date and selection refinement — 2026-12-25
 
 Implemented the approved whole-item floating-dock selection, shared 300 ms traveling selection motion with interrupted retargeting and reduced-motion behavior, centralized semantic Lucide mappings, Goals/Care kit/Cycle symbols, and date refresh/follow rules across Today, Calendar and Agenda. Schedule retains only one Occasions entry while carrying the selected date into its existing editor route. Added injected-clock, Agenda-return, Schedule, card-tone and selection regression checks. Full Flutter suite: 977 passed, zero failed; analysis clean; 265 maintained Dart files format-clean; diff check clean; normal debug APK built. Current-source installed-app checks remain blocked because hot reload rejected shared widget API changes and restarting could discard session-only state. H3 modal visuals and UX-R10 remain accepted; owner visual acceptance of these refinements remains pending.

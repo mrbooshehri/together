@@ -153,9 +153,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Mar'));
+    await tester.ensureVisible(find.text('March'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mar'));
+    await tester.tap(find.text('March'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     _expectMonth(

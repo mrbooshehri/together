@@ -1,3 +1,11 @@
+# Current checkpoint — D10.6.I5.G unified Calendar Month/Year refinement — 2026-12-25
+
+Implemented the owner-approved shared Month/Year Calendar card and reserved responsive-height body, 3×4 Year grid with complete localized month names, shared recessed navigator, in-place content fade, and one wrapping category filter/color key that consistently drives Month, Year and Coming up. All previous Gregorian/Jalali arithmetic, date lifecycle, selected-date, filter privacy and Schedule behavior are retained. The standalone event legend was removed. Focused geometry/filter tests and all updated legacy Calendar tests pass.
+
+Verification: full Flutter suite **985 passed / 0 failed**; `flutter analyze` clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked **266 files / 0 changed**; `git diff --check` clean; normal debug APK built at `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. Runtime attempt: `scripts/flutter-dev reload` was rejected because const `TogetherCard` fields were removed and Flutter requests hot restart. Restart/in-place install was not done due possible session-only state loss. The current installed UI was not manually tapped or pixel-inspected and must not be claimed as verified. No app data/preferences/permissions were changed, no screenshot was taken, and `FLAG_SECURE` remains enabled.
+
+Owner review boundary: automated/rendered-widget evidence is not owner visual acceptance. Keep D10.7 open for safe current-source runtime access, Cycle runtime states, TalkBack and owner visual acceptance. Production persistence and normal notification delivery remain gated; do not start D11 or activate gates. Current Git branch is `feat/stage-3.3-c1-domain-foundations`; source changes for this package are awaiting commit/push.
+
 # Together Handover
 
 ## Current checkpoint — D10.6.H3 Calendar date lifecycle and Schedule correction — 2026-12-25

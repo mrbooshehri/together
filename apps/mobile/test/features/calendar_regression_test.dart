@@ -186,7 +186,9 @@ void main() {
       await tester.pumpAndSettle();
       // Keep the guard strict so fixed-height tile regressions remain visible.
       expect(tester.takeException(), isNull, reason: 'Year mode at $scale');
-      expect(find.text('2026 · 12 months'), findsOneWidget);
+      expect(find.text('Year'), findsOneWidget);
+      expect(find.text('January'), findsOneWidget);
+      expect(find.text('December'), findsOneWidget);
       if (const bool.fromEnvironment('SHOW_CALENDAR_DEMO')) {
         expect(find.text('Dinner together'), findsOneWidget);
       }

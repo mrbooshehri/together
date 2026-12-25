@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../design_system/design_system.dart';
 import '../../domain/jalali_calendar.dart';
-import '../../l10n/app_localizations.dart';
 import 'calendar_category.dart';
 
 class CalendarYearView extends StatelessWidget {
@@ -12,96 +13,97 @@ class CalendarYearView extends StatelessWidget {
     required this.year,
     this.dateSystem = CalendarDateSystem.gregorian,
     required this.current,
-    required this.selected,
     required this.events,
     required this.onPick,
-    required this.onYearChange,
-    required this.onToday,
   });
 
   final int year;
   final CalendarDateSystem dateSystem;
   final DateTime current;
-  final DateTime selected;
   final List<CalendarYearEvent> events;
   final ValueChanged<DateTime> onPick;
-  final ValueChanged<int> onYearChange;
-  final VoidCallback onToday;
+
+  static const _columnGap = TogetherSpacing.x8;
+  static const _tilePadding = TogetherSpacing.x8;
+
+  static double tileHeightFor(
+    BuildContext context, {
+    required double width,
+    required int year,
+    required CalendarDateSystem dateSystem,
+  }) {
+    final cellWidth = (width - _columnGap * 2) / 3;
+    final labelWidth = math.max(0.0, cellWidth - _tilePadding * 2);
+    final style = Theme.of(context).textTheme.titleSmall;
+    var titleHeight = 0.0;
+    for (var month = 1; month <= 12; month++) {
+      final date = dateSystem.firstDayOfMonth(year, month);
+      final name = _monthName(
+        date,
+        dateSystem,
+        Localizations.localeOf(context).toString(),
+      );
+      final painter = TextPainter(
+        text: TextSpan(text: name, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: labelWidth);
+      titleHeight = math.max(titleHeight, painter.height);
+    }
+    return math.max(
+      96.0,
+      titleHeight + _tilePadding * 2 + TogetherSpacing.x8 + 8,
+    );
+  }
+
+  static double reservedBodyHeight(
+    BuildContext context, {
+    required double width,
+    required int year,
+    required CalendarDateSystem dateSystem,
+  }) =>
+      tileHeightFor(context, width: width, year: year, dateSystem: dateSystem) *
+          4 +
+      TogetherSpacing.x8 * 3;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final textScale = MediaQuery.textScalerOf(context).scale(16);
-      final columns = textScale >= 28
-          ? 2
-          : textScale >= 21 || constraints.maxWidth < 240
-          ? 3
-          : constraints.maxWidth >= 340
-          ? 4
-          : 3;
-      final rows = (12 / columns).ceil();
+      final tileHeight = tileHeightFor(
+        context,
+        width: constraints.maxWidth,
+        year: year,
+        dateSystem: dateSystem,
+      );
       return Column(
+        key: const ValueKey('calendar-year-grid'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '$year · 12 months',
-                  style: TextStyle(
-                    color: Theme.of(context)
-                        .extension<TogetherPalette>()!
-                        .secondaryText,
-                  ),
-                ),
+          for (var row = 0; row < 4; row++)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: row == 3 ? 0 : TogetherSpacing.x8,
               ),
-              TogetherPeriodNavigator(
-                variant: TogetherPeriodSurface.year,
-                previousLabel: 'Previous year',
-                nextLabel: 'Next year',
-                onPrevious: () => onYearChange(-1),
-                onNext: () => onYearChange(1),
-                showCurrentPeriodShortcut:
-                    year != dateSystem.yearOf(current) ||
-                    !DateUtils.isSameDay(selected, current),
-                currentPeriodLabel: 'Go to today',
-                onCurrentPeriod: onToday,
-                shortcutKeyPrefix: 'calendar',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Column(
-            children: [
-              for (var row = 0; row < rows; row++)
-                Padding(
-                  padding: EdgeInsets.only(bottom: row == rows - 1 ? 0 : 10),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var column = 0; column < columns; column++)
-                          if (row * columns + column < 12)
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.only(
-                                  right: column == columns - 1 ? 0 : 10,
-                                ),
-                                child: CalendarYearMonthTile(
-                                  year: year,
-                                  month: row * columns + column + 1,
-                                  dateSystem: dateSystem,
-                                  current: current,
-                                  events: events,
-                                  onTap: onPick,
-                                ),
-                              ),
-                            ),
-                      ],
+              child: Row(
+                children: [
+                  for (var column = 0; column < 3; column++) ...[
+                    if (column > 0) const SizedBox(width: _columnGap),
+                    Expanded(
+                      child: CalendarYearMonthTile(
+                        year: year,
+                        month: row * 3 + column + 1,
+                        dateSystem: dateSystem,
+                        current: current,
+                        events: events,
+                        minHeight: tileHeight,
+                        onTap: onPick,
+                      ),
                     ),
-                  ),
-                ),
-            ],
-          ),
+                  ],
+                ],
+              ),
+            ),
         ],
       );
     },
@@ -116,13 +118,16 @@ class CalendarYearMonthTile extends StatelessWidget {
     required this.dateSystem,
     required this.current,
     required this.events,
+    required this.minHeight,
     required this.onTap,
   });
+
   final int year;
   final int month;
   final CalendarDateSystem dateSystem;
   final DateTime current;
   final List<CalendarYearEvent> events;
+  final double minHeight;
   final ValueChanged<DateTime> onTap;
 
   @override
@@ -151,77 +156,67 @@ class CalendarYearMonthTile extends StatelessWidget {
     final selectableDate = canonicalStart.isBefore(minimumDate)
         ? minimumDate
         : canonicalStart;
-    final categories = CalendarCategory.values.where(
-      (category) => monthEvents.any((event) => event.category == category),
+    final categories = CalendarCategory.values
+        .where((category) => monthEvents.any((e) => e.category == category))
+        .toList(growable: false);
+    final monthName = _monthName(
+      canonicalStart,
+      dateSystem,
+      Localizations.localeOf(context).toString(),
     );
-    final muted = active
-        ? TogetherColors.ink.withValues(alpha: .7)
-        : Theme.of(context).extension<TogetherPalette>()!.secondaryText;
-    final fullMonthName = dateSystem == CalendarDateSystem.gregorian
-        ? DateFormat.MMMM().format(DateTime(year, month))
-        : JalaliCalendar.monthNames[month - 1];
-    final compactMonthName = dateSystem == CalendarDateSystem.gregorian
-        ? DateFormat.MMM().format(DateTime(year, month))
-        : JalaliCalendar.monthAbbreviations[month - 1];
+    final muted = Theme.of(context).extension<TogetherPalette>()!.secondaryText;
+    final label = [
+      '$monthName $year',
+      if (active) 'Current month',
+      if (!available) 'Unavailable',
+      if (categories.isNotEmpty)
+        'Events: ${categories.map((category) => category.label).join(', ')}',
+    ].join('. ');
+
     return Semantics(
       key: ValueKey('calendar-year-month-$year-$month'),
       button: available,
-      label:
-          '$fullMonthName $year${active ? '. Current month' : ''}${available ? '' : '. Unavailable'}',
+      selected: active,
+      label: label,
       child: Material(
         color: active
             ? TogetherColors.sage
             : Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(TogetherRadius.medium),
         child: InkWell(
           onTap: available ? () => onTap(selectableDate) : null,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
+            constraints: BoxConstraints(minHeight: minHeight),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(CalendarYearView._tilePadding),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        compactMonthName,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: !available
-                              ? muted
-                              : active
-                              ? TogetherColors.ink
-                              : null,
-                        ),
-                      ),
-                      Text(
-                        AppLocalizations.of(context)!
-                            .calendarEventCount(monthEvents.length),
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: muted),
-                      ),
-                    ],
+                  Text(
+                    monthName,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: !available
+                          ? muted
+                          : active
+                          ? TogetherColors.ink
+                          : null,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  if (categories.isEmpty)
-                    Text(
-                      '—',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: muted),
-                    )
-                  else
+                  if (categories.isNotEmpty) ...[
+                    const SizedBox(height: TogetherSpacing.x8),
                     Wrap(
                       spacing: 4,
+                      runSpacing: 4,
                       children: [
                         for (final category in categories)
                           Container(
-                            width: 6,
-                            height: 6,
+                            key: ValueKey(
+                              'calendar-year-marker-$year-$month-${category.name}',
+                            ),
+                            width: 7,
+                            height: 7,
                             decoration: BoxDecoration(
                               color: category.color,
                               shape: BoxShape.circle,
@@ -229,6 +224,7 @@ class CalendarYearMonthTile extends StatelessWidget {
                           ),
                       ],
                     ),
+                  ],
                 ],
               ),
             ),
@@ -238,3 +234,8 @@ class CalendarYearMonthTile extends StatelessWidget {
     );
   }
 }
+
+String _monthName(DateTime date, CalendarDateSystem system, String locale) =>
+    system == CalendarDateSystem.gregorian
+    ? DateFormat.MMMM(locale).format(date)
+    : JalaliCalendar.monthNames[JalaliDate.fromGregorian(date).month - 1];

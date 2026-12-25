@@ -236,3 +236,13 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T153a [I5.G] Run full Flutter tests, analysis, maintained-source format check, diff check and debug build. Results: 977 passed/0 failed; analysis clean; 265 maintained Dart files format-clean; diff clean; debug APK built.
 - [ ] T153b [I5.G] Verify changed current-source UI in the existing installed app. **Blocked:** hot reload rejected shared widget API field changes; hot restart could discard unsaved session-only state. Prior safe taps were against the pre-change installed build and are not claimed for this package.
 - [x] T154 [I5.G] Update design system, skill references, D10 Spec Kit and development records; review the diff and commit/push without changing emulator data or preferences.
+
+## D10.6.I5.G — Unified Calendar Month/Year refinement
+
+- [x] T155 [I5.G] Put Month/Year mode, the active-calendar period label and accepted recessed navigator in one shared card; reserve responsive content height for six Month weeks or four Year rows and transition only its inner content.
+- [x] T156 [I5.G] Render Year as exactly three columns/four rows with full localized month names, matching event-category indicators and current-period emphasis; remove zero-count text/placeholders and route month selection to its Month view.
+- [x] T157 [I5.G] Make the six category chips the sole color key/filter, wrap them with accessible labels and dots, and use the same filtered projection for both calendar views and Coming up without changing stored data.
+- [x] T158 [I5.G] Add geometry, five/six-week, category-projection, filter persistence, Month selection, Gregorian/Jalali, responsive/text-scale, theme and reduced-motion regression tests.
+- [x] T159 [I5.G] Record the approved Month/Year, filter and motion contracts in DESIGN.md, the Together UI/UX skill and feature 014 records.
+- [x] T160a [I5.G] Run full Flutter tests, analysis, maintained-source formatting, diff checks and normal debug build: 985 tests passed; analyzer clean; 266 maintained Dart files format-clean; diff clean; debug APK built.
+- [ ] T160b [I5.G] Current-source installed-app interaction remains **blocked**. Managed `scripts/flutter-dev reload` was rejected because const `TogetherCard` fields were removed; Flutter recommends hot restart. A restart or in-place reinstall could discard session-only state, so neither was performed. Owner visual acceptance remains pending.

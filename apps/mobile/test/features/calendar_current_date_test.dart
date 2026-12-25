@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/jalali_calendar.dart';
-import 'package:together/features/calendar/calendar_category.dart';
-import 'package:together/features/calendar/calendar_month_view.dart';
-import 'package:together/features/calendar/calendar_year_view.dart';
 import 'package:together/features/calendar_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 
@@ -264,7 +261,7 @@ void main() {
     },
   );
 
-  testWidgets('month and year current periods use the active calendar', (
+  testWidgets('shared month and year header uses active-calendar periods', (
     tester,
   ) async {
     final december = DateTime(2026, 12, 30);
@@ -275,57 +272,36 @@ void main() {
     expect(CalendarDateSystem.jalali.monthOf(january), 10);
     expect(december.year, isNot(january.year));
 
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     for (final system in CalendarDateSystem.values) {
       for (final today in [DateTime(2026, 4, 2), january]) {
-        final periodStart = system.firstDayOfMonth(
-          system.yearOf(today),
-          system.monthOf(today),
-        );
-        final periodYear = system.yearOf(today);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: TogetherTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: ListView(
-                children: [
-                  CalendarMonthView(
-                    displayed: periodStart,
-                    selected: today,
-                    events: const <CalendarYearEvent>[],
-                    today: today,
-                    dateSystem: system,
-                    onPick: (_) {},
-                    onMove: (_) {},
-                    onToday: () {},
-                  ),
-                  CalendarYearView(
-                    year: periodYear,
-                    dateSystem: system,
-                    current: today,
-                    selected: today,
-                    events: const <CalendarYearEvent>[],
-                    onPick: (_) {},
-                    onYearChange: (_) {},
-                    onToday: () {},
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+        await tester.pumpWidget(_calendarApp(clock: () => today));
         await tester.pumpAndSettle();
-        final shortcuts = find.byKey(
-          const ValueKey('calendar-current-period-button'),
+        final state = tester.state<CalendarPageState>(
+          find.byType(CalendarPage),
         );
-        expect(shortcuts, findsNWidgets(2));
+        state.setDateSystemFromSettings(system);
+        await tester.pumpAndSettle();
         expect(
           tester
-              .widgetList<IconButton>(shortcuts)
-              .map((button) => button.onPressed),
-          everyElement(isNull),
+              .widget<IconButton>(
+                find.byKey(const ValueKey('calendar-current-period-button')),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.tap(find.text('Year'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<IconButton>(
+                find.byKey(const ValueKey('calendar-current-period-button')),
+              )
+              .onPressed,
+          isNull,
         );
         expect(tester.takeException(), isNull);
       }

@@ -18,8 +18,23 @@
 **D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; owner accepts the H3 modal visual experience. Installed-app runtime interaction evidence remains distinct and outstanding under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G refinements implemented and host-verified; UX-R10 and latest G visual refinements are owner-accepted
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G implementation and host verification complete. Previously accepted UX-R10 and I5.G surfaces are preserved; the current Calendar refinement still needs installed-app runtime verification and owner visual acceptance.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## D10.6.I5.G — Unified Calendar Month/Year and category filters — 2026-12-25
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Month and Year use one shared card with stable surrounding geometry | **Pass (host geometry)** | `calendar_unified_view_test.dart` compares the shared card, reserved body, filter and Coming up bounds before and after switching modes. The body reserves enough space for six Month rows and four Year rows; only its content transitions. |
+| Year is a responsive 3×4 grid with full names and meaningful event markers | **Pass (host widget)** | Gregorian and Jalali tests cover complete localized names, all 12 months, no zero counts or placeholder text, event-category markers and selected/current emphasis. Width/scale matrix: 320/360/393/430/600 dp, 1×/2×, light/dark. |
+| Selecting a Year month opens that Month view | **Pass** | Route test verifies the selected month is opened without invoking Agenda navigation. |
+| One wrapping filter row set provides category selection and event-color meaning | **Pass (host widget)** | Tests verify six semantic chips, dots for all five non-All categories, natural wrapping without horizontal scroll, accessible selection, and no separate legend. |
+| Filters consistently affect Month, Year and Coming up and survive view/period changes | **Pass** | Shared filtered projection is used for all three; synthetic category tests verify each projection, All restoration, and persistence across Month/Year and period navigation. Stored records are not modified. |
+| Gregorian/Jalali date arithmetic and existing date synchronization remain intact | **Pass (host regression)** | Full existing Calendar date, boundary, source, filter, Agenda and current-date tests pass. No canonical dates or date arithmetic were changed in this refinement. |
+| Full regression | **Pass** | `flutter test --reporter=compact`: **985 passed, 0 failed**. |
+| Analysis, maintained-source format, diff check and debug build | **Pass** | `flutter analyze`: no issues; `dart format --output=none --set-exit-if-changed lib test`: 266 files, 0 changed; `git diff --check`: clean; normal `flutter build apk --debug --flavor together` succeeded. |
+| Current-source runtime interaction | **Blocked** | Managed hot reload was rejected: const `TogetherCard` fields were removed and Flutter recommends hot restart. Restart/reinstall was avoided to preserve possible session-only state. The installed app therefore remains on its prior loaded code; no current-source taps or pixels are claimed. |
+| Owner visual acceptance | **Pending** | Host geometry and rendered-widget coverage are supporting evidence only. No screenshot was captured; `FLAG_SECURE` and all owner state remain unchanged. D10.7 stays open. |
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
 

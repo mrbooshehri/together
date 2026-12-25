@@ -12,5 +12,7 @@ Use root `DESIGN.md` as the concise normative system and `apps/mobile/lib/design
 - Use four content-driven card families: informational/empty, record, feature destination and featured summary. Ordinary cards stay neutral; stronger pastel surfaces carry real category/state/summary meaning.
 - Card edges align with the available parent content width under one 24 dp gutter. Shared card padding is 16–20 dp. Empty-state creation actions have a 48 dp minimum height and intrinsic width when measured content fits; populated-section actions remain compact.
 - Shared mutually exclusive selections use a single traveling surface (300 ms ease-out) with stable labels and hit areas; reduced-motion settings turn nonessential travel off.
+- Calendar Month/Year keep one card silhouette and shared period header. The reserved responsive body fits six weeks or a three-column/four-row Year grid; filters and Coming up remain outside at stable positions. Use full localized month names, current-period emphasis and event markers only; do not show zero counts or empty em dashes.
+- Calendar category chips are the color key and filters together. Keep the semantic dot visible in every state, use readable labels, and wrap the six choices instead of hiding them in a horizontal scroller.
 - Group utility/navigation rows; avoid unnecessary card-per-row layouts and harsh ordinary dividers.
 - Distinguish accepted patterns from owner-pending visual review. Consult feature 014 before claiming a correction is accepted.

@@ -40,6 +40,14 @@ The following refinements are normative for the latest I5.G correction package a
 | G-DD-05 | Today, Calendar and Agenda use the shared application-local injected clock. Current-day state refreshes on local midnight, application resume and parent/root updates; following-today advances while deliberate historical selection and browsed periods are preserved. Today navigation synchronizes selection and active-calendar period. |
 | G-DD-06 | Schedule contains only Occasions and Reminders under Scheduled moments, plus Availability and Calendar sources under Time management. Occasions retains selected-date prefill through the Schedule route. |
 
+## D10.6.I5.G — Unified Calendar Month/Year refinement (owner-approved)
+
+| ID | Normative decision |
+|---|---|
+| G-DD-07 | Calendar Month and Year share one rounded card, one Month/Year traveling segmented control, one period heading/navigation region, and a responsive reserved body sized to the larger current-scale layout. Switching views does not move the card, filters or Coming up. Calendar content fades briefly inside the reserved viewport; reduced motion removes that transition. |
+| G-DD-08 | Year is a three-column/four-row month grid using full localized Gregorian/Jalali month names. Preserve event-category markers and current-period highlighting; remove repetitive zero-event counts and empty placeholders. Selecting a month opens that Month view without navigating directly to Agenda. |
+| G-DD-09 | Calendar has one wrapping six-choice category control: All, Occasions, Plans, Care, Reminders and Calendar. It is also the event-color explanation; each category retains its semantic colored dot and readable label. Its single filtered projection drives Month, Year and Coming up, persists across view/period changes, and never modifies source records. |
+
 ## Historical D10.5 decisions (superseded where conflicting)
 
 The earlier four-root N1 dock, four-action global Quick Actions, Care hub with dedicated pages, grouped four-section Settings, and initial Calendar settings placement were accepted and implemented at their recorded D10.5/D10.6 boundaries. The latest owner decision supersedes these for I5. Preserve their historical evidence and unaffected behavior, but do not use them to block the five-root/contextual-creation/true-tab architecture.

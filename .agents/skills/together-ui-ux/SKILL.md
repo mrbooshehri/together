@@ -22,6 +22,8 @@ Invoke this skill for any user-facing Flutter change, review, visual correction,
 - Keep layouts content-driven and responsive. Support safe-area widths, text scaling, RTL readiness, keyboard-visible editing, semantics, focus order, and accessible touch targets.
 - Preserve light/dark semantic contrast. Do not substitute arbitrary colors or rely on null/default icon foregrounds where semantic color is required.
 - Use the four documented Together card families and central iconography mapping. Mutually exclusive peer selections use the shared traveling selection component; the selected dock background covers the complete item, not an icon-only circle.
+- Calendar Month and Year use one shared card and period-navigation header. Reserve responsive body height for six Month weeks or four complete three-column Year rows so filters and Coming up stay fixed while the inner view changes. Year month labels stay full and event indicators remain semantic.
+- Calendar's wrapping All/Occasions/Plans/Care/Reminders/Calendar chips are both filters and the event-color explanation. Keep dots plus readable labels, apply one selected category consistently to Month, Year and Coming up, and keep the chips outside the shared calendar card.
 - Respect reduced-motion settings. Prefer Flutter animation primitives already used by Together; avoid adding dependencies without explicit review.
 - Label current-state defects as defects or unresolved review items, never as intended standards.
 

@@ -8,6 +8,7 @@ import '../design_system/design_system.dart';
 import '../app/demo_configuration.dart';
 import '../app/application_state.dart';
 import '../domain/calendar_source.dart';
+import '../domain/calendar_date_format.dart';
 import '../domain/repository_contracts.dart';
 import '../domain/value_types.dart';
 import '../domain/jalali_calendar.dart';
@@ -228,25 +229,49 @@ class CalendarPageState extends State<CalendarPage>
     });
   }
 
-  void _selectMonthFromYear(
-    DateTime canonicalDate,
-    List<CalendarEvent> visible,
-  ) {
+  void _selectMonthFromYear(DateTime canonicalDate) {
+    final selectedInMonth =
+        dateSystem.yearOf(selected) == dateSystem.yearOf(canonicalDate) &&
+        dateSystem.monthOf(selected) == dateSystem.monthOf(canonicalDate);
     setState(() {
       yearView = false;
       displayed = _periodStartForDate(dateSystem, canonicalDate);
-      selected = DateTime(
-        canonicalDate.year,
-        canonicalDate.month,
-        canonicalDate.day,
-      );
+      if (!selectedInMonth) {
+        selected = DateTime(
+          canonicalDate.year,
+          canonicalDate.month,
+          canonicalDate.day,
+        );
+      }
       _followsToday = DateUtils.isSameDay(selected, today);
       _externalCalendarQueryKey = null;
     });
-    widget.onAgenda?.call(
-      canonicalDate,
-      AgendaSession(items: visible.map(AgendaItem.new)),
-    );
+  }
+
+  String _longestMonthTitle(BuildContext context, int year) {
+    final style = Theme.of(context).textTheme.titleLarge;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    var title = '';
+    var titleWidth = -1.0;
+    for (var month = 1; month <= 12; month++) {
+      final candidate = formatDateInCalendar(
+        dateSystem.firstDayOfMonth(year, month),
+        system: dateSystem,
+        locale: Localizations.localeOf(context).toString(),
+        style: CalendarDateFormatStyle.monthYear,
+      );
+      final painter = TextPainter(
+        text: TextSpan(text: candidate, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout();
+      if (painter.width > titleWidth) {
+        titleWidth = painter.width;
+        title = candidate;
+      }
+    }
+    return title;
   }
 
   @override
@@ -376,22 +401,10 @@ class CalendarPageState extends State<CalendarPage>
         (event) => enabledCalendarSources.contains(event.source),
       ),
     ];
-    final visible =
-        sample
-            .where(
-              (event) =>
-                  visibleSources.contains(event.source) &&
-                  switch (filter) {
-                    'Occasions' => event.category == CalendarCategory.occasion,
-                    'Plans' => event.category == CalendarCategory.plan,
-                    'Care' => event.category == CalendarCategory.care,
-                    'Reminders' => event.category == CalendarCategory.reminder,
-                    'My calendars' => event.source != 'Together activities',
-                    _ => true,
-                  },
-            )
-            .toList()
-          ..sort(compareCalendarEvents);
+    final visible = filterCalendarEvents(
+      sample.where((event) => visibleSources.contains(event.source)),
+      filter,
+    )..sort(compareCalendarEvents);
     final visiblePeriodStart = _boundedPeriodStart(
       yearView
           ? _yearStartFor(displayed, dateSystem)
@@ -444,10 +457,6 @@ class CalendarPageState extends State<CalendarPage>
               ),
             ],
             const SizedBox(height: 28),
-            CalendarModeControls(
-              yearView: yearView,
-              onYearViewChanged: (value) => setState(() => yearView = value),
-            ),
             if (scheduledState?.hasError ?? false) ...[
               const SizedBox(height: 12),
               TogetherErrorState(
@@ -462,112 +471,120 @@ class CalendarPageState extends State<CalendarPage>
                 label: 'Loading Together calendar records',
               ),
             ],
-            const SizedBox(height: 16),
-            yearView
-                ? Column(
-                    children: [
-                      CalendarYearView(
-                        year: dateSystem.yearOf(displayed),
-                        dateSystem: dateSystem,
-                        current: today,
-                        selected: selected,
-                        events: [
-                          for (final e in visible)
-                            (date: e.date, category: e.category),
-                        ],
-                        onYearChange: _moveYear,
-                        onPick: (date) => _selectMonthFromYear(date, visible),
-                        onToday: _goToToday,
-                      ),
-                      const SizedBox(height: 16),
-                      const CalendarLegend(),
-                      const SizedBox(height: 24),
-                      CalendarUpcoming(
-                        events: upcoming,
-                        showAll: showAll,
-                        onToggle: () => setState(() => showAll = !showAll),
-                        onEvent: _showEvent,
-                      ),
-                    ],
-                  )
-                : TogetherCard(
-                    child: CalendarMonthView(
-                      displayed: displayed,
-                      dateSystem: dateSystem,
-                      selected: selected,
-                      events: [
-                        for (final e in visible)
-                          (date: e.date, category: e.category),
-                      ],
-                      today: today,
-                      onPick: (d) async {
-                        setState(() {
-                          selected = DateTime(d.year, d.month, d.day);
-                          displayed = _periodStartForDate(dateSystem, d);
-                          _followsToday = DateUtils.isSameDay(selected, today);
-                          _externalCalendarQueryKey = null;
-                        });
-                        if (widget.onAgenda != null) {
-                          widget.onAgenda!(
-                            d,
-                            AgendaSession(items: visible.map(AgendaItem.new)),
-                          );
-                          return;
-                        }
-                        final dayEvents = visible
-                            .where(
-                              (event) => DateUtils.isSameDay(event.date, d),
-                            )
-                            .toList();
-                        if (dayEvents.isEmpty) {
-                          widget.onAgenda?.call(
-                            d,
-                            AgendaSession(items: visible.map(AgendaItem.new)),
-                          );
-                          return;
-                        }
-                        final event = await showTogetherModal<Object>(
-                          context,
-                          (sheetContext) => CalendarDailySheet(
-                            date: d,
-                            events: dayEvents,
-                            onOpenAgenda: widget.onAgenda == null
-                                ? null
-                                : () => Navigator.of(sheetContext).pop(
-                                    AgendaSession(
-                                      items: visible
-                                          .map(AgendaItem.new)
-                                          .toList(),
-                                    ),
-                                  ),
-                          ),
-                        );
-                        if (!mounted) return;
-                        if (event is CalendarEvent) _showEvent(event);
-                        if (event is AgendaSession) {
-                          widget.onAgenda?.call(d, event);
-                        }
-                      },
-                      onMove: month,
-                      onToday: _goToToday,
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final year = dateSystem.yearOf(displayed);
+                final monthTitle = formatDateInCalendar(
+                  displayed,
+                  system: dateSystem,
+                  locale: Localizations.localeOf(context).toString(),
+                  style: CalendarDateFormatStyle.monthYear,
+                );
+                final longestMonthTitle = _longestMonthTitle(context, year);
+                return CalendarUnifiedViewCard(
+                  yearView: yearView,
+                  onYearViewChanged: (value) =>
+                      setState(() => yearView = value),
+                  periodTitle: yearView ? 'Year $year' : monthTitle,
+                  longestMonthTitle: longestMonthTitle,
+                  showToday:
+                      !DateUtils.isSameDay(selected, today) ||
+                      dateSystem.yearOf(displayed) !=
+                          dateSystem.yearOf(today) ||
+                      (!yearView &&
+                          dateSystem.monthOf(displayed) !=
+                              dateSystem.monthOf(today)),
+                  onPrevious: () => yearView ? _moveYear(-1) : month(-1),
+                  onNext: () => yearView ? _moveYear(1) : month(1),
+                  onToday: _goToToday,
+                  yearBodyHeight: CalendarYearView.reservedBodyHeight(
+                    context,
+                    width: (constraints.maxWidth - TogetherSpacing.card * 2)
+                        .clamp(0.0, double.infinity)
+                        .toDouble(),
+                    year: year,
+                    dateSystem: dateSystem,
                   ),
-            if (!yearView) ...[
-              const SizedBox(height: 12),
-              CalendarFilterChips(
-                selected: filter,
-                onSelected: (value) => setState(() => filter = value),
-              ),
-              const SizedBox(height: 16),
-              const CalendarLegend(),
-              const SizedBox(height: 24),
-              CalendarUpcoming(
-                events: upcoming,
-                showAll: showAll,
-                onToggle: () => setState(() => showAll = !showAll),
-                onEvent: _showEvent,
-              ),
-            ],
+                  monthView: CalendarMonthView(
+                    displayed: displayed,
+                    dateSystem: dateSystem,
+                    selected: selected,
+                    events: [
+                      for (final event in visible)
+                        (date: event.date, category: event.category),
+                    ],
+                    today: today,
+                    onMove: month,
+                    onPick: (d) async {
+                      setState(() {
+                        selected = DateTime(d.year, d.month, d.day);
+                        displayed = _periodStartForDate(dateSystem, d);
+                        _followsToday = DateUtils.isSameDay(selected, today);
+                        _externalCalendarQueryKey = null;
+                      });
+                      if (widget.onAgenda != null) {
+                        widget.onAgenda!(
+                          d,
+                          AgendaSession(items: visible.map(AgendaItem.new)),
+                        );
+                        return;
+                      }
+                      final dayEvents = visible
+                          .where((event) => DateUtils.isSameDay(event.date, d))
+                          .toList();
+                      if (dayEvents.isEmpty) {
+                        widget.onAgenda?.call(
+                          d,
+                          AgendaSession(items: visible.map(AgendaItem.new)),
+                        );
+                        return;
+                      }
+                      final event = await showTogetherModal<Object>(
+                        context,
+                        (sheetContext) => CalendarDailySheet(
+                          date: d,
+                          events: dayEvents,
+                          onOpenAgenda: widget.onAgenda == null
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(
+                                  AgendaSession(
+                                    items: visible.map(AgendaItem.new).toList(),
+                                  ),
+                                ),
+                        ),
+                      );
+                      if (!mounted) return;
+                      if (event is CalendarEvent) _showEvent(event);
+                      if (event is AgendaSession) {
+                        widget.onAgenda?.call(d, event);
+                      }
+                    },
+                  ),
+                  yearContent: CalendarYearView(
+                    year: year,
+                    dateSystem: dateSystem,
+                    current: today,
+                    events: [
+                      for (final event in visible)
+                        (date: event.date, category: event.category),
+                    ],
+                    onPick: _selectMonthFromYear,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
+            CalendarFilterChips(
+              selected: filter,
+              onSelected: (value) => setState(() => filter = value),
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+            CalendarUpcoming(
+              events: upcoming,
+              showAll: showAll,
+              onToggle: () => setState(() => showAll = !showAll),
+              onEvent: _showEvent,
+            ),
             if (demo) const CalendarOccasionCard(),
             const SizedBox(height: 12),
           ],
@@ -898,4 +915,21 @@ class CalendarPageState extends State<CalendarPage>
       }
     }());
   }
+}
+
+List<CalendarEvent> filterCalendarEvents(
+  Iterable<CalendarEvent> events,
+  String filter,
+) {
+  final category = switch (filter) {
+    'Occasions' => CalendarCategory.occasion,
+    'Plans' => CalendarCategory.plan,
+    'Care' => CalendarCategory.care,
+    'Reminders' => CalendarCategory.reminder,
+    'Calendar' => CalendarCategory.calendar,
+    _ => null,
+  };
+  return events
+      .where((event) => category == null || event.category == category)
+      .toList(growable: true);
 }

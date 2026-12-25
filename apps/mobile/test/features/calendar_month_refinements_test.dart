@@ -894,7 +894,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Next year'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Jan').last);
+    await tester.tap(find.text('January').last);
     await tester.pumpAndSettle();
 
     expect(find.text('January 2027'), findsOneWidget);

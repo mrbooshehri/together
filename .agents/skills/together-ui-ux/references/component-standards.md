@@ -7,6 +7,8 @@ Reuse components from `apps/mobile/lib/design_system/components/` and tokens fro
 - Use `TogetherContextualAction`, `TogetherButton` and `TogetherResponsiveActionHeader` for creation and section actions; retain responsive A/C behavior.
 - Use `TogetherSectionAction` for concise, clearly navigable secondary destinations.
 - Use `TogetherPeriodNavigator` for approved Calendar/Insights period navigation; preserve the recessed canvas capsule.
+- Calendar Month/Year use `CalendarUnifiedViewCard`, one `TogetherPeriodNavigator` header and a responsive reserved body. Keep filter chips and Coming up outside the shared card. Year uses three columns and four rows with full month names and category markers, not counts/placeholders.
+- Use `CalendarFilterChips` as the sole category color key and filter. Its six choices wrap; each non-All chip keeps its semantic dot and label. Apply the same filtered projection to Month, Year and Coming up, and preserve the choice across period/view changes.
 - Use shared fields, date/time controls, modal helpers and theme. Do not create local copies of existing patterns.
 - Keep empty, filtered-empty, unavailable, concealed, disabled, error and populated states semantically distinct.
 - Use TogetherCard's established `featured`, `standard`, `compactRecord` and `inlineSupporting` variants for informational/empty, neutral, record and supporting surfaces. Align record identity/metadata and show a trailing chevron only for navigation; use a tonal leading icon container for feature destinations. Do not add a competing card family without an approved need.

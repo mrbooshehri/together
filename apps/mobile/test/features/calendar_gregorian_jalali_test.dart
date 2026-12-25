@@ -122,10 +122,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous year'));
       await tester.pumpAndSettle();
-      expect(find.text('1404 · 12 months'), findsOneWidget);
+      expect(find.text('Year 1404'), findsOneWidget);
       await tester.tap(find.byTooltip('Next year'));
       await tester.pumpAndSettle();
-      expect(find.text('1405 · 12 months'), findsOneWidget);
+      expect(find.text('Year 1405'), findsOneWidget);
+
+      final priorAgendaDate = agendaDate;
+      final priorAgendaIds = agendaIds;
 
       final yearMonth = find.byKey(
         const ValueKey('calendar-year-month-1405-1'),
@@ -133,7 +136,9 @@ void main() {
       await tester.ensureVisible(yearMonth);
       await tester.tap(yearMonth);
       await tester.pumpAndSettle();
-      _expectCanonicalAgenda(agendaDate, agendaIds, date, occasionId, planId);
+      expect(find.text('Farvardin 1405'), findsOneWidget);
+      expect(agendaDate, priorAgendaDate);
+      expect(agendaIds, priorAgendaIds);
       expect(storage.value, 'jalali');
       expect(tester.takeException(), isNull);
     },

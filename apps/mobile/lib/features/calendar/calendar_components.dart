@@ -53,62 +53,207 @@ class CalendarFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final filter in [
-            'All',
-            'Occasions',
-            'Plans',
-            'Care',
-            'Reminders',
-            'My calendars',
-          ]) ...[
-            if (filter != 'All') const SizedBox(width: 8),
-            TogetherFilterPill(
-              key: ValueKey('calendar-filter-$filter'),
-              label: filter,
-              selected: selected == filter,
-              maxWidth: constraints.maxWidth,
-              indicatorColor: switch (filter) {
-                'Occasions' => CalendarCategory.occasion.color,
-                'Plans' => CalendarCategory.plan.color,
-                'Care' => CalendarCategory.care.color,
-                'Reminders' => CalendarCategory.reminder.color,
-                _ => null,
-              },
-              onPressed: () => onSelected(filter),
-            ),
-          ],
-        ],
-      ),
+    builder: (context, constraints) => Wrap(
+      key: const ValueKey('calendar-category-filters'),
+      spacing: TogetherSpacing.x8,
+      runSpacing: TogetherSpacing.x4,
+      children: [
+        for (final filter in [
+          'All',
+          'Occasions',
+          'Plans',
+          'Care',
+          'Reminders',
+          'Calendar',
+        ])
+          TogetherFilterPill(
+            key: ValueKey('calendar-filter-$filter'),
+            label: filter,
+            selected: selected == filter,
+            maxWidth: constraints.maxWidth,
+            indicatorColor: switch (filter) {
+              'Occasions' => CalendarCategory.occasion.color,
+              'Plans' => CalendarCategory.plan.color,
+              'Care' => CalendarCategory.care.color,
+              'Reminders' => CalendarCategory.reminder.color,
+              'Calendar' => CalendarCategory.calendar.color,
+              _ => null,
+            },
+            onPressed: () => onSelected(filter),
+          ),
+      ],
     ),
   );
 }
 
-class CalendarLegend extends StatelessWidget {
-  const CalendarLegend({super.key});
+class CalendarPeriodHeader extends StatelessWidget {
+  const CalendarPeriodHeader({
+    super.key,
+    required this.title,
+    required this.longestMonthTitle,
+    required this.yearView,
+    required this.showToday,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onToday,
+  });
+
+  final String title;
+  final String longestMonthTitle;
+  final bool yearView;
+  final bool showToday;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final VoidCallback onToday;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 12,
-    runSpacing: 8,
-    children: [
-      for (final category in CalendarCategory.values)
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: '● ',
-                style: TextStyle(color: category.color),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = Theme.of(context).textTheme.titleLarge;
+      final painter = TextPainter(
+        text: TextSpan(text: longestMonthTitle, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      const gap = TogetherSpacing.x12;
+      const navigatorWidth = 144.0;
+      final inline =
+          painter.width + gap + navigatorWidth <= constraints.maxWidth;
+      final stackedTitlePainter = TextPainter(
+        text: TextSpan(text: longestMonthTitle, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final height = inline
+          ? 48.0
+          : stackedTitlePainter.height + TogetherSpacing.x8 + 48;
+      final navigator = TogetherPeriodNavigator(
+        variant: yearView
+            ? TogetherPeriodSurface.year
+            : TogetherPeriodSurface.month,
+        previousLabel: yearView ? 'Previous year' : 'Previous month',
+        nextLabel: yearView ? 'Next year' : 'Next month',
+        onPrevious: onPrevious,
+        onNext: onNext,
+        showCurrentPeriodShortcut: showToday,
+        currentPeriodLabel: 'Go to today',
+        onCurrentPeriod: onToday,
+        shortcutKeyPrefix: 'calendar',
+      );
+      return SizedBox(
+        key: const ValueKey('calendar-shared-period-header'),
+        height: height,
+        child: inline
+            ? Row(
+                children: [
+                  Expanded(child: Text(title, style: style, softWrap: false)),
+                  const SizedBox(width: gap),
+                  navigator,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(title, style: style),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: navigator,
+                  ),
+                ],
               ),
-              TextSpan(text: category.label),
-            ],
-          ),
-        ),
-    ],
+      );
+    },
   );
+}
+
+class CalendarUnifiedViewCard extends StatelessWidget {
+  const CalendarUnifiedViewCard({
+    super.key,
+    required this.yearView,
+    required this.onYearViewChanged,
+    required this.periodTitle,
+    required this.longestMonthTitle,
+    required this.showToday,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onToday,
+    required this.monthView,
+    required this.yearContent,
+    required this.yearBodyHeight,
+  });
+
+  final bool yearView;
+  final ValueChanged<bool> onYearViewChanged;
+  final String periodTitle;
+  final String longestMonthTitle;
+  final bool showToday;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final VoidCallback onToday;
+  final Widget monthView;
+  final Widget yearContent;
+  final double yearBodyHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final monthRowHeight = (textScaler.scale(18) + 14)
+        .clamp(44.0, double.infinity)
+        .toDouble();
+    final weekdayHeight = (textScaler.scale(12) * 2.4)
+        .clamp(22.0, double.infinity)
+        .toDouble();
+    // Reserve six weeks for Month and four complete rows for Year so changing
+    // the selected granularity never pushes filters or Coming up vertically.
+    final monthBodyHeight = monthRowHeight * 6 + weekdayHeight + 16;
+    final bodyHeight = monthBodyHeight > yearBodyHeight
+        ? monthBodyHeight
+        : yearBodyHeight;
+    final reduceMotion = TogetherMotion.shouldReduce(context);
+    return TogetherCard(
+      key: const ValueKey('calendar-unified-view-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CalendarModeControls(
+            yearView: yearView,
+            onYearViewChanged: onYearViewChanged,
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          CalendarPeriodHeader(
+            title: periodTitle,
+            longestMonthTitle: longestMonthTitle,
+            yearView: yearView,
+            showToday: showToday,
+            onPrevious: onPrevious,
+            onNext: onNext,
+            onToday: onToday,
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          SizedBox(
+            key: const ValueKey('calendar-reserved-body'),
+            height: bodyHeight,
+            child: AnimatedSwitcher(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: SizedBox.expand(
+                key: ValueKey(
+                  yearView ? 'calendar-year-body' : 'calendar-month-body',
+                ),
+                child: yearView ? yearContent : monthView,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class CalendarOccasionCard extends StatelessWidget {

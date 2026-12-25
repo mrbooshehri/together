@@ -18,7 +18,6 @@ class CalendarMonthView extends StatefulWidget {
     required this.dateSystem,
     required this.onPick,
     required this.onMove,
-    required this.onToday,
   });
 
   final DateTime displayed;
@@ -28,7 +27,13 @@ class CalendarMonthView extends StatefulWidget {
   final CalendarDateSystem dateSystem;
   final ValueChanged<DateTime> onPick;
   final ValueChanged<int> onMove;
-  final VoidCallback onToday;
+
+  static double reservedBodyHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final rowHeight = math.max(44.0, scaler.scale(18) + 14);
+    final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
+    return rowHeight * 6 + weekdayHeight + 16;
+  }
 
   @override
   State<CalendarMonthView> createState() => _CalendarMonthViewState();
@@ -46,19 +51,6 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
     final onMove = widget.onMove;
     return Column(
       children: [
-        _MonthHeader(
-          displayed: displayed,
-          dateSystem: widget.dateSystem,
-          showToday:
-              !DateUtils.isSameDay(selected, widget.today) ||
-              widget.dateSystem.yearOf(displayed) !=
-                  widget.dateSystem.yearOf(widget.today) ||
-              widget.dateSystem.monthOf(displayed) !=
-                  widget.dateSystem.monthOf(widget.today),
-          onToday: widget.onToday,
-          onMove: onMove,
-        ),
-        const SizedBox(height: 8),
         if (widget.dateSystem == CalendarDateSystem.gregorian)
           PageStorage(
             bucket: _pageStorage,
@@ -76,7 +68,10 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
                 44,
                 MediaQuery.textScalerOf(context).scale(18) + 14,
               ),
-              daysOfWeekHeight: 22,
+              daysOfWeekHeight: math.max(
+                22,
+                MediaQuery.textScalerOf(context).scale(12) * 2.4,
+              ),
               selectedDayPredicate: (day) => DateUtils.isSameDay(day, selected),
               onDaySelected: (day, _) => onPick(day),
               onPageChanged: (day) {
@@ -231,52 +226,6 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
   }
 }
 
-class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({
-    required this.displayed,
-    required this.dateSystem,
-    required this.showToday,
-    required this.onToday,
-    required this.onMove,
-  });
-  final DateTime displayed;
-  final CalendarDateSystem dateSystem;
-  final bool showToday;
-  final VoidCallback onToday;
-  final ValueChanged<int> onMove;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        children: [
-          Text(
-            dateSystem == CalendarDateSystem.gregorian
-                ? DateFormat('MMMM yyyy').format(displayed)
-                : '${JalaliCalendar.monthNames[JalaliDate.fromGregorian(displayed).month - 1]} ${JalaliDate.fromGregorian(displayed).year}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          TogetherPeriodNavigator(
-            variant: TogetherPeriodSurface.month,
-            previousLabel: 'Previous month',
-            nextLabel: 'Next month',
-            onPrevious: () => onMove(-1),
-            onNext: () => onMove(1),
-            showCurrentPeriodShortcut: showToday,
-            currentPeriodLabel: 'Go to today',
-            onCurrentPeriod: onToday,
-            shortcutKeyPrefix: 'calendar',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _JalaliMonthGrid extends StatelessWidget {
   const _JalaliMonthGrid({
     required this.displayed,
@@ -310,18 +259,26 @@ class _JalaliMonthGrid extends StatelessWidget {
 
     return Column(
       children: [
-        Row(
-          children: [
-            for (final label in weekdayLabels)
-              Expanded(
-                child: Center(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelSmall,
+        SizedBox(
+          height: math.max(
+            22,
+            MediaQuery.textScalerOf(context).scale(12) * 2.4,
+          ),
+          child: Row(
+            children: [
+              for (final label in weekdayLabels)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         GridView.builder(
