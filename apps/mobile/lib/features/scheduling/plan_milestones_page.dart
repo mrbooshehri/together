@@ -189,9 +189,9 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
             icon: Icons.flag_outlined,
             title: 'No milestones yet.',
             description: 'Mark meaningful moments along the way.',
-            action: TogetherButton(
+            action: TogetherResponsiveEmptyAction(
               label: 'Add milestone',
-              leading: Icons.add_rounded,
+              leadingSymbol: TogetherSymbol.plus,
               onPressed: _busy ? null : () => _editMilestone(),
             ),
           )

@@ -164,11 +164,10 @@ class _RecordedActionCaptureSheetState
         icon: Icons.auto_awesome_outlined,
         title: 'No activities available',
         description: 'Create an activity to continue this recording.',
-        action: TogetherButton(
+        action: TogetherResponsiveEmptyAction(
           key: const ValueKey('quick-log-create-activity'),
           label: 'Create an activity',
           leadingSymbol: TogetherSymbol.plus,
-          fullWidth: true,
           onPressed: () => _createActivity(activities),
         ),
       );
@@ -736,9 +735,9 @@ final class RecordedActionsPage extends ConsumerWidget {
                     icon: Icons.auto_awesome_outlined,
                     title: 'No actions recorded yet',
                     description: 'Actions you choose to log will appear in this history.',
-                    action: TogetherButton(
+                    action: TogetherResponsiveEmptyAction(
                       label: 'Log an action',
-                      leading: Icons.add,
+                      leadingSymbol: TogetherSymbol.plus,
                       onPressed: onCapture,
                     ),
                   );

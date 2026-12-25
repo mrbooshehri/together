@@ -2733,6 +2733,61 @@ class TogetherEmptyState extends StatelessWidget {
   );
 }
 
+/// A normal-sized primary action for an empty-state card. It remains
+/// content-width when it fits and fills the card's content width only when the
+/// measured label and icon cannot fit at the current text scale.
+class TogetherResponsiveEmptyAction extends StatelessWidget {
+  const TogetherResponsiveEmptyAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leading,
+    this.leadingSymbol,
+    this.trailing,
+    this.trailingSymbol,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? leading;
+  final TogetherSymbol? leadingSymbol;
+  final IconData? trailing;
+  final TogetherSymbol? trailingSymbol;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final text = TextPainter(
+        text: TextSpan(text: label, style: TogetherTypography.label),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final iconCount = [
+        leading != null || leadingSymbol != null,
+        trailing != null || trailingSymbol != null,
+      ].where((hasIcon) => hasIcon).length;
+      final intrinsicWidth =
+          text.width +
+          (TogetherSpacing.x8 + TogetherIcons.button) * iconCount +
+          44;
+      final needsFullWidth =
+          constraints.maxWidth.isFinite &&
+          intrinsicWidth > constraints.maxWidth;
+      text.dispose();
+
+      return TogetherButton(
+        label: label,
+        onPressed: onPressed,
+        leading: leading,
+        leadingSymbol: leadingSymbol,
+        trailing: trailing,
+        trailingSymbol: trailingSymbol,
+        fullWidth: needsFullWidth,
+      );
+    },
+  );
+}
+
 /// Scrollable content for a modal editor or detail sheet. The modal route
 /// reacts to Android's IME insets; this viewport keeps long form content and
 /// its actions reachable within the resulting height.

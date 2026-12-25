@@ -246,8 +246,9 @@ class _PlanBudgetPageState extends ConsumerState<PlanBudgetPage> {
             title: 'Set a currency to begin.',
             description:
                 'You can track expenses without setting a spending limit.',
-            action: TogetherButton(
+            action: TogetherResponsiveEmptyAction(
               label: 'Set up budget',
+              leadingSymbol: TogetherSymbol.plus,
               onPressed: _busy
                   ? null
                   : () => unawaited(_editBudget(null, expenses)),

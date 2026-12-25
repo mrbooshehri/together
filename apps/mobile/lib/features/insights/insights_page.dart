@@ -293,24 +293,34 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     .secondaryText,
               ),
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'At your own pace.',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: TogetherSpacing.x16),
-            _PersonalGoalsSummary(
-              goals: goals,
-              actions: goalHistoryAvailable ? actions : null,
-              canonicalActions: goalHistoryAvailable
-                  ? canonicalGoalActions
-                  : null,
-              loading: goalsState?.isLoading == true && !goalSessionMode,
-              unavailable: goalsState?.hasError == true,
-              now: now,
-              locale: Localizations.localeOf(context).toString(),
-              onManageGoals: widget.onManageGoals,
-            ),
+            if (goals.isEmpty &&
+                goalsState?.isLoading != true &&
+                goalsState?.hasError != true) ...[
+              if (widget.onManageGoals != null) ...[
+                const SizedBox(height: TogetherSpacing.x24),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TogetherSectionAction(
+                    key: const ValueKey('insights-manage-goals'),
+                    label: 'View goals',
+                    onPressed: widget.onManageGoals,
+                  ),
+                ),
+              ],
+            ] else ...[
+              const SizedBox(height: TogetherSpacing.x24),
+              _PersonalGoalsSummary(
+                goals: goals,
+                actions: goalHistoryAvailable ? actions : null,
+                canonicalActions: goalHistoryAvailable
+                    ? canonicalGoalActions
+                    : null,
+                loading: goalsState?.isLoading == true && !goalSessionMode,
+                unavailable: goalsState?.hasError == true,
+                now: now,
+                onManageGoals: widget.onManageGoals,
+              ),
+            ],
             if (widget.onOpenHistory != null ||
                 widget.onOpenReports != null) ...[
               const SizedBox(height: TogetherSpacing.x24),
@@ -443,26 +453,82 @@ class _PeriodHeading extends StatelessWidget {
     );
     return TogetherCard(
       key: const ValueKey('insights-reporting-period-heading-row'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final titleStyle = Theme.of(context).textTheme.titleLarge!;
+          final titleMeasure = TextPainter(
+            text: TextSpan(text: title, style: titleStyle),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          const navigatorWidth = 144.0;
+          final fitsInline =
+              constraints.maxWidth.isFinite &&
+              titleMeasure.width + TogetherSpacing.x12 + navigatorWidth <=
+                  constraints.maxWidth;
+          titleMeasure.dispose();
+
+          final periodTitle = Text(
             title,
             key: const ValueKey('insights-period-start'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (periodKind != InsightsPeriodKind.month) ...[
-            const SizedBox(height: TogetherSpacing.x4),
-            Text(
-              _formatRange(range, locale, system),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            style: titleStyle,
+          );
+          final periodRange = periodKind == InsightsPeriodKind.month
+              ? null
+              : Text(
+                  _formatRange(range, locale, system),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                );
+
+          if (fitsInline) {
+            return Row(
+              key: const ValueKey('insights-period-heading-inline'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      periodTitle,
+                      if (periodRange != null) ...[
+                        const SizedBox(height: TogetherSpacing.x4),
+                        periodRange,
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: TogetherSpacing.x12),
+                KeyedSubtree(
+                  key: const ValueKey('insights-period-layout-slot'),
+                  child: navigator,
+                ),
+              ],
+            );
+          }
+
+          return Column(
+            key: const ValueKey('insights-period-heading-stacked'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              periodTitle,
+              if (periodRange != null) ...[
+                const SizedBox(height: TogetherSpacing.x4),
+                periodRange,
+              ],
+              const SizedBox(height: TogetherSpacing.x8),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: KeyedSubtree(
+                  key: const ValueKey('insights-period-layout-slot'),
+                  child: navigator,
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: TogetherSpacing.x8),
-          Align(alignment: AlignmentDirectional.centerEnd, child: navigator),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -1855,7 +1921,6 @@ class _PersonalGoalsSummary extends StatelessWidget {
     required this.loading,
     required this.unavailable,
     required this.now,
-    required this.locale,
     this.onManageGoals,
   });
 
@@ -1865,7 +1930,6 @@ class _PersonalGoalsSummary extends StatelessWidget {
   final bool loading;
   final bool unavailable;
   final DateTime now;
-  final String locale;
   final VoidCallback? onManageGoals;
 
   @override
@@ -1876,17 +1940,36 @@ class _PersonalGoalsSummary extends StatelessWidget {
               goal.status == PersonalGoalStatus.active &&
               goal.completionMetadata == null,
         )
-        .take(3)
         .toList(growable: false);
-    final paused = goals
+    final pausedCount = goals
         .where(
           (goal) =>
               goal.status == PersonalGoalStatus.paused &&
               goal.completionMetadata == null,
         )
+        .length;
+    final completedCount = goals
+        .where((goal) => goal.completionMetadata != null)
+        .length;
+    final progress = active
+        .map(
+          (goal) => canonicalActions != null
+              ? InsightsGoalCalculator.calculateEffectiveRecorded(
+                  goal: goal,
+                  actions: canonicalActions,
+                  now: now,
+                )
+              : InsightsGoalCalculator.calculate(
+                  goal: goal,
+                  actions: actions,
+                  now: now,
+                ),
+        )
         .toList(growable: false);
-    final onlyPaused = active.isEmpty && paused.isNotEmpty;
-    final visibleGoals = onlyPaused ? paused.take(3).toList() : active;
+    final progressAvailable = progress.every(
+      (item) => item.actionCount != null,
+    );
+    final reachedCount = progress.where((item) => item.targetReached).length;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final secondary = isDark
         ? TogetherColors.darkMuted
@@ -1916,21 +1999,10 @@ class _PersonalGoalsSummary extends StatelessWidget {
               ),
               const SizedBox(width: TogetherSpacing.x12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Personal goals',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: TogetherSpacing.x4),
-                    Text(
-                      'Make time for what matters.',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: secondary),
-                    ),
-                  ],
+                child: Text(
+                  'Personal goals',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -1959,63 +2031,54 @@ class _PersonalGoalsSummary extends StatelessWidget {
                 ),
               ),
             )
-          else if (goals.isEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Start small.',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: TogetherSpacing.x4),
-                Text(
-                  'Choose a thoughtful habit you would like to make more room for.',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: secondary),
-                ),
-              ],
-            )
-          else if (goals.every((goal) => goal.completionMetadata != null))
+          else if (active.isNotEmpty && !progressAvailable)
             Text(
-              'Your goals are complete. You can review them in Manage goals.',
+              'Goal progress is unavailable right now.',
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: secondary),
             )
-          else ...[
-            if (onlyPaused) ...[
-              Text(
-                'Your goals are paused.',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
+          else if (active.isNotEmpty) ...[
+            Text(
+              '$reachedCount of ${active.length} active goal targets reached.',
+              key: const ValueKey('insights-goals-aggregate-label'),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: TogetherSpacing.x8),
+            Semantics(
+              key: const ValueKey('insights-goals-aggregate-progress'),
+              label: 'Active goal targets reached',
+              value: '$reachedCount of ${active.length}',
+              child: LinearProgressIndicator(
+                value: reachedCount / active.length,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(TogetherRadius.pill),
               ),
-              const SizedBox(height: TogetherSpacing.x4),
+            ),
+            if (pausedCount > 0 || completedCount > 0) ...[
+              const SizedBox(height: TogetherSpacing.x8),
               Text(
-                'Paused goals are not included in active progress.',
+                [
+                  if (pausedCount > 0)
+                    '$pausedCount paused ${pausedCount == 1 ? 'goal' : 'goals'}',
+                  if (completedCount > 0)
+                    '$completedCount completed ${completedCount == 1 ? 'goal' : 'goals'}',
+                ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: secondary),
               ),
-              const SizedBox(height: TogetherSpacing.x12),
             ],
-            for (var index = 0; index < visibleGoals.length; index++) ...[
-              if (index > 0) const SizedBox(height: TogetherSpacing.x12),
-              _PersonalGoalRow(
-                goal: visibleGoals[index],
-                actions: actions,
-                canonicalActions: canonicalActions,
-                now: now,
-                locale: locale,
-              ),
-            ],
-            if (!onlyPaused && paused.isNotEmpty) ...[
-              const SizedBox(height: TogetherSpacing.x12),
-              Text(
-                '${paused.length} ${paused.length == 1 ? 'paused goal' : 'paused goals'} not included in active progress.',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: secondary),
-              ),
-            ],
-          ],
+          ] else if (completedCount == goals.length)
+            Text(
+              'All $completedCount ${completedCount == 1 ? 'goal is' : 'goals are'} marked complete.',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: secondary),
+            )
+          else
+            Text(
+              '$pausedCount paused ${pausedCount == 1 ? 'goal' : 'goals'}; no active targets to measure.',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: secondary),
+            ),
           if (onManageGoals != null) ...[
             const SizedBox(height: TogetherSpacing.x12),
             Align(
@@ -2033,177 +2096,6 @@ class _PersonalGoalsSummary extends StatelessWidget {
     );
   }
 }
-
-class _PersonalGoalRow extends StatelessWidget {
-  const _PersonalGoalRow({
-    required this.goal,
-    required this.actions,
-    required this.canonicalActions,
-    required this.now,
-    required this.locale,
-  });
-
-  final PersonalGoal goal;
-  final List<InsightActionRecord>? actions;
-  final List<RecordedAction>? canonicalActions;
-  final DateTime now;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = canonicalActions != null
-        ? InsightsGoalCalculator.calculateEffectiveRecorded(
-            goal: goal,
-            actions: canonicalActions,
-            now: now,
-          )
-        : InsightsGoalCalculator.calculate(
-            goal: goal,
-            actions: actions,
-            now: now,
-          );
-    final count = progress.actionCount;
-    final paused = goal.status == PersonalGoalStatus.paused;
-    final frequency = goal.frequency == InsightsGoalFrequency.weekly
-        ? 'This week'
-        : 'This month';
-    final countLabel = count == null
-        ? '— of ${goal.targetCount}'
-        : '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}';
-    final contextLabel = '$frequency · ${_goalCategoryLabel(goal.category)}';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondary = isDark
-        ? TogetherColors.darkMuted
-        : TogetherColors.lightSecondaryText;
-    final targetReached = !paused && progress.targetReached;
-
-    return Semantics(
-      key: ValueKey('insights-goal-${goal.id}'),
-      container: true,
-      label: paused
-          ? '${goal.title}, paused'
-          : '$goal.title, $countLabel, $contextLabel${targetReached ? ', target reached' : ''}',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    goal.title,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                const SizedBox(width: TogetherSpacing.x8),
-                Text(
-                  paused ? 'Paused' : frequency,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: paused
-                        ? secondary
-                        : (isDark
-                              ? TogetherColors.darkMuted
-                              : TogetherColors.success),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            if (goal.description != null) ...[
-              const SizedBox(height: TogetherSpacing.x4),
-              Text(
-                goal.description!,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: secondary),
-              ),
-            ],
-            const SizedBox(height: TogetherSpacing.x4),
-            Text(
-              paused ? 'Not counted in active progress' : contextLabel,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: secondary),
-            ),
-            if (!paused) ...[
-              const SizedBox(height: TogetherSpacing.x8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      countLabel,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  if (targetReached)
-                    Text(
-                      'Target reached',
-                      key: ValueKey('insights-goal-reached-${goal.id}'),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: isDark
-                            ? TogetherColors.darkMuted
-                            : TogetherColors.success,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-              ),
-              if (progress.ratio case final ratio?) ...[
-                const SizedBox(height: TogetherSpacing.x8),
-                Semantics(
-                  label: 'Goal progress',
-                  value: '$count of ${goal.targetCount}',
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                    child: Stack(
-                      children: [
-                        Container(
-                          key: ValueKey('insights-goal-track-${goal.id}'),
-                          height: 5,
-                          width: double.infinity,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                        ),
-                        FractionallySizedBox(
-                          alignment: AlignmentDirectional.centerStart,
-                          widthFactor: ratio,
-                          child: Container(
-                            key: ValueKey('insights-goal-progress-${goal.id}'),
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF83AD8B)
-                                  : TogetherColors.success,
-                              borderRadius: BorderRadius.circular(
-                                TogetherRadius.pill,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _goalCategoryLabel(InsightsCategory? category) => switch (category) {
-  null => 'Any category',
-  InsightsCategory.communication => 'Communication',
-  InsightsCategory.romance => 'Romance',
-  InsightsCategory.qualityTime => 'Quality time',
-  InsightsCategory.care => 'Care',
-  InsightsCategory.surprises => 'Surprises',
-  InsightsCategory.occasionPreparation => 'Occasion preparation',
-};
 
 class _UnclassifiedSummary extends StatelessWidget {
   const _UnclassifiedSummary({required this.count});

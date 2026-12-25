@@ -116,6 +116,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('empty-state primary action follows measured card geometry', (
+    tester,
+  ) async {
+    final actionKey = const ValueKey('responsive-empty-action');
+    tester.view.physicalSize = const Size(393, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pump(double width, double scale) async {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: TogetherEmptyState(
+                  title: 'No activities yet',
+                  description: 'Choose an activity to begin.',
+                  action: TogetherResponsiveEmptyAction(
+                    key: actionKey,
+                    label: 'Add activity',
+                    leadingSymbol: TogetherSymbol.plus,
+                    onPressed: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump(393, 1);
+    final card = find
+        .ancestor(
+          of: find.byKey(actionKey),
+          matching: find.byType(TogetherCard),
+        )
+        .first;
+    final button = find.byKey(actionKey);
+    var cardRect = tester.getRect(card);
+    var buttonRect = tester.getRect(button);
+    expect(cardRect.left, 24);
+    expect(cardRect.right, 369);
+    expect(buttonRect.left, cardRect.left + TogetherSpacing.card);
+    expect(buttonRect.height, greaterThanOrEqualTo(48));
+    expect(
+      buttonRect.width,
+      lessThan(cardRect.width - 2 * TogetherSpacing.card),
+    );
+
+    await pump(320, 2);
+    cardRect = tester.getRect(card);
+    buttonRect = tester.getRect(button);
+    expect(cardRect.left, 24);
+    expect(cardRect.right, 296);
+    expect(buttonRect.left, cardRect.left + TogetherSpacing.card);
+    expect(
+      buttonRect.width,
+      closeTo(cardRect.width - 2 * TogetherSpacing.card, 0.5),
+    );
+    expect(buttonRect.height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('compact Add button keeps a consistent labeled plus target', (
     tester,
   ) async {

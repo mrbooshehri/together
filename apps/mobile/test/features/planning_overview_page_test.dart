@@ -50,6 +50,10 @@ void main() {
   testWidgets('empty collection and type selection do not create a plan', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(393, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final application = _application();
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
@@ -57,6 +61,20 @@ void main() {
     expect(find.text('Every moment starts somewhere.'), findsOneWidget);
     expect(find.text('New plan'), findsOneWidget);
     expect(find.text('No plans match this filter.'), findsNothing);
+    final action = find.byKey(const ValueKey('planning-create-first-plan'));
+    final card = find
+        .ancestor(of: action, matching: find.byType(TogetherCard))
+        .first;
+    final cardRect = tester.getRect(card);
+    final buttonRect = tester.getRect(action);
+    expect(cardRect.left, 24);
+    expect(cardRect.right, 369);
+    expect(buttonRect.left, cardRect.left + TogetherSpacing.card);
+    expect(
+      buttonRect.width,
+      lessThan(cardRect.width - 2 * TogetherSpacing.card),
+    );
+    expect(buttonRect.height, greaterThanOrEqualTo(48));
 
     await tester.tap(find.text('New plan'));
     await tester.pumpAndSettle();

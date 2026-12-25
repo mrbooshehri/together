@@ -195,3 +195,12 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T125 [I5.G] Add focused responsive, semantic, token and synthetic host-render regression coverage; keep host golden/font limitations distinct from app pixels.
 - [x] T126 [I5.G] Complete full Flutter suite, analysis, maintained-source format check, debug build, safe installed-app runtime verification and handover updates, including keyboard-visible Occasion and Reminder interaction.
 - [ ] T127 [I5.G] Obtain owner visual review of all corrected surfaces. Do not equate host renders, tests or UI hierarchy with visual acceptance.
+
+## D10.6.I5.G — focused corrections from dbfd8db
+
+- [x] T128 [I5.G] Remove unintended embedded Care horizontal padding and verify adjacent Care/Planning card boundaries against the shared 24 dp page gutter.
+- [x] T129 [I5.G] Use measured responsive empty-state actions: intrinsic normal-size sage action when it fits, card-content width only when active text-scale constraints require it.
+- [x] T130 [I5.G] Reflow Insights period title and recessed navigator inline when title + 12 dp + navigator slot fits; otherwise stack and verify rendered rectangles.
+- [x] T131 [I5.G] Keep Insights goal information aggregate-only, remove empty setup messaging and leave goal creation/management to Planning → Goals.
+- [x] T132 [I5.G] Add measurable skill acceptance assertions and reconcile the 1,063/958 historical test-count discrepancy without claiming unsupported cause.
+- [ ] T133 [I5.G] Complete full suite, analysis, formatting and debug build (passed). New correction surfaces' manual installed-app tap/visual verification is **blocked**: CUA inventory returned no apps/windows, and the active DTD Flutter driver reports “The flutter driver extension is not enabled.” Managed hot reload and runtime-error query succeeded/clean, but do not satisfy UI-interaction acceptance. Resolve access to the normal emulator UI, then perform safe taps and preserve the owner visual review boundary.

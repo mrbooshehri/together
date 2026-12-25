@@ -247,9 +247,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('activity-add-first')), findsOneWidget);
+    var emptyAction = find.byKey(const ValueKey('activity-add-first'));
+    var emptyCard = find
+        .ancestor(of: emptyAction, matching: find.byType(TogetherCard))
+        .first;
+    var cardRect = tester.getRect(emptyCard);
+    var actionRect = tester.getRect(emptyAction);
+    expect(cardRect.left, 24);
+    expect(cardRect.right, 366);
+    expect(actionRect.left, cardRect.left + TogetherSpacing.card);
+    expect(actionRect.height, greaterThanOrEqualTo(48));
     expect(find.byType(CareActivitiesPage), findsOneWidget);
     expect(find.byType(TogetherSecondaryPageHeader), findsNothing);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('care-hub-kit')));
+    await tester.pumpAndSettle();
+    emptyAction = find.byKey(const ValueKey('care-kit-add-first-item'));
+    emptyCard = find
+        .ancestor(of: emptyAction, matching: find.byType(TogetherCard))
+        .first;
+    cardRect = tester.getRect(emptyCard);
+    actionRect = tester.getRect(emptyAction);
+    expect(cardRect.left, 24);
+    expect(cardRect.right, 366);
+    expect(actionRect.left, cardRect.left + TogetherSpacing.card);
+    expect(
+      actionRect.width,
+      lessThanOrEqualTo(cardRect.width - 2 * TogetherSpacing.card),
+    );
+    expect(actionRect.height, greaterThanOrEqualTo(48));
 
     await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();

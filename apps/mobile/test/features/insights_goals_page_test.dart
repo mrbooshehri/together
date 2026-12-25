@@ -50,7 +50,7 @@ void main() {
   ];
 
   testWidgets(
-    'goal preview shows at most three active goals and actual counts',
+    'Insights shows aggregate goal progress without individual management',
     (tester) async {
       final goals = PersonalGoalSession(
         goals: [
@@ -84,24 +84,25 @@ void main() {
       );
       await _reveal(
         tester,
-        find.byKey(ValueKey(_goalKey('insights-goal-', 'one'))),
+        find.byKey(const ValueKey('insights-goals-aggregate-label')),
       );
-      expect(find.text('Make time for care'), findsOneWidget);
-      expect(find.text('1 of 1 action'), findsOneWidget);
-      expect(find.text('Target reached'), findsOneWidget);
-      expect(find.text('Check in together'), findsOneWidget);
-      expect(find.text('Create a quiet moment'), findsOneWidget);
+      expect(find.text('1 of 4 active goal targets reached.'), findsOneWidget);
+      expect(find.text('Make time for care'), findsNothing);
+      expect(find.text('Check in together'), findsNothing);
+      expect(find.text('Create a quiet moment'), findsNothing);
       expect(find.text('Keep another habit'), findsNothing);
       expect(find.text('A paused goal'), findsNothing);
       expect(
-        find.byKey(ValueKey(_goalKey('insights-goal-progress-', 'one'))),
+        find.byKey(const ValueKey('insights-goals-aggregate-progress')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('empty goals show the approved starter message', (tester) async {
+  testWidgets('empty goals do not show a setup prompt in Insights', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         InsightsPage(
@@ -112,12 +113,17 @@ void main() {
         ),
       ),
     );
-    await _reveal(tester, find.text('Start small.'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start small.'), findsNothing);
     expect(
       find.text(
         'Choose a thoughtful habit you would like to make more room for.',
       ),
-      findsOneWidget,
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('insights-view-goals-empty')),
+      findsNothing,
     );
     expect(find.text('Your goals are paused.'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -144,15 +150,19 @@ void main() {
         ),
       ),
     );
-    await _reveal(tester, find.text('Your goals are paused.'));
-    expect(find.text('Start small.'), findsNothing);
-    expect(find.text('An intentional pause'), findsOneWidget);
-    expect(find.text('Paused'), findsOneWidget);
-    expect(find.text('0 of 2 actions'), findsNothing);
+    await _reveal(
+      tester,
+      find.text('1 paused goal; no active targets to measure.'),
+    );
+    expect(find.text('An intentional pause'), findsNothing);
+    expect(
+      find.text('1 paused goal; no active targets to measure.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('unavailable history keeps goal visible without a fake bar', (
+  testWidgets('unavailable history shows aggregate unavailable state', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -167,14 +177,14 @@ void main() {
         ),
       ),
     );
-    await _reveal(
-      tester,
-      find.byKey(ValueKey(_goalKey('insights-goal-', 'unavailable'))),
-    );
-    expect(find.text('Keep making room'), findsOneWidget);
-    expect(find.text('— of 2'), findsOneWidget);
+    await _reveal(tester, find.text('Goal progress is unavailable right now.'));
+    expect(find.text('Keep making room'), findsNothing);
     expect(
-      find.byKey(ValueKey(_goalKey('insights-goal-progress-', 'unavailable'))),
+      find.text('Goal progress is unavailable right now.'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('insights-goals-aggregate-progress')),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
@@ -213,18 +223,18 @@ void main() {
     );
     await _reveal(
       tester,
-      find.byKey(ValueKey(_goalKey('insights-goal-', 'monthly'))),
+      find.byKey(const ValueKey('insights-goals-aggregate-label')),
     );
-    expect(find.text('2 of 3 actions'), findsOneWidget);
+    expect(find.text('0 of 1 active goal targets reached.'), findsOneWidget);
     tester.state<ScrollableState>(pageScrollable).position.jumpTo(0);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
     await _reveal(
       tester,
-      find.byKey(ValueKey(_goalKey('insights-goal-', 'monthly'))),
+      find.byKey(const ValueKey('insights-goals-aggregate-label')),
     );
-    expect(find.text('2 of 3 actions'), findsOneWidget);
+    expect(find.text('0 of 1 active goal targets reached.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -236,7 +246,7 @@ void main() {
         demoSettings: const DemoSettings(),
       );
       app.goals.replaceGoals([
-        goal(id: 'reactive', title: 'Make time for care', target: 3),
+        goal(id: 'reactive', title: 'Make time for care', target: 1),
       ]);
       final history = StreamController<RecordedActionHistorySnapshot>.broadcast(
         sync: true,
@@ -268,9 +278,9 @@ void main() {
       await tester.pumpAndSettle();
       await _reveal(
         tester,
-        find.byKey(ValueKey(_goalKey('insights-goal-', 'reactive'))),
+        find.byKey(const ValueKey('insights-goals-aggregate-label')),
       );
-      expect(find.text('1 of 3 actions'), findsOneWidget);
+      expect(find.text('1 of 1 active goal targets reached.'), findsOneWidget);
 
       final root = _canonicalAction();
       final correction = root.corrected(
@@ -294,11 +304,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('0 of 3 actions'), findsOneWidget);
+      expect(find.text('0 of 1 active goal targets reached.'), findsOneWidget);
 
       history.add(RecordedActionHistorySnapshot(RecordedActionHistory([])));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 3 actions'), findsOneWidget);
+      expect(find.text('0 of 1 active goal targets reached.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -334,12 +344,12 @@ void main() {
         dark: true,
       ),
     );
-    await _reveal(tester, find.text('At your own pace.'));
-    expect(find.text('At your own pace.'), findsOneWidget);
     await _reveal(
       tester,
-      find.byKey(ValueKey(_goalKey('insights-goal-', 'rtl'))),
+      find.byKey(const ValueKey('insights-goals-aggregate-label')),
     );
+    expect(find.text('At your own pace.'), findsNothing);
+    expect(find.text('Make a thoughtful habit'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
@@ -353,8 +363,6 @@ UuidV4 _goalId(String label) {
     '00000000-0000-4000-8000-${hash.toString().padLeft(12, '0')}',
   );
 }
-
-String _goalKey(String prefix, String label) => '$prefix${_goalId(label)}';
 
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();

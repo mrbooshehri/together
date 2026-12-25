@@ -431,10 +431,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('period heading stays one row and fits responsive layouts', (
+  testWidgets('period title shares a row when measured space allows', (
     tester,
   ) async {
-    for (final width in [320.0, 375.0, 390.0, 430.0]) {
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
       for (final scale in [1.0, 1.5, 2.0]) {
         for (final brightness in Brightness.values) {
           tester.view.physicalSize = Size(width, 1000);
@@ -464,10 +464,13 @@ void main() {
           );
           await tester.pumpAndSettle();
           await enterTestApplication(tester);
-          expect(
-            find.byKey(const ValueKey('insights-reporting-period-heading-row')),
-            findsOneWidget,
+          final inline = find.byKey(
+            const ValueKey('insights-period-heading-inline'),
           );
+          final stacked = find.byKey(
+            const ValueKey('insights-period-heading-stacked'),
+          );
+          expect(inline.evaluate().length + stacked.evaluate().length, 1);
           expect(
             find.byKey(const ValueKey('insights-current-period-button')),
             findsOneWidget,
@@ -484,6 +487,21 @@ void main() {
             brightness,
           );
           expect(tester.getSize(find.byWidget(button)), const Size(48, 48));
+          final periodTitle = tester.getRect(
+            find.byKey(const ValueKey('insights-period-start')),
+          );
+          final navigationSlot = tester.getRect(
+            find.byKey(const ValueKey('insights-period-layout-slot')),
+          );
+          if (inline.evaluate().isNotEmpty) {
+            expect(periodTitle.right, lessThanOrEqualTo(navigationSlot.left));
+            expect(periodTitle.top, navigationSlot.top);
+          } else {
+            expect(
+              periodTitle.bottom + TogetherSpacing.x8,
+              lessThanOrEqualTo(navigationSlot.top),
+            );
+          }
           expect(
             tester
                 .getSize(

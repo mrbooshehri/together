@@ -60,11 +60,10 @@ final class OccasionsPage extends ConsumerWidget {
                       icon: Icons.event_outlined,
                       title: 'No occasions yet.',
                       description: 'Add a birthday, anniversary or another date you want to remember.',
-                      action: TogetherButton(
+                      action: TogetherResponsiveEmptyAction(
                         key: const ValueKey('occasion-add-first'),
                         label: 'Add occasion',
                         leadingSymbol: TogetherSymbol.plus,
-                        fullWidth: true,
                         onPressed: () => unawaited(
                           _edit(context, ref, null, initialDate: initialDate),
                         ),

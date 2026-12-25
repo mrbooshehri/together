@@ -257,7 +257,9 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
               .toList(growable: false);
 
     final content = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 24),
+      padding: widget.embedded
+          ? const EdgeInsetsDirectional.only(top: 12, bottom: 24)
+          : const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -375,11 +377,10 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
               icon: Icons.favorite_border_rounded,
               title: strings.careActivitiesEmptyTitle,
               description: strings.careActivitiesEmptyDescription,
-              action: TogetherButton(
+              action: TogetherResponsiveEmptyAction(
                 key: const ValueKey('activity-add-first'),
                 label: strings.careActivitiesAddFirst,
                 leadingSymbol: TogetherSymbol.plus,
-                fullWidth: true,
                 onPressed: () => _showActivityForm(
                   initialCategory: isGeneral ? null : selectedCareCategory,
                   initialGeneralCategory: isGeneral

@@ -222,11 +222,10 @@ class _CareKitState extends State<CareKit> {
             icon: Icons.inventory_2_outlined,
             title: 'Your care kit is empty.',
             description: 'Start with her everyday essentials, favorite snacks or comfort supplies.',
-            action: TogetherButton(
+            action: TogetherResponsiveEmptyAction(
               key: const ValueKey('care-kit-add-first-item'),
               label: 'Add item',
               leadingSymbol: TogetherSymbol.plus,
-              fullWidth: true,
               onPressed: form,
             ),
           )

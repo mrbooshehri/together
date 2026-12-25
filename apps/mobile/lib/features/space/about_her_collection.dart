@@ -175,11 +175,10 @@ final class _AboutHerCollectionPageState
                         ? 'Add only something she has willingly shared.'
                         : 'Try a different search or clear the search field.',
                     action: globallyEmpty
-                        ? TogetherButton(
+                        ? TogetherResponsiveEmptyAction(
                             key: const ValueKey('about-her-add-first'),
                             label: 'Add first detail',
                             leadingSymbol: TogetherSymbol.plus,
-                            fullWidth: true,
                             onPressed: () => _edit(),
                           )
                         : TextButton(

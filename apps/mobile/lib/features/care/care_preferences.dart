@@ -211,9 +211,10 @@ class _CarePreferencesState extends State<CarePreferences> {
             icon: Icons.bookmark_add_outlined,
             title: 'Nothing saved yet.',
             description: 'Start with a favorite snack, a comforting gesture or something she asked you to remember.',
-            action: FilledButton(
+            action: TogetherResponsiveEmptyAction(
+              leadingSymbol: TogetherSymbol.plus,
               onPressed: () => form(),
-              child: const Text('Add first preference'),
+              label: 'Add first preference',
             ),
           ),
         if (widget.items.isEmpty) const SizedBox(height: 12),
