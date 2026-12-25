@@ -289,7 +289,7 @@ void main() {
           theme: TogetherTheme.light(),
           home: CalendarPage(
             onProfile: () {},
-            onSchedule: (_, _) {},
+            onSchedule: (_) {},
             bottomPadding: 24,
           ),
         ),

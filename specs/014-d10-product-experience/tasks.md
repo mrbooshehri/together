@@ -127,6 +127,14 @@
 - [x] T141 [H3] Run complete Flutter regression, analysis, maintained-source formatting, diff checks and normal debug build; record precise results and runtime/visual limits.
 - [x] T142 [H3] Add explicit H-M01–H-M42 dispositions and update design-system, acceptance and development handover records; stop with D10.7 open.
 
+## D10.6.H3 focused corrections — Calendar current-date lifecycle and Schedule
+
+- [x] T143 [H3] Remove the duplicate Schedule “Add an occasion” entry and selected-date section; retain one Occasions destination that carries the Calendar-selected date to the canonical Occasions creation workflow.
+- [x] T144 [H3] Pass the application clock into Agenda so Calendar and Agenda use the same injected local-day source while preserving historical selection and return context.
+- [x] T145 [H3] Replace Calendar's cached current day with an initialized active-calendar period and refresh current-day state at local midnight, application resume and widget updates; preserve deliberate historical selection and synchronize Today navigation.
+- [x] T146 [H3] Compare Month and Year current-period state through the active Gregorian/Jalali calendar system; add controlled-clock rollover, Today, resume, Jalali-boundary and shell date-prefill regressions.
+- [x] T147 [H3] Complete full Flutter suite, analysis, maintained-source format, `git diff --check`, normal debug build, managed-app reload/runtime-error inspection and record installed-app interaction evidence and remaining limits.
+
 ## Explicit stop point
 
 D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete, and the owner accepts the latest I5.G visual refinements. D10.6.H H1 is accepted; H2 is owner-approved and H3 implementation/focused verification is complete. D10.7 remains open for Cycle runtime states, manual TalkBack and integrated owner visual review. Do not activate production gates or release.

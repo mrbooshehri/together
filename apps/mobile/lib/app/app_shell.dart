@@ -11,7 +11,6 @@ import "app_destinations.dart";
 import "shell_widgets.dart";
 import "../features/today/today_page.dart";
 import "../features/calendar_page.dart";
-import "../domain/jalali_calendar.dart";
 import "../features/care/care_page.dart";
 import "../features/care/care_activities_page.dart";
 import "../features/care/cycle_settings_page.dart";
@@ -259,20 +258,17 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
     ),
   );
 
-  void openSchedule(DateTime selectedDate, CalendarDateSystem dateSystem) =>
-      _pushContextPage(
-        name: '/calendar/schedule',
-        builder: (_) => SchedulePage(
-          selectedDate: selectedDate,
-          dateSystem: dateSystem,
-          onBack: back,
-          onAddOccasion: (date) => openOccasions(date),
-          onOccasions: () => openOccasions(),
-          onReminders: openReminders,
-          onAvailability: openAvailability,
-          onCalendarSources: () => openCalendarSettings(),
-        ),
-      );
+  void openSchedule(DateTime selectedDate) => _pushContextPage(
+    name: '/calendar/schedule',
+    builder: (_) => SchedulePage(
+      selectedDate: selectedDate,
+      onBack: back,
+      onOccasions: (date) => openOccasions(date),
+      onReminders: openReminders,
+      onAvailability: openAvailability,
+      onCalendarSources: () => openCalendarSettings(),
+    ),
+  );
 
   void openReminders() => _pushContextPage(
     name: '/calendar/reminders',
@@ -442,6 +438,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       MaterialPageRoute<void>(
         builder: (_) => AgendaPage(
           initialDate: date,
+          clock: sessions.clock,
           session: session ?? sessions.agenda,
           onSessionChanged: sessionChanged,
           onBack: back,

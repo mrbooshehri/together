@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.H3 — Shared modal implementation and integrated acceptance
+**Active package:** D10.6.H3 focused corrections — Calendar current-date lifecycle and Schedule duplication
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -15,7 +15,7 @@
 **D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
 **D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
 **D10.6.G status:** Implemented, focused-tested and runtime-verified at focused boundary
-**D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; installed-app visual acceptance remains pending under D10.7.
+**D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; owner accepts the H3 modal visual experience. Installed-app runtime interaction evidence remains distinct and outstanding under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
 **D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G refinements implemented and host-verified; UX-R10 and latest G visual refinements are owner-accepted
@@ -102,9 +102,26 @@ H1 found **42 stable modal surface groups**, including shared selection/picker f
 | H3-AC-002 Ordinary/destructive/dirty confirmations use approved hierarchy and truthful consequence copy | **Pass, source and focused tests** | Neutral safe action precedes confirmation; sage primary and semantic destructive variants use shared components. Dirty prompts are gated by feature dirty state and use the approved copy. Per-record consequences remain in call sites. |
 | H3-AC-003 Every H-M01–H-M42 has an explicit migration or exception disposition | **Pass, source inventory reconciliation** | The H3 table in `modal-review.md` maps each ID exactly once to migrated, compliant/preserved, retired by I5, deliberate exception or corrected. High-consequence Data/Cycle cases and showcase fixture remain distinct. |
 | H3-AC-004 Focused behavior, reduced motion, full suite, analysis, format, diff and build checks | **Pass, automated** | Modal component tests cover single surface, safe-first geometry, 48 dp actions, ordinary/destructive semantics, compact width/2× text and reduced-motion preference. Migrated-flow tests cover picker actions and dirty/dismiss behavior. Complete suite: **964 passed, 0 failed** after the reduced-motion test was added. Analyzer clean; maintained-source `dart format --output=none --set-exit-if-changed lib test`: **262 files, 0 changes**; `git diff --check` clean; normal debug APK build succeeded. |
-| H3-AC-005 Representative installed app interaction and visual acceptance | **Partially verified / owner review pending** | Managed Flutter hot reload succeeded and runtime error query was clear. CUA inventory exposed no application windows; DTD Flutter Driver is not enabled. No route interaction or pixel capture is claimed. `FLAG_SECURE` remains enabled. D10.7 owner visual review, TalkBack and Cycle runtime states remain open. |
+| H3-AC-005a Owner visual acceptance | **Accepted by owner** | The owner explicitly accepts the H3 modal visual experience in the current request. This is recorded separately from installed-app runtime interaction evidence. |
+| H3-AC-005b Representative installed-app interaction | **Unverified in this execution** | CUA inventory exposes no app window; the connected managed Flutter process supports hot reload but has no Flutter Driver extension. No runtime taps or pixel capture are claimed. `FLAG_SECURE` remains enabled. D10.7 still includes integrated runtime, TalkBack and Cycle states. |
 
-**H3 result:** Shared modal behavior and applicable migrations are implemented and automated verification passes. This does not constitute installed-app visual acceptance or D10.7 completion. Production persistence and normal notification delivery remain gated; no emulator or owner state was changed.
+**H3 result:** Shared modal behavior and applicable migrations are implemented and automated verification passes. The owner has accepted H3 modal visuals; installed-app interaction evidence remains separately unverified and D10.7 is still open. Production persistence and normal notification delivery remain gated; no emulator or owner state was changed.
+
+## D10.6.H3 focused corrections — Schedule and Calendar date lifecycle
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Schedule has one Occasions destination and retains date-prefilled occasion creation | **Pass** | App-shell test finds exactly one `schedule-occasions` destination, no duplicate Add occasion/date section, opens Occasions with the selected Calendar date, and confirms the existing creation editor receives that date. |
+| Calendar uses one current local day for marker, selection, period and Today | **Pass** | Controlled-clock widget tests advance Dec 24→25, 2026 (3→4 Dey 1405), verify the followed selection/period and marker, and tap Today both before and after the rollover. |
+| Historical selection, Agenda return and Agenda clock stay aligned | **Pass** | Shell test opens Agenda for a selected date, verifies its injected clock is the application clock, returns to Calendar and confirms the historical selection remains; Schedule prefill remains aligned to that selection. |
+| Resume and live current-day refresh | **Pass** | Synthetic app-resume transition changes the clock date, updates the Today marker/shortcut and preserves an intentionally selected historical day. Calendar also re-arms a local-midnight timer and reads the injected local clock on widget updates. |
+| Month and Year comparisons use the selected calendar | **Pass** | Both Month and Year current-period controls are tested in Gregorian and Jalali systems. The fixture confirms Jalali Dey 1405 spans Dec 2026–Jan 2027 while remaining one Jalali month/year. Initial Jalali display uses the selected calendar's period start. |
+| Focused affected regression | **Pass** | Calendar current-date, Month/Year refinement and app-shell suites: **44 tests passed, zero failed**. |
+| Full regression, analysis, formatting and debug build | **Pass** | Complete Flutter suite: **968 passed, zero failed**. `flutter analyze` clean. Maintained-source format check: **263 files, zero changes**. `git diff --check` clean. Normal `flutter build apk --debug --flavor together` succeeded. Repository-wide format check reports the existing generated `packages/lucide_icons_flutter/lib/lucide_icons.dart` formatting difference; generated source was not changed. |
+| Installed-app runtime | **Focused route verified; pixel review unavailable** | On the existing emulator, read-only accessibility hierarchy plus actual Android UI taps verified Calendar → Agenda, Agenda Today updating 3 Dey to 4 Dey, Back to Calendar with current-day state, Calendar → Schedule and one Occasions destination. The date-prefill path is separately verified by app-shell test. No screenshot was taken because `FLAG_SECURE` remains enabled. No app data, preferences or permissions changed. |
+| Out-of-scope Today root date refresh | **Deferred to D10.7 integrated date-coherence review** | After the navigation check, the Today root still rendered its previously cached 3 Dey date although emulator local date and Agenda Today were 4 Dey. `TodayPage` owns a separate cached clock value. This package was authorized for Calendar/Agenda lifecycle and Schedule routing only; no Today code was changed. |
+
+The H3 modal owner visual acceptance above does not cover this Calendar/Schedule correction or close D10.7. D10.7 remains open for integrated runtime acceptance, TalkBack, Cycle runtime states and any remaining owner visual review. Production gates remain closed.
 
 ## D10.2 acceptance criteria
 

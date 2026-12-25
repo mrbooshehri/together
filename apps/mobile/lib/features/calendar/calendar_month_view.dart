@@ -51,8 +51,10 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
           dateSystem: widget.dateSystem,
           showToday:
               !DateUtils.isSameDay(selected, widget.today) ||
-              displayed.year != widget.today.year ||
-              displayed.month != widget.today.month,
+              widget.dateSystem.yearOf(displayed) !=
+                  widget.dateSystem.yearOf(widget.today) ||
+              widget.dateSystem.monthOf(displayed) !=
+                  widget.dateSystem.monthOf(widget.today),
           onToday: widget.onToday,
           onMove: onMove,
         ),

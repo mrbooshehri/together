@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/shell_widgets.dart';
-import '../../domain/calendar_date_format.dart';
 import '../../design_system/design_system.dart';
-import '../../domain/jalali_calendar.dart';
 
 /// A focused index for the user's time and scheduling workflows.
 final class SchedulePage extends StatelessWidget {
@@ -15,27 +13,14 @@ final class SchedulePage extends StatelessWidget {
     required this.onAvailability,
     required this.onCalendarSources,
     this.selectedDate,
-    this.dateSystem = CalendarDateSystem.gregorian,
-    this.onAddOccasion,
   });
 
   final VoidCallback onBack;
-  final VoidCallback onOccasions;
+  final ValueChanged<DateTime?> onOccasions;
   final VoidCallback onReminders;
   final VoidCallback onAvailability;
   final VoidCallback onCalendarSources;
   final DateTime? selectedDate;
-  final CalendarDateSystem dateSystem;
-  final ValueChanged<DateTime>? onAddOccasion;
-
-  String _dateLabel(BuildContext context, DateTime date) {
-    final locale = Localizations.localeOf(context).toString();
-    return formatWeekdayDateInCalendar(
-      date,
-      system: dateSystem,
-      locale: locale,
-    );
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -53,20 +38,6 @@ final class SchedulePage extends StatelessWidget {
           TogetherSecondaryPageHeader(onBack: onBack),
           const SizedBox(height: TogetherSpacing.x24),
           Text('Schedule', style: Theme.of(context).textTheme.headlineLarge),
-          if (selectedDate != null && onAddOccasion != null) ...[
-            const SizedBox(height: TogetherSpacing.x24),
-            TogetherGroupedSection(
-              title: 'For ${_dateLabel(context, selectedDate!)}',
-              rows: [
-                TogetherGroupedRow.destination(
-                  key: const ValueKey('schedule-add-occasion'),
-                  title: 'Add an occasion',
-                  leading: const Icon(Icons.event_outlined),
-                  onTap: () => onAddOccasion!(selectedDate!),
-                ),
-              ],
-            ),
-          ],
           const SizedBox(height: TogetherSpacing.x24),
           TogetherGroupedSection(
             title: 'Scheduled moments',
@@ -75,7 +46,7 @@ final class SchedulePage extends StatelessWidget {
                 key: const ValueKey('schedule-occasions'),
                 title: 'Occasions',
                 leading: const Icon(Icons.celebration_outlined),
-                onTap: onOccasions,
+                onTap: () => onOccasions(selectedDate),
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-reminders'),

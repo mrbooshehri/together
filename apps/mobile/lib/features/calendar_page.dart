@@ -41,8 +41,7 @@ class CalendarPage extends StatefulWidget {
   });
   final VoidCallback onProfile;
   final void Function(DateTime, AgendaSession?)? onAgenda;
-  final void Function(DateTime selectedDate, CalendarDateSystem dateSystem)?
-  onSchedule;
+  final ValueChanged<DateTime>? onSchedule;
   final ValueChanged<CalendarDateSystem>? onGlobalDateSystemChanged;
   final CalendarDateSystem? initialDateSystem;
   final double bottomPadding;
@@ -60,14 +59,14 @@ class CalendarPageState extends State<CalendarPage>
   static final _maximumDate = DateTime(2035, 12, 31);
   static final _maximumDateExclusive = DateTime(2036);
 
-  late final DateTime today = (widget.clock ?? DateTime.now)();
-  late DateTime displayed = DateTime(today.year, today.month);
-  late DateTime selected = DateTime(today.year, today.month, today.day);
+  late DateTime today;
+  late DateTime displayed;
+  late DateTime selected;
+  Timer? _midnightRefresh;
   late final CalendarDateSystemStorage _dateSystemStorage =
       widget.calendarDateSystemStorage ??
       SharedPreferencesCalendarDateSystemStorage();
-  late CalendarDateSystem dateSystem =
-      widget.initialDateSystem ?? CalendarDateSystem.gregorian;
+  late CalendarDateSystem dateSystem;
   Future<void> _preferenceWrites = Future<void>.value();
   bool _preferenceChangeRequested = false;
   bool yearView = false;
@@ -89,7 +88,12 @@ class CalendarPageState extends State<CalendarPage>
   @override
   void initState() {
     super.initState();
+    dateSystem = widget.initialDateSystem ?? CalendarDateSystem.gregorian;
+    today = _readToday();
+    displayed = _periodStartForDate(dateSystem, today);
+    selected = today;
     WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnightRefresh();
     if (widget.onGlobalDateSystemChanged == null) {
       _restoreDateSystem();
     }
@@ -98,6 +102,11 @@ class CalendarPageState extends State<CalendarPage>
   @override
   void didUpdateWidget(covariant CalendarPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final nextToday = _readToday();
+    if (!DateUtils.isSameDay(today, nextToday)) {
+      _advanceCurrentDay(nextToday);
+    }
+    _scheduleMidnightRefresh();
     final next = widget.initialDateSystem;
     if (widget.onGlobalDateSystemChanged != null &&
         next != null &&
@@ -237,6 +246,7 @@ class CalendarPageState extends State<CalendarPage>
 
   @override
   void dispose() {
+    _midnightRefresh?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -244,22 +254,61 @@ class CalendarPageState extends State<CalendarPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
+    _refreshCurrentDay(refreshExternalCalendars: true);
+    _scheduleMidnightRefresh();
+  }
+
+  DateTime _readNow() => (widget.clock ?? DateTime.now)().toLocal();
+
+  DateTime _readToday() => DateUtils.dateOnly(_readNow());
+
+  void _advanceCurrentDay(DateTime nextToday) {
+    final wasFollowingToday = DateUtils.isSameDay(selected, today);
+    today = DateUtils.dateOnly(nextToday);
+    if (wasFollowingToday) {
+      selected = today;
+      displayed = _periodStartForDate(dateSystem, today);
+    }
+    _externalCalendarQueryKey = null;
+  }
+
+  void _refreshCurrentDay({bool refreshExternalCalendars = false}) {
+    final nextToday = _readToday();
+    final changed = !DateUtils.isSameDay(today, nextToday);
+    if (!changed && !refreshExternalCalendars) return;
     setState(() {
+      if (changed) _advanceCurrentDay(nextToday);
       // Device calendar access may have changed in Android Settings while
       // Together was paused. Drop the transient projection before rechecking.
-      _externalCalendarEvents = const [];
-      _externalCalendarQueryKey = null;
+      if (refreshExternalCalendars) {
+        _externalCalendarEvents = const [];
+        _externalCalendarQueryKey = null;
+      }
+    });
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightRefresh?.cancel();
+    final now = _readNow();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    final delay = nextMidnight.difference(now);
+    _midnightRefresh = Timer(delay.isNegative ? Duration.zero : delay, () {
+      if (!mounted) return;
+      _refreshCurrentDay();
+      _scheduleMidnightRefresh();
     });
   }
 
   void month(int delta) => _moveMonth(delta);
   void _goToToday() {
-    final now = (widget.clock ?? DateTime.now)();
+    final now = _readToday();
     setState(() {
-      selected = DateUtils.dateOnly(now);
+      today = now;
+      selected = now;
       displayed = _periodStartForDate(dateSystem, selected);
       _externalCalendarQueryKey = null;
     });
+    _scheduleMidnightRefresh();
   }
 
   void _showEvent(CalendarEvent event) {
@@ -379,7 +428,7 @@ class CalendarPageState extends State<CalendarPage>
               actionKey: const ValueKey('calendar-open-schedule'),
               onAction: widget.onSchedule == null
                   ? null
-                  : () => widget.onSchedule!.call(selected, dateSystem),
+                  : () => widget.onSchedule!.call(selected),
             ),
             if (_externalCalendarQueryFailed) ...[
               const SizedBox(height: 12),
@@ -536,6 +585,15 @@ class CalendarPageState extends State<CalendarPage>
               source.providerId == 'android-calendar-provider',
         )
         .toList(growable: false);
+    if (enabled.isEmpty) {
+      // Avoid scheduling a platform query when the user has no enabled
+      // external source. Clear any prior projection in this build so a
+      // disabled or revoked source cannot leave stale content on screen.
+      _externalCalendarEvents = const [];
+      _externalCalendarQueryFailed = false;
+      _externalCalendarQueryKey = 'no-enabled-external-sources';
+      return;
+    }
     final from = yearView
         ? _boundedPeriodStart(_yearStartFor(displayed, system))
         : _periodStartForDate(system, displayed);

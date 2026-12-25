@@ -61,7 +61,7 @@ class CalendarYearView extends StatelessWidget {
                 onPrevious: () => onYearChange(-1),
                 onNext: () => onYearChange(1),
                 showCurrentPeriodShortcut:
-                    year != current.year ||
+                    year != dateSystem.yearOf(current) ||
                     !DateUtils.isSameDay(selected, current),
                 currentPeriodLabel: 'Go to today',
                 onCurrentPeriod: onToday,

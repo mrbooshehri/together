@@ -16,6 +16,7 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/space/your_space_page.dart';
 import 'package:together/features/space/settings_pages.dart';
 import 'package:together/features/agenda/agenda_page.dart';
+import 'package:together/features/calendar_page.dart';
 import 'package:together/features/scheduling/occasions_page.dart';
 import 'package:together/features/scheduling/schedule_page.dart';
 import 'package:together/features/care/care_activity_adapter.dart';
@@ -900,8 +901,19 @@ void main() {
       ),
       selectedDate,
     );
+    expect(
+      DateUtils.isSameDay(
+        tester.widget<AgendaPage>(find.byType(AgendaPage)).clock!.call(),
+        application.clock(),
+      ),
+      isTrue,
+    );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(
+      tester.state<CalendarPageState>(find.byType(CalendarPage)).selected,
+      selectedDate,
+    );
     await tester.tap(find.byKey(const ValueKey('calendar-open-schedule')));
     await tester.pumpAndSettle();
     expect(
@@ -910,14 +922,19 @@ void main() {
       ),
       selectedDate,
     );
-    await tester.tap(find.byKey(const ValueKey('schedule-add-occasion')));
-    await tester.pumpAndSettle();
     expect(
-      DateUtils.dateOnly(
-        tester.widget<OccasionsPage>(find.byType(OccasionsPage)).initialDate!,
-      ),
-      selectedDate,
+      find.text('For ${DateFormat.yMMMMd().format(selectedDate)}'),
+      findsNothing,
     );
+    expect(find.byKey(const ValueKey('schedule-add-occasion')), findsNothing);
+    expect(find.byKey(const ValueKey('schedule-occasions')), findsOneWidget);
+    expect(find.text('Occasions'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('schedule-occasions')));
+    await tester.pumpAndSettle();
+    final occasionsPage = tester.widget<OccasionsPage>(
+      find.byType(OccasionsPage),
+    );
+    expect(DateUtils.dateOnly(occasionsPage.initialDate!), selectedDate);
     await tester.tap(find.byKey(const ValueKey('occasion-add-first')));
     await tester.pumpAndSettle();
     expect(find.text(DateFormat.yMMMMd().format(selectedDate)), findsOneWidget);
