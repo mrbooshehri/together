@@ -101,9 +101,8 @@ final class _DataManagementPageState extends ConsumerState<DataManagementPage> {
     final first = TextEditingController();
     final second = TextEditingController();
     try {
-      return await showDialog<String>(
-        context: context,
-        useRootNavigator: true,
+      return await showTogetherDialog<String>(
+        context,
         builder: (context) => StatefulBuilder(
           builder: (context, update) => AlertDialog(
             title: Text(confirm ? 'Protect your backup' : 'Unlock backup'),
@@ -184,9 +183,8 @@ final class _DataManagementPageState extends ConsumerState<DataManagementPage> {
   }
 
   Future<bool> _confirmReplacement(PortableBackupSummary summary) async =>
-      await showDialog<bool>(
-        context: context,
-        useRootNavigator: true,
+      await showTogetherDialog<bool>(
+        context,
         builder: (context) => AlertDialog(
           title: const Text('Replace personal records?'),
           content: SizedBox(
@@ -219,13 +217,11 @@ final class _DataManagementPageState extends ConsumerState<DataManagementPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.of(context, rootNavigator: true).pop(false),
+              onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () =>
-                  Navigator.of(context, rootNavigator: true).pop(true),
+              onPressed: () => Navigator.pop(context, true),
               child: const Text('Replace records'),
             ),
           ],

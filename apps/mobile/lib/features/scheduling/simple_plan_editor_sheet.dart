@@ -420,13 +420,13 @@ final class _SimplePlanEditorSheetState
   }
 
   Future<void> _chooseTime() async {
-    final selected = await showTimePicker(
-      context: Navigator.of(context, rootNavigator: true).context,
+    final selected = await showTogetherTimePicker(
+      context: context,
       initialTime: _time == null
           ? const TimeOfDay(hour: 12, minute: 0)
           : TimeOfDay(hour: _time!.hour, minute: _time!.minute),
-      useRootNavigator: true,
-      helpText: 'Select plan time',
+      title: 'Select plan time',
+      initialPrecision: TogetherTimePrecision.exact,
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -601,24 +601,15 @@ final class _SimplePlanEditorSheetState
       await _dismiss();
       return;
     }
-    final discard = await showTogetherDialog<bool>(
+    final discard = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard plan?'),
-        content: const Text('Your unsaved plan will be lost.'),
-        actions: [
-          TextButton(
-            key: const ValueKey('keep-simple-plan-editing'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            key: const ValueKey('discard-simple-plan'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+      title: 'Discard changes?',
+      description: 'Unsaved changes will be lost.',
+      safeLabel: 'Keep editing',
+      confirmLabel: 'Discard',
+      destructive: true,
+      safeActionKey: const ValueKey('keep-simple-plan-editing'),
+      confirmActionKey: const ValueKey('discard-simple-plan'),
     );
     if (discard == true && mounted) await _dismiss();
   }

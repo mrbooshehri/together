@@ -274,9 +274,11 @@ class _MessageReminderEditorSheetState
   );
 
   Future<void> _pickTime(BuildContext context) async {
-    final value = await showTimePicker(
+    final value = await showTogetherTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: _time.hour, minute: _time.minute),
+      title: 'Select reminder time',
+      initialPrecision: TogetherTimePrecision.exact,
     );
     if (value != null && mounted) {
       setState(() {
@@ -357,23 +359,14 @@ class _MessageReminderEditorSheetState
   Future<void> _requestClose() async {
     if (_saving) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard reminder changes?'),
-          content: const Text('Your unsaved schedule will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
       );
       if (discard != true) return;
     }

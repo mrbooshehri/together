@@ -104,22 +104,32 @@
 - [ ] T064 [7] Verify light/dark, overlays, compact widths, large text, keyboard, semantics and RTL with tests/runtime evidence. Full pixel review and manual TalkBack traversal remain unverified; `FLAG_SECURE` is preserved.
 - [x] T065 [7] Complete DD-01–DD-13, UX-001–UX-011 and DS-01–DS-12 evidence traceability and classify accepted, implemented/unverified, missing, gated and deferred scope; stop before security activation or public release.
 
-## D10.6.H — Modal Experience Review and Consolidation (supplemental; H1 only active)
+## D10.6.H — Modal Experience Review and Consolidation (supplemental)
 
 - [x] T066 [H1] Read-only scan all modal route APIs and feature call sites, assign stable surface IDs, record purpose, owner, presentation, body/action/state traits and source evidence in `modal-review.md`.
 - [x] T067 [H1] Compare common sheet, picker, dialog, editor/detail and high-consequence patterns; distinguish confirmed source differences from unverified visual hypotheses and retain accepted D10.6.B/G patterns.
 - [x] T068 [H1] Produce safe synthetic host-widget captures for representative shared modal families, provide the source-derived comparison board, classify historical references, and disclose host-font and installed-pixel limitations.
 - [x] T069 [H1] Propose reusable modal families and alternatives; provide a per-surface disposition and list owner decisions without selecting/implementing any pattern.
 - [x] T070 [H1] Update feature 014 and development records, verify documentation-only diff and preserve D10.7 unresolved Cycle/TalkBack/visual requirements.
-- [ ] T071 [H2] After owner review, create synthetic host-widget visual concepts or approved safe visual references for representative modal families; no app state, owner records or `FLAG_SECURE` changes.
-- [ ] T072 [H2] Obtain owner selection of any modal concepts and disposition for H-M15 before source changes.
-- [ ] T073 [H2] If authorized, specify bounded implementation tasks, dependencies, component contracts and acceptance tests; do not broaden D10.6.H into unapproved product redesign.
-- [ ] T074 [H2] Implement only owner-selected modal refinements, run focused regression/semantics/keyboard/theme tests and preserve accepted D10.6.A–G.
-- [ ] T075 [H2] Verify representative modal flows on the existing installed app where safely possible, document runtime/visual limitations and update the H acceptance matrix.
+- [x] T071 [H2] Reuse the accepted H1 synthetic comparison board plus the owner's detailed six-family visual/interaction contract; no duplicate concept board was needed or created.
+- [x] T072 [H2] Record the owner's selection of the six modal families and H-M15 as a root-centered confirmation dialog before source changes.
+- [x] T073 [H2] Specify bounded H3 implementation tasks, component contracts and acceptance tests; do not broaden D10.6.H into unapproved product redesign.
+- [x] T074 [H3] Implement shared root dialog/confirmation and animation-aware modal routes; migrate equivalent delete/discard confirmations and date/time pickers while preserving owner-specific consequences, typed results, staged selection, and accepted D10.6.A–G.
+- [x] T075 [H3] Add focused modal/confirmation and migrated-workflow regression coverage, run full suite, analysis, formatting and debug build; attempt safe managed-app hot reload and report unavailable direct UI/pixel verification without bypassing FLAG_SECURE.
+
+## D10.6.H3 implementation completion
+
+- [x] T136 [H3] Add one shared root-centered confirmation surface and typed safe/confirm result helper with semantic ordinary/destructive actions and reduced-motion handling.
+- [x] T137 [H3] Route date, time, date-range and time-interval pickers through the shared root-sheet helper without changing selection semantics.
+- [x] T138 [H3] Migrate routine delete and genuinely dirty discard confirmations; preserve high-consequence restore, Cycle and security explanations and non-confirmation multi-outcome workflows.
+- [x] T139 [H3] Reuse shared editor action footers in equivalent short occasion, reminder and Planning form editors while preserving validation/draft contracts.
+- [x] T140 [H3] Add single-container, action order, result, compact 2× text and responsive confirmation regression tests; update migrated-flow tests to the approved typed picker and confirmation semantics.
+- [x] T141 [H3] Run complete Flutter regression, analysis, maintained-source formatting, diff checks and normal debug build; record precise results and runtime/visual limits.
+- [x] T142 [H3] Add explicit H-M01–H-M42 dispositions and update design-system, acceptance and development handover records; stop with D10.7 open.
 
 ## Explicit stop point
 
-D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete at their recorded boundaries. D10.7 regression/build and traceability work is complete; runtime Cycle states, manual TalkBack and owner visual review remain unverified. D10.6.H H1 inventory/comparison is complete as documentation only; modal-specific current visual artifacts remain unverified. Stop before H2 selection/implementation; do not activate production gates or release.
+D10.2–D10.4 are owner-accepted at checkpoint 7d1926a. D10.5 is owner-approved. D10.6.A–G are complete, and the owner accepts the latest I5.G visual refinements. D10.6.H H1 is accepted; H2 is owner-approved and H3 implementation/focused verification is complete. D10.7 remains open for Cycle runtime states, manual TalkBack and integrated owner visual review. Do not activate production gates or release.
 
 ## D10.6.I — Product capability inventory and owner feedback
 

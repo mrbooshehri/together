@@ -84,27 +84,14 @@ class _CycleDetailsPageState extends State<CycleDetailsPage> {
     if (action == 'edit') {
       await _recordPeriod(existing: record);
     } else if (action == 'delete') {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete period record?'),
-          content: Text(
-            'Delete the record starting ${context.formatCalendarDate(record.start, locale: Localizations.localeOf(context).toString())}?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        title: 'Delete this period record?',
+        description:
+            'Remove the record starting ${context.formatCalendarDate(record.start, locale: Localizations.localeOf(context).toString())}?',
+        safeLabel: 'Keep record',
+        confirmLabel: 'Delete record',
+        destructive: true,
       );
       if (confirmed == true) {
         try {

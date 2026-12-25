@@ -537,24 +537,15 @@ class _MessageTreasuryEditorSheetState
   Future<void> _requestClose() async {
     if (_saving) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved message will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep writing'),
-            ),
-            TextButton(
-              key: const ValueKey('message-discard'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        confirmActionKey: const ValueKey('message-discard'),
       );
       if (discard != true) return;
     }

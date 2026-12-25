@@ -469,22 +469,13 @@ class _PlanBudgetPageState extends ConsumerState<PlanBudgetPage> {
           .value;
       if (budget != null) await _editExpense(budget, expense);
     } else if (action == _ExpenseAction.delete) {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete expense?'),
-          content: const Text('This expense record will be removed.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        title: 'Delete this expense?',
+        description: 'This expense record will be removed.',
+        safeLabel: 'Keep expense',
+        confirmLabel: 'Delete expense',
+        destructive: true,
       );
       if (confirmed == true) {
         try {
@@ -569,23 +560,14 @@ class _BudgetEditorSheetState extends State<_BudgetEditorSheet> {
     if (_busy) return;
     if (!save) {
       if (_isDirty) {
-        final discard = await showTogetherDialog<bool>(
+        final discard = await showTogetherConfirmation(
           context,
-          builder: (context) => AlertDialog(
-            title: const Text('Discard changes?'),
-            content: const Text('Your budget changes have not been saved.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep editing'),
-              ),
-              FilledButton(
-                key: const ValueKey('discard-budget-changes'),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Discard'),
-              ),
-            ],
-          ),
+          title: 'Discard changes?',
+          description: 'Unsaved changes will be lost.',
+          safeLabel: 'Keep editing',
+          confirmLabel: 'Discard',
+          destructive: true,
+          confirmActionKey: const ValueKey('discard-budget-changes'),
         );
         if (discard != true) return;
       }
@@ -661,24 +643,12 @@ class _BudgetEditorSheetState extends State<_BudgetEditorSheet> {
       },
       child: _SheetFrame(
         title: 'Budget settings',
-        footer: Row(
-          children: [
-            Expanded(
-              child: TogetherButton(
-                label: 'Cancel',
-                variant: TogetherButtonVariant.text,
-                onPressed: _busy ? null : () => _close(save: false),
-              ),
-            ),
-            const SizedBox(width: TogetherSpacing.x8),
-            Expanded(
-              child: TogetherButton(
-                label: 'Save budget',
-                loading: _busy,
-                onPressed: _busy ? null : () => _close(save: true),
-              ),
-            ),
-          ],
+        footer: TogetherEditorActionFooter(
+          secondaryLabel: 'Cancel',
+          onSecondary: () => _close(save: false),
+          primaryLabel: 'Save budget',
+          saving: _busy,
+          onPrimary: _busy ? null : () => _close(save: true),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -792,24 +762,13 @@ class _BudgetEditorSheetState extends State<_BudgetEditorSheet> {
       return;
     }
     if (_limit.text.trim().isNotEmpty) {
-      final clear = await showTogetherDialog<bool>(
+      final clear = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Change currency?'),
-          content: const Text(
-            'The current spending limit will be cleared. Amounts are never converted.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Clear and change'),
-            ),
-          ],
-        ),
+        title: 'Change currency?',
+        description: 'The current spending limit will be cleared. Amounts are never converted.',
+        safeLabel: 'Keep currency',
+        confirmLabel: 'Clear and change',
+        destructive: true,
       );
       if (clear != true) return;
     }
@@ -918,22 +877,13 @@ class _ExpenseEditorSheetState extends State<_ExpenseEditorSheet> {
     if (!save) {
       final dirty = _isDirty;
       if (dirty) {
-        final discard = await showTogetherDialog<bool>(
+        final discard = await showTogetherConfirmation(
           context,
-          builder: (context) => AlertDialog(
-            title: const Text('Discard changes?'),
-            content: const Text('Your unsaved expense details will be lost.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep editing'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Discard'),
-              ),
-            ],
-          ),
+          title: 'Discard changes?',
+          description: 'Unsaved changes will be lost.',
+          safeLabel: 'Keep editing',
+          confirmLabel: 'Discard',
+          destructive: true,
         );
         if (discard != true) return;
       }
@@ -1006,24 +956,12 @@ class _ExpenseEditorSheetState extends State<_ExpenseEditorSheet> {
     },
     child: _SheetFrame(
       title: widget.initial == null ? 'Add expense' : 'Edit expense',
-      footer: Row(
-        children: [
-          Expanded(
-            child: TogetherButton(
-              label: 'Cancel',
-              variant: TogetherButtonVariant.text,
-              onPressed: _busy ? null : () => _close(save: false),
-            ),
-          ),
-          const SizedBox(width: TogetherSpacing.x8),
-          Expanded(
-            child: TogetherButton(
-              label: 'Save',
-              loading: _busy,
-              onPressed: _busy ? null : () => _close(save: true),
-            ),
-          ),
-        ],
+      footer: TogetherEditorActionFooter(
+        secondaryLabel: 'Cancel',
+        onSecondary: () => _close(save: false),
+        primaryLabel: 'Save',
+        saving: _busy,
+        onPrimary: _busy ? null : () => _close(save: true),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1104,13 +1042,14 @@ class _ExpenseEditorSheetState extends State<_ExpenseEditorSheet> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final value = await showDatePicker(
+    final value = await showTogetherDatePicker(
       context: context,
       initialDate: _date == null
           ? now
           : DateTime(_date!.year, _date!.month, _date!.day),
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
+      purposeLabel: 'Select expense date',
     );
     if (value != null) {
       setState(() => _date = LocalDate(value.year, value.month, value.day));

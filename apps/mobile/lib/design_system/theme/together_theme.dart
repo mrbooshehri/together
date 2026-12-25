@@ -159,8 +159,10 @@ abstract final class TogetherTheme {
           successBackground: TogetherColors.successBackground,
           warning: TogetherColors.warning,
           warningBackground: TogetherColors.warningBackground,
-          error: TogetherColors.error,
-          errorBackground: TogetherColors.errorBackground,
+          error: dark ? scheme.onErrorContainer : TogetherColors.error,
+          errorBackground: dark
+              ? scheme.errorContainer
+              : TogetherColors.errorBackground,
           information: TogetherColors.information,
           informationBackground: TogetherColors.informationBackground,
         ),

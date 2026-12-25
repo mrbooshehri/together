@@ -734,11 +734,12 @@ final class AvailabilityPage extends ConsumerWidget {
   }
 
   Future<void> _addException(BuildContext context, WidgetRef ref) async {
-    final date = await showDatePicker(
+    final date = await showTogetherDatePicker(
       context: context,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
       initialDate: application.clock(),
+      purposeLabel: 'Select unavailable date',
     );
     if (date == null || !context.mounted) return;
     await ref
@@ -759,11 +760,12 @@ final class AvailabilityPage extends ConsumerWidget {
     WidgetRef ref,
     AvailabilityException item,
   ) async {
-    final date = await showDatePicker(
+    final date = await showTogetherDatePicker(
       context: context,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
       initialDate: DateTime(item.date.year, item.date.month, item.date.day),
+      purposeLabel: 'Select unavailable date',
     );
     if (date == null || !context.mounted) return;
     await ref
@@ -784,16 +786,17 @@ final class AvailabilityPage extends ConsumerWidget {
     WidgetRef ref, {
     KnownCommitment? editing,
   }) async {
-    final date = await showDatePicker(
+    final date = await showTogetherDatePicker(
       context: context,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
       initialDate: editing == null
           ? application.clock()
           : DateTime(editing.date.year, editing.date.month, editing.date.day),
+      purposeLabel: 'Select commitment date',
     );
     if (date == null || !context.mounted) return;
-    final start = await showTimePicker(
+    final start = await showTogetherTimePicker(
       context: context,
       initialTime: editing == null
           ? const TimeOfDay(hour: 9, minute: 0)
@@ -801,9 +804,10 @@ final class AvailabilityPage extends ConsumerWidget {
               hour: editing.startTime.hour,
               minute: editing.startTime.minute,
             ),
+      title: 'Select start time',
     );
     if (start == null || !context.mounted) return;
-    final end = await showTimePicker(
+    final end = await showTogetherTimePicker(
       context: context,
       initialTime: editing == null
           ? const TimeOfDay(hour: 10, minute: 0)
@@ -811,6 +815,7 @@ final class AvailabilityPage extends ConsumerWidget {
               hour: editing.endTime.hour,
               minute: editing.endTime.minute,
             ),
+      title: 'Select end time',
     );
     if (end == null || !context.mounted) return;
     final timezone = await showTogetherModal<String>(
@@ -1001,9 +1006,11 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
         ),
         TextButton(
           onPressed: () async {
-            final value = await showTimePicker(
+            final value = await showTogetherTimePicker(
               context: context,
               initialTime: _start,
+              title: 'Select start time',
+              initialPrecision: TogetherTimePrecision.exact,
             );
             if (value != null && mounted) setState(() => _start = value);
           },
@@ -1011,9 +1018,11 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
         ),
         TextButton(
           onPressed: () async {
-            final value = await showTimePicker(
+            final value = await showTogetherTimePicker(
               context: context,
               initialTime: _end,
+              title: 'Select end time',
+              initialPrecision: TogetherTimePrecision.exact,
             );
             if (value != null && mounted) setState(() => _end = value);
           },

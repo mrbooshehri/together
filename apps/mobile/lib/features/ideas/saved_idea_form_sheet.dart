@@ -318,25 +318,16 @@ class _SavedIdeaFormSheetState extends ConsumerState<SavedIdeaFormSheet> {
   Future<void> _requestClose() async {
     if (_saving) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved idea will be lost.'),
-          actions: [
-            TextButton(
-              key: const ValueKey('idea-keep-editing'),
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              key: const ValueKey('idea-discard'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        safeActionKey: const ValueKey('idea-keep-editing'),
+        confirmActionKey: const ValueKey('idea-discard'),
       );
       if (discard != true) return;
     }

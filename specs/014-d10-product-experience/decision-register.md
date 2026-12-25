@@ -33,4 +33,23 @@ The earlier four-root N1 dock, four-action global Quick Actions, Care hub with d
 
 ## Binding constraints
 
-Preserve canonical data ownership, offline-first/AI-free operation, user-authored actions, explicit consent and Cycle privacy, Calendar read-only defaults, mandatory application protections, `FLAG_SECURE`, session-only/production persistence gates, disabled normal notification delivery and all existing physical-device/security/release requirements. Use synthetic data only. Do not start D11 or H2–H3 without their separate boundary/approval.
+Preserve canonical data ownership, offline-first/AI-free operation, user-authored actions, explicit consent and Cycle privacy, Calendar read-only defaults, mandatory application protections, `FLAG_SECURE`, session-only/production persistence gates, disabled normal notification delivery and all existing physical-device/security/release requirements. Use synthetic data only. D10.6.H2–H3 are authorized by the owner decisions below; do not start D11.
+
+## D10.6.H2 — owner-approved modal design decisions (2026-12-25)
+
+The owner approved these modal families for implementation in D10.6.H3. They refine modal presentation and do not alter D10 navigation, canonical owners, data contracts, privacy policy or security gates.
+
+Implementation status: H3 uses a shared root confirmation component/helper, the existing root sheet helper for picker families, and the dispositions in `modal-review.md`. This status does not constitute installed-app visual acceptance or D10.7 closure.
+
+| ID | Normative decision |
+|---|---|
+| H-DD-01 | Action and simple option selection use compact rounded root sheets with task-specific headings, semantic interactive rows, concise support copy only where useful, and predictable dismissal. Simple selection may close before dispatch. |
+| H-DD-02 | Multi-selection remains staged and retains explicit Apply/Cancel semantics where already required. |
+| H-DD-03 | Short create/edit flows use the shared keyboard-aware sheet frame and responsive editor footer; existing validation, draft, Save, Cancel, Back and dirty-state contracts remain authoritative. Complex plan/goal work remains full-page. |
+| H-DD-04 | Short record detail uses identity-first hierarchy, meaningful metadata/content, contextual actions and separated destructive actions. Long/complex records remain on dedicated pages. |
+| H-DD-05 | Typed date/time controls share root-sheet framing while retaining calendar system, range, exact-entry, selection and cancellation semantics. No stored date or recurrence semantics change. |
+| H-DD-06 | Routine destructive and dirty-discard confirmation use one centered, content-driven root dialog with one backdrop, one rounded semantic surface and responsive accessible actions. Safe/cancel action is first. Ordinary confirmation is sage; destructive confirmation uses the existing theme-aware destructive palette. |
+| H-DD-07 | Dirty editors use “Discard changes?” / “Unsaved changes will be lost.” with “Keep editing” first and safe by default, then “Discard”. Pristine editors do not prompt. |
+| H-DD-08 | Delete confirmations name the record and explain actual consequences. Feature-specific consequences and stronger Cycle, data/backup, restore and security protections are preserved; they are not flattened into generic copy. |
+| H-DD-09 | Calendar source rediscovery confirmation (H-M15) is one root-centered confirmation dialog. Continue/Enable remains a user choice and never grants Android permission or bypasses its standard permission flow. |
+| H-DD-10 | Modal transitions use native Flutter motion with prompt interruption, immediate action feedback and reduced-motion behavior. Existing accepted dismiss rules are preserved unless the owner explicitly approved a change. |

@@ -345,24 +345,15 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
   }
 
   Future<void> _confirmDelete(SavedIdea idea) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete idea?'),
-        content: Text('Remove “${idea.title}” from Saved ideas?'),
-        actions: [
-          TextButton(
-            key: const ValueKey('idea-delete-cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const ValueKey('idea-delete-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      title: 'Delete this idea?',
+      description: 'Remove “${idea.title}” from Saved ideas?',
+      safeLabel: 'Keep idea',
+      confirmLabel: 'Delete idea',
+      destructive: true,
+      safeActionKey: const ValueKey('idea-delete-cancel'),
+      confirmActionKey: const ValueKey('idea-delete-confirm'),
     );
     if (!mounted || confirmed != true) return;
     try {

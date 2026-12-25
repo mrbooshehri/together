@@ -4,18 +4,8 @@ import "../design_system/design_system.dart";
 import "../l10n/app_localizations.dart";
 import "app_destinations.dart";
 
-export "../design_system/modal.dart" show showTogetherModal;
-
-Future<T?> showTogetherDialog<T>(
-  BuildContext context, {
-  required WidgetBuilder builder,
-  bool barrierDismissible = true,
-}) => showDialog<T>(
-  context: Navigator.of(context, rootNavigator: true).context,
-  useRootNavigator: true,
-  barrierDismissible: barrierDismissible,
-  builder: builder,
-);
+export "../design_system/modal.dart"
+    show showTogetherConfirmation, showTogetherDialog, showTogetherModal;
 
 abstract final class ShellTokens {
   static const actionLight = Color(0xFFA8C9AF);

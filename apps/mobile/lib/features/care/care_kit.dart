@@ -100,22 +100,13 @@ class _CareKitState extends State<CareKit> {
     if (action == 'edit') {
       await form(item);
     } else if (action == 'delete') {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete item?'),
-          content: Text('Remove ${item.name} from the care kit?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        title: 'Delete ${item.name}?',
+        description: 'Remove it from the care kit?',
+        safeLabel: 'Keep item',
+        confirmLabel: 'Delete item',
+        destructive: true,
       );
       if (confirmed == true) {
         try {
@@ -629,23 +620,14 @@ class _InventoryFormState extends State<_InventoryForm> {
 
   Future<void> leave([InventoryItem? result]) async {
     if (result == null && dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved changes will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
       );
       if (discard != true) return;
     }

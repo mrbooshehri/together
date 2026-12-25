@@ -768,24 +768,13 @@ class CalendarPageState extends State<CalendarPage>
         onReviewConfiguredSource: widget.sessions == null
             ? null
             : (source) async {
-                final enable = await showTogetherModal<bool>(
+                final enable = await showTogetherConfirmation(
                   context,
-                  (modalContext) => AlertDialog(
-                    title: const Text('Review calendar source'),
-                    content: Text(
+                  title: 'Review calendar source',
+                  description:
                       '“${source.displayName}” is available again. Enable it in Together?',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(modalContext).pop(false),
-                        child: const Text('Keep off'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.of(modalContext).pop(true),
-                        child: const Text('Enable'),
-                      ),
-                    ],
-                  ),
+                  safeLabel: 'Keep off',
+                  confirmLabel: 'Enable',
                 );
                 if (!context.mounted || enable == null) return;
                 try {

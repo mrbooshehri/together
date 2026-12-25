@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('idea-details-delete')));
     await tester.pumpAndSettle();
-    expect(find.text('Delete idea?'), findsOneWidget);
+    expect(find.text('Delete this idea?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('idea-delete-cancel')));
     await tester.pumpAndSettle();
     expect(application.savedIdeas.ideas, hasLength(1));

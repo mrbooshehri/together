@@ -144,8 +144,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('delete-cycle-record')));
     await tester.pumpAndSettle();
-    expect(find.text('Delete period record?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    expect(find.text('Delete this period record?'), findsOneWidget);
+    await tester.tap(find.text('Keep record'));
     await tester.pumpAndSettle();
 
     expect(cycleSession.records, hasLength(2));
@@ -164,7 +164,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('delete-cycle-record')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.text('Delete record'));
     await tester.pumpAndSettle();
 
     expect(cycleSession.records, hasLength(1));

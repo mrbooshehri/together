@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.6.I2–I4 owner-approved and normative; I5 implementation authorized A–G; D10.6.A–G/H1 evidence preserved; D10.7 remains open
+**Status**: D10.6.I2–I4 and latest I5.G visual refinements owner-approved; H2 modal families owner-approved; H3 implemented and focused-verified; D10.7 remains open
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing
@@ -191,7 +191,12 @@ As a user, I can move across representative product journeys with consistent nav
 - **H1-AC-004**: Confirmed inconsistencies, hypotheses and strengths are separated and prioritized. Previously accepted D10.6.B/G patterns are preserved and not reopened without a demonstrated defect.
 - **H1-AC-005**: Candidate reusable modal families, alternatives, per-surface dispositions and owner decisions are documented without selecting a final design or modifying source.
 - **H1-AC-006**: H1 leaves D10.7 Cycle runtime, TalkBack and owner visual acceptance requirements intact and preserves all D0–D9, security and production-gate boundaries.
-- **H2-AC-001**: Any later visual concept or implementation has explicit owner selection, focused tests and runtime evidence; unselected proposals are not treated as authorization.
+- **H2-AC-001**: The six modal families and H-M15 single root confirmation-dialog disposition are explicitly owner-approved before implementation; unselected behavior remains unchanged.
+- **H3-AC-001**: Shared route, sheet frame, selection, picker and confirmation components preserve root ownership, typed results, keyboard/safe-area behavior, draft/dirty contracts, theme and accessibility semantics; equivalent routes reuse them without duplicate domain behavior.
+- **H3-AC-002**: Ordinary confirmations use sage confirmation actions and neutral safe actions; destructive and dirty-discard confirmations use the theme-aware destructive palette, record-specific consequences, and Keep/Cancel first. Pristine forms do not ask to discard.
+- **H3-AC-003**: H-M01–H-M42 each receive an explicit migration disposition: shared family, compliant/preserved, deliberate exception, or blocked/deferred with reason. Sensitive Cycle, backup/restore and security safeguards remain intact.
+- **H3-AC-004**: Focused tests cover single-container routes, themes, responsive action layout, keyboard/validation, Back/Cancel/save/dirty state, staged Apply, date/time semantics and reduced motion. Full regression, analysis, maintained-source formatting, diff and debug build results are recorded.
+- **H3-AC-005**: Representative installed-app checks are performed where safe access exists. Host evidence, runtime interaction, screenshot/pixel evidence and owner visual acceptance are distinguished; no `FLAG_SECURE` bypass or owner-state changes occur.
 
 ### D10.6.I1 Capability inventory and owner feedback
 

@@ -289,7 +289,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('goal-delete')));
     await tester.pumpAndSettle();
     expect(application.goals.goals, hasLength(1));
-    expect(find.text('Delete goal?'), findsOneWidget);
+    expect(find.text('Delete this goal?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('goal-confirm-delete')));
     await tester.pumpAndSettle();
 

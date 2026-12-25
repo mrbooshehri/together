@@ -458,8 +458,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete item'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete item?'), findsOneWidget);
-    await tester.tap(find.text('Delete'));
+    expect(find.text('Delete Herbal tea?'), findsOneWidget);
+    await tester.tap(find.text('Delete item'));
     await tester.pumpAndSettle();
     expect(find.text('Herbal tea'), findsNothing);
     expect(tester.takeException(), isNull);

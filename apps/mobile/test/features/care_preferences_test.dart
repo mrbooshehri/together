@@ -106,8 +106,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete preference'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete preference?'), findsOneWidget);
-    await tester.tap(find.text('Delete'));
+    expect(find.text('Delete this preference?'), findsOneWidget);
+    await tester.tap(find.text('Delete preference'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing saved yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);

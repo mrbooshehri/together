@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G — Owner-approved Insights goal placement and unified period control refinements
+**Active package:** D10.6.H3 — Shared modal implementation and integrated acceptance
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -15,10 +15,10 @@
 **D10.6.E status:** Implemented and focused-tested; grouped navigation and Settings entry observed at runtime; full path traversal is deferred to D10.7
 **D10.6.F status:** Implemented, focused-tested and runtime-verified for Today → Agenda, Planning and Activity History/Insights navigation
 **D10.6.G status:** Implemented, focused-tested and runtime-verified at focused boundary
-**D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
+**D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; installed-app visual acceptance remains pending under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G refinements implemented and host-verified; UX-R10 owner-accepted; focused owner visual review of remaining corrections is pending
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G refinements implemented and host-verified; UX-R10 and latest G visual refinements are owner-accepted
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -75,7 +75,7 @@ The accepted Calendar period navigator is unchanged. No Reports redesign, H2–H
 | D10.6.F Today, Planning and Insights | **Pass, focused/runtime boundary** | Day-first Today order, focused Planning collection/empty state and summary-first Insights are implemented. Five focused suites pass 80 tests; analyzer is clean. Runtime verified Today → Agenda, Planning, Activity History and Insights with the dock only on roots. No synthetic data or preferences changed. |
 | D10.6.G Remaining feature experience consistency | **Pass, focused/runtime boundary** | Existing feature patterns and canonical ownership were reviewed; inconsistent two-action editor footers now use one equal-width, large-text responsive shared component. |
 | D10.7 Integrated acceptance | **In progress** | Full regression, analysis, formatting, build and integrated journey verification are underway. FLAG_SECURE limits screenshot-based visual acceptance. |
-| D10.6.H Modal experience review | **H1 complete at source/documentation/comparison boundary; installed visual acceptance remains open** | `modal-review.md` inventories stable IDs H-M01–H-M42, source-derived geometry/behavior, evidence confidence, reusable families and disposition. Four synthetic shared-widget captures are retained; Calendar dialog-in-sheet mismatch is recorded; D10.6.B/G improvements are preserved. H2 selection/implementation is not started. |
+| D10.6.H Modal experience review | **H1 accepted; H2 owner-approved; H3 implemented/focused-verified** | `modal-review.md` retains H-M01–H-M42 and a superseding H3 disposition for each surface. Shared root dialogs, animation-aware modal routes, typed pickers and applicable editor/confirmation migrations are implemented. Direct installed-app UI/pixel checks remain unavailable; owner visual acceptance remains pending under D10.7. |
 
 ## D10.6.H H1 acceptance criteria
 
@@ -89,9 +89,22 @@ The accepted Calendar period navigator is unchanged. No Reports redesign, H2–H
 | H1-AC-006 Proposed reusable families and alternatives | **Pass, proposal only** | Six candidate modal families and compact-vs-context/full-page tradeoffs are documented; nothing is selected. |
 | H1-AC-007 Owner boundary and runtime protection | **Pass** | H2 selection and all source changes remain unstarted; D10.7 Cycle, TalkBack and owner visual acceptance remain outstanding; no app/runtime/owner-state mutations occurred. |
 
-## D10.6.H inventory summary
+## D10.6.H H1 inventory summary (historical snapshot)
 
-H1 found **42 stable modal surface groups**, including shared selection/picker families and feature-owned variants. Four safe synthetic host-widget renderings now provide a visual comparison of representative shared families. One source-confirmed interaction mismatch needs owner/concept disposition: Calendar source enable confirmation currently builds an `AlertDialog` inside a root bottom-sheet route (H-M15). Other feature-specific differences remain source/test-described pending safe renderings. No modal redesign has been owner-selected.
+H1 found **42 stable modal surface groups**, including shared selection/picker families and feature-owned variants. Four safe synthetic host-widget renderings provide a visual comparison of representative shared families. At H1, source evidence identified Calendar source confirmation as an `AlertDialog` inside a root bottom-sheet route (H-M15). H2 subsequently approved one centered root confirmation, which H3 implemented. See the H3 disposition supplement in `modal-review.md`; that section supersedes H1's proposed/then-current dispositions.
+
+## D10.6.H2 owner approval and H3 implementation acceptance
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| H2-AC-001 Six modal families and H-M15 root-centered confirmation approved before implementation | **Pass, owner decision** | Approved in the current owner instruction and recorded in `decision-register.md`; complex/sustained work stays full pages. |
+| H3-AC-001 Shared modal infrastructure preserves root ownership, typed results, keyboard/safe area, theme, draft and selection contracts | **Pass, source and focused tests** | `showTogetherModal<T>`, `showTogetherDialog<T>`, `showTogetherConfirmation` and the existing shared typed selectors/pickers are reused. Focused modal tests cover a single Dialog surface and typed safe/confirm result; migrated feature suites cover existing owners and workflow state. |
+| H3-AC-002 Ordinary/destructive/dirty confirmations use approved hierarchy and truthful consequence copy | **Pass, source and focused tests** | Neutral safe action precedes confirmation; sage primary and semantic destructive variants use shared components. Dirty prompts are gated by feature dirty state and use the approved copy. Per-record consequences remain in call sites. |
+| H3-AC-003 Every H-M01–H-M42 has an explicit migration or exception disposition | **Pass, source inventory reconciliation** | The H3 table in `modal-review.md` maps each ID exactly once to migrated, compliant/preserved, retired by I5, deliberate exception or corrected. High-consequence Data/Cycle cases and showcase fixture remain distinct. |
+| H3-AC-004 Focused behavior, reduced motion, full suite, analysis, format, diff and build checks | **Pass, automated** | Modal component tests cover single surface, safe-first geometry, 48 dp actions, ordinary/destructive semantics, compact width/2× text and reduced-motion preference. Migrated-flow tests cover picker actions and dirty/dismiss behavior. Complete suite: **964 passed, 0 failed** after the reduced-motion test was added. Analyzer clean; maintained-source `dart format --output=none --set-exit-if-changed lib test`: **262 files, 0 changes**; `git diff --check` clean; normal debug APK build succeeded. |
+| H3-AC-005 Representative installed app interaction and visual acceptance | **Partially verified / owner review pending** | Managed Flutter hot reload succeeded and runtime error query was clear. CUA inventory exposed no application windows; DTD Flutter Driver is not enabled. No route interaction or pixel capture is claimed. `FLAG_SECURE` remains enabled. D10.7 owner visual review, TalkBack and Cycle runtime states remain open. |
+
+**H3 result:** Shared modal behavior and applicable migrations are implemented and automated verification passes. This does not constitute installed-app visual acceptance or D10.7 completion. Production persistence and normal notification delivery remain gated; no emulator or owner state was changed.
 
 ## D10.2 acceptance criteria
 

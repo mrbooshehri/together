@@ -226,7 +226,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('cancel-action')));
     await tester.pumpAndSettle();
-    expect(find.text('Discard action?'), findsOneWidget);
+    expect(find.text('Discard changes?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('keep-action-editing')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Discard action?'), findsOneWidget);
+    expect(find.text('Discard changes?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('discard-action')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);

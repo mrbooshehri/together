@@ -141,7 +141,7 @@ void main() {
     await tester.tap(find.text('Mark complete'));
     await tester.pumpAndSettle();
     expect(find.text('Complete this plan?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Keep plan'));
+    await tester.tap(find.byKey(const ValueKey('confirmation-safe-action')));
     await tester.pumpAndSettle();
     expect(
       (await application.scheduling.findPlan(planId))?.status,
@@ -737,7 +737,7 @@ void main() {
       await tester.tap(find.text('Delete plan'));
       await tester.pumpAndSettle();
       expect(find.text('Delete this plan?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Keep plan'));
+      await tester.tap(find.byKey(const ValueKey('confirmation-safe-action')));
       await tester.pumpAndSettle();
       expect(await application.scheduling.findPlan(planId), isNotNull);
 
@@ -745,7 +745,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete plan'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete plan'));
+      await tester.tap(
+        find.byKey(const ValueKey('confirmation-primary-action')),
+      );
       await tester.pumpAndSettle();
       expect(await application.scheduling.findPlan(planId), isNull);
     },

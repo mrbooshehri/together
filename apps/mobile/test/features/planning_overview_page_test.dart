@@ -334,7 +334,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('special-plan-cancel')));
     await tester.pumpAndSettle();
-    expect(find.text('Discard special plan?'), findsOneWidget);
+    expect(find.text('Discard changes?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('keep-special-plan-editing')));
     await tester.pumpAndSettle();
     expect(find.text('Unsaved celebration'), findsOneWidget);
@@ -948,7 +948,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('simple-plan-time')));
     await tester.tap(find.byKey(const ValueKey('simple-plan-time')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('simple-plan-save')));
     await tester.pumpAndSettle();
@@ -981,7 +981,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('simple-plan-cancel')));
     await tester.pumpAndSettle();
-    expect(find.text('Discard plan?'), findsOneWidget);
+    expect(find.text('Discard changes?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('keep-simple-plan-editing')));
     await tester.pumpAndSettle();
     expect(find.text('Unsaved walk'), findsOneWidget);

@@ -1,5 +1,11 @@
 # Together Handover
 
+## Current checkpoint — D10.6.H3 shared modal implementation — 2026-12-25
+
+H2's six owner-approved modal families are implemented. The shared `showTogetherDialog<T>`/`showTogetherConfirmation` components provide a centered single-surface confirmation with typed result, safe-first ordering, ordinary sage or semantic destructive styling, responsive actions and reduced-motion behavior. `showTogetherModal<T>` routes short sheets through the root navigator and disables route motion when platform animation is disabled. Shared date/date-range/time/time-interval pickers use that route. Applicable delete/discard flows and equivalent short editor footers were migrated while preserving domain-specific messages, validation/drafts, selection staging, Calendar permission consent, external event read-only behavior, Cycle privacy, and backup/restore consequence explanations. The H-M01 global action sheet is retired by I5's no-global-FAB architecture. H-M01–H-M42 dispositions are itemized in `specs/014-d10-product-experience/modal-review.md`.
+
+Verification: full Flutter suite **964 passed / 0 failed**; modal component tests **4 passed**; `flutter analyze` reports no issues; maintained-source format check reports **262 files / 0 changed**; `git diff --check` passes; normal Together debug APK build succeeds. Managed-app hot reload succeeded and runtime errors were clear. CUA enumerated no app windows; Flutter Driver is not enabled for this running app. This execution therefore claims no installed-app modal taps or pixel review. `FLAG_SECURE` stayed enabled and no owner data, preference or permission was touched. H3 is source/focused-verified; installed visual acceptance is still required under D10.7, which also remains open for Cycle sensitive runtime states and TalkBack. Production persistence and normal notification delivery remain gated. Do not start D11.
+
 ## Current checkpoint — D10.6.I5.G Insights goal and period refinement — owner visual review pending — 2026-12-25
 
 At `6024b5f`, this bounded follow-up removes empty-goal setup/action UI from Insights, retains data-backed aggregate-only goal progress with its contextual Goals action, and combines the period selector, label and existing recessed navigator into one responsive card. The Calendar navigator and canonical goal/date owners are unchanged.

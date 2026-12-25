@@ -210,3 +210,56 @@ No routine action or security permission is requested. Any future D10.6.H implem
 - [x] Current synthetic host renderings of shared short sheet, selection, date-picker and dialog families saved in `docs/design/screenshots/d10h-modal-board/`; their test-font label limitation is explicit. Current installed-app pixels remain unverified under `FLAG_SECURE`.
 - [x] Propose reusable families, alternatives, per-surface disposition and owner review questions.
 - [x] Keep application source unchanged and preserve D10.7 unresolved acceptance requirements.
+
+## H2 approval and H3 implementation disposition
+
+The owner approved these families before H3 source changes: compact action/option selection sheets; keyboard-safe short create/edit sheets; short record-detail sheets; configuration/multi-selection sheets; shared date/time pickers; centered consequential confirmation dialogs. Complex editors and sustained workflows stay full pages. H-M15 uses one root-centered confirmation route, not a dialog nested in a bottom-sheet route. This section supersedes H1's proposed/then-current dispositions above and maps every stable ID exactly once to its implementation status.
+
+| ID | H3 disposition | Evidence / boundary |
+|---|---|---|
+| H-M01 | **Retired by newer I5 architecture** | Former global Quick Actions surface was removed by the approved five-root/no-global-FAB architecture; contextual creation replacements remain. |
+| H-M02 | **Already compliant and preserved** | Profile/Your Space selection retains the shared root-sheet frame and route behavior. |
+| H-M03 | **Retired entry; capability preserved contextually** | “Remember something” is no longer a global action; About her record creation remains under its canonical owner. |
+| H-M04 | **Already compliant and preserved** | Recorded Action capture/correction remains a focused root sheet with its domain-owned save and dirty-draft behavior. |
+| H-M05 | **Already compliant and preserved** | Shared single-selection sheet keeps provisional selection, optional search/validation and typed return. |
+| H-M06 | **Already compliant and preserved** | Shared multi-selection retains staged selection and explicit Apply/Cancel. |
+| H-M07 | **Migrated to shared family** | Date picker now uses the common root-sheet helper; selected calendar, bounds, shortcuts and typed date result are unchanged. |
+| H-M08 | **Migrated to shared family** | Date-range picker uses the common root-sheet route and retains Apply/Cancel and range semantics. |
+| H-M09 | **Migrated to shared family** | Time picker uses the common root-sheet route and retains precision/exact-entry behavior. |
+| H-M10 | **Migrated to shared family** | Time-interval picker uses the shared root-sheet helper and retains overnight/interval semantics. |
+| H-M11 | **Already compliant and preserved** | Calendar event details remain a content-first sheet; external event read-only boundaries remain owner-specific. |
+| H-M12 | **Already compliant and preserved** | Calendar event/occasion create/edit handoff remains canonical and typed. |
+| H-M13 | **Already compliant and preserved** | Calendar Settings keeps its focused configuration sheet and existing preference/source owners. |
+| H-M14 | **Already compliant and preserved** | Calendar source list keeps explicit source selection and the existing permission workflow. |
+| H-M15 | **Corrected to shared centered confirmation** | One root `Dialog` replaces `AlertDialog` content nested inside a bottom sheet. “Enable” remains explicit consent and does not request or grant Android permission. |
+| H-M16 | **Already compliant and preserved** | Agenda detail remains a feature-owned event detail surface. |
+| H-M17 | **Already compliant and preserved** | Today explanations remain short contextual sheets; no action is inferred or logged. |
+| H-M18 | **Already compliant and preserved** | Planning filter retains staged filters and collection ownership. |
+| H-M19 | **Already compliant and preserved** | Plan type selection and editor remain a sequential, origin-aware choice and create flow. |
+| H-M20 | **Already compliant and preserved** | Simple Plan retains its short editor sheet, shared footer, typed pickers and dirty confirmation. |
+| H-M21 | **Already compliant and preserved** | Special Plan remains a full-page sustained workspace with shared footer/pickers and dirty confirmation. |
+| H-M22 | **Migrated to shared family** | General reminder editors retain their owner and occurrence semantics while using shared typed picker routes and footer where equivalent. |
+| H-M23 | **Migrated to shared family** | Occasion editor remains a keyboard-safe short sheet; discard and occasion deletion use shared confirmations with the linked-plan consequence retained. |
+| H-M24 | **Migrated to shared family** | Saved Idea editor uses shared footer/dirty confirmation; category and owner-specific inputs remain. |
+| H-M25 | **Migrated to shared family** | Saved Idea detail stays content-first; deletion uses the shared destructive confirmation. |
+| H-M26 | **Deliberate feature-specific exceptions** | Message create/edit/detail remain canonical. Delete and dirty discard use shared confirmations; Mark-sent/Undo and Archive remain bespoke multi-outcome choices rather than false binary confirmations. |
+| H-M27 | **Migrated to shared family** | MessageReminder keeps message ownership/content privacy and typed pickers; dirty discard and cancel/delete safeguards use shared confirmation framing. |
+| H-M28 | **Migrated to shared family** | About her detail, deletion and dirty edit use shared confirmation while record/category ownership stays unchanged. |
+| H-M29 | **Migrated to shared family** | Availability date/time/date-range pickers use shared routes; timezone selection stays a typed feature-specific option sheet. |
+| H-M30 | **Deliberate high-consequence exception** | Backup passphrase and replacement dialogs use the shared root route and reduced-motion behavior but preserve their scrollable, security-specific AlertDialog content and complete consequence text. |
+| H-M31 | **Deliberate feature-specific exception** | Care Kit quantity entry remains a typed numeric dialog; routine item deletion and dirty discard use shared confirmations; item detail/editor remain feature-owned. |
+| H-M32 | **Migrated to shared family** | Care Activity delete is a single centered root confirmation; the old sheet wrapper is no longer used. Activity form/detail ownership and editor contract remain. |
+| H-M33 | **Migrated to shared family** | Care preference delete and dirty discard use shared confirmations with preference-specific wording. |
+| H-M34 | **Deliberate sensitive-workflow exception** | Cycle consent withdrawal and independent deletion use shared centered framing only where the full Cycle-specific privacy consequence remains; Cycle runtime state acceptance stays open in D10.7. |
+| H-M35 | **Migrated to shared family** | Recorded Action destructive and dirty-discard confirmation use shared framing; correction, effective-action calculations and date semantics remain. |
+| H-M36 | **Migrated to shared family** | Goal delete and dirty discard use shared confirmations; goal creation/edit remains a full-page management workflow. |
+| H-M37 | **Deliberate feature-specific exception** | Plan leave/transition/delete confirmation uses shared destructive framing where binary; inspiration/task detail and route choices remain owner-specific and preserve canonical links. |
+| H-M38 | **Migrated to shared family** | Task delete/discard uses shared confirmations; typed date/time selection and task editor/detail content remain. |
+| H-M39 | **Migrated to shared family** | Milestone delete/discard uses shared confirmations; dependency and uncompleted-milestone consequences remain explicit. |
+| H-M40 | **Migrated to shared family** | Expense deletion, clear-budget and dirty-discard confirmations use shared framing; currency and exact budget semantics remain. |
+| H-M41 | **Already compliant and preserved** | Plan timeline detail remains a short contextual read-only surface. |
+| H-M42 | **Deliberate development-only exception** | Raw showcase AlertDialog/selection samples remain clearly non-production fixtures; they are not application workflows. |
+
+### H3 evidence boundary
+
+Focused modal and migrated-flow tests passed. The full suite, analyzer, maintained-source format check, diff check and debug build results are recorded in `acceptance-status.md`. Managed Flutter hot reload and runtime error query succeeded. This session exposes no usable emulator UI window and `flutter_driver` is not enabled for the running app; consequently H3 does not claim installed-app interaction or pixel acceptance. `FLAG_SECURE` was not changed and no owner data, permission or preference was modified. Host/widget tests establish component behavior, not installed-app visual acceptance. H2/H3 do not close D10.7.

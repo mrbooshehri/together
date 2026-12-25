@@ -155,13 +155,18 @@ class _CareActivitiesPageState extends ConsumerState<CareActivitiesPage> {
         await _showActivityForm(duplicateDraft: activity);
         return;
       case 'delete':
-        final confirmed = await showTogetherModal<bool>(
+        final strings = AppLocalizations.of(context)!;
+        final confirmed = await showTogetherConfirmation(
           context,
-          (_) => CareActivityDeleteConfirmationSheet(
-            activityName: activity.name,
-            generalLibrary:
-                widget.presentation == ActivityLibraryPresentation.general,
-          ),
+          title: strings.careActivityDeleteTitle,
+          description:
+              widget.presentation == ActivityLibraryPresentation.general
+              ? strings.generalActivityDeleteDescription(activity.name)
+              : strings.careActivityDeleteDescription(activity.name),
+          safeLabel: strings.careActivityCancel,
+          confirmLabel: strings.careActivityDelete,
+          destructive: true,
+          confirmActionKey: const ValueKey('activity-delete-confirm'),
         );
         if (confirmed == true && mounted) {
           try {

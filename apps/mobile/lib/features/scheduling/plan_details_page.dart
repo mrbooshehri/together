@@ -1316,34 +1316,24 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     String action,
   ) async {
     if (action == 'complete' || action == 'cancel' || action == 'reopen') {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(switch (action) {
-            'complete' => 'Complete this plan?',
-            'cancel' => 'Cancel this plan?',
-            _ => 'Reopen this plan?',
-          }),
-          content: Text(switch (action) {
-            'complete' => 'Mark the plan complete only if it has happened.',
-            'cancel' => 'The plan will remain in your collection as cancelled.',
-            _ => 'The plan will return to Planned. Previous tasks will stay as they are.',
-          }),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Keep plan'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(switch (action) {
-                'complete' => 'Complete plan',
-                'cancel' => 'Cancel plan',
-                _ => 'Reopen plan',
-              }),
-            ),
-          ],
-        ),
+        title: switch (action) {
+          'complete' => 'Complete this plan?',
+          'cancel' => 'Cancel this plan?',
+          _ => 'Reopen this plan?',
+        },
+        description: switch (action) {
+          'complete' => 'Mark the plan complete only if it has happened.',
+          'cancel' => 'The plan will remain in your collection as cancelled.',
+          _ => 'The plan will return to Planned. Previous tasks will stay as they are.',
+        },
+        safeLabel: 'Keep plan',
+        confirmLabel: switch (action) {
+          'complete' => 'Complete plan',
+          'cancel' => 'Cancel plan',
+          _ => 'Reopen plan',
+        },
       );
       if (confirmed != true || !mounted) return;
     }
@@ -1448,24 +1438,13 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
   }
 
   Future<void> _delete(MomentPlan plan) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this plan?'),
-        content: const Text(
-          'The plan and its preparation records will be deleted. Recorded actions will remain.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep plan'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete plan'),
-          ),
-        ],
-      ),
+      title: 'Delete this plan?',
+      description: 'The plan and its preparation records will be deleted. Recorded actions will remain.',
+      safeLabel: 'Keep plan',
+      confirmLabel: 'Delete plan',
+      destructive: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() {

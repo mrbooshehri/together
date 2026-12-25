@@ -1,5 +1,11 @@
 # Together development progress
 
+## D10.6.H3 — Shared modal implementation — 2026-12-25
+
+Implemented the owner-approved six modal families and H-M15's single root-centered confirmation. Together now has typed root dialog and confirmation helpers; the existing shared bottom-sheet helper handles reduced-motion requests. Existing date, date-range, time and time-interval pickers use the shared root route. Equivalent routine delete and dirty-discard confirmations use the centered component with safe-first ordering and feature-specific consequence text. Short editor footers and feature-owned drafts/validation remain intact. Backup/restore, Cycle/security, numeric quantity and multi-outcome message workflows retain their deliberate detailed or typed surfaces. H-M01's global action sheet is retired under the accepted no-global-FAB architecture.
+
+Verification: complete Flutter suite **964 passed, 0 failed**; focused modal suite **4 passed**; `flutter analyze` clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked 262 files with 0 changes; `git diff --check` clean; normal `flutter build apk --debug --flavor together` succeeded. Managed Flutter hot reload succeeded and `get_runtime_errors` returned none. CUA app inventory returned `apps: []`; the running app has no Flutter Driver extension, so installed-app tap/pixel acceptance is unavailable. No screenshot was captured, `FLAG_SECURE` was not changed and no emulator data/settings/permissions were touched. Owner visual acceptance remains pending under D10.7, along with manual TalkBack and Cycle runtime states. H2–H3 do not close D10.7. Production persistence and normal notification delivery remain gated; D11 remains unauthorized.
+
 ## D10.6.I5.G — Insights goal and period-control refinement — 2026-12-25
 
 Insights no longer offers an unanchored goal-management shortcut or an empty goal section when the canonical collection has no records. Existing goal data still produces aggregate-only progress and its contextual Planning → Goals action; unavailable progress remains distinct from measured zero. The Insights period selector, concise selected-calendar period label and existing recessed navigator now share one card. Gregorian/Jalali same-year weeks show a date range plus year; cross-year weeks retain endpoint years. Calendar's navigator is unchanged.

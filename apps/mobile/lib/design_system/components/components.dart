@@ -1358,7 +1358,7 @@ class TogetherButton extends StatelessWidget {
         child: child,
       ),
       TogetherButtonVariant.destructive => FilledButton(
-        style: filled(TogetherColors.errorBackground, TogetherColors.error),
+        style: filled(palette.errorBackground, palette.error),
         onPressed: enabled,
         child: child,
       ),
@@ -1407,7 +1407,7 @@ class TogetherIconButton extends StatelessWidget {
     final background =
         backgroundColor ??
         (destructive
-            ? TogetherColors.errorBackground
+            ? palette.errorBackground
             : primary
             ? TogetherColors.sage
             : theme.brightness == Brightness.dark

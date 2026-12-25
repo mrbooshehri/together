@@ -798,23 +798,14 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
     WidgetRef ref,
     PersonalGoal goal,
   ) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete goal?'),
-        content: Text('“${goal.title}” will be removed from your goals.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('goal-confirm-delete'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      title: 'Delete this goal?',
+      description: '“${goal.title}” will be removed from your goals.',
+      safeLabel: 'Keep goal',
+      confirmLabel: 'Delete goal',
+      destructive: true,
+      confirmActionKey: const ValueKey('goal-confirm-delete'),
     );
     if (confirmed != true) return;
     try {
@@ -1166,25 +1157,16 @@ class _PersonalGoalFormSheetState
   Future<void> _requestClose() async {
     if (_saving) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved changes will be lost.'),
-          actions: [
-            TextButton(
-              key: const ValueKey('goal-keep-editing'),
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              key: const ValueKey('goal-discard'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        safeActionKey: const ValueKey('goal-keep-editing'),
+        confirmActionKey: const ValueKey('goal-discard'),
       );
       if (discard != true) return;
     }

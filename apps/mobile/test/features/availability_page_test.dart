@@ -132,7 +132,7 @@ void main() {
 
     await tester.tap(find.text('Add unavailable day'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Unavailable'), findsOneWidget);
     values = await app.scheduling.watchAvailability().first;
@@ -142,7 +142,7 @@ void main() {
     await tester.tap(find.byTooltip('Edit exception'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('18'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.exceptions, hasLength(1));
@@ -159,11 +159,11 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Edit commitment'));
     await tester.tap(find.byTooltip('Edit commitment'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Asia/Tehran');
     await tester.tap(find.text('Update commitment'));

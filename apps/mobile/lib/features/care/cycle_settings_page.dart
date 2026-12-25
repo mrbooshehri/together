@@ -92,28 +92,14 @@ class _CycleSettingsPageState extends State<CycleSettingsPage> {
   Future<void> _deleteHistory() async {
     final hideRecordExistence = widget.session.hidden || !_trackingEnabled;
     if (widget.session.records.isEmpty && !hideRecordExistence) return;
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete cycle history?'),
-        content: Text(
+      title: 'Delete cycle history?',
+      description:
           '${hideRecordExistence ? 'Any' : 'All'} recorded period dates and notes will be removed. Your tracking agreement, estimate preference, preparation window, Care kit and preferences will remain unchanged. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete history'),
-          ),
-        ],
-      ),
+      safeLabel: 'Keep history',
+      confirmLabel: 'Delete history',
+      destructive: true,
     );
     if (!mounted || confirmed != true) return;
     try {

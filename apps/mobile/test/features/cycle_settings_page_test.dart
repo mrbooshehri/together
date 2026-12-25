@@ -348,7 +348,7 @@ void main() {
       await tester.tap(deleteAction);
       await tester.pumpAndSettle();
       expect(find.text('Delete cycle history?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('Keep history'));
       await tester.pumpAndSettle();
       expect(session.records, hasLength(2));
       expect(session.records.first.notes, 'Completed fictional record note.');
@@ -410,7 +410,7 @@ void main() {
         findsOneWidget,
         reason: label,
       );
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('Keep history'));
       await tester.pumpAndSettle();
 
       expect(session.records, isEmpty, reason: label);

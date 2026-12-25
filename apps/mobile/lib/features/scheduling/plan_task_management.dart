@@ -661,25 +661,14 @@ class _PlanTaskManagementSectionState
   }
 
   Future<void> _delete(PlanStep task) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this task?'),
-        content: const Text(
-          'This task will be removed from the preparation list.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep task'),
-          ),
-          FilledButton(
-            key: const ValueKey('confirm-delete-plan-task'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete task'),
-          ),
-        ],
-      ),
+      title: 'Delete this task?',
+      description: 'This task will be removed from the preparation list.',
+      safeLabel: 'Keep task',
+      confirmLabel: 'Delete task',
+      destructive: true,
+      confirmActionKey: const ValueKey('confirm-delete-plan-task'),
     );
     if (confirmed != true || !mounted) return;
     await _mutate(
@@ -1252,22 +1241,13 @@ class _PlanStepMilestonesSheetState
   Future<void> _requestClose() async {
     if (_saving || !mounted) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard link changes?'),
-          content: const Text('Your unsaved milestone links will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
       );
       if (discard != true || !mounted) return;
     }
@@ -1595,28 +1575,15 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
                             ),
                             const SizedBox(height: TogetherSpacing.x8),
                           ],
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TogetherButton(
-                                  label: 'Cancel',
-                                  variant: TogetherButtonVariant.outlined,
-                                  onPressed: _saving ? null : _requestClose,
-                                ),
-                              ),
-                              const SizedBox(width: TogetherSpacing.x12),
-                              Expanded(
-                                child: TogetherButton(
-                                  key: const ValueKey('save-plan-task'),
-                                  label: 'Save task',
-                                  loading: _saving,
-                                  onPressed:
-                                      _saving || !_prerequisitesInitialized
-                                      ? null
-                                      : _save,
-                                ),
-                              ),
-                            ],
+                          TogetherEditorActionFooter(
+                            secondaryLabel: 'Cancel',
+                            onSecondary: _requestClose,
+                            primaryKey: const ValueKey('save-plan-task'),
+                            primaryLabel: 'Save task',
+                            saving: _saving,
+                            onPrimary: _saving || !_prerequisitesInitialized
+                                ? null
+                                : _save,
                           ),
                         ],
                       ),
@@ -1809,23 +1776,14 @@ class _PlanTaskEditorSheetState extends ConsumerState<PlanTaskEditorSheet> {
   Future<void> _requestClose() async {
     if (_saving || !mounted) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard task changes?'),
-          content: const Text('Your unsaved task changes will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
       );
       if (discard != true || !mounted) return;
     }

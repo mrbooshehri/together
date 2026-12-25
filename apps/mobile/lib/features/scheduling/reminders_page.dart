@@ -799,13 +799,11 @@ final class _OccasionReminderEditorState
           },
         ),
         const SizedBox(height: 16),
-        TextButton(
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-          child: const Text('Cancel'),
-        ),
-        TogetherButton(
-          label: widget.isEditing ? 'Update reminder' : 'Save reminder',
-          onPressed: () {
+        TogetherEditorActionFooter(
+          secondaryLabel: 'Cancel',
+          onSecondary: () => Navigator.of(context, rootNavigator: true).pop(),
+          primaryLabel: widget.isEditing ? 'Update reminder' : 'Save reminder',
+          onPrimary: () {
             final title = _title.text.trim();
             if (title.isEmpty) {
               setState(() => _titleRequired = true);

@@ -7,6 +7,7 @@ import '../../domain/calendar_date_format.dart';
 import '../../domain/jalali_calendar.dart';
 import '../tokens/tokens.dart';
 import '../theme/together_theme.dart';
+import '../modal.dart';
 import 'components.dart'
     show
         TogetherButton,
@@ -341,19 +342,9 @@ Future<DateTime?> showTogetherDatePicker({
   assert(!initialDate.isBefore(firstDate) && !initialDate.isAfter(lastDate));
   final textDirection = Directionality.of(context);
   final dateSystem = CalendarDateSystemScope.of(context);
-  final rootContext = Navigator.of(context, rootNavigator: true).context;
-  return showModalBottomSheet<DateTime>(
-    context: rootContext,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(TogetherRadius.sheet),
-      ),
-    ),
-    builder: (context) => Directionality(
+  return showTogetherModal<DateTime>(
+    context,
+    (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherDatePickerSheet(
         dateSystem: dateSystem,
@@ -916,19 +907,9 @@ Future<TogetherDateRange?> showTogetherDateRangePicker({
   assert(!firstDate.isAfter(lastDate));
   final textDirection = Directionality.of(context);
   final dateSystem = CalendarDateSystemScope.of(context);
-  final root = Navigator.of(context, rootNavigator: true).context;
-  return showModalBottomSheet<TogetherDateRange>(
-    context: root,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(TogetherRadius.sheet),
-      ),
-    ),
-    builder: (context) => Directionality(
+  return showTogetherModal<TogetherDateRange>(
+    context,
+    (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherDateRangeSheet(
         dateSystem: dateSystem,
@@ -1312,19 +1293,9 @@ Future<TimeOfDay?> showTogetherTimePicker({
   TogetherTimePrecision initialPrecision = TogetherTimePrecision.fiveMinutes,
 }) {
   final textDirection = Directionality.of(context);
-  final root = Navigator.of(context, rootNavigator: true).context;
-  return showModalBottomSheet<TimeOfDay>(
-    context: root,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(TogetherRadius.sheet),
-      ),
-    ),
-    builder: (context) => Directionality(
+  return showTogetherModal<TimeOfDay>(
+    context,
+    (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherTimePickerSheet(
         initialTime: initialTime,
@@ -1893,19 +1864,9 @@ Future<TogetherTimeInterval?> showTogetherTimeIntervalPicker({
       TogetherTimeFormatPreference.device,
 }) {
   final textDirection = Directionality.of(context);
-  final root = Navigator.of(context, rootNavigator: true).context;
-  return showModalBottomSheet<TogetherTimeInterval>(
-    context: root,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(TogetherRadius.sheet),
-      ),
-    ),
-    builder: (context) => Directionality(
+  return showTogetherModal<TogetherTimeInterval>(
+    context,
+    (context) => Directionality(
       textDirection: textDirection,
       child: _TogetherTimeIntervalSheet(
         initialValue: initialValue,

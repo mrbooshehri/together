@@ -97,22 +97,13 @@ class _CarePreferencesState extends State<CarePreferences> {
     if (choice == 'edit') {
       await form(item: item);
     } else if (choice == 'delete') {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete preference?'),
-          content: Text('Remove ${item.title}?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        title: 'Delete this preference?',
+        description: 'Remove “${item.title}” from Care preferences?',
+        safeLabel: 'Keep preference',
+        confirmLabel: 'Delete preference',
+        destructive: true,
       );
       if (confirmed == true) {
         try {
@@ -585,23 +576,14 @@ class _PreferenceFormState extends State<_PreferenceForm> {
 
   Future<void> leave([CarePreference? result]) async {
     if (result == null && dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved changes will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
       );
       if (discard != true) return;
     }

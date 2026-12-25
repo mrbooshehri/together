@@ -487,11 +487,11 @@ class _RecordedActionCaptureSheetState
               ?.value
               .time;
     final time = originalTime ?? _time;
-    final selected = await showTimePicker(
-      context: Navigator.of(context, rootNavigator: true).context,
+    final selected = await showTogetherTimePicker(
+      context: context,
       initialTime: TimeOfDay(hour: time.hour, minute: time.minute),
-      useRootNavigator: true,
-      helpText: 'Select action time',
+      title: 'Select action time',
+      initialPrecision: TogetherTimePrecision.exact,
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -508,24 +508,15 @@ class _RecordedActionCaptureSheetState
       await _closeSheet();
       return;
     }
-    final discard = await showTogetherDialog<bool>(
+    final discard = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard action?'),
-        content: const Text('Your unsaved action details will be lost.'),
-        actions: [
-          TextButton(
-            key: const ValueKey('keep-action-editing'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            key: const ValueKey('discard-action'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+      title: 'Discard changes?',
+      description: 'Unsaved changes will be lost.',
+      safeLabel: 'Keep editing',
+      confirmLabel: 'Discard',
+      destructive: true,
+      safeActionKey: const ValueKey('keep-action-editing'),
+      confirmActionKey: const ValueKey('discard-action'),
     );
     if (discard == true) await _closeSheet();
   }
@@ -968,25 +959,15 @@ class _RecordedActionDetailsState
   }
 
   Future<void> _confirmDelete() async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete action history?'),
-        content: const Text(
+      title: 'Delete action history?',
+      description:
           'This removes this action and every correction in its history.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('confirm-delete-action-chain'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      safeLabel: 'Keep history',
+      confirmLabel: 'Delete history',
+      destructive: true,
+      confirmActionKey: const ValueKey('confirm-delete-action-chain'),
     );
     if (confirmed != true || !mounted) return;
     try {

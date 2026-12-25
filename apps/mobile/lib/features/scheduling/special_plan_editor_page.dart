@@ -503,24 +503,15 @@ final class _SpecialPlanEditorPageState
       await _dismiss();
       return;
     }
-    final discard = await showTogetherDialog<bool>(
+    final discard = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard special plan?'),
-        content: const Text('Your unsaved plan will be lost.'),
-        actions: [
-          TextButton(
-            key: const ValueKey('keep-special-plan-editing'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            key: const ValueKey('discard-special-plan'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+      title: 'Discard changes?',
+      description: 'Unsaved changes will be lost.',
+      safeLabel: 'Keep editing',
+      confirmLabel: 'Discard',
+      destructive: true,
+      safeActionKey: const ValueKey('keep-special-plan-editing'),
+      confirmActionKey: const ValueKey('discard-special-plan'),
     );
     if (discard == true && mounted) await _dismiss();
   }

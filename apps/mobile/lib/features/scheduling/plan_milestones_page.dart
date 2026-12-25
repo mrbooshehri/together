@@ -363,24 +363,12 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
         );
         if (unfinished) {
           if (!mounted) return;
-          final confirmed = await showTogetherDialog<bool>(
+          final confirmed = await showTogetherConfirmation(
             context,
-            builder: (context) => AlertDialog(
-              title: const Text('Some preparation is unfinished'),
-              content: const Text(
-                'You can still mark this milestone as reached. The linked tasks will remain unchanged.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Keep upcoming'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Mark as reached'),
-                ),
-              ],
-            ),
+            title: 'Some preparation is unfinished',
+            description: 'You can still mark this milestone as reached. The linked tasks will remain unchanged.',
+            safeLabel: 'Keep upcoming',
+            confirmLabel: 'Mark as reached',
           );
           if (confirmed != true || !mounted) return;
         }
@@ -406,25 +394,15 @@ class _PlanMilestonesPageState extends ConsumerState<PlanMilestonesPage> {
               ),
         );
       case _MilestoneAction.delete:
-        final confirmed = await showTogetherDialog<bool>(
+        final confirmed = await showTogetherConfirmation(
           context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete milestone?'),
-            content: const Text(
+          title: 'Delete this milestone?',
+          description:
               'This removes the milestone and its achievement history.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep milestone'),
-              ),
-              FilledButton(
-                key: const ValueKey('confirm-delete-milestone'),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete milestone'),
-              ),
-            ],
-          ),
+          safeLabel: 'Keep milestone',
+          confirmLabel: 'Delete milestone',
+          destructive: true,
+          confirmActionKey: const ValueKey('confirm-delete-milestone'),
         );
         if (confirmed == true && mounted) {
           await _mutate(
@@ -687,26 +665,12 @@ class _PlanMilestoneEditorSheetState
                         24,
                         16,
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TogetherButton(
-                              label: 'Cancel',
-                              variant: TogetherButtonVariant.secondary,
-                              onPressed: _saving ? null : _requestClose,
-                              fullWidth: true,
-                            ),
-                          ),
-                          const SizedBox(width: TogetherSpacing.x12),
-                          Expanded(
-                            child: TogetherButton(
-                              label: 'Save milestone',
-                              onPressed: _saving ? null : _save,
-                              loading: _saving,
-                              fullWidth: true,
-                            ),
-                          ),
-                        ],
+                      child: TogetherEditorActionFooter(
+                        secondaryLabel: 'Cancel',
+                        onSecondary: _requestClose,
+                        primaryLabel: 'Save milestone',
+                        saving: _saving,
+                        onPrimary: _saving ? null : _save,
                       ),
                     ),
                   ),
@@ -808,22 +772,13 @@ class _PlanMilestoneEditorSheetState
   Future<void> _requestClose() async {
     if (_saving) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard milestone changes?'),
-          content: const Text('Your unsaved milestone details will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
       );
       if (discard != true || !mounted) return;
     }
@@ -1188,22 +1143,13 @@ class _MilestoneTaskLinksSheetState
   Future<void> _requestClose() async {
     if (_saving || !mounted) return;
     if (_dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard link changes?'),
-          content: const Text('Your unsaved task links will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
       );
       if (discard != true || !mounted) return;
     }

@@ -194,11 +194,12 @@ final class OccasionsPage extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final picked = await showDatePicker(
+                  final picked = await showTogetherDatePicker(
                     context: context,
                     initialDate: date,
                     firstDate: DateTime(1900),
                     lastDate: DateTime(2200),
+                    purposeLabel: 'Select occasion date',
                   );
                   if (picked != null) setSheetState(() => date = picked);
                 },
@@ -211,14 +212,14 @@ final class OccasionsPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              TextButton(
-                onPressed: () =>
+              TogetherEditorActionFooter(
+                secondaryLabel: 'Cancel',
+                onSecondary: () =>
                     Navigator.of(context, rootNavigator: true).pop(),
-                child: const Text('Cancel'),
-              ),
-              TogetherButton(
-                label: existing == null ? 'Save occasion' : 'Save changes',
-                onPressed: () {
+                primaryLabel: existing == null
+                    ? 'Save occasion'
+                    : 'Save changes',
+                onPrimary: () {
                   if (title.text.trim().isEmpty) {
                     setSheetState(() => titleRequired = true);
                     return;
@@ -251,24 +252,13 @@ final class OccasionsPage extends ConsumerWidget {
     WidgetRef ref,
     Occasion occasion,
   ) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this occasion?'),
-        content: const Text(
-          'Plans linked to this date may need a new date before they can be changed.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep occasion'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete occasion'),
-          ),
-        ],
-      ),
+      title: 'Delete this occasion?',
+      description: 'Plans linked to this date may need a new date before they can be changed.',
+      safeLabel: 'Keep occasion',
+      confirmLabel: 'Delete occasion',
+      destructive: true,
     );
     if (confirmed == true && context.mounted) {
       await ref

@@ -123,23 +123,14 @@ class _CareActivityFormState extends State<CareActivityForm> {
   Future<void> _requestClose() async {
     if (_dirty) {
       final strings = AppLocalizations.of(context)!;
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: strings.careActivityDiscardTitle,
+        description: strings.careActivityDiscardDescription,
+        safeLabel: strings.careActivityKeepEditing,
+        confirmLabel: strings.careActivityDiscard,
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text(strings.careActivityDiscardTitle),
-          content: Text(strings.careActivityDiscardDescription),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(strings.careActivityKeepEditing),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(strings.careActivityDiscard),
-            ),
-          ],
-        ),
       );
       if (discard != true) return;
     }

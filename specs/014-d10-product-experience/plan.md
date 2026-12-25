@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 are now owner-approved; the five-root Concept C and exact D10.6.I5 A–G sequence supersede conflicting D10.5 navigation decisions. I5 implementation is active. H1 inventory and D10.6.A–G evidence remain preserved. D10.7 stays open for manual TalkBack, Cycle runtime states and visual owner acceptance. H2–H3 are not started; proposed D11 Reports and Reflection is not authorized.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 and I5.G are owner-accepted. H1 inventory and D10.6.A–G evidence remain preserved. H2's six modal families and H-M15 single centered confirmation were approved before implementation; H3 implementation is complete at its source/focused verification and available-runtime boundary. D10.7 stays open for manual TalkBack, Cycle runtime states and owner visual acceptance. Proposed D11 Reports and Reflection is not authorized.
 
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
@@ -46,7 +46,8 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.F | Today, Planning and Insights | D10.6.A–E | **Accepted at focused runtime boundary** |
 | D10.6.G | Remaining feature experience consistency | D10.6.B–F | **Accepted at source/focused/runtime boundary** |
 | D10.6.H H1 | Modal inventory and comparative analysis | Accepted D10.6.B/G modal foundations; read-only source evidence | **Complete at documentation/comparison boundary; installed-app pixels unavailable** |
-| D10.6.H H2 | Modal concept selection and any authorized consolidation | H1 record; explicit owner review/selection | **Not started** |
+| D10.6.H H2 | Modal concept selection and authorized consolidation | H1 record; owner approved six modal families | **Owner-approved; recorded in decision register** |
+| D10.6.H H3 | Shared modal implementation and integrated acceptance | H2; existing design-system modal/selection/picker infrastructure | **Implemented and focused-verified; installed-app visual acceptance remains pending** |
 | D10.6.I1 | Product capability inventory and owner feedback register | Current source, accepted D0–D9/D10 records | **Current bounded documentation package; stop at owner review** |
 | D10.6.I2 | Product ecosystem and information architecture concepts | Accepted I1 and owner review | **Owner-approved; Concept C selected, I5 authorized** |
 | D10.6.I3 | Shared visual and interaction decisions | Owner-approved design contract | **Owner-approved; UX-R10 recessed capsule contract included** |
@@ -57,9 +58,9 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Complete at focused/runtime boundary** |
 | D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Complete at focused/runtime boundary** |
 | D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Complete at focused/runtime boundary** |
-| D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Implementation and verification complete; owner visual acceptance pending** |
-| D10.6.I5.G goal/period refinement | Owner-approved goal placement and unified Insights period card | I5.G implementation; existing date/goal owners | **Implemented and verified by host suite/build; owner visual review pending** |
-| D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **Not started** |
+| D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Implementation and verification complete; latest refinement owner-accepted** |
+| D10.6.I5.G goal/period refinement | Owner-approved goal placement and unified Insights period card | I5.G implementation; existing date/goal owners | **Owner-accepted at visual review** |
+| D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **H2 approved; H3 implemented; D10.7 owner visual review remains open** |
 | D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |
 | Proposed D11 | Reports and Reflection discovery and delivery | Separate owner authorization required | **Proposal only; implementation not approved** |
 

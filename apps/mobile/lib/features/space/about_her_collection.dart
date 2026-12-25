@@ -260,22 +260,13 @@ final class _AboutHerCollectionPageState
       return;
     }
     if (action == 'delete') {
-      final confirmed = await showTogetherDialog<bool>(
+      final confirmed = await showTogetherConfirmation(
         context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete this detail?'),
-          content: Text('Remove “${item.title}” from About her?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        title: 'Delete this detail?',
+        description: 'Remove “${item.title}” from About her?',
+        safeLabel: 'Keep detail',
+        confirmLabel: 'Delete detail',
+        destructive: true,
       );
       if (confirmed == true) {
         try {
@@ -415,23 +406,14 @@ final class _AboutHerEditorState extends State<AboutHerPreferenceEditorSheet> {
 
   Future<void> _close([bool? saved]) async {
     if (saved != true && _dirty) {
-      final discard = await showTogetherDialog<bool>(
+      final discard = await showTogetherConfirmation(
         context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+        destructive: true,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Discard changes?'),
-          content: const Text('Your unsaved detail will be lost.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
       );
       if (discard != true) return;
     }
@@ -621,11 +603,12 @@ final class _AboutHerEditorState extends State<AboutHerPreferenceEditorSheet> {
                       if (_temporary)
                         TextButton.icon(
                           onPressed: () async {
-                            final date = await showDatePicker(
+                            final date = await showTogetherDatePicker(
                               context: context,
                               initialDate: _expiry ?? widget.now,
                               firstDate: DateTime(2000),
                               lastDate: DateTime(2100),
+                              purposeLabel: 'Select expiration date',
                             );
                             if (date != null) {
                               setState(() {

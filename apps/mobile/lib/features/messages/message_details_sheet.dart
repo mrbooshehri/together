@@ -430,22 +430,12 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
   }
 
   Future<void> _cancelReminder(MessageReminder reminder) async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel this reminder?'),
-        content: const Text('The message will stay in your collection.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep reminder'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel reminder'),
-          ),
-        ],
-      ),
+      title: 'Cancel this reminder?',
+      description: 'The message will stay in your collection.',
+      safeLabel: 'Keep reminder',
+      confirmLabel: 'Cancel reminder',
     );
     if (mounted && confirmed == true) {
       await _mutateReminder(reminder.cancel(_now()));
@@ -582,24 +572,13 @@ class _MessageDetailsSheetState extends ConsumerState<MessageDetailsSheet> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showTogetherDialog<bool>(
+    final confirmed = await showTogetherConfirmation(
       context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete message?'),
-        content: const Text(
-          'This removes the message, its private note, and cancels its pending reminders in this session.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      title: 'Delete this message?',
+      description: 'This removes the message, its private note, and cancels its pending reminders in this session.',
+      safeLabel: 'Keep message',
+      confirmLabel: 'Delete message',
+      destructive: true,
     );
     if (confirmed != true) return;
     try {
