@@ -143,17 +143,25 @@ void main() {
       (selectedSurface.decoration as BoxDecoration).color,
       TogetherColors.navigationDockSelectionSurface,
     );
+    expect(
+      (selectedSurface.decoration as BoxDecoration).borderRadius,
+      BorderRadiusDirectional.only(
+        topStart: const Radius.circular(TogetherRadius.pill),
+        bottomStart: const Radius.circular(TogetherRadius.pill),
+        topEnd: const Radius.circular(TogetherRadius.large),
+        bottomEnd: const Radius.circular(TogetherRadius.large),
+      ),
+    );
     final todayIcon = tester.getRect(find.byIcon(LucideIcons.house));
     final todayLabel = tester.getRect(find.text('Today'));
     final surfaceRect = tester.getRect(
       find.descendant(of: indicator, matching: find.byType(DecoratedBox)),
     );
-    expect(dockRect.height, greaterThanOrEqualTo(72));
-    expect(dockRect.height, lessThanOrEqualTo(76));
-    expect(surfaceRect.left - dockRect.left, greaterThanOrEqualTo(10));
-    expect(dockRect.right - surfaceRect.right, greaterThanOrEqualTo(10));
-    expect(surfaceRect.top - dockRect.top, greaterThanOrEqualTo(8));
-    expect(dockRect.bottom - surfaceRect.bottom, greaterThanOrEqualTo(8));
+    expect(dockRect.height, inInclusiveRange(64, 68));
+    expect(surfaceRect.left, dockRect.left);
+    expect(surfaceRect.right, lessThan(dockRect.right));
+    expect(surfaceRect.top, dockRect.top);
+    expect(surfaceRect.bottom, dockRect.bottom);
     expect(surfaceRect.top, lessThan(todayIcon.top));
     expect(surfaceRect.bottom, greaterThan(todayLabel.bottom));
     expect(
@@ -216,7 +224,7 @@ void main() {
         matching: find.byIcon(LucideIcons.chartNoAxesColumn),
       ),
     );
-    expect(icon.size, 27);
+    expect(icon.size, 24);
     final semantics = tester.ensureSemantics();
     expect(
       tester
@@ -239,6 +247,18 @@ void main() {
           )
           .color,
       TogetherColors.navigationDockSelectionForeground,
+    );
+    final endSurface = tester.widget<DecoratedBox>(
+      find.descendant(of: indicator, matching: find.byType(DecoratedBox)),
+    );
+    expect(
+      (endSurface.decoration as BoxDecoration).borderRadius,
+      BorderRadiusDirectional.only(
+        topStart: const Radius.circular(TogetherRadius.large),
+        bottomStart: const Radius.circular(TogetherRadius.large),
+        topEnd: const Radius.circular(TogetherRadius.pill),
+        bottomEnd: const Radius.circular(TogetherRadius.pill),
+      ),
     );
     expect(
       tester.getRect(indicator).center.dx,
@@ -410,38 +430,44 @@ void main() {
   });
 
   testWidgets(
-    'normal dock retains compact selected geometry at mobile widths',
+    'dock selection covers a full equal segment at either outer end',
     (tester) async {
       for (final width in [320.0, 360, 393, 430, 600]) {
-        await tester.pumpWidget(
-          _app(
-            width: width.toDouble(),
-            textScale: 1,
-            child: TogetherNavigationDock(
-              selected: AppDestination.care,
-              onSelect: (_) {},
+        for (final destination in [
+          AppDestination.today,
+          AppDestination.insights,
+        ]) {
+          await tester.pumpWidget(
+            _app(
+              width: width.toDouble(),
+              textScale: 1,
+              child: TogetherNavigationDock(
+                selected: destination,
+                onSelect: (_) {},
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final dock = tester.getRect(
-          find.byKey(const ValueKey('navigation-dock-surface')),
-        );
-        expect(dock.height, greaterThanOrEqualTo(72), reason: '$width dp');
-        expect(
-          dock.height,
-          lessThanOrEqualTo(width < 600 ? 88 : 76),
-          reason: '$width dp',
-        );
-        final selected = tester.getRect(
-          find.descendant(
-            of: find.byKey(const ValueKey('navigation-dock-selection')),
-            matching: find.byType(DecoratedBox),
-          ),
-        );
-        expect(selected.left, greaterThan(dock.left + 5), reason: '$width dp');
-        expect(selected.right, lessThan(dock.right - 5), reason: '$width dp');
-        expect(tester.takeException(), isNull, reason: '$width dp');
+          );
+          await tester.pumpAndSettle();
+          final dock = tester.getRect(
+            find.byKey(const ValueKey('navigation-dock-surface')),
+          );
+          expect(dock.height, inInclusiveRange(64, 68), reason: '$width dp');
+          final selected = tester.getRect(
+            find.descendant(
+              of: find.byKey(const ValueKey('navigation-dock-selection')),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          expect(selected.height, dock.height, reason: '$width dp');
+          if (destination == AppDestination.today) {
+            expect(selected.left, dock.left, reason: '$width dp');
+            expect(selected.right, lessThan(dock.right), reason: '$width dp');
+          } else {
+            expect(selected.right, dock.right, reason: '$width dp');
+            expect(selected.left, greaterThan(dock.left), reason: '$width dp');
+          }
+          expect(tester.takeException(), isNull, reason: '$width dp');
+        }
       }
     },
   );

@@ -1,5 +1,19 @@
 # D10 — Normative owner decision register
 
+## D10.6.I5.G3 owner-approved visual refinements — 2026-12-26
+
+These decisions amend only dock, Calendar geometry/filter and Today empty-card presentation. They preserve all unrelated accepted architecture and behavior.
+
+| ID | Normative decision |
+|---|---|
+| G3-DD-01 | The floating five-destination dock uses a 64–68 dp normal-scale capsule and one persistent traveling surface that fills the complete selected slot, including either outer end with a matching outer-capsule corner radius. There is no horizontal selection inset. Retain the dark capsule, sage selection, accessible labels/touch targets, stable equal slots, overlay/scroll-clearance behavior and reduced-motion handling. This supersedes G2's inset selection surface and 27 dp selected-icon target; selected icon reference is 24 dp, unselected 21–22 dp, label 11–12 sp and icon-label gap 5–6 dp. |
+| G3-DD-02 | Calendar Month/Year is a full available-width selector aligned edge-to-edge with the shared card's content bounds, with two equal segments and remains outside the card. Other segmented controls are full-width only when their parent layout says they are full-width. |
+| G3-DD-03 | Month and Year use one compact responsive calendar body. At comfortable normal scale, approximately 260–280 dp is the reference; Month rows distribute the available height across the actual five or six weeks and the Year grid uses four balanced rows. Responsive text/localization may grow geometry; content is never clipped or shrunk. |
+| G3-DD-04 | Calendar's six event filters use equal-width balanced rows: three columns by two rows at comfortable width, adapting to two columns for compact space/localization/accessibility text. Chip visible height is about 42 dp with an accessible target of at least 48 dp, dots retain category colors, selected state is semantic sage with dark ink, and no separate legend or horizontal scroll is used. G2's irregular intrinsic wrapping is superseded. |
+| G3-DD-05 | Today informational/empty cards use the existing shared horizontal icon-and-title heading pattern where an icon is meaningful, with supporting information and contextual action underneath. The actual Today empty-schedule path must use that component. |
+
+G2's earlier dock dimensions/inset, intrinsic filter wrapping and calendar-height implementation remain historical. G3-DD-01 and G3-DD-03/04 are the active visual contracts for these specific surfaces.
+
 **Status:** D10.6.I2–I4 owner-approved, 2026-12-24. Normative for I5 A–G.
 **Authority:** The latest owner prompt supersedes conflicting D10.5 decisions; see [UX Constitution](../../docs/design/UX_CONSTITUTION.md). This register does not alter canonical data owners or security gates.
 

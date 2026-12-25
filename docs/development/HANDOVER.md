@@ -8,6 +8,10 @@ Owner review boundary: automated/rendered-widget evidence is not owner visual ac
 
 # Together Handover
 
+## Current checkpoint — D10.6.I5.G3 final Calendar/navigation/component polish — 2026-12-26
+
+G3 implements the owner-approved full-slot dock selection, edge-aligned full-width Calendar Month/Year selector, compact shared Month/Year body, adaptive equal filter grid with sage selection, and confirms the real Today empty-schedule page uses the shared horizontal icon/title pattern. Full suite **1,008 passed / 0 failed**; analysis clean; maintained formatting **270 files / 0 changed**; diff clean; normal debug APK succeeded. An authorized managed-app hot restart loaded current source. Safe ADB taps selected all five roots, toggled Calendar Month/Year, opened Schedule's four approved destinations, used Android Back to return with Calendar Year retained, then returned to Today. The installed package path and Calendar/notification permission grants remained unchanged; recent managed logs contain no Flutter exception/unhandled match. No installed screenshot/pixel or in-flight animation evidence was obtained because `FLAG_SECURE` remains enabled; owner visual acceptance is pending. D10.7 remains open for its existing Cycle runtime, TalkBack and integrated acceptance requirements.
+
 ## Current checkpoint — D10.6.I5.G2 integrated visual/motion correction — 2026-12-25
 
 The current source is loaded in the existing managed `emulator-5554` Flutter session after an authorized hot restart. Root navigation uses five stable destinations and the dock selection remains one traveling whole-item surface. Calendar selector/filter layout, Year tiles, Planning/Care tab lifecycle and shared informational-card heading alignment are corrected. Shared dock and segmented-control icon colors interpolate with the moving selection surface; ordinary filters and option-card pickers are not traveling selections.

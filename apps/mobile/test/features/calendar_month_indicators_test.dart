@@ -32,6 +32,7 @@ void main() {
               body: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: CalendarMonthView(
+                  bodyHeight: 400,
                   displayed: selected,
                   selected: selected,
                   today: DateTime(2026, 12, 26),
@@ -108,6 +109,7 @@ void main() {
           body: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: CalendarMonthView(
+              bodyHeight: 400,
               displayed: selected,
               selected: selected,
               today: selected,
@@ -149,6 +151,7 @@ void main() {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: CalendarMonthView(
+                    bodyHeight: 400,
                     displayed: day,
                     selected: day,
                     today: day,
@@ -197,6 +200,7 @@ void main() {
           body: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: CalendarMonthView(
+              bodyHeight: 400,
               displayed: day,
               selected: day,
               today: day,

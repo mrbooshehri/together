@@ -4,7 +4,7 @@
 
 ## Summary
 
-D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 and the prior I5.G Calendar/Insights concepts are owner-accepted; H1 inventory and D10.6.A–G evidence remain preserved. H2's six modal families and H-M15 centered confirmation were approved and implemented at H3; the owner accepts the H3 modal visuals. The active D10.6.I5.G2 package corrects documented visual/motion deviations in Calendar, the dock, shared card headings and persistent peer-selection state without changing product architecture. D10.7 stays open for integrated runtime, manual TalkBack, Cycle runtime states and remaining owner visual acceptance. Proposed D11 Reports and Reflection is not authorized.
+D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 and prior I5 design decisions are owner-approved; H1 inventory and D10.6.A–G evidence remain preserved. H2's six modal families and H-M15 centered confirmation were approved and implemented at H3; the owner accepts the H3 modal visuals. The active D10.6.I5.G3 package corrects the approved full-segment dock, full-width Calendar selector, balanced compact Month/Year body, adaptive equal filter grid and actual Today empty-card heading. D10.7 stays open for integrated runtime, manual TalkBack, Cycle runtime states and remaining owner visual acceptance. Proposed D11 Reports and Reflection is not authorized.
 
 The current authorized D10.6 refinement adds contained event indicators, shared shape-clipped interaction feedback, a weekly Agenda calendar card, simplified all-day records and Cycle reuse of the recessed period navigator. Calendar, Agenda and Cycle share the Monday-first local-civil weekday-offset rule. It preserves current date/event privacy, canonical date ownership and existing period-specific semantics; it does not close D10.7.
 
@@ -60,7 +60,7 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I5.D | Your Space and hierarchical Settings | I5.A shared navigation | **Complete at focused/runtime boundary** |
 | D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Complete at focused/runtime boundary** |
 | D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Complete at focused/runtime boundary** |
-| D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Implementation and verification complete; latest refinement owner-accepted** |
+| D10.6.I5.G | Integrated verification and owner review | I5.A–F | **G3 implementation in integrated verification; owner visual review pending** |
 | D10.6.I5.G goal/period refinement | Owner-approved goal placement and unified Insights period card | I5.G implementation; existing date/goal owners | **Owner-accepted at visual review** |
 | D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **H2 approved; H3 implemented; D10.7 owner visual review remains open** |
 | D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |

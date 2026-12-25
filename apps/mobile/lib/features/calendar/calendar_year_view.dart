@@ -15,6 +15,7 @@ class CalendarYearView extends StatelessWidget {
     required this.current,
     required this.events,
     required this.onPick,
+    this.bodyHeight,
   });
 
   final int year;
@@ -22,6 +23,7 @@ class CalendarYearView extends StatelessWidget {
   final DateTime current;
   final List<CalendarYearEvent> events;
   final ValueChanged<DateTime> onPick;
+  final double? bodyHeight;
 
   static const _columnGap = TogetherSpacing.x8;
   static const _tilePadding = TogetherSpacing.x4;
@@ -77,33 +79,45 @@ class CalendarYearView extends StatelessWidget {
         year: year,
         dateSystem: dateSystem,
       );
+      final resolvedBodyHeight =
+          bodyHeight ??
+          reservedBodyHeight(
+            context,
+            width: constraints.maxWidth,
+            year: year,
+            dateSystem: dateSystem,
+          );
+      final rowHeight = (resolvedBodyHeight - TogetherSpacing.x8 * 3) / 4;
       return Column(
         key: const ValueKey('calendar-year-grid'),
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var row = 0; row < 4; row++)
-            Padding(
-              padding: EdgeInsets.only(
-                bottom: row == 3 ? 0 : TogetherSpacing.x8,
-              ),
-              child: Row(
-                children: [
-                  for (var column = 0; column < 3; column++) ...[
-                    if (column > 0) const SizedBox(width: _columnGap),
-                    Expanded(
-                      child: CalendarYearMonthTile(
-                        year: year,
-                        month: row * 3 + column + 1,
-                        dateSystem: dateSystem,
-                        current: current,
-                        events: events,
-                        minHeight: tileHeight,
-                        onTap: onPick,
+            SizedBox(
+              height: rowHeight + (row == 3 ? 0 : TogetherSpacing.x8),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: row == 3 ? 0 : TogetherSpacing.x8,
+                ),
+                child: Row(
+                  children: [
+                    for (var column = 0; column < 3; column++) ...[
+                      if (column > 0) const SizedBox(width: _columnGap),
+                      Expanded(
+                        child: CalendarYearMonthTile(
+                          year: year,
+                          month: row * 3 + column + 1,
+                          dateSystem: dateSystem,
+                          current: current,
+                          events: events,
+                          minHeight: tileHeight,
+                          onTap: onPick,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
         ],

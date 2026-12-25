@@ -1,8 +1,8 @@
 # D10 Acceptance Status
 
-**Date:** 2026-12-25
+**Date:** 2026-12-26
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G2 integrated visual/motion corrections — source corrections and focused host regressions complete; integrated regression/build/runtime still in progress; owner visual review pending
+**Active package:** D10.6.I5.G3 final Calendar, navigation and component polish — source, automated regression and safe installed-app interaction verification complete; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; owner accepts the H3 modal visual experience. Installed-app runtime interaction evidence remains distinct and outstanding under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G and G2 implementation/focused verification are in progress. Previously accepted UX-R10 and I5.G behavior is preserved; owner visual acceptance remains pending.
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G3 source, automated and safe installed-app interaction verification is complete at this bounded correction scope. Owner visual acceptance remains pending; D10.7 remains open.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.6 — Calendar, Agenda, Cycle and interaction refinements — current package
@@ -67,6 +67,19 @@
 | Full regression, analysis, formatting and debug build | **Pass** | Full suite: **1,004 passed, 0 failed**. `flutter analyze`: no issues. Maintained-source format check: **270 files, 0 changed**. `git diff --check`: clean. Normal `together` debug APK built at `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. |
 | Current-source emulator interaction | **Pass (navigation/accessibility state)** | Managed `scripts/flutter-dev restart` logged a successful hot restart. On `emulator-5554`, actual taps and Android accessibility hierarchy verified the five roots, Plans → Goals, Care Overview/Activities, Calendar Month/Year selection, and Reminders/All filter selection; the app was left on Today. `dev.together.together` remained installed and managed logs had no Flutter exception/fatal match. Accessibility taps verify state and reachability, not rendered pixels or in-flight animation frames. |
 | Owner visual acceptance | **Pending** | No owner review of these corrections yet. D10.7 remains open for its existing runtime, TalkBack and integrated visual requirements. |
+
+## D10.6.I5.G3 — Final Calendar, Navigation and Component Polish — 2026-12-26
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Root dock has five stable equal destinations and a full-slot traveling surface | **Pass (host geometry)** | `traveling_selection_test.dart` checks the 64–68 dp normal-scale dock, slot-equal selection width, top/bottom containment, both outer endpoint treatments, stable destination bounds, midpoint travel, interruption and reduced motion. |
+| Calendar Month/Year selector fills the card's available content width | **Pass (host geometry)** | `calendar_unified_view_test.dart` compares selector and card left/right geometry at standard viewport; control remains outside the shared card. |
+| Month and Year share a compact content-balanced body | **Pass (host geometry)** | A five-week and six-week month occupy the same body; four Year rows fill that body. At comfortable width it is 260–280 dp, with measured adaptive growth where full labels or accessibility text require it. Filter and Coming up bounds remain stable. |
+| Six Calendar categories have balanced responsive geometry and accessible selection | **Pass (host geometry)** | Three equal columns by two rows at 360/393/430/600 dp; two columns by three rows at 320 dp. Equal accessible targets, semantic dots, sage selected surface, All selection, filter projection and no horizontal scrolling are asserted. |
+| Today empty schedule uses the horizontal icon/title card pattern | **Pass (feature route widget geometry)** | `today_suggestions_test.dart` builds the actual Today page with an empty synthetic schedule and asserts the calendar icon/title share a vertically aligned heading row; supporting text remains below. |
+| Full regression, analysis, maintained-source format and debug build | **Pass** | Full Flutter suite **1,008 passed / 0 failed**; `flutter analyze` clean; maintained-source `dart format --output=none --set-exit-if-changed apps/mobile/lib apps/mobile/test` checked 270 files / 0 changes; `git diff --check` clean; normal `flutter build apk --debug --flavor together` succeeded. |
+| Current-source installed-app navigation and Calendar interaction | **Pass (runtime interaction only)** | Authorized `scripts/flutter-dev restart` loaded current source into the existing managed `emulator-5554` session. ADB taps selected all five roots; Calendar Month/Year selection and reversal updated accessible selected states; the actual filter grid exposed three equal same-row choices (All/Occasions/Plans), a Plans tap changed selected semantics, and All was restored; Calendar → Schedule exposed exactly Occasions, Reminders, Availability and Calendar sources; Android Back returned to Calendar with Year selection preserved; Month and Today were selected afterward. The app package path was identical before/after, no install/clear/uninstall occurred, and READ_CALENDAR/POST_NOTIFICATIONS remained granted. Recent managed logs contain no FlutterError/Unhandled/Exception match. Accessibility/tap evidence does not establish installed pixel appearance or animation smoothness. |
+| Owner visual acceptance | **Pending** | Host geometry and accessible state do not establish installed-app pixel or in-flight animation acceptance. No screenshot was taken and `FLAG_SECURE` remains enabled. D10.7 remains open for owner visual review, Cycle runtime, TalkBack and integrated acceptance. |
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
 

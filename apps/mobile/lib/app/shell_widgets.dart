@@ -10,7 +10,7 @@ export "../design_system/modal.dart"
 abstract final class ShellTokens {
   static const actionLight = Color(0xFFA8C9AF);
   static const actionDark = Color(0xFF82AD8D);
-  static const dockHeight = 72.0;
+  static const dockHeight = 66.0;
   static const actionSize = 60.0;
 }
 
@@ -136,12 +136,10 @@ class TogetherNavigationDock extends StatelessWidget {
       label: 'Primary navigation',
       child: LayoutBuilder(
         builder: (context, constraints) {
-          const inset = 6.0;
-          const selectionInset = TogetherSpacing.x4;
-          const contentInset = 0.0;
-          final innerWidth = constraints.maxWidth - inset * 2;
-          final segmentWidth = innerWidth / destinations.length;
+          final segmentWidth = constraints.maxWidth / destinations.length;
           final textStyle = theme.textTheme.labelSmall?.copyWith(
+            fontSize: 11,
+            height: 1.1,
             fontWeight: FontWeight.w500,
             letterSpacing: 0,
           );
@@ -152,15 +150,36 @@ class TogetherNavigationDock extends StatelessWidget {
               textDirection: Directionality.of(context),
               textScaler: MediaQuery.textScalerOf(context),
               textAlign: TextAlign.center,
-            )..layout(maxWidth: segmentWidth - contentInset * 2);
+            )..layout(maxWidth: segmentWidth);
             if (painter.height > labelHeight) labelHeight = painter.height;
           }
-          const iconBox = 32.0;
+          final selectedIndex = selected == null
+              ? null
+              : destinations.indexOf(selected!);
+          final selectionRadius = BorderRadiusDirectional.only(
+            topStart: Radius.circular(
+              selectedIndex == 0 ? TogetherRadius.pill : TogetherRadius.large,
+            ),
+            bottomStart: Radius.circular(
+              selectedIndex == 0 ? TogetherRadius.pill : TogetherRadius.large,
+            ),
+            topEnd: Radius.circular(
+              selectedIndex == destinations.length - 1
+                  ? TogetherRadius.pill
+                  : TogetherRadius.large,
+            ),
+            bottomEnd: Radius.circular(
+              selectedIndex == destinations.length - 1
+                  ? TogetherRadius.pill
+                  : TogetherRadius.large,
+            ),
+          );
+          const iconBox = 24.0;
           const rowVerticalInset = 4.0;
-          const iconLabelGap = TogetherSpacing.x4;
+          const iconLabelGap = 5.0;
           final rowHeight =
               (rowVerticalInset * 2 + iconBox + iconLabelGap + labelHeight)
-                  .clamp(ShellTokens.dockHeight - inset * 2, double.infinity)
+                  .clamp(ShellTokens.dockHeight, double.infinity)
                   .toDouble();
           final animationsDisabled = TogetherMotion.shouldReduce(context);
           final selectionDuration = animationsDisabled
@@ -171,135 +190,121 @@ class TogetherNavigationDock extends StatelessWidget {
             color: dockSurface,
             borderRadius: BorderRadius.circular(TogetherRadius.pill),
             clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(inset),
-              child: SizedBox(
-                height: rowHeight,
-                child: Stack(
-                  children: [
-                    if (selected != null)
-                      AnimatedPositionedDirectional(
-                        key: const ValueKey('navigation-dock-selection'),
-                        start: segmentWidth * destinations.indexOf(selected!),
-                        top: 2,
-                        bottom: 2,
-                        width: segmentWidth,
+            child: SizedBox(
+              height: rowHeight,
+              child: Stack(
+                children: [
+                  if (selected != null)
+                    AnimatedPositionedDirectional(
+                      key: const ValueKey('navigation-dock-selection'),
+                      start: segmentWidth * destinations.indexOf(selected!),
+                      top: 0,
+                      bottom: 0,
+                      width: segmentWidth,
+                      duration: selectionDuration,
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedContainer(
                         duration: selectionDuration,
                         curve: Curves.easeOutCubic,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: selectionInset,
-                          ),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color:
-                                  TogetherColors.navigationDockSelectionSurface,
-                              borderRadius: BorderRadius.circular(
-                                TogetherRadius.large,
-                              ),
-                            ),
-                          ),
+                        decoration: BoxDecoration(
+                          color: TogetherColors.navigationDockSelectionSurface,
+                          borderRadius: selectionRadius,
                         ),
                       ),
-                    Row(
-                      children: [
-                        for (final destination in destinations)
-                          Expanded(
-                            child: Semantics(
-                              key: ValueKey(
-                                'navigation-destination-${destination.name}',
-                              ),
-                              button: true,
-                              onTap: () => onSelect(destination),
-                              selected: destination == selected,
-                              label: destination.label(s),
-                              child: ExcludeSemantics(
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => onSelect(destination),
-                                    borderRadius: BorderRadius.circular(
-                                      TogetherRadius.large,
+                    ),
+                  Row(
+                    children: [
+                      for (final destination in destinations)
+                        Expanded(
+                          child: Semantics(
+                            key: ValueKey(
+                              'navigation-destination-${destination.name}',
+                            ),
+                            button: true,
+                            onTap: () => onSelect(destination),
+                            selected: destination == selected,
+                            label: destination.label(s),
+                            child: ExcludeSemantics(
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => onSelect(destination),
+                                  borderRadius: BorderRadius.circular(
+                                    TogetherRadius.large,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: rowVerticalInset,
                                     ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: contentInset,
-                                        vertical: rowVerticalInset,
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SizedBox(
-                                            width: iconBox,
-                                            height: iconBox,
-                                            child: Center(
-                                              child: AnimatedScale(
-                                                scale: destination == selected
-                                                    ? 1
-                                                    : 22 / 27,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: iconBox,
+                                          height: iconBox,
+                                          child: Center(
+                                            child: AnimatedScale(
+                                              scale: destination == selected
+                                                  ? 1
+                                                  : 22 / 24,
+                                              duration: selectionDuration,
+                                              curve: Curves.easeOutCubic,
+                                              child: TweenAnimationBuilder<Color?>(
+                                                tween: ColorTween(
+                                                  end: destination == selected
+                                                      ? TogetherColors
+                                                            .navigationDockSelectionForeground
+                                                      : TogetherColors
+                                                            .navigationDockInactive,
+                                                ),
                                                 duration: selectionDuration,
                                                 curve: Curves.easeOutCubic,
-                                                child: TweenAnimationBuilder<Color?>(
-                                                  tween: ColorTween(
-                                                    end: destination == selected
-                                                        ? TogetherColors
-                                                              .navigationDockSelectionForeground
-                                                        : TogetherColors
-                                                              .navigationDockInactive,
-                                                  ),
-                                                  duration: selectionDuration,
-                                                  curve: Curves.easeOutCubic,
-                                                  builder:
-                                                      (
-                                                        context,
-                                                        color,
-                                                        _,
-                                                      ) => Icon(
-                                                        TogetherIconography.of(
-                                                          destination.symbol,
-                                                        ),
-                                                        size: 27,
-                                                        color: color,
+                                                builder: (context, color, _) =>
+                                                    Icon(
+                                                      TogetherIconography.of(
+                                                        destination.symbol,
                                                       ),
-                                                ),
+                                                      size: 24,
+                                                      color: color,
+                                                    ),
                                               ),
                                             ),
                                           ),
-                                          const SizedBox(height: iconLabelGap),
-                                          AnimatedDefaultTextStyle(
-                                            duration: selectionDuration,
-                                            curve: Curves.easeOutCubic,
-                                            style:
-                                                textStyle?.copyWith(
-                                                  color: destination == selected
-                                                      ? TogetherColors
-                                                            .navigationDockSelectedLabel
-                                                      : TogetherColors
-                                                            .navigationDockInactive,
-                                                  fontWeight:
-                                                      destination == selected
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w500,
-                                                ) ??
-                                                const TextStyle(),
-                                            child: Text(
-                                              destination.label(s),
-                                              textAlign: TextAlign.center,
-                                              softWrap: true,
-                                            ),
+                                        ),
+                                        const SizedBox(height: iconLabelGap),
+                                        AnimatedDefaultTextStyle(
+                                          duration: selectionDuration,
+                                          curve: Curves.easeOutCubic,
+                                          style:
+                                              textStyle?.copyWith(
+                                                color: destination == selected
+                                                    ? TogetherColors
+                                                          .navigationDockSelectedLabel
+                                                    : TogetherColors
+                                                          .navigationDockInactive,
+                                                fontWeight:
+                                                    destination == selected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ) ??
+                                              const TextStyle(),
+                                          child: Text(
+                                            destination.label(s),
+                                            textAlign: TextAlign.center,
+                                            softWrap: true,
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ],
-                ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           );

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -487,6 +488,22 @@ class CalendarPageState extends State<CalendarPage>
                   style: CalendarDateFormatStyle.monthYear,
                 );
                 final longestMonthTitle = _longestMonthTitle(context, year);
+                final bodyWidth =
+                    (constraints.maxWidth - TogetherSpacing.card * 2)
+                        .clamp(0.0, double.infinity)
+                        .toDouble();
+                final yearBodyHeight = CalendarYearView.reservedBodyHeight(
+                  context,
+                  width: bodyWidth,
+                  year: year,
+                  dateSystem: dateSystem,
+                );
+                final monthBodyHeight = CalendarMonthView.reservedBodyHeight(
+                  context,
+                  displayed: displayed,
+                  dateSystem: dateSystem,
+                );
+                final bodyHeight = math.max(yearBodyHeight, monthBodyHeight);
                 return CalendarUnifiedViewCard(
                   yearView: yearView,
                   periodTitle: yearView ? 'Year $year' : monthTitle,
@@ -501,18 +518,15 @@ class CalendarPageState extends State<CalendarPage>
                   onPrevious: () => yearView ? _moveYear(-1) : month(-1),
                   onNext: () => yearView ? _moveYear(1) : month(1),
                   onToday: _goToToday,
-                  yearBodyHeight: CalendarYearView.reservedBodyHeight(
-                    context,
-                    width: (constraints.maxWidth - TogetherSpacing.card * 2)
-                        .clamp(0.0, double.infinity)
-                        .toDouble(),
-                    year: year,
-                    dateSystem: dateSystem,
-                  ),
+                  bodyHeight: bodyHeight,
                   monthView: CalendarMonthView(
+                    key: ValueKey(
+                      'calendar-month-layout-${bodyHeight.toStringAsFixed(1)}',
+                    ),
                     displayed: displayed,
                     dateSystem: dateSystem,
                     selected: selected,
+                    bodyHeight: bodyHeight,
                     events: [
                       for (final event in visible)
                         (date: event.date, category: event.category),
@@ -568,6 +582,7 @@ class CalendarPageState extends State<CalendarPage>
                     year: year,
                     dateSystem: dateSystem,
                     current: today,
+                    bodyHeight: bodyHeight,
                     events: [
                       for (final event in visible)
                         (date: event.date, category: event.category),

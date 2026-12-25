@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-d10-product-experience`  
 **Created**: 2026-12-23  
-**Status**: D10.6.I2–I4 and latest I5.G visual refinements owner-approved; H2 modal families owner-approved; H3 implemented and focused-verified; D10.7 remains open
+**Status**: D10.6.I2–I4 and G3 refinements owner-approved; D10.6.I5.G3 implementation is in integrated verification with owner visual review pending; H2 modal families owner-approved; H3 implemented/focused-verified; D10.7 remains open
 **Input**: Owner-approved milestone to improve consistency of information architecture, visual hierarchy, navigation and interaction patterns after accepted D0–D9 scope.
 
 ## User Scenarios & Testing

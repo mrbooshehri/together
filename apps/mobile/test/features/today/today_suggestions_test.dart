@@ -18,6 +18,49 @@ import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
 void main() {
+  testWidgets('Today empty schedule uses the shared horizontal card heading', (
+    tester,
+  ) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: app.clock,
+            sessions: app,
+            demoSettings: const DemoSettings(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final title = find.text('Nothing scheduled for today.');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    final icon = find.byIcon(Icons.calendar_today_outlined);
+    final row = find.ancestor(of: title, matching: find.byType(Row)).first;
+    expect(find.descendant(of: row, matching: icon), findsOneWidget);
+    expect(tester.getCenter(icon).dy, closeTo(tester.getCenter(title).dy, 2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Today completion is not reported as a recorded action', (
     tester,
   ) async {

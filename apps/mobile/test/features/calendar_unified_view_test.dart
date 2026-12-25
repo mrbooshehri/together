@@ -5,6 +5,7 @@ import 'package:together/app/demo_configuration.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/features/calendar/calendar_category.dart';
+import 'package:together/features/calendar/calendar_components.dart';
 import 'package:together/features/calendar/calendar_fixtures.dart';
 import 'package:together/features/calendar/calendar_year_view.dart';
 import 'package:together/features/calendar_page.dart';
@@ -26,7 +27,10 @@ void main() {
     final filters = find.byKey(const ValueKey('calendar-category-filters'));
     final comingUp = find.text('Coming up');
     final monthCardRect = tester.getRect(card);
-    expect(tester.getTopLeft(modeSelector).dy, lessThan(monthCardRect.top));
+    final modeRect = tester.getRect(modeSelector);
+    expect(modeRect.top, lessThan(monthCardRect.top));
+    expect(modeRect.left, monthCardRect.left);
+    expect(modeRect.width, monthCardRect.width);
     expect(find.ancestor(of: modeSelector, matching: card), findsNothing);
     final monthFilterTop = tester.getTopLeft(filters).dy;
     final monthComingTop = tester.getTopLeft(comingUp).dy;
@@ -184,7 +188,7 @@ void main() {
     },
   );
 
-  testWidgets('five- and six-week months keep shared content positions', (
+  testWidgets('five- and six-week months distribute into the same body', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(393, 1800);
@@ -210,16 +214,14 @@ void main() {
     final sixWeekHeight = tester
         .getSize(find.byType(TableCalendar<void>))
         .height;
-    expect(sixWeekHeight, greaterThan(fiveWeekHeight));
+    expect(sixWeekHeight, closeTo(fiveWeekHeight, 0.5));
     expect(tester.getRect(card), cardRect);
     expect(tester.getTopLeft(filters).dy, filterTop);
     expect(tester.getTopLeft(comingUp).dy, comingTop);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Calendar filter chips wrap and retain colored category dots', (
-    tester,
-  ) async {
+  testWidgets('Calendar filters form a balanced adaptive grid', (tester) async {
     tester.view.physicalSize = const Size(320, 1500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -232,13 +234,9 @@ void main() {
       for (final label in keys)
         tester.getTopLeft(find.byKey(ValueKey('calendar-filter-$label'))).dy,
     ];
-    expect(tops.toSet().length, greaterThan(1));
-    expect(
-      tops.toSet().length,
-      lessThan(keys.length),
-      reason: 'intrinsic filter chips should share rows when they fit',
-    );
-    expect(tops[0], tops[1], reason: 'two compact chips should fit at 320 dp');
+    expect(tops.toSet().length, 3, reason: '320 dp uses two columns');
+    expect(tops[0], tops[1], reason: 'first row shares two columns');
+    expect(tops[0], lessThan(tops[2]));
     for (final label in keys) {
       expect(
         tester
@@ -253,6 +251,13 @@ void main() {
       find.byKey(const ValueKey('calendar-filter-Occasions')),
     );
     expect(occasions.indicatorColor, CalendarCategory.occasion.color);
+    expect(occasions.visualHeight, 42);
+    expect(occasions.fullWidth, isTrue);
+    final all = tester.widget<TogetherFilterPill>(
+      find.byKey(const ValueKey('calendar-filter-All')),
+    );
+    expect(all.selectedBackgroundColor, TogetherColors.sage);
+    expect(all.selectedForegroundColor, TogetherColors.ink);
     expect(
       find.ancestor(
         of: find.byKey(const ValueKey('calendar-filter-Calendar')),
@@ -263,10 +268,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('intrinsic Calendar filters share rows at supported widths', (
+  testWidgets('Calendar filters use three columns where labels fit', (
     tester,
   ) async {
-    for (final width in [320.0, 360, 393, 430, 600]) {
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
       tester.view.physicalSize = Size(width.toDouble(), 1800);
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(_app());
@@ -282,14 +287,96 @@ void main() {
         ])
           tester.getTopLeft(find.byKey(ValueKey('calendar-filter-$label'))).dy,
       ];
-      expect(tops.toSet().length, lessThan(6), reason: '$width dp');
-      if (width <= 393) {
+      if (width <= 320) {
+        expect(tops.toSet().length, 3, reason: '$width dp');
         expect(tops[0], tops[1], reason: '$width dp');
+      } else {
+        expect(tops.toSet().length, 2, reason: '$width dp');
+        expect(tops[0], tops[1], reason: '$width dp');
+        expect(tops[1], tops[2], reason: '$width dp');
       }
+      final rects = [
+        for (final label in [
+          'All',
+          'Occasions',
+          'Plans',
+          'Care',
+          'Reminders',
+          'Calendar',
+        ])
+          tester.getRect(find.byKey(ValueKey('calendar-filter-$label'))),
+      ];
+      for (final rect in rects.skip(1)) {
+        expect(rect.width, closeTo(rects.first.width, 0.5));
+        expect(rect.height, rects.first.height);
+      }
+      expect(rects.first.height, greaterThanOrEqualTo(48));
       expect(tester.takeException(), isNull, reason: '$width dp');
     }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Calendar filter surfaces keep semantic colors in both themes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+      await tester.pumpWidget(_app(theme: theme));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -320));
+      await tester.pumpAndSettle();
+      final selectedSurface = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('calendar-filter-surface-All')),
+      );
+      expect(
+        (selectedSurface.decoration as BoxDecoration).color,
+        TogetherColors.sage,
+      );
+      final selectedLabel = tester.widget<Text>(find.text('All'));
+      expect(selectedLabel.style?.color, TogetherColors.ink);
+
+      final unselectedSurface = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('calendar-filter-surface-Occasions')),
+      );
+      expect(
+        (unselectedSurface.decoration as BoxDecoration).color,
+        theme.colorScheme.surface,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Month and Year share a compact content-balanced body', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final body = find.byKey(const ValueKey('calendar-reserved-body'));
+    final fiveWeekHeight = tester.getSize(body).height;
+    expect(fiveWeekHeight, inInclusiveRange(260, 280));
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    final yearHeight = tester.getSize(body).height;
+    expect(yearHeight, fiveWeekHeight);
+    final yearRows = find.byKey(const ValueKey('calendar-year-grid'));
+    expect(yearRows, findsOneWidget);
+    expect(
+      tester
+          .getSemantics(
+            find.byKey(const ValueKey('calendar-year-month-2026-1')),
+          )
+          .label,
+      contains('Current month'),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Year month selection opens Month without opening Agenda', (
@@ -345,7 +432,7 @@ void main() {
   testWidgets('Month and Year transitions fit supported widths and themes', (
     tester,
   ) async {
-    for (final width in [320.0, 360, 393, 430, 600]) {
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
       for (final scale in [1.0, 2.0]) {
         for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
           tester.view.physicalSize = Size(width.toDouble(), 1800);
@@ -364,6 +451,43 @@ void main() {
     }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('filter grid adapts across widths, text scales and themes', (
+    tester,
+  ) async {
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
+      for (final scale in [1.0, 2.0]) {
+        for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+          await tester.pumpWidget(
+            _filterHarness(width: width, textScale: scale, theme: theme),
+          );
+          await tester.pumpAndSettle();
+          final rects = [
+            for (final label in [
+              'All',
+              'Occasions',
+              'Plans',
+              'Care',
+              'Reminders',
+              'Calendar',
+            ])
+              tester.getRect(find.byKey(ValueKey('calendar-filter-$label'))),
+          ];
+          expect(
+            rects.map((rect) => rect.top).toSet().length,
+            anyOf(2, 3),
+            reason: '$width dp, $scale×, ${theme.brightness}',
+          );
+          for (final rect in rects.skip(1)) {
+            expect(rect.width, closeTo(rects.first.width, 0.5));
+            expect(rect.height, rects.first.height);
+          }
+          expect(rects.first.height, greaterThanOrEqualTo(48));
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
   });
 
   testWidgets('calendar content transition respects reduced motion', (
@@ -393,6 +517,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+
+Widget _filterHarness({
+  required double width,
+  required double textScale,
+  required ThemeData theme,
+}) => MaterialApp(
+  theme: theme,
+  home: MediaQuery(
+    data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+    child: Scaffold(
+      body: Center(
+        child: SizedBox(
+          width: width,
+          child: CalendarFilterChips(selected: 'All', onSelected: (_) {}),
+        ),
+      ),
+    ),
+  ),
+);
 
 Widget _app({
   DateTime Function()? clock,

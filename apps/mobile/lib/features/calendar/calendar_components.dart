@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/calendar_source.dart';
@@ -19,20 +21,17 @@ class CalendarModeControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: SizedBox(
-        width: constraints.maxWidth < 240 ? constraints.maxWidth : 240,
-        child: TogetherSegmentedControl<bool>(
-          key: const ValueKey('calendar-view-selector'),
-          semanticLabel: 'Calendar view',
-          selected: yearView,
-          segments: const [
-            TogetherSegmentOption(value: false, label: 'Month'),
-            TogetherSegmentOption(value: true, label: 'Year'),
-          ],
-          onSelected: onYearViewChanged,
-        ),
+    builder: (context, constraints) => SizedBox(
+      width: constraints.maxWidth,
+      child: TogetherSegmentedControl<bool>(
+        key: const ValueKey('calendar-view-selector'),
+        semanticLabel: 'Calendar view',
+        selected: yearView,
+        segments: const [
+          TogetherSegmentOption(value: false, label: 'Month'),
+          TogetherSegmentOption(value: true, label: 'Year'),
+        ],
+        onSelected: onYearViewChanged,
       ),
     ),
   );
@@ -50,37 +49,97 @@ class CalendarFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Wrap(
-      key: const ValueKey('calendar-category-filters'),
-      spacing: TogetherSpacing.x8,
-      runSpacing: TogetherSpacing.x4,
-      children: [
-        for (final filter in [
-          'All',
-          'Occasions',
-          'Plans',
-          'Care',
-          'Reminders',
-          'Calendar',
-        ])
-          TogetherFilterPill(
-            key: ValueKey('calendar-filter-$filter'),
-            label: filter,
-            selected: selected == filter,
-            maxWidth: constraints.maxWidth,
-            compact: true,
-            indicatorColor: switch (filter) {
-              'Occasions' => CalendarCategory.occasion.color,
-              'Plans' => CalendarCategory.plan.color,
-              'Care' => CalendarCategory.care.color,
-              'Reminders' => CalendarCategory.reminder.color,
-              'Calendar' => CalendarCategory.calendar.color,
-              _ => null,
-            },
-            onPressed: () => onSelected(filter),
+    builder: (context, constraints) {
+      const filters = [
+        'All',
+        'Occasions',
+        'Plans',
+        'Care',
+        'Reminders',
+        'Calendar',
+      ];
+      const gap = TogetherSpacing.x8;
+      final style = Theme.of(context).textTheme.labelMedium
+          ?.copyWith(fontSize: 12);
+      final painter = TextPainter(
+        text: TextSpan(text: 'Occasions', style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      // Three columns are the normal arrangement. Move to two when a full
+      // readable label plus category key cannot fit at the active text scale.
+      const requiredLabelRoom = 92.0;
+      final threeColumnWidth = (constraints.maxWidth - gap * 2) / 3;
+      final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+      final measuredLabelRoom = scale <= 1.2
+          ? 98.0
+          : math.max(requiredLabelRoom, painter.width + 29);
+      final columns = threeColumnWidth >= measuredLabelRoom ? 3 : 2;
+      painter.dispose();
+      final cellWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      var rowHeight = 48.0;
+      for (final label in filters) {
+        final labelPainter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: cellWidth - 30);
+        rowHeight = math.max(rowHeight, labelPainter.height + 16);
+        labelPainter.dispose();
+      }
+      final rows = <Widget>[];
+      for (var start = 0; start < filters.length; start += columns) {
+        final rowFilters = filters.skip(start).take(columns).toList();
+        rows.add(
+          SizedBox(
+            height: rowHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < rowFilters.length; index++) ...[
+                  if (index > 0) const SizedBox(width: gap),
+                  Expanded(
+                    child: TogetherFilterPill(
+                      key: ValueKey('calendar-filter-${rowFilters[index]}'),
+                      visualKey: ValueKey(
+                        'calendar-filter-surface-${rowFilters[index]}',
+                      ),
+                      label: rowFilters[index],
+                      selected: selected == rowFilters[index],
+                      fullWidth: true,
+                      visualHeight: 42,
+                      labelFontSize: 12,
+                      maxWidth:
+                          (constraints.maxWidth - gap * (columns - 1)) /
+                          columns,
+                      selectedBackgroundColor: TogetherColors.sage,
+                      selectedForegroundColor: TogetherColors.ink,
+                      indicatorColor: switch (rowFilters[index]) {
+                        'Occasions' => CalendarCategory.occasion.color,
+                        'Plans' => CalendarCategory.plan.color,
+                        'Care' => CalendarCategory.care.color,
+                        'Reminders' => CalendarCategory.reminder.color,
+                        'Calendar' => CalendarCategory.calendar.color,
+                        _ => null,
+                      },
+                      onPressed: () => onSelected(rowFilters[index]),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-      ],
-    ),
+        );
+        if (start + columns < filters.length) {
+          rows.add(const SizedBox(height: gap));
+        }
+      }
+      return Column(
+        key: const ValueKey('calendar-category-filters'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: rows,
+      );
+    },
   );
 }
 
@@ -177,7 +236,7 @@ class CalendarUnifiedViewCard extends StatelessWidget {
     required this.onToday,
     required this.monthView,
     required this.yearContent,
-    required this.yearBodyHeight,
+    required this.bodyHeight,
   });
 
   final bool yearView;
@@ -189,23 +248,10 @@ class CalendarUnifiedViewCard extends StatelessWidget {
   final VoidCallback onToday;
   final Widget monthView;
   final Widget yearContent;
-  final double yearBodyHeight;
+  final double bodyHeight;
 
   @override
   Widget build(BuildContext context) {
-    final textScaler = MediaQuery.textScalerOf(context);
-    final monthRowHeight = (textScaler.scale(18) + 14)
-        .clamp(44.0, double.infinity)
-        .toDouble();
-    final weekdayHeight = (textScaler.scale(12) * 2.4)
-        .clamp(22.0, double.infinity)
-        .toDouble();
-    // Reserve six weeks for Month and four complete rows for Year so changing
-    // the selected granularity never pushes filters or Coming up vertically.
-    final monthBodyHeight = monthRowHeight * 6 + weekdayHeight + 16;
-    final bodyHeight = monthBodyHeight > yearBodyHeight
-        ? monthBodyHeight
-        : yearBodyHeight;
     final reduceMotion = TogetherMotion.shouldReduce(context);
     return TogetherCard(
       key: const ValueKey('calendar-unified-view-card'),

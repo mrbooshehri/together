@@ -1085,6 +1085,11 @@ class TogetherFilterPill extends StatelessWidget {
     this.visualKey,
     this.maxWidth,
     this.compact = false,
+    this.fullWidth = false,
+    this.visualHeight,
+    this.selectedBackgroundColor,
+    this.selectedForegroundColor,
+    this.labelFontSize,
   });
 
   final String label;
@@ -1095,25 +1100,37 @@ class TogetherFilterPill extends StatelessWidget {
   final Key? visualKey;
   final double? maxWidth;
   final bool compact;
+  final bool fullWidth;
+  final double? visualHeight;
+  final Color? selectedBackgroundColor;
+  final Color? selectedForegroundColor;
+  final double? labelFontSize;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final foreground = selected
-        ? (dark ? TogetherColors.darkCanvas : TogetherColors.surface)
+        ? (selectedForegroundColor ??
+              (dark ? TogetherColors.darkCanvas : TogetherColors.surface))
         : theme.colorScheme.onSurface;
     final background = selected
-        ? (dark ? TogetherColors.darkInk : TogetherColors.ink)
+        ? (selectedBackgroundColor ??
+              (dark ? TogetherColors.darkInk : TogetherColors.ink))
         : theme.colorScheme.surface;
 
     Widget pillContent() => AnimatedContainer(
       key: visualKey,
+      width: fullWidth ? maxWidth : null,
       duration: TogetherMotion.fast,
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: BoxConstraints(minHeight: visualHeight ?? 32),
       padding: EdgeInsetsDirectional.symmetric(
-        horizontal: compact ? 6 : 14,
-        vertical: 7,
+        horizontal: fullWidth
+            ? 8
+            : compact
+            ? 6
+            : 14,
+        vertical: visualHeight == null ? 7 : 4,
       ),
       decoration: BoxDecoration(
         color: background,
@@ -1123,7 +1140,12 @@ class TogetherFilterPill extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: maxWidth == null
               ? double.infinity
-              : (maxWidth! - (compact ? 12 : 28))
+              : (maxWidth! -
+                        (fullWidth
+                            ? 16
+                            : compact
+                            ? 12
+                            : 28))
                     .clamp(0.0, double.infinity)
                     .toDouble(),
         ),
@@ -1134,7 +1156,7 @@ class TogetherFilterPill extends StatelessWidget {
               softWrap: true,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: foreground,
-                fontSize: 13,
+                fontSize: labelFontSize ?? 13,
                 fontWeight: FontWeight.w500,
               ),
             );
@@ -1180,7 +1202,12 @@ class TogetherFilterPill extends StatelessWidget {
           overlayColor: TogetherInteractionFeedback.overlay(context),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: compact
+            child: fullWidth
+                ? SizedBox(
+                    width: double.infinity,
+                    child: Center(child: pillContent()),
+                  )
+                : compact
                 ? Align(
                     alignment: Alignment.center,
                     widthFactor: 1,

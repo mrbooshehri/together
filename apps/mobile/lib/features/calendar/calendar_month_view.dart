@@ -17,6 +17,7 @@ class CalendarMonthView extends StatefulWidget {
     required this.events,
     required this.today,
     required this.dateSystem,
+    required this.bodyHeight,
     required this.onPick,
     required this.onMove,
   });
@@ -28,12 +29,29 @@ class CalendarMonthView extends StatefulWidget {
   final CalendarDateSystem dateSystem;
   final ValueChanged<DateTime> onPick;
   final ValueChanged<int> onMove;
+  final double bodyHeight;
 
-  static double reservedBodyHeight(BuildContext context) {
+  static double reservedBodyHeight(
+    BuildContext context, {
+    required DateTime displayed,
+    required CalendarDateSystem dateSystem,
+  }) {
     final scaler = MediaQuery.textScalerOf(context);
-    final rowHeight = math.max(44.0, scaler.scale(18) * 1.4 + 14);
+    final rowHeight = math.max(36.0, scaler.scale(18) * 1.4);
     final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
-    return rowHeight * 6 + weekdayHeight + 16;
+    final start = dateSystem.firstDayOfMonth(
+      dateSystem.yearOf(displayed),
+      dateSystem.monthOf(displayed),
+    );
+    final weekCount =
+        (calendarWeekdayOffset(start) +
+            dateSystem.daysInMonth(
+              dateSystem.yearOf(displayed),
+              dateSystem.monthOf(displayed),
+            ) +
+            6) ~/
+        7;
+    return rowHeight * weekCount + weekdayHeight + TogetherSpacing.x8;
   }
 
   @override
@@ -44,12 +62,35 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
   // Keep the internal PageView's storage separate from the outer ListView.
   final _pageStorage = PageStorageBucket();
 
+  double _rowHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final minimum = math.max(36.0, scaler.scale(18) * 1.4);
+    final start = widget.dateSystem.firstDayOfMonth(
+      widget.dateSystem.yearOf(widget.displayed),
+      widget.dateSystem.monthOf(widget.displayed),
+    );
+    final weeks =
+        (calendarWeekdayOffset(start) +
+            widget.dateSystem.daysInMonth(
+              widget.dateSystem.yearOf(widget.displayed),
+              widget.dateSystem.monthOf(widget.displayed),
+            ) +
+            6) ~/
+        7;
+    final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
+    return math.max(
+      minimum,
+      (widget.bodyHeight - weekdayHeight - TogetherSpacing.x8) / weeks,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final displayed = widget.displayed;
     final selected = widget.selected;
     final onPick = widget.onPick;
     final onMove = widget.onMove;
+    final rowHeight = _rowHeight(context);
     return Column(
       children: [
         if (widget.dateSystem == CalendarDateSystem.gregorian)
@@ -65,10 +106,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
               startingDayOfWeek: StartingDayOfWeek.monday,
               sixWeekMonthsEnforced: false,
               headerVisible: false,
-              rowHeight: math.max(
-                44,
-                MediaQuery.textScalerOf(context).scale(18) * 1.4 + 14,
-              ),
+              rowHeight: rowHeight,
               daysOfWeekHeight: math.max(
                 22,
                 MediaQuery.textScalerOf(context).scale(12) * 2.4,
@@ -138,6 +176,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
             selected: selected,
             today: widget.today,
             events: widget.events,
+            rowHeight: rowHeight,
             onPick: onPick,
           ),
       ],
@@ -238,6 +277,7 @@ class _JalaliMonthGrid extends StatelessWidget {
     required this.selected,
     required this.today,
     required this.events,
+    required this.rowHeight,
     required this.onPick,
   });
 
@@ -245,6 +285,7 @@ class _JalaliMonthGrid extends StatelessWidget {
   final DateTime selected;
   final DateTime today;
   final List<CalendarYearEvent> events;
+  final double rowHeight;
   final ValueChanged<DateTime> onPick;
 
   static final _minimumDate = DateTime(2020);
@@ -298,10 +339,7 @@ class _JalaliMonthGrid extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 7,
-            mainAxisExtent: math.max(
-              44,
-              MediaQuery.textScalerOf(context).scale(18) * 1.4 + 14,
-            ),
+            mainAxisExtent: rowHeight,
           ),
           itemCount: cellCount,
           itemBuilder: (context, index) {
