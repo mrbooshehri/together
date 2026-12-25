@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6 Calendar/Agenda/Cycle and interaction refinement — host regression/build complete; current-source installed-app interaction blocked; owner visual review pending
+**Active package:** D10.6.I5.G2 integrated visual/motion corrections — source corrections and focused host regressions complete; integrated regression/build/runtime still in progress; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; owner accepts the H3 modal visual experience. Installed-app runtime interaction evidence remains distinct and outstanding under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G implementation and host verification complete. Previously accepted UX-R10 and I5.G surfaces are preserved; the current Calendar refinement still needs installed-app runtime verification and owner visual acceptance.
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G and G2 implementation/focused verification are in progress. Previously accepted UX-R10 and I5.G behavior is preserved; owner visual acceptance remains pending.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## D10.6 — Calendar, Agenda, Cycle and interaction refinements — current package
@@ -52,6 +52,21 @@
 | Analysis, maintained-source format, diff check and debug build | **Pass** | `flutter analyze`: no issues; `dart format --output=none --set-exit-if-changed lib test`: 266 files, 0 changed; `git diff --check`: clean; normal `flutter build apk --debug --flavor together` succeeded. |
 | Current-source runtime interaction | **Blocked** | Managed hot reload was rejected: const `TogetherCard` fields were removed and Flutter recommends hot restart. Restart/reinstall was avoided to preserve possible session-only state. The installed app therefore remains on its prior loaded code; no current-source taps or pixels are claimed. |
 | Owner visual acceptance | **Pending** | Host geometry and rendered-widget coverage are supporting evidence only. No screenshot was captured; `FLAG_SECURE` and all owner state remain unchanged. D10.7 stays open. |
+
+## D10.6.I5.G2 — Integrated visual and motion corrections — 2026-12-25
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Month/Year selector is outside the shared Calendar card | **Pass (host geometry)** | `calendar_unified_view_test.dart` checks the selector is above and not a descendant of the shared card. Card, filters and Coming up bounds remain stable through mode change. |
+| Year uses compact content-driven tiles and full names | **Pass (host geometry, Android runtime pending)** | Normal-scale tile bounds are 60–72 dp across 320–600 dp in host tests; 320 dp test font metrics cause conservative line wrapping. Runtime text metrics will be checked against the 60–64 dp design target where labels fit. At 2×, tile height grows with measured labels without overflow. |
+| Calendar category filters use intrinsic start-aligned wrapping | **Pass (host geometry)** | Supported-width tests verify chips share rows, keep semantic color dots and labels, and have no horizontal-scroll ancestor. Filtering projection is unchanged. |
+| Dock remains one floating, equal-slot row with a contained whole-item selected surface | **Pass (host geometry)** | Tests inspect the moving surface bounds, outer margins, equal hit-region widths and intermediate animation frames. At 600 dp the capsule is 72–76 dp; host 11 sp Ahem metrics require content-driven wrapping at narrower widths, where height grows rather than shrinking labels. |
+| All mutually exclusive peer selections use shared traveling motion with stable state | **Pass (host regression)** | Full source inventory and exclusions: [`selection-motion-inventory.md`](selection-motion-inventory.md). Planning/Care parent remounts were fixed; intermediate movement, interpolated icon foregrounds, interruption/reversal and element lifetime are asserted. Filters, checkboxes, multi-selects and option-card pickers remain non-segment controls. |
+| Informational/empty card headings align optional icon with title | **Pass (host component)** | `TogetherEmptyState` puts icon and title in one row and description/action below. Saved Ideas keeps its cream tonal icon while aligning it beside the title. Component geometry test checks centerline alignment. |
+| Focused host regressions | **Pass** | Calendar, year grid, traveling selection, Planning, Care, shared components, reminder projection and shell tests pass. Added intermediate icon-color assertions, selected-indicator geometry, interrupted retargeting and visible-row tap assertions. |
+| Full regression, analysis, formatting and debug build | **Pass** | Full suite: **1,004 passed, 0 failed**. `flutter analyze`: no issues. Maintained-source format check: **270 files, 0 changed**. `git diff --check`: clean. Normal `together` debug APK built at `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. |
+| Current-source emulator interaction | **Pass (navigation/accessibility state)** | Managed `scripts/flutter-dev restart` logged a successful hot restart. On `emulator-5554`, actual taps and Android accessibility hierarchy verified the five roots, Plans → Goals, Care Overview/Activities, Calendar Month/Year selection, and Reminders/All filter selection; the app was left on Today. `dev.together.together` remained installed and managed logs had no Flutter exception/fatal match. Accessibility taps verify state and reachability, not rendered pixels or in-flight animation frames. |
+| Owner visual acceptance | **Pending** | No owner review of these corrections yet. D10.7 remains open for its existing runtime, TalkBack and integrated visual requirements. |
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
 

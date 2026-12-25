@@ -125,11 +125,17 @@ void main() {
 
     final indicator = find.byKey(const ValueKey('navigation-dock-selection'));
     final initialRect = tester.getRect(indicator);
+    final dockRect = tester.getRect(
+      find.byKey(const ValueKey('navigation-dock-surface')),
+    );
     final initialPosition = tester.widget<AnimatedPositionedDirectional>(
       indicator,
     );
     expect(initialPosition.duration, TogetherMotion.selection);
-    expect(initialRect.center.dx, tester.getCenter(find.text('Today')).dx);
+    expect(
+      initialRect.center.dx,
+      closeTo(tester.getCenter(find.text('Today')).dx, 0.5),
+    );
     final selectedSurface = tester.widget<DecoratedBox>(
       find.descendant(of: indicator, matching: find.byType(DecoratedBox)),
     );
@@ -142,6 +148,12 @@ void main() {
     final surfaceRect = tester.getRect(
       find.descendant(of: indicator, matching: find.byType(DecoratedBox)),
     );
+    expect(dockRect.height, greaterThanOrEqualTo(72));
+    expect(dockRect.height, lessThanOrEqualTo(76));
+    expect(surfaceRect.left - dockRect.left, greaterThanOrEqualTo(10));
+    expect(dockRect.right - surfaceRect.right, greaterThanOrEqualTo(10));
+    expect(surfaceRect.top - dockRect.top, greaterThanOrEqualTo(8));
+    expect(dockRect.bottom - surfaceRect.bottom, greaterThanOrEqualTo(8));
     expect(surfaceRect.top, lessThan(todayIcon.top));
     expect(surfaceRect.bottom, greaterThan(todayLabel.bottom));
     expect(
@@ -181,6 +193,17 @@ void main() {
       greaterThan(initialRect.left),
     );
     await tester.pump(const Duration(milliseconds: 100));
+    final outgoingIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('navigation-destination-today')),
+        matching: find.byIcon(LucideIcons.house),
+      ),
+    );
+    expect(
+      outgoingIcon.color,
+      isNot(TogetherColors.navigationDockSelectionForeground),
+    );
+    expect(outgoingIcon.color, isNot(TogetherColors.navigationDockInactive));
     final movingRect = tester.getRect(indicator);
     expect(movingRect.left, greaterThan(initialRect.left));
     expect(
@@ -207,8 +230,19 @@ void main() {
     semantics.dispose();
     await tester.pumpAndSettle();
     expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(const ValueKey('navigation-destination-insights')),
+              matching: find.byIcon(LucideIcons.chartNoAxesColumn),
+            ),
+          )
+          .color,
+      TogetherColors.navigationDockSelectionForeground,
+    );
+    expect(
       tester.getRect(indicator).center.dx,
-      tester.getCenter(find.text('Insights')).dx,
+      closeTo(tester.getCenter(find.text('Insights')).dx, 0.5),
     );
     for (final destination in AppDestination.values) {
       expect(
@@ -233,8 +267,16 @@ void main() {
             selected: selected,
             semanticLabel: 'Period',
             segments: const [
-              TogetherSegmentOption(value: 'week', label: 'Week'),
-              TogetherSegmentOption(value: 'month', label: 'Month'),
+              TogetherSegmentOption(
+                value: 'week',
+                label: 'Week',
+                icon: LucideIcons.calendarDays,
+              ),
+              TogetherSegmentOption(
+                value: 'month',
+                label: 'Month',
+                icon: LucideIcons.calendarRange,
+              ),
               TogetherSegmentOption(value: 'quarter', label: 'Quarter'),
               TogetherSegmentOption(value: 'year', label: 'Year'),
             ],
@@ -276,15 +318,29 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final retargeted = tester.getRect(indicator);
-    expect(retargeted.left, lessThan(interrupted.left));
-    expect(
-      retargeted.left,
-      greaterThan(tester.getRect(find.text('Month')).left),
+    final transitioningIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('together-segmented-horizontal')),
+        matching: find.byIcon(LucideIcons.calendarRange),
+      ),
     );
+    expect(
+      transitioningIcon.color,
+      isNot(TogetherColors.segmentSelectedForegroundLight),
+    );
+    expect(
+      transitioningIcon.color,
+      isNot(TogetherColors.segmentUnselectedForegroundLight),
+    );
+    expect(retargeted.left, lessThan(interrupted.left));
+    final track = tester.getRect(
+      find.byKey(const ValueKey('together-segmented-horizontal')),
+    );
+    expect(retargeted.left, greaterThan(track.left + track.width / 4));
     await tester.pumpAndSettle();
     expect(
       tester.getRect(indicator).center.dx,
-      tester.getCenter(find.text('Month')).dx,
+      closeTo(track.left + track.width * 1.5 / 4, 0.5),
     );
     expect(tester.takeException(), isNull);
   });
@@ -331,7 +387,7 @@ void main() {
     for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
       await tester.pumpWidget(
         _app(
-          width: width,
+          width: width.toDouble(),
           textScale: 2,
           child: TogetherNavigationDock(
             selected: AppDestination.today,
@@ -352,4 +408,41 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets(
+    'normal dock retains compact selected geometry at mobile widths',
+    (tester) async {
+      for (final width in [320.0, 360, 393, 430, 600]) {
+        await tester.pumpWidget(
+          _app(
+            width: width.toDouble(),
+            textScale: 1,
+            child: TogetherNavigationDock(
+              selected: AppDestination.care,
+              onSelect: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final dock = tester.getRect(
+          find.byKey(const ValueKey('navigation-dock-surface')),
+        );
+        expect(dock.height, greaterThanOrEqualTo(72), reason: '$width dp');
+        expect(
+          dock.height,
+          lessThanOrEqualTo(width < 600 ? 88 : 76),
+          reason: '$width dp',
+        );
+        final selected = tester.getRect(
+          find.descendant(
+            of: find.byKey(const ValueKey('navigation-dock-selection')),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        expect(selected.left, greaterThan(dock.left + 5), reason: '$width dp');
+        expect(selected.right, lessThan(dock.right - 5), reason: '$width dp');
+        expect(tester.takeException(), isNull, reason: '$width dp');
+      }
+    },
+  );
 }

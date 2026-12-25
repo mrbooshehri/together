@@ -471,6 +471,12 @@ class CalendarPageState extends State<CalendarPage>
                 label: 'Loading Together calendar records',
               ),
             ],
+            const SizedBox(height: 4),
+            CalendarModeControls(
+              yearView: yearView,
+              onYearViewChanged: (value) => setState(() => yearView = value),
+            ),
+            const SizedBox(height: TogetherSpacing.x12),
             LayoutBuilder(
               builder: (context, constraints) {
                 final year = dateSystem.yearOf(displayed);
@@ -483,8 +489,6 @@ class CalendarPageState extends State<CalendarPage>
                 final longestMonthTitle = _longestMonthTitle(context, year);
                 return CalendarUnifiedViewCard(
                   yearView: yearView,
-                  onYearViewChanged: (value) =>
-                      setState(() => yearView = value),
                   periodTitle: yearView ? 'Year $year' : monthTitle,
                   longestMonthTitle: longestMonthTitle,
                   showToday:

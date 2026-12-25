@@ -34,7 +34,24 @@ void main() {
       find.byKey(const ValueKey('planning-create-first-plan')),
       findsOneWidget,
     );
-    await tester.tap(find.text('Goals'));
+    final selection = find.byKey(
+      const ValueKey('together-segmented-selection-position'),
+    );
+    final selectionElement = tester.element(selection);
+    final initialSelectionRect = tester.getRect(selection);
+    final goalsTab = find.byKey(const ValueKey('planning-workspace-goals'));
+    await tester.tap(goalsTab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.element(selection), same(selectionElement));
+    expect(
+      tester.getRect(selection).left,
+      greaterThan(initialSelectionRect.left),
+    );
+    expect(
+      tester.getRect(selection).left,
+      lessThan(tester.getRect(goalsTab).left),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('goals-create')), findsOneWidget);
     expect(
@@ -467,9 +484,7 @@ void main() {
       120,
       scrollable: find
           .descendant(
-            of: find.byKey(
-              const PageStorageKey<String>('planning-workspace-0'),
-            ),
+            of: find.byKey(const PageStorageKey<String>('planning-workspace')),
             matching: find.byType(Scrollable),
           )
           .first,

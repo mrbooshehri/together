@@ -24,7 +24,7 @@ class CalendarYearView extends StatelessWidget {
   final ValueChanged<DateTime> onPick;
 
   static const _columnGap = TogetherSpacing.x8;
-  static const _tilePadding = TogetherSpacing.x8;
+  static const _tilePadding = TogetherSpacing.x4;
 
   static double tileHeightFor(
     BuildContext context, {
@@ -34,7 +34,7 @@ class CalendarYearView extends StatelessWidget {
   }) {
     final cellWidth = (width - _columnGap * 2) / 3;
     final labelWidth = math.max(0.0, cellWidth - _tilePadding * 2);
-    final style = Theme.of(context).textTheme.titleSmall;
+    final style = Theme.of(context).textTheme.labelLarge;
     var titleHeight = 0.0;
     for (var month = 1; month <= 12; month++) {
       final date = dateSystem.firstDayOfMonth(year, month);
@@ -50,10 +50,12 @@ class CalendarYearView extends StatelessWidget {
       )..layout(maxWidth: labelWidth);
       titleHeight = math.max(titleHeight, painter.height);
     }
-    return math.max(
-      96.0,
-      titleHeight + _tilePadding * 2 + TogetherSpacing.x8 + 8,
-    );
+    // Keep normal-scale tiles compact. The marker band is reserved even when
+    // there are no events, so adding an event never changes tile geometry.
+    const markerBandHeight = 7.0;
+    final contentHeight =
+        titleHeight + _tilePadding * 2 + TogetherSpacing.x8 + markerBandHeight;
+    return math.max(60.0, contentHeight);
   }
 
   static double reservedBodyHeight(
@@ -164,7 +166,8 @@ class CalendarYearMonthTile extends StatelessWidget {
       dateSystem,
       Localizations.localeOf(context).toString(),
     );
-    final muted = Theme.of(context).extension<TogetherPalette>()!.secondaryText;
+    final palette = Theme.of(context).extension<TogetherPalette>()!;
+    final muted = palette.secondaryText;
     final label = [
       '$monthName $year',
       if (active) 'Current month',
@@ -181,7 +184,7 @@ class CalendarYearMonthTile extends StatelessWidget {
       child: Material(
         color: active
             ? TogetherColors.sage
-            : Theme.of(context).colorScheme.surface,
+            : Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(TogetherRadius.medium),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -194,25 +197,28 @@ class CalendarYearMonthTile extends StatelessWidget {
               padding: const EdgeInsets.all(CalendarYearView._tilePadding),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     monthName,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: !available
                           ? muted
                           : active
                           ? TogetherColors.ink
                           : null,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                  if (categories.isNotEmpty) ...[
-                    const SizedBox(height: TogetherSpacing.x8),
-                    Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
+                  const SizedBox(height: TogetherSpacing.x8),
+                  SizedBox(
+                    height: 7,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final category in categories)
+                        for (final category in categories) ...[
+                          if (categories.indexOf(category) > 0)
+                            const SizedBox(width: 4),
                           Container(
                             key: ValueKey(
                               'calendar-year-marker-$year-$month-${category.name}',
@@ -224,9 +230,10 @@ class CalendarYearMonthTile extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                           ),
+                        ],
                       ],
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),

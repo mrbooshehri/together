@@ -54,10 +54,13 @@ class _CarePageState extends ConsumerState<CarePage> {
   List<CarePreference> _preferences = const [];
   bool _allowCycleContexts = false;
   int _workspaceTab = 0;
+  final ScrollController _workspaceScrollController = ScrollController();
+  final Map<int, double> _workspaceScrollOffsets = {};
 
   @override
   void initState() {
     super.initState();
+    _workspaceScrollController.addListener(_rememberWorkspaceScrollOffset);
     _sessions =
         widget.sessions ??
         createCareApplicationSession(
@@ -66,6 +69,37 @@ class _CarePageState extends ConsumerState<CarePage> {
           fixtureOverride: widget.fixture,
           activitySessionOverride: widget.activitySession,
         );
+  }
+
+  void _rememberWorkspaceScrollOffset() {
+    if (_workspaceScrollController.hasClients) {
+      _workspaceScrollOffsets[_workspaceTab] =
+          _workspaceScrollController.offset;
+    }
+  }
+
+  void _selectWorkspaceTab(int index) {
+    if (index == _workspaceTab) return;
+    _rememberWorkspaceScrollOffset();
+    final targetOffset = _workspaceScrollOffsets[index] ?? 0;
+    setState(() => _workspaceTab = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_workspaceScrollController.hasClients) return;
+      final position = _workspaceScrollController.position;
+      final offset = targetOffset.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      _workspaceScrollController.jumpTo(offset.toDouble());
+    });
+  }
+
+  @override
+  void dispose() {
+    _workspaceScrollController
+      ..removeListener(_rememberWorkspaceScrollOffset)
+      ..dispose();
+    super.dispose();
   }
 
   void _notifySessionChanged() => widget.onSessionChanged?.call();
@@ -343,7 +377,8 @@ class _CarePageState extends ConsumerState<CarePage> {
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
-          key: PageStorageKey('care-workspace-$_workspaceTab'),
+          key: const PageStorageKey('care-workspace'),
+          controller: _workspaceScrollController,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -373,7 +408,7 @@ class _CarePageState extends ConsumerState<CarePage> {
                       key: ValueKey('care-hub-activities'),
                     ),
                   ],
-                  onSelected: (index) => setState(() => _workspaceTab = index),
+                  onSelected: _selectWorkspaceTab,
                   animateSelection: true,
                 ),
               ),

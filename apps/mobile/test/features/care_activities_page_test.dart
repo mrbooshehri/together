@@ -282,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CarePage), findsOneWidget);
     expect(
-      find.byKey(const PageStorageKey<String>('care-workspace-0')),
+      find.byKey(const PageStorageKey<String>('care-workspace')),
       findsOneWidget,
     );
     expect(find.byType(CareActivitiesPage), findsNothing);

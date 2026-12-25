@@ -189,6 +189,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('empty-state icon shares the title row', (tester) async {
+    await tester.pumpWidget(
+      app(
+        const TogetherEmptyState(
+          icon: Icons.lightbulb_outline,
+          title: 'Nothing saved yet',
+          description: 'Saved ideas will appear here.',
+        ),
+      ),
+    );
+    final title = find.text('Nothing saved yet');
+    final icon = find.byIcon(Icons.lightbulb_outline);
+    final titleRow = find.ancestor(of: title, matching: find.byType(Row)).first;
+    expect(find.descendant(of: titleRow, matching: icon), findsOneWidget);
+    expect(tester.getCenter(icon).dy, closeTo(tester.getCenter(title).dy, 2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('compact Add button keeps a consistent labeled plus target', (
     tester,
   ) async {

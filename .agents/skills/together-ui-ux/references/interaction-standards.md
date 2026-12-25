@@ -15,5 +15,6 @@
 - Rounded controls use clipped, theme-aware pressed/focus/hover feedback. Preserve visible focus, 48 dp touch targets, accessibility semantics and intentional long-press/tooltips.
 - Calendar Month/Year selection switches content in place. Selecting a Year month opens that Month view; it does not open Agenda. Category selection remains unchanged when changing view or period, and `All` restores all sources/categories still allowed by source settings.
 - Mutually exclusive selections use one traveling indicator, retarget continuously during rapid changes, preserve stable touch targets and honor reduced-motion settings. The indicator is decorative and adds no accessibility node.
+- Planning and Care tab changes preserve the mounted workspace and use stable per-workspace storage identity. Restore each tab's prior scroll offset after switching; do not key the parent scroll view by the selected tab.
 - No automatic interpersonal messages. No user data or production persistence/notification behavior outside approved gates.
 - Do not consolidate all modals as incidental UI work; D10.6.H2–H3 is the established modal review/approval boundary.

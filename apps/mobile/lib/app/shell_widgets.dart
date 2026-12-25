@@ -10,7 +10,7 @@ export "../design_system/modal.dart"
 abstract final class ShellTokens {
   static const actionLight = Color(0xFFA8C9AF);
   static const actionDark = Color(0xFF82AD8D);
-  static const dockHeight = 64.0;
+  static const dockHeight = 72.0;
   static const actionSize = 60.0;
 }
 
@@ -117,7 +117,7 @@ class TogetherNavigationDock extends StatelessWidget {
   /// Scroll extent after root content so its final item can clear the overlay.
   static double scrollClearance(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
-    final dockAndMargin = scale > 1 ? 160 + (scale - 1) * 48 : 96.0;
+    final dockAndMargin = scale > 1 ? 160 + (scale - 1) * 48 : 100.0;
     return MediaQuery.paddingOf(context).bottom + dockAndMargin;
   }
 
@@ -136,12 +136,14 @@ class TogetherNavigationDock extends StatelessWidget {
       label: 'Primary navigation',
       child: LayoutBuilder(
         builder: (context, constraints) {
-          const inset = TogetherSpacing.x8;
-          const segmentInset = TogetherSpacing.x4;
+          const inset = 6.0;
+          const selectionInset = TogetherSpacing.x4;
+          const contentInset = 0.0;
           final innerWidth = constraints.maxWidth - inset * 2;
           final segmentWidth = innerWidth / destinations.length;
           final textStyle = theme.textTheme.labelSmall?.copyWith(
             fontWeight: FontWeight.w500,
+            letterSpacing: 0,
           );
           var labelHeight = 0.0;
           for (final destination in destinations) {
@@ -150,14 +152,16 @@ class TogetherNavigationDock extends StatelessWidget {
               textDirection: Directionality.of(context),
               textScaler: MediaQuery.textScalerOf(context),
               textAlign: TextAlign.center,
-            )..layout(maxWidth: segmentWidth - segmentInset * 2);
+            )..layout(maxWidth: segmentWidth - contentInset * 2);
             if (painter.height > labelHeight) labelHeight = painter.height;
           }
-          const iconBox = 28.0;
+          const iconBox = 32.0;
           const rowVerticalInset = 4.0;
           const iconLabelGap = TogetherSpacing.x4;
           final rowHeight =
-              rowVerticalInset * 2 + iconBox + iconLabelGap + labelHeight;
+              (rowVerticalInset * 2 + iconBox + iconLabelGap + labelHeight)
+                  .clamp(ShellTokens.dockHeight - inset * 2, double.infinity)
+                  .toDouble();
           final animationsDisabled = TogetherMotion.shouldReduce(context);
           final selectionDuration = animationsDisabled
               ? Duration.zero
@@ -168,7 +172,7 @@ class TogetherNavigationDock extends StatelessWidget {
             borderRadius: BorderRadius.circular(TogetherRadius.pill),
             clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: inset),
+              padding: const EdgeInsets.all(inset),
               child: SizedBox(
                 height: rowHeight,
                 child: Stack(
@@ -184,7 +188,7 @@ class TogetherNavigationDock extends StatelessWidget {
                         curve: Curves.easeOutCubic,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: segmentInset,
+                            horizontal: selectionInset,
                           ),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -219,7 +223,7 @@ class TogetherNavigationDock extends StatelessWidget {
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: segmentInset,
+                                        horizontal: contentInset,
                                         vertical: rowVerticalInset,
                                       ),
                                       child: Column(
@@ -237,12 +241,6 @@ class TogetherNavigationDock extends StatelessWidget {
                                                 curve: Curves.easeOutCubic,
                                                 child: TweenAnimationBuilder<Color?>(
                                                   tween: ColorTween(
-                                                    begin:
-                                                        destination == selected
-                                                        ? TogetherColors
-                                                              .navigationDockSelectionForeground
-                                                        : TogetherColors
-                                                              .navigationDockInactive,
                                                     end: destination == selected
                                                         ? TogetherColors
                                                               .navigationDockSelectionForeground

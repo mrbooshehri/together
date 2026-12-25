@@ -67,32 +67,43 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final messageReminder = find.text('Message reminder');
       await tester.scrollUntilVisible(
-        find.text('Message reminder'),
+        messageReminder,
         240,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Message reminder'), findsOneWidget);
+      await tester.ensureVisible(messageReminder);
+      await tester.pumpAndSettle();
+      expect(messageReminder, findsOneWidget);
       expect(find.textContaining('Dec 25, 2026'), findsOneWidget);
       expect(find.textContaining('10:30'), findsOneWidget);
       expect(find.text('Private synthetic title'), findsNothing);
       expect(find.text('Private synthetic body'), findsNothing);
-      await tester.tap(find.text('Message reminder'));
+      await tester.tap(messageReminder);
       expect(opened, messageId);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('reminder-filter-general')),
+      await tester.drag(find.byType(ListView).first, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      final generalFilter = find.byKey(
+        const ValueKey('reminder-filter-general'),
       );
-      await tester.tap(find.byKey(const ValueKey('reminder-filter-general')));
+      expect(generalFilter, findsOneWidget);
+      await tester.tap(generalFilter);
       await tester.pumpAndSettle();
       expect(find.text('Message reminder'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('reminder-filter-messages')));
+      final messagesFilter = find.byKey(
+        const ValueKey('reminder-filter-messages'),
+      );
+      await tester.tap(messagesFilter);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Message reminder'),
+        messageReminder,
         240,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Message reminder'), findsOneWidget);
+      await tester.ensureVisible(messageReminder);
+      await tester.pumpAndSettle();
+      expect(messageReminder, findsOneWidget);
       expect(
         (await app.scheduling.watchMessageReminders(messageId).first),
         hasLength(1),

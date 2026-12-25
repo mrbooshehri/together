@@ -980,7 +980,7 @@ void main() {
       await tester.tap(careLibraryEntry);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const PageStorageKey<String>('care-workspace-2')),
+        find.byKey(const PageStorageKey<String>('care-workspace')),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
@@ -988,7 +988,7 @@ void main() {
         180,
         scrollable: find
             .descendant(
-              of: find.byKey(const PageStorageKey<String>('care-workspace-2')),
+              of: find.byKey(const PageStorageKey<String>('care-workspace')),
               matching: find.byType(Scrollable),
             )
             .first,
@@ -1026,7 +1026,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const PageStorageKey<String>('care-workspace-2')),
+        find.byKey(const PageStorageKey<String>('care-workspace')),
         findsOneWidget,
       );
       expect(find.text(activityName), findsOneWidget);
@@ -1183,7 +1183,7 @@ void main() {
         180,
         scrollable: find
             .descendant(
-              of: find.byKey(const PageStorageKey<String>('care-workspace-2')),
+              of: find.byKey(const PageStorageKey<String>('care-workspace')),
               matching: find.byType(Scrollable),
             )
             .first,

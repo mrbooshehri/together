@@ -1,5 +1,11 @@
 # Together development progress
 
+## Current checkpoint — D10.6.I5.G2 integrated visual/motion correction — 2026-12-25
+
+Corrected Calendar selector placement, intrinsic filter wrapping and compact Year tiles; restored the 72 dp floating-dock baseline; stabilized Planning/Care peer-tab state; aligned informational-card icons with headings; and fixed icon foreground tweens so their colors interpolate during the shared traveling selection motion. The shared selection inventory remains: dock, Calendar Month/Year, Plans/Goals, Active/Completed, Care Overview/Care Kit/Activities, Insights periods, Appearance, global date system, shared date/time controls, Cycle/Preference selectors and MessageReminder method. Filters, checkboxes and option-card pickers remain excluded.
+
+Verification: **1,004 Flutter tests passed, zero failed**; analyzer clean; maintained-source formatter checked 270 files with zero changes; `git diff --check` clean; normal Together debug APK built. Managed hot restart succeeded. Actual emulator taps/accessibility state verified five root destinations, Planning Goals, Care Overview/Activities and Calendar Month/Year plus Reminders/All filtering. App left on Today; installed package retained; no Flutter exception/fatal matches in managed logs. Host-rendered goldens are synthetic and use test-font fallback; no installed screenshot or pixel claim was made because `FLAG_SECURE` remains enabled. Owner visual acceptance remains pending; D10.7 stays open. H2–H3, D11 and production activation remain out of scope.
+
 # D10.6.I5.G — Unified Calendar Month/Year and filters — 2026-12-25
 
 Calendar Month and Year now share one rounded card, one mode control and the accepted recessed period navigator. A fixed responsive body reservation accommodates six-week Month content and four Year rows; switching modes animates only content inside that region. Year uses a 3×4 grid, complete month names, current-period styling and relevant category markers without zero counts or empty placeholders. Selecting a month opens Month view.

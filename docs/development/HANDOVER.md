@@ -8,6 +8,12 @@ Owner review boundary: automated/rendered-widget evidence is not owner visual ac
 
 # Together Handover
 
+## Current checkpoint — D10.6.I5.G2 integrated visual/motion correction — 2026-12-25
+
+The current source is loaded in the existing managed `emulator-5554` Flutter session after an authorized hot restart. Root navigation uses five stable destinations and the dock selection remains one traveling whole-item surface. Calendar selector/filter layout, Year tiles, Planning/Care tab lifecycle and shared informational-card heading alignment are corrected. Shared dock and segmented-control icon colors interpolate with the moving selection surface; ordinary filters and option-card pickers are not traveling selections.
+
+Full Flutter regression: **1,004 passed, zero failed**. `flutter analyze` is clean; maintained-source formatting checked **270 files, zero changes**; `git diff --check` is clean; normal debug APK built. Runtime accessibility/tap verification covered all five roots, Plans → Goals, Care Overview/Activities, Calendar Month/Year, and Reminders/All filters. Together remains installed and the app was returned to Today. No Flutter exception/fatal matches were found in managed logs. No screenshot was captured: `FLAG_SECURE` remains enabled. Synthetic host goldens are geometry/regression evidence, not installed-app pixel acceptance. Owner visual acceptance is pending. D10.7 remains open for its existing Cycle runtime states, TalkBack and owner visual acceptance; H2–H3, D11 and production activation are not started.
+
 ## Current checkpoint — D10.6.H3 Calendar date lifecycle and Schedule correction — 2026-12-25
 
 Removed the redundant Add an occasion destination and its selected-date section from Schedule. Its single Occasions row carries the selected Calendar date through the existing canonical editor. Calendar now initializes its displayed period in the active calendar system; refreshes the current local day at midnight, app resume and widget updates; advances the selection only when it was following today; and synchronizes Today navigation, current-day marker and displayed period. App shell passes the same injected clock to Agenda. Month and Year current-period comparisons use active Gregorian/Jalali calendar values. No recurrence, stored date, permission or production-delivery behavior changed.

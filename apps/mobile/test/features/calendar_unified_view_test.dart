@@ -22,9 +22,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final card = find.byKey(const ValueKey('calendar-unified-view-card'));
+    final modeSelector = find.byKey(const ValueKey('calendar-view-selector'));
     final filters = find.byKey(const ValueKey('calendar-category-filters'));
     final comingUp = find.text('Coming up');
     final monthCardRect = tester.getRect(card);
+    expect(tester.getTopLeft(modeSelector).dy, lessThan(monthCardRect.top));
+    expect(find.ancestor(of: modeSelector, matching: card), findsNothing);
     final monthFilterTop = tester.getTopLeft(filters).dy;
     final monthComingTop = tester.getTopLeft(comingUp).dy;
     final reservedBody = tester.getSize(
@@ -230,6 +233,12 @@ void main() {
         tester.getTopLeft(find.byKey(ValueKey('calendar-filter-$label'))).dy,
     ];
     expect(tops.toSet().length, greaterThan(1));
+    expect(
+      tops.toSet().length,
+      lessThan(keys.length),
+      reason: 'intrinsic filter chips should share rows when they fit',
+    );
+    expect(tops[0], tops[1], reason: 'two compact chips should fit at 320 dp');
     for (final label in keys) {
       expect(
         tester
@@ -252,6 +261,35 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('intrinsic Calendar filters share rows at supported widths', (
+    tester,
+  ) async {
+    for (final width in [320.0, 360, 393, 430, 600]) {
+      tester.view.physicalSize = Size(width.toDouble(), 1800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(_app());
+      await tester.pumpAndSettle();
+      final tops = [
+        for (final label in [
+          'All',
+          'Occasions',
+          'Plans',
+          'Care',
+          'Reminders',
+          'Calendar',
+        ])
+          tester.getTopLeft(find.byKey(ValueKey('calendar-filter-$label'))).dy,
+      ];
+      expect(tops.toSet().length, lessThan(6), reason: '$width dp');
+      if (width <= 393) {
+        expect(tops[0], tops[1], reason: '$width dp');
+      }
+      expect(tester.takeException(), isNull, reason: '$width dp');
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
   });
 
   testWidgets('Year month selection opens Month without opening Agenda', (

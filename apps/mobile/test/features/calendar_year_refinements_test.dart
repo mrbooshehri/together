@@ -96,7 +96,11 @@ void main() {
           expect(tester.takeException(), isNull, reason: '$width dp, $scale×');
           expect(find.text('September'), findsOneWidget);
           final jan = find.byKey(const ValueKey('calendar-year-month-2026-1'));
-          expect(tester.getSize(jan).height, greaterThanOrEqualTo(96));
+          final tileHeight = tester.getSize(jan).height;
+          expect(tileHeight, greaterThanOrEqualTo(60));
+          if (scale == 1) {
+            expect(tileHeight, lessThanOrEqualTo(72), reason: '$width dp');
+          }
           final columnXs = [
             tester.getTopLeft(jan).dx,
             tester

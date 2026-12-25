@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/domain/activity_definition.dart';
 import 'package:together/features/care/care_activity_library.dart';
+import 'package:together/features/care/care_activities_page.dart';
 import 'package:together/features/care/care_fixtures.dart';
 import 'package:together/features/care/care_page.dart';
 import 'package:together/l10n/app_localizations.dart';
@@ -65,7 +66,7 @@ Future<void> revealCareOverview(WidgetTester tester, Finder finder) async {
   }
   final outerScrollable = find
       .descendant(
-        of: find.byKey(const PageStorageKey('care-workspace-0')),
+        of: find.byKey(const PageStorageKey('care-workspace')),
         matching: find.byType(Scrollable),
       )
       .first;
@@ -86,6 +87,32 @@ void main() {
     expect(entry, findsOneWidget);
     await tester.tap(entry);
     expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Care peer-tab selection keeps its traveling surface alive', (
+    tester,
+  ) async {
+    await tester.pumpWidget(careApp(onAboutHer: () {}, onOpenReminders: () {}));
+    await tester.pumpAndSettle();
+    final selection = find.byKey(
+      const ValueKey('together-segmented-selection-position'),
+    );
+    final selectionElement = tester.element(selection);
+    final initial = tester.getRect(selection);
+
+    final activitiesTab = find.byKey(const ValueKey('care-hub-activities'));
+    await tester.tap(activitiesTab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.element(selection), same(selectionElement));
+    expect(tester.getRect(selection).left, greaterThan(initial.left));
+    expect(
+      tester.getRect(selection).left,
+      lessThan(tester.getRect(activitiesTab).left),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CareActivitiesPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -557,7 +584,7 @@ void main() {
           await enterTestApplication(tester);
           expect(tester.takeException(), isNull);
           await tester.drag(
-            find.byKey(const PageStorageKey('care-workspace-0')),
+            find.byKey(const PageStorageKey('care-workspace')),
             const Offset(0, -700),
           );
           await tester.pumpAndSettle();

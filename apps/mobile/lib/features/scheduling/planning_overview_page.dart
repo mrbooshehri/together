@@ -43,6 +43,8 @@ final class PlanningOverviewPage extends ConsumerStatefulWidget {
 final class PlanningOverviewPageState
     extends ConsumerState<PlanningOverviewPage> {
   int _workspaceTab = 0;
+  final ScrollController _workspaceScrollController = ScrollController();
+  final Map<int, double> _workspaceScrollOffsets = {};
   final TextEditingController _searchController = TextEditingController();
   final Map<UuidV4, GlobalKey> _planCardKeys = {};
   _PlanTypeFilter _typeFilter = _PlanTypeFilter.all;
@@ -52,7 +54,39 @@ final class PlanningOverviewPageState
   UuidV4? _scheduledRevealPlanId;
 
   @override
+  void initState() {
+    super.initState();
+    _workspaceScrollController.addListener(_rememberWorkspaceScrollOffset);
+  }
+
+  void _rememberWorkspaceScrollOffset() {
+    if (_workspaceScrollController.hasClients) {
+      _workspaceScrollOffsets[_workspaceTab] =
+          _workspaceScrollController.offset;
+    }
+  }
+
+  void _selectWorkspaceTab(int index) {
+    if (index == _workspaceTab) return;
+    _rememberWorkspaceScrollOffset();
+    final targetOffset = _workspaceScrollOffsets[index] ?? 0;
+    setState(() => _workspaceTab = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_workspaceScrollController.hasClients) return;
+      final position = _workspaceScrollController.position;
+      final offset = targetOffset.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      _workspaceScrollController.jumpTo(offset.toDouble());
+    });
+  }
+
+  @override
   void dispose() {
+    _workspaceScrollController
+      ..removeListener(_rememberWorkspaceScrollOffset)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -98,7 +132,8 @@ final class PlanningOverviewPageState
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
-          key: PageStorageKey('planning-workspace-$_workspaceTab'),
+          key: const PageStorageKey('planning-workspace'),
+          controller: _workspaceScrollController,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -125,7 +160,7 @@ final class PlanningOverviewPageState
                       key: ValueKey('planning-workspace-goals'),
                     ),
                   ],
-                  onSelected: (index) => setState(() => _workspaceTab = index),
+                  onSelected: _selectWorkspaceTab,
                   animateSelection: true,
                 ),
               ),

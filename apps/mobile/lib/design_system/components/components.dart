@@ -923,9 +923,6 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
                           if (segment.icon != null) ...[
                             TweenAnimationBuilder<Color?>(
                               tween: ColorTween(
-                                begin: isSelected
-                                    ? resolvedSelectedForegroundColor
-                                    : unselectedForeground,
                                 end: isSelected
                                     ? resolvedSelectedForegroundColor
                                     : unselectedForeground,
@@ -2832,8 +2829,25 @@ class TogetherEmptyState extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) Icon(icon),
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        if (icon == null)
+          Text(title, style: Theme.of(context).textTheme.titleLarge)
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: Theme.of(context).extension<TogetherPalette>()!.accent,
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
         const SizedBox(height: 8),
         Text(description),
         if (action != null) ...[const SizedBox(height: 16), action!],

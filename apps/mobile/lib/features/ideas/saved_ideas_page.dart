@@ -166,20 +166,27 @@ class _SavedIdeasPageState extends ConsumerState<SavedIdeasPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: TogetherColors.cream.withValues(alpha: .55),
-            borderRadius: BorderRadius.circular(TogetherRadius.medium),
-          ),
-          child: const Icon(Icons.lightbulb_outline_rounded, size: 28),
-        ),
-        const SizedBox(height: TogetherSpacing.x16),
-        Text(
-          'No ideas saved yet',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(color: TogetherColors.ink),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: TogetherColors.cream.withValues(alpha: .55),
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              ),
+              child: const Icon(Icons.lightbulb_outline_rounded, size: 24),
+            ),
+            const SizedBox(width: TogetherSpacing.x12),
+            Expanded(
+              child: Text(
+                'No ideas saved yet',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: TogetherColors.ink),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: TogetherSpacing.x8),
         const Text(

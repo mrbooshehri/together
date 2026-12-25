@@ -19,24 +19,21 @@ class CalendarModeControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: TogetherSpacing.x8,
-      children: [
-        SizedBox(
-          width: constraints.maxWidth < 380 ? constraints.maxWidth : 240,
-          child: TogetherSegmentedControl<bool>(
-            semanticLabel: 'Calendar view',
-            selected: yearView,
-            segments: const [
-              TogetherSegmentOption(value: false, label: 'Month'),
-              TogetherSegmentOption(value: true, label: 'Year'),
-            ],
-            onSelected: onYearViewChanged,
-          ),
+    builder: (context, constraints) => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: constraints.maxWidth < 240 ? constraints.maxWidth : 240,
+        child: TogetherSegmentedControl<bool>(
+          key: const ValueKey('calendar-view-selector'),
+          semanticLabel: 'Calendar view',
+          selected: yearView,
+          segments: const [
+            TogetherSegmentOption(value: false, label: 'Month'),
+            TogetherSegmentOption(value: true, label: 'Year'),
+          ],
+          onSelected: onYearViewChanged,
         ),
-      ],
+      ),
     ),
   );
 }
@@ -71,6 +68,7 @@ class CalendarFilterChips extends StatelessWidget {
             label: filter,
             selected: selected == filter,
             maxWidth: constraints.maxWidth,
+            compact: true,
             indicatorColor: switch (filter) {
               'Occasions' => CalendarCategory.occasion.color,
               'Plans' => CalendarCategory.plan.color,
@@ -171,7 +169,6 @@ class CalendarUnifiedViewCard extends StatelessWidget {
   const CalendarUnifiedViewCard({
     super.key,
     required this.yearView,
-    required this.onYearViewChanged,
     required this.periodTitle,
     required this.longestMonthTitle,
     required this.showToday,
@@ -184,7 +181,6 @@ class CalendarUnifiedViewCard extends StatelessWidget {
   });
 
   final bool yearView;
-  final ValueChanged<bool> onYearViewChanged;
   final String periodTitle;
   final String longestMonthTitle;
   final bool showToday;
@@ -216,11 +212,6 @@ class CalendarUnifiedViewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CalendarModeControls(
-            yearView: yearView,
-            onYearViewChanged: onYearViewChanged,
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
           CalendarPeriodHeader(
             title: periodTitle,
             longestMonthTitle: longestMonthTitle,

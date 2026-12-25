@@ -111,21 +111,25 @@ class _MessageReminderEditorSheetState
                           const SizedBox(height: 20),
                           _label(context, 'Schedule method'),
                           const SizedBox(height: 8),
-                          SegmentedButton<MessageReminderScheduleKind>(
+                          TogetherSegmentedControl<MessageReminderScheduleKind>(
+                            key: const ValueKey(
+                              'message-reminder-schedule-method',
+                            ),
+                            semanticLabel: 'Schedule method',
+                            selected: _kind,
                             segments: const [
-                              ButtonSegment(
+                              TogetherSegmentOption(
                                 value: MessageReminderScheduleKind.specificDate,
-                                label: Text('Specific date'),
+                                label: 'Specific date',
                               ),
-                              ButtonSegment(
+                              TogetherSegmentOption(
                                 value: MessageReminderScheduleKind
                                     .occasionRelative,
-                                label: Text('Before an occasion'),
+                                label: 'Before an occasion',
                               ),
                             ],
-                            selected: {_kind},
-                            onSelectionChanged: (values) => setState(() {
-                              _kind = values.first;
+                            onSelected: (value) => setState(() {
+                              _kind = value;
                               _dirty = true;
                             }),
                           ),
