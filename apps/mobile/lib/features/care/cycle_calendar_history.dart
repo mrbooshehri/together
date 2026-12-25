@@ -7,12 +7,12 @@ import '../../app/calendar_date_system_scope.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/calendar_date_format.dart';
 import '../../domain/jalali_calendar.dart';
+import '../../domain/calendar_week.dart';
 import 'care_fixtures.dart';
 
 const _recorded = Color(0xffbcd3e9);
 const _estimated = Color(0xffe5ebd9);
 const _estimatedBorder = Color(0xff83ad8b);
-const _todayPill = Color(0xffc5decb);
 const _preparation = Color(0xffebe6d2);
 const _rangeRadius = 10.0;
 const _legendMarkerRadius = 4.0;
@@ -304,7 +304,9 @@ class CycleCalendar extends StatefulWidget {
 }
 
 class _CycleCalendarState extends State<CycleCalendar> {
-  late DateTime selected = (widget.clock ?? DateTime.now)();
+  late DateTime selected = DateUtils.dateOnly(
+    (widget.clock ?? DateTime.now)().toLocal(),
+  );
   late DateTime focused = selected;
   void move(int delta, CalendarDateSystem system) {
     final year = system.yearOf(focused);
@@ -327,7 +329,9 @@ class _CycleCalendarState extends State<CycleCalendar> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final today = (widget.clock ?? DateTime.now)();
+    final today = DateUtils.dateOnly(
+      (widget.clock ?? DateTime.now)().toLocal(),
+    );
     final locale = Localizations.localeOf(context).toString();
     final dateSystem = context.calendarDateSystem;
     final description = cycleDayDescription(
@@ -343,6 +347,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
       final range = cycleRangeEdges(widget.session, day, today);
       final color = range == null ? null : _statusColor(range.status);
       final isSelected = _sameCivilDay(day, selected);
+      final isToday = _sameCivilDay(day, today);
       final corners = BorderRadius.only(
         topLeft: range == null || !range.continuesLeft
             ? const Radius.circular(_rangeRadius)
@@ -420,6 +425,20 @@ class _CycleCalendarState extends State<CycleCalendar> {
                   ),
                 ),
               ),
+            if (isToday && !isSelected)
+              Center(
+                child: Container(
+                  key: ValueKey(
+                    'cycle-today-outline-${day.year}-${day.month}-${day.day}',
+                  ),
+                  width: selectionSize,
+                  height: selectionSize,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: TogetherColors.sage, width: 1.5),
+                  ),
+                ),
+              ),
           ],
         ),
       );
@@ -430,31 +449,38 @@ class _CycleCalendarState extends State<CycleCalendar> {
       final month = dateSystem.monthOf(focused);
       final first = dateSystem.firstDayOfMonth(year, month);
       final count = dateSystem.daysInMonth(year, month);
-      const firstWeekday = DateTime.monday;
-      final leading = (first.weekday - firstWeekday + 7) % 7;
+      final leading = calendarWeekdayOffset(first);
       final rows = (leading + count + 6) ~/ 7;
       final scale = MediaQuery.textScalerOf(context);
       final rowHeight = math.max(44.0, scale.scale(18) + 14);
       final weekdayHeight = math.max(22.0, scale.scale(12) + 4);
       return Column(
         children: [
-          Row(
-            children: [
-              for (var index = 0; index < 7; index++)
-                Expanded(
-                  child: SizedBox(
-                    height: weekdayHeight,
-                    child: Center(
-                      child: Text(
-                        DateFormat.E(locale)
-                            .format(first.add(Duration(days: index)))
-                            .toUpperCase(),
-                        style: theme.textTheme.labelSmall,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrowWeekdays =
+                  constraints.maxWidth / 7 < 42 || textScale > 1.4;
+              return Row(
+                children: [
+                  for (var index = 0; index < 7; index++)
+                    Expanded(
+                      child: SizedBox(
+                        height: weekdayHeight,
+                        child: Center(
+                          child: Text(
+                            (narrowWeekdays
+                                    ? DateFormat.EEEEE(locale)
+                                    : DateFormat.E(locale))
+                                .format(first.add(Duration(days: index)))
+                                .toUpperCase(),
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
           for (var row = 0; row < rows; row++)
             Row(
@@ -477,7 +503,16 @@ class _CycleCalendarState extends State<CycleCalendar> {
                             ),
                             child: Material(
                               color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(_rangeRadius),
+                              clipBehavior: Clip.antiAlias,
                               child: InkWell(
+                                borderRadius: BorderRadius.circular(
+                                  _rangeRadius,
+                                ),
+                                overlayColor:
+                                    TogetherInteractionFeedback.overlay(
+                                      context,
+                                    ),
                                 onTap: () => setState(() {
                                   selected = date;
                                   focused = date;
@@ -517,62 +552,26 @@ class _CycleCalendarState extends State<CycleCalendar> {
                     : CalendarDateFormatStyle.monthYear,
                 locale: locale,
               );
-              final controls = Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => setState(() {
-                        focused = today;
-                        selected = today;
-                      }),
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(
-                          child: Container(
-                            key: const ValueKey('cycle-today-pill'),
-                            height: 32,
-                            padding: const EdgeInsets.symmetric(horizontal: 11),
-                            decoration: BoxDecoration(
-                              color: _todayPill,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 16,
-                                  color: TogetherColors.ink,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Today',
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        color: TogetherColors.ink,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  TogetherPeriodNavigator(
-                    variant: TogetherPeriodSurface.month,
-                    previousLabel: 'Previous month',
-                    nextLabel: 'Next month',
-                    onPrevious: () => move(-1, dateSystem),
-                    onNext: () => move(1, dateSystem),
-                  ),
-                ],
+              final showToday =
+                  !_sameCivilDay(selected, today) ||
+                  dateSystem.yearOf(focused) != dateSystem.yearOf(today) ||
+                  dateSystem.monthOf(focused) != dateSystem.monthOf(today);
+              final navigator = TogetherPeriodNavigator(
+                variant: TogetherPeriodSurface.month,
+                previousLabel: 'Previous month',
+                nextLabel: 'Next month',
+                showCurrentPeriodShortcut: showToday,
+                currentPeriodLabel: 'Go to today',
+                shortcutKeyPrefix: 'cycle',
+                onPrevious: () => move(-1, dateSystem),
+                onNext: () => move(1, dateSystem),
+                onCurrentPeriod: () => setState(() {
+                  focused = dateSystem.firstDayOfMonth(
+                    dateSystem.yearOf(today),
+                    dateSystem.monthOf(today),
+                  );
+                  selected = today;
+                }),
               );
 
               if (constraints.maxWidth < 250 ||
@@ -585,7 +584,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
                   runSpacing: 4,
                   children: [
                     Text(title, style: theme.textTheme.titleLarge),
-                    controls,
+                    navigator,
                   ],
                 );
               }
@@ -596,7 +595,7 @@ class _CycleCalendarState extends State<CycleCalendar> {
                     child: Text(title, style: theme.textTheme.titleLarge),
                   ),
                   const SizedBox(width: 8),
-                  controls,
+                  navigator,
                 ],
               );
             },

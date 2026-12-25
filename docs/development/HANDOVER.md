@@ -1538,6 +1538,18 @@ The Planning root now has true Plans and Goals tabs. The existing plans collecti
 
 **Boundary:** I5.B is complete at the focused/runtime navigation and collection boundary. Cycle consent/visibility/history/deletion semantics remain covered by focused synthetic tests; the live record-state walkthrough remains unverified for the already documented D10.7 boundary. D0–D9 and all prior accepted D10 evidence remain preserved. I5.C is next; do not start H2–H3, D10.7 closeout, D11 or production activation.
 
+## Current D10.6 Calendar/Agenda/Cycle refinement handover — 2026-12-25
+
+**Code:** The working tree adds `calendar_week.dart`; Calendar Month/Gregorian and Jalali cells place dots inside their date surfaces, preserving selected sage fill and numeral bounds. Shared `TogetherInteractionFeedback` is used with clipped matching Material shapes. The Agenda page is a Monday-first week card with `TogetherPeriodNavigator(week)`, date-specific cards, selected-day heading and simplified all-day rows. Cycle shares the period navigator for active-calendar month movement. Semantic date calculations, Cycle status generation, privacy and canonical record owners are unchanged.
+
+**Test/build:** 1,000 Flutter tests pass. Analysis and `git diff --check` pass. Maintained-source formatter check: 270 files, 0 changes. Normal `together` debug build passed; native SQLCipher inputs/signatures matched before reusing built libraries.
+
+**Runtime:** Current source has not been interacted with on emulator. `cua.getState()` returned no apps or browsers and `Browsers: Error: The browser access host is unavailable`. DTD hot reload failed with `s1.reloadSources: (-32603)`; managed Flutter logs show that shared const-class fields need hot restart. Restart and APK install were avoided to protect possible session-only records. Read-only ADB confirmed emulator-5554 and the installed package path. Do not claim current-source runtime or screenshot evidence; do not bypass `FLAG_SECURE`.
+
+**Weekday investigation:** The source's previous Cycle offset `(first.weekday - DateTime.monday + 7) % 7` already matched Calendar's Monday-first table. Dey 4 1405 maps to Gregorian 2026-12-25 (Friday). The reported Saturday visual was not reproduced in source geometry. The offset is centralized and a rendered synthetic Calendar/Cycle comparison asserts matching x-position for Dey 4. Do not claim a confirmed pre-existing root cause beyond this evidence.
+
+**Boundary:** D10.7 remains open. Current-source runtime interaction, owner visual acceptance, D10.7 Cycle sensitive-state runtime evidence and manual TalkBack remain outstanding. H2–H3 is accepted and not reopened; no D11 or production activation work began. Owner records/preferences/permissions and production gates are unchanged.
+
 ## D10.6.I5.C accepted — 2026-12-24
 
 Calendar now has a responsive visible Schedule action instead of prominent Occasions/Reminders header shortcuts. Schedule provides grouped entry to the existing Occasions and unified Reminders owners, Availability, and the Calendar settings/source workflow. Selected-date context reaches the occasion editor as its initial date. Calendar Month/Year, Insights and supported date-picker period controls use the shared recessed capsule with exact app canvas fill; Agenda spacing and conditional Today affordance are corrected. No canonical record owner or date semantics changed.

@@ -6,6 +6,7 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../design_system/design_system.dart';
 import '../../domain/jalali_calendar.dart';
+import '../../domain/calendar_week.dart';
 import 'calendar_category.dart';
 
 class CalendarMonthView extends StatefulWidget {
@@ -30,7 +31,7 @@ class CalendarMonthView extends StatefulWidget {
 
   static double reservedBodyHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final rowHeight = math.max(44.0, scaler.scale(18) + 14);
+    final rowHeight = math.max(44.0, scaler.scale(18) * 1.4 + 14);
     final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
     return rowHeight * 6 + weekdayHeight + 16;
   }
@@ -66,7 +67,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
               headerVisible: false,
               rowHeight: math.max(
                 44,
-                MediaQuery.textScalerOf(context).scale(18) + 14,
+                MediaQuery.textScalerOf(context).scale(18) * 1.4 + 14,
               ),
               daysOfWeekHeight: math.max(
                 22,
@@ -99,39 +100,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
                     _dayCell(context, day),
                 outsideBuilder: (context, day, focused) =>
                     _dayCell(context, day, outside: true),
-                markerBuilder: (context, day, _) {
-                  final categories = CalendarCategory.values.where(
-                    (category) => widget.events.any(
-                      (event) =>
-                          DateUtils.isSameDay(day, event.date) &&
-                          event.category == category,
-                    ),
-                  );
-                  if (categories.isEmpty) return const SizedBox.shrink();
-                  return Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final category in categories)
-                          Container(
-                            key: ValueKey(
-                              'calendar-marker-${day.year}-${day.month}-${day.day}-${category.name}',
-                            ),
-                            width: 5,
-                            height: 5,
-                            margin: const EdgeInsets.symmetric(horizontal: 1),
-                            decoration: BoxDecoration(
-                              color: category.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
+                markerBuilder: (context, day, _) => const SizedBox.shrink(),
               ),
               calendarStyle: CalendarStyle(
                 outsideTextStyle: TextStyle(
@@ -183,45 +152,82 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
     bool outside = false,
   }) {
     final muted = Theme.of(context).extension<TogetherPalette>()!.secondaryText;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = math.min(
-            constraints.maxWidth,
-            math.min(
-              constraints.maxHeight,
-              math.max(32.0, MediaQuery.textScalerOf(context).scale(14) + 8),
+    final categories = CalendarCategory.values
+        .where(
+          (category) => widget.events.any(
+            (event) =>
+                DateUtils.isSameDay(day, event.date) &&
+                event.category == category,
+          ),
+        )
+        .toList(growable: false);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Center(
+          child: Container(
+            key: ValueKey(
+              'calendar-day-cell-${day.year}-${day.month}-${day.day}',
             ),
-          );
-          return Center(
-            child: Container(
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? TogetherColors.sage : null,
-                borderRadius: BorderRadius.circular(11),
-                border: today && !selected
-                    ? Border.all(color: TogetherColors.sage)
-                    : null,
-              ),
-              child: Text(
-                '${day.day}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                  color: selected
-                      ? TogetherColors.ink
-                      : outside
-                      ? muted
-                      : null,
+            width: constraints.maxWidth,
+            height: constraints.maxHeight,
+            decoration: BoxDecoration(
+              color: selected ? TogetherColors.sage : null,
+              borderRadius: BorderRadius.circular(11),
+              border: today && !selected
+                  ? Border.all(color: TogetherColors.sage)
+                  : null,
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned.fill(
+                  bottom: 8,
+                  child: Center(
+                    child: Text(
+                      '${day.day}',
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: selected ? FontWeight.w600 : null,
+                        color: selected
+                            ? TogetherColors.ink
+                            : outside
+                            ? muted
+                            : null,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(
+                  left: 1,
+                  right: 1,
+                  bottom: 1,
+                  height: 6,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final category in categories)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          child: Container(
+                            key: ValueKey(
+                              'calendar-marker-${day.year}-${day.month}-${day.day}-${category.name}',
+                            ),
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: category.color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -249,12 +255,17 @@ class _JalaliMonthGrid extends StatelessWidget {
     final period = JalaliDate.fromGregorian(displayed);
     final first = JalaliDate(period.year, period.month, 1).toGregorian();
     final length = JalaliCalendar.monthLength(period.year, period.month);
-    final dayOffset = first.weekday - DateTime.monday;
+    final dayOffset = calendarWeekdayOffset(first);
     final gridStart = DateTime(first.year, first.month, first.day - dayOffset);
     final cellCount = ((dayOffset + length + 6) ~/ 7) * 7;
+    final narrowWeekdays =
+        MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4 ||
+        MediaQuery.sizeOf(context).width < 400;
     final weekdayLabels = [
       for (var weekday = DateTime.monday; weekday <= DateTime.sunday; weekday++)
-        DateFormat.E().format(DateTime(2026, 1, 5 + weekday - DateTime.monday)),
+        (narrowWeekdays ? DateFormat.EEEEE : DateFormat.E)(
+          Localizations.localeOf(context).toString(),
+        ).format(DateTime(2026, 1, 5 + weekday - DateTime.monday)),
     ];
 
     return Column(
@@ -289,7 +300,7 @@ class _JalaliMonthGrid extends StatelessWidget {
             crossAxisCount: 7,
             mainAxisExtent: math.max(
               44,
-              MediaQuery.textScalerOf(context).scale(18) + 14,
+              MediaQuery.textScalerOf(context).scale(18) * 1.4 + 14,
             ),
           ),
           itemCount: cellCount,
@@ -324,71 +335,108 @@ class _JalaliMonthGrid extends StatelessWidget {
               selected: isSelected,
               label:
                   '${JalaliCalendar.monthNames[jalali.month - 1]} ${jalali.day}, ${jalali.year}',
-              child: InkWell(
-                key: ValueKey(
-                  'calendar-jalali-day-${jalali.year}-${jalali.month}-${jalali.day}',
-                ),
-                onTap: inRange
-                    ? () => onPick(
-                        DateTime(
-                          canonical.year,
-                          canonical.month,
-                          canonical.day,
-                        ),
-                      )
-                    : null,
+              child: Material(
+                color: Colors.transparent,
                 borderRadius: BorderRadius.circular(11),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected ? TogetherColors.sage : null,
-                        borderRadius: BorderRadius.circular(11),
-                        border: isToday && !isSelected
-                            ? Border.all(color: TogetherColors.sage)
-                            : null,
-                      ),
-                      child: Text(
-                        '${jalali.day}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                          color: !inPeriod || !inRange
-                              ? muted
-                              : isSelected
-                              ? TogetherColors.ink
-                              : null,
-                        ),
-                      ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey(
+                    'calendar-jalali-day-${jalali.year}-${jalali.month}-${jalali.day}',
+                  ),
+                  onTap: inRange
+                      ? () => onPick(
+                          DateTime(
+                            canonical.year,
+                            canonical.month,
+                            canonical.day,
+                          ),
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(11),
+                  overlayColor: TogetherInteractionFeedback.overlay(context),
+                  child: SizedBox.expand(
+                    key: ValueKey(
+                      'calendar-jalali-cell-${jalali.year}-${jalali.month}-${jalali.day}',
                     ),
-                    SizedBox(
-                      height: 5,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (final category in categories)
-                            Container(
-                              key: ValueKey(
-                                'calendar-marker-${canonical.year}-${canonical.month}-${canonical.day}-${category.name}',
-                              ),
-                              width: 4,
-                              height: 4,
-                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (isSelected)
+                          Positioned.fill(
+                            top: 2,
+                            bottom: 2,
+                            child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: category.color,
-                                shape: BoxShape.circle,
+                                color: TogetherColors.sage,
+                                borderRadius: BorderRadius.circular(11),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                        if (isToday && !isSelected)
+                          Positioned.fill(
+                            top: 2,
+                            bottom: 2,
+                            child: Container(
+                              key: ValueKey(
+                                'calendar-jalali-today-${jalali.year}-${jalali.month}-${jalali.day}',
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: TogetherColors.sage),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                            ),
+                          ),
+                        Positioned.fill(
+                          bottom: 8,
+                          child: Center(
+                            child: Text(
+                              '${jalali.day}',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                                color: !inPeriod || !inRange
+                                    ? muted
+                                    : isSelected
+                                    ? TogetherColors.ink
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 1,
+                          right: 1,
+                          bottom: 1,
+                          height: 6,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final category in categories)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 1,
+                                  ),
+                                  child: Container(
+                                    key: ValueKey(
+                                      'calendar-marker-${canonical.year}-${canonical.month}-${canonical.day}-${category.name}',
+                                    ),
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: category.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             );

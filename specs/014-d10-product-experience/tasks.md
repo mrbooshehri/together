@@ -246,3 +246,14 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T159 [I5.G] Record the approved Month/Year, filter and motion contracts in DESIGN.md, the Together UI/UX skill and feature 014 records.
 - [x] T160a [I5.G] Run full Flutter tests, analysis, maintained-source formatting, diff checks and normal debug build: 985 tests passed; analyzer clean; 266 maintained Dart files format-clean; diff clean; debug APK built.
 - [ ] T160b [I5.G] Current-source installed-app interaction remains **blocked**. Managed `scripts/flutter-dev reload` was rejected because const `TogetherCard` fields were removed; Flutter recommends hot restart. A restart or in-place reinstall could discard session-only state, so neither was performed. Owner visual acceptance remains pending.
+
+## D10.6 — Calendar, Agenda, Cycle and interaction refinements
+
+- [x] T161 [I5.G] Keep Calendar event category dots inside their Gregorian and Jalali date cells, including selected sage surfaces, with a reserved stable indicator band and no overflow for all categories.
+- [x] T162 [I5.G] Standardize clipped, subtle pressed/focus/hover feedback across rounded shared filters, cards and contextual actions while retaining semantics and touch-target size.
+- [x] T163 [I5.G] Replace Agenda's date strip with a unified Monday-first weekly card and shared week navigator; preserve selected weekday across exact seven-day movement and use synchronized current-day behavior.
+- [x] T164 [I5.G] Simplify Agenda all-day records to one heading with standard event records; preserve real timed order and correct singular/plural wording.
+- [x] T165 [I5.G] Use the shared recessed navigator in Cycle for active-calendar month movement and conditional Today; share civil weekday offset logic across Calendar, Agenda and Cycle.
+- [x] T166 [I5.G] Run complete Flutter regression (**1,000 passed, 0 failed**), Flutter analysis (clean), maintained-source format (**270 files, 0 changes**), diff check (clean) and normal debug APK build (success).
+- [ ] T167 [I5.G] Verify current-source installed-app UI. **Blocked:** CUA has no app/window; DTD hot reload fails with `(-32603)` and managed logs identify removed const-class fields that require a hot restart. Restart/reinstall was avoided to preserve possible session-only records while persistence remains gated. The package remains installed; no current-source runtime interaction is claimed.
+- [x] T168 [I5.G] Update DESIGN.md, Together UI/UX skill references, Spec Kit acceptance/decisions/plan/tasks and development progress/handover; preserve D10.7 as open and stop at this package boundary.

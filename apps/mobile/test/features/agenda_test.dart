@@ -2,10 +2,13 @@ import '../support/test_authentication_platform.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:together/app/demo_configuration.dart';
 import 'package:together/main.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/features/agenda/agenda_data.dart';
+import 'package:together/app/calendar_date_system_scope.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/features/calendar/calendar_fixtures.dart';
 import 'package:together/features/calendar/calendar_category.dart';
 import 'package:together/features/calendar/calendar_event_details.dart';
@@ -45,7 +48,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'rolling strip starts at selected date outside today window and Today resets it',
+    'Monday-first weekly card keeps a historical week and Today resets it',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -66,11 +69,12 @@ void main() {
       expect(find.text('Wednesday'), findsOneWidget);
       expect(find.text('December 30, 2026'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('agenda-date-2027-01-05')),
+        find.byKey(const ValueKey('agenda-date-2027-01-03')),
         findsOneWidget,
       );
-      expect(find.byTooltip('Previous week'), findsNothing);
-      await tester.tap(find.text('Today'));
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Go to today'), findsOneWidget);
+      await tester.tap(find.byTooltip('Go to today'));
       await tester.pumpAndSettle();
       expect(find.text('Monday'), findsOneWidget);
       expect(find.text('November 30, 2026'), findsOneWidget);
@@ -162,7 +166,7 @@ void main() {
       );
       expect(find.text(use24 ? 'After 18:00' : 'After 6 PM'), findsOneWidget);
       expect(find.text(use24 ? '19:00' : '7:00 PM'), findsOneWidget);
-      expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+      expect(find.byTooltip('Go to today'), findsNothing);
       final sizes = [
         for (var i = 0; i < 7; i++)
           tester.getSize(
@@ -184,8 +188,8 @@ void main() {
         find.byKey(const ValueKey('agenda-date-2026-12-01')),
       );
       expect(secondDateCell.left - firstDateCell.right, 4);
-      expect(find.byTooltip('Previous week'), findsNothing);
-      expect(find.byTooltip('Next week'), findsNothing);
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -210,14 +214,140 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(find.byTooltip('Go to today'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('agenda-date-2026-12-25')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('agenda-today-pill')));
+    expect(find.byTooltip('Go to today'), findsOneWidget);
+    await tester.tap(find.byTooltip('Go to today'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(find.byTooltip('Go to today'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weekly navigation moves seven days and keeps selected weekday', (
+    tester,
+  ) async {
+    final today = DateTime(2026, 12, 25);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AgendaPage(
+          initialDate: today,
+          clock: () => today,
+          items: const [],
+          onBack: () {},
+          onProfile: () {},
+          bottomPadding: 24,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Friday'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsNothing);
+    expect(
+      tester.getSize(
+        find.byKey(const ValueKey('agenda-period-navigation-capsule')),
+      ),
+      const Size(96, 32),
+    );
+
+    await tester.tap(find.byTooltip('Next week'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friday'), findsOneWidget);
+    expect(find.text('January 1, 2027'), findsOneWidget);
+    expect(find.textContaining('Dec 28, 2026'), findsOneWidget);
+    expect(find.textContaining('Jan 3, 2027'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsOneWidget);
+    expect(
+      tester.getSize(
+        find.byKey(const ValueKey('agenda-period-navigation-capsule')),
+      ),
+      const Size(144, 32),
+    );
+
+    await tester.tap(find.byTooltip('Previous week'));
+    await tester.pumpAndSettle();
+    expect(find.text('December 25, 2026'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Jalali weekly range and selected day use the same local week', (
+    tester,
+  ) async {
+    final deyFourth = DateTime(2026, 12, 25);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CalendarDateSystemScope(
+          system: CalendarDateSystem.jalali,
+          child: AgendaPage(
+            initialDate: deyFourth,
+            clock: () => deyFourth,
+            items: const [],
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(DateTime(2026, 12, 25).weekday, DateTime.friday);
+    expect(find.textContaining('30 Azar 1405 – 6 Dey 1405'), findsOneWidget);
+    expect(find.textContaining('4 Dey 1405'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('agenda-date-2026-12-25')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weekly card fits compact width and large text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final day = DateTime(2026, 12, 25);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: AgendaPage(
+          initialDate: day,
+          clock: () => day,
+          items: const [],
+          onBack: () {},
+          onProfile: () {},
+          bottomPadding: 24,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-week-card')), findsOneWidget);
+    for (var index = 0; index < 7; index++) {
+      expect(
+        find.byKey(
+          ValueKey(
+            'agenda-date-${DateFormat('yyyy-MM-dd').format(DateTime(2026, 12, 21 + index))}',
+          ),
+        ),
+        findsOneWidget,
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -242,27 +372,27 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('December 24, 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(find.byTooltip('Go to today'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('agenda-date-2026-12-25')));
     await tester.pumpAndSettle();
     expect(find.text('December 25, 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsOneWidget);
 
     now = DateTime(2026, 12, 25, 0, 0, 1);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('December 25, 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(find.byTooltip('Go to today'), findsNothing);
 
     now = DateTime(2026, 12, 26, 8);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('December 25, 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('agenda-today-pill')));
+    expect(find.byTooltip('Go to today'), findsOneWidget);
+    await tester.tap(find.byTooltip('Go to today'));
     await tester.pumpAndSettle();
     expect(find.text('December 26, 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('agenda-today-pill')), findsNothing);
+    expect(find.byTooltip('Go to today'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -322,7 +452,8 @@ void main() {
         'Evening event',
         'Flexible example',
       ]);
-      expect(find.text('5 activities'), findsOneWidget);
+      expect(find.text('5 scheduled events'), findsOneWidget);
+      expect(find.text('All day'), findsOneWidget);
       expect(find.text('0 of 4 completed'), findsOneWidget);
       expect(find.byTooltip('Complete Morning event'), findsNothing);
       await tester.tap(find.byTooltip('Complete All day example'));

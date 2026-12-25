@@ -7,6 +7,98 @@ import 'package:together/domain/calendar_source.dart';
 import 'package:together/domain/value_types.dart';
 
 void main() {
+  testWidgets('week variant reuses recessed navigator and conditional Today', (
+    tester,
+  ) async {
+    var showToday = false;
+    var previous = 0;
+    var next = 0;
+    var today = 0;
+    late StateSetter update;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return TogetherPeriodNavigator(
+                variant: TogetherPeriodSurface.week,
+                previousLabel: 'Previous week',
+                nextLabel: 'Next week',
+                showCurrentPeriodShortcut: showToday,
+                currentPeriodLabel: 'Go to today',
+                shortcutKeyPrefix: 'agenda',
+                onPrevious: () => previous++,
+                onNext: () => next++,
+                onCurrentPeriod: () => today++,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final capsule = find.byKey(
+      const ValueKey('agenda-period-navigation-capsule'),
+    );
+    expect(tester.getSize(capsule), const Size(96, 32));
+    expect(find.byTooltip('Go to today'), findsNothing);
+    await tester.tap(find.byTooltip('Previous week'));
+    await tester.tap(find.byTooltip('Next week'));
+    expect(previous, 1);
+    expect(next, 1);
+
+    update(() => showToday = true);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(capsule), const Size(144, 32));
+    expect(find.byTooltip('Go to today'), findsOneWidget);
+    expect(tester.getSize(find.byTooltip('Go to today')), const Size(48, 48));
+    await tester.tap(find.byTooltip('Go to today'));
+    expect(today, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week current shortcut transition honors reduced motion', (
+    tester,
+  ) async {
+    var showToday = false;
+    late StateSetter update;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return TogetherPeriodNavigator(
+                variant: TogetherPeriodSurface.week,
+                previousLabel: 'Previous week',
+                nextLabel: 'Next week',
+                showCurrentPeriodShortcut: showToday,
+                onPrevious: () {},
+                onNext: () {},
+                currentPeriodLabel: 'Go to today',
+                onCurrentPeriod: () {},
+                shortcutKeyPrefix: 'agenda',
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    update(() => showToday = true);
+    await tester.pump();
+    final capsule = find.byKey(
+      const ValueKey('agenda-period-navigation-capsule'),
+    );
+    expect(tester.getSize(capsule), const Size(144, 32));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets(
       'period navigation geometry, callbacks and colors $brightness',

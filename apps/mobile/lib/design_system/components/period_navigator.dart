@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/tokens.dart';
 
-enum TogetherPeriodSurface { month, year }
+enum TogetherPeriodSurface { month, year, week }
 
 /// A compact trailing previous/current/next control recessed into its parent.
 /// The capsule always uses the application canvas token so it reads as a cutout
@@ -48,11 +48,11 @@ class TogetherPeriodNavigator extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Container(
-            key: ValueKey(
-              variant == TogetherPeriodSurface.month
-                  ? 'calendar-month-navigation-pill'
-                  : 'calendar-year-navigation-pill',
-            ),
+            key: ValueKey(switch (variant) {
+              TogetherPeriodSurface.month => 'calendar-month-navigation-pill',
+              TogetherPeriodSurface.year => 'calendar-year-navigation-pill',
+              TogetherPeriodSurface.week => 'agenda-week-navigation-pill',
+            }),
             width: 96,
             height: 32,
             decoration: BoxDecoration(
@@ -107,7 +107,7 @@ class TogetherPeriodNavigator extends StatelessWidget {
             top: 8,
             width: capsuleWidth,
             height: 32,
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: TogetherMotion.shouldReduce(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 200),
             curve: Curves.easeInOut,
@@ -156,7 +156,7 @@ class TogetherPeriodNavigator extends StatelessWidget {
                   excluding: !showCurrentPeriodShortcut,
                   child: AnimatedOpacity(
                     opacity: showCurrentPeriodShortcut ? 1 : 0,
-                    duration: MediaQuery.disableAnimationsOf(context)
+                    duration: TogetherMotion.shouldReduce(context)
                         ? Duration.zero
                         : const Duration(milliseconds: 200),
                     child: Semantics(
@@ -210,7 +210,7 @@ class TogetherPeriodNavigator extends StatelessWidget {
             child: IgnorePointer(
               child: AnimatedOpacity(
                 opacity: showCurrentPeriodShortcut ? 1 : 0,
-                duration: MediaQuery.disableAnimationsOf(context)
+                duration: TogetherMotion.shouldReduce(context)
                     ? Duration.zero
                     : const Duration(milliseconds: 200),
                 child: Container(

@@ -183,9 +183,11 @@ class CalendarYearMonthTile extends StatelessWidget {
             ? TogetherColors.sage
             : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(TogetherRadius.medium),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: available ? () => onTap(selectableDate) : null,
           borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          overlayColor: TogetherInteractionFeedback.overlay(context),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: minHeight),
             child: Padding(

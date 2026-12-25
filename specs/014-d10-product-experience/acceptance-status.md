@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G — implementation and host verification complete; current-source installed-app verification blocked; owner visual review pending
+**Active package:** D10.6 Calendar/Agenda/Cycle and interaction refinement — host regression/build complete; current-source installed-app interaction blocked; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -20,6 +20,23 @@
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
 **D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G implementation and host verification complete. Previously accepted UX-R10 and I5.G surfaces are preserved; the current Calendar refinement still needs installed-app runtime verification and owner visual acceptance.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## D10.6 — Calendar, Agenda, Cycle and interaction refinements — current package
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Calendar category markers remain inside selected/unselected date cells without shifting the day number | **Pass (host geometry)** | `calendar_month_indicators_test.dart` checks cell bounds with and without all event categories and containment within the selected sage cell. Jalali cell markers are also rendered inside the cell surface. |
+| Rounded custom press/focus feedback is subtle and shape-clipped | **Pass (host component)** | `interaction_feedback_test.dart` checks semantic state colors, clipped Material shape and 48 dp target across light/dark shared filter, card and contextual-action surfaces. Flutter's `InkWell` is inherently contained; the matching Material clip prevents splash from escaping the visual radius. |
+| Agenda is a navigable weekly calendar with stable weekday selection and current-day behavior | **Pass (host widget)** | `agenda_test.dart` covers Monday-first weeks, exact seven-day movement, selected weekday retention, Gregorian week/year boundary, Jalali range and conditional Today. Responsive compact/large-text cases pass. |
+| Agenda all-day/timed presentation and count wording are clear | **Pass (host widget)** | All-day records use a single section heading and standard record cards without repeated labels; count strings are singular/plural. Existing chronological time assertions remain. |
+| Cycle navigator uses active-calendar one-month navigation and shares weekday alignment | **Pass (host widget/domain)** | Cycle tests cover Dey/Azar month movement, current shortcut, selected/today outlines, and compact/dark/large-text layout. `calendarWeekStart`/`calendarWeekdayOffset` are shared by Calendar, Agenda and Cycle. The reported Dey 4 weekday mismatch was not reproducible from the current source; shared offset logic and deterministic Friday-column tests now cover the common rule. |
+| Gregorian/Jalali arithmetic, historical selection, current date, reduced motion and security boundaries | **Pass (host regression)** | Existing fake-clock/date-boundary tests and new Agenda/Cycle cases pass. No stored dates, clock settings, user data, permissions, `FLAG_SECURE` or production gate changed. |
+| Installed-app runtime interaction | **Pending / blocked by existing managed-session access boundary** | Host tests are not runtime acceptance. A current-source hot reload/restart or emulator interaction must be performed safely through the managed session; no current-source installed-app taps or pixels are claimed here. |
+| Owner visual acceptance | **Pending** | No screenshot or pixel evidence was generated; `FLAG_SECURE` remains enabled. D10.7 remains open for its existing Cycle runtime states, TalkBack and owner visual requirements. |
+
+**Final package verification:** Full Flutter host suite **1,000 passed / 0 failed**; `flutter analyze` clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked **270 files / 0 changes**; `git diff --check` clean; normal `together` debug APK build succeeded at `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. The debug build re-used native libraries only after pinned source-signature verification. No build was installed.
+
+**Current-source runtime boundary:** **Blocked.** `cua.getState()` reports no apps and no browsers because the browser-access host is unavailable. The active DTD managed Flutter app is still connected, but its hot-reload endpoint returned `s1.reloadSources: (-32603)`; the managed `scripts/flutter-dev logs` history reports const `TogetherCard` and `TogetherSegmentOption` fields cannot be removed by hot reload and recommends hot restart. A hot restart or in-place reinstall would stop the live session while production persistence is gated, risking session-only records. Neither was performed. ADB was used read-only to confirm `emulator-5554` and that `dev.together.together` remains installed. No current-source UI interaction, pixel check or screenshot is claimed. To unblock runtime acceptance, the managed session must become safely restartable after any session-only work is preserved; D10.7 stays open meanwhile.
 
 ## D10.6.I5.G — Unified Calendar Month/Year and category filters — 2026-12-25
 

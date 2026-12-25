@@ -6,6 +6,8 @@
 
 D10 is an owner-approved product-experience milestone after accepted D0–D9 and before production security completion and feature freeze. D10.6.I2–I4 and I5.G are owner-accepted. H1 inventory and D10.6.A–G evidence remain preserved. H2's six modal families and H-M15 single centered confirmation were approved before implementation; H3 implementation and owner modal visual acceptance are complete. This bounded H3 follow-up corrects duplicate Schedule routing and Calendar current-day lifecycle; its installed-app route interaction remains unverified because the connected app lacks Flutter Driver and no CUA window is exposed. D10.7 stays open for integrated runtime, manual TalkBack, Cycle runtime states and remaining owner visual acceptance. Proposed D11 Reports and Reflection is not authorized.
 
+The current authorized D10.6 refinement adds contained event indicators, shared shape-clipped interaction feedback, a weekly Agenda calendar card, simplified all-day records and Cycle reuse of the recessed period navigator. Calendar, Agenda and Cycle share the Monday-first local-civil weekday-offset rule. It preserves current date/event privacy, canonical date ownership and existing period-specific semantics; it does not close D10.7.
+
 The analysis deliverables are [journeys.md](./journeys.md), [information-architecture.md](./information-architecture.md), and [interaction-review.md](./interaction-review.md), building on [ux-audit.md](./ux-audit.md). The D10.5 review board is [design-concepts.md](./design-concepts.md). It adds optional Cycle management, concrete Quick Actions alternatives and grouped Your Space/Settings concepts.
 
 ## Technical Context

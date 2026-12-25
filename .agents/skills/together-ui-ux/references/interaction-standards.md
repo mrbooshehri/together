@@ -9,6 +9,10 @@
 - Cycle participation, concealment, history and independent deletion remain canonical and privacy-safe.
 - Calendar, Today and Agenda share the application session's local clock. Current-day state refreshes on local midnight, application resume and parent/root return; deliberate historical dates and browsed periods remain selected until the user chooses Today.
 - “Today” period navigation remains available whenever either the selected day differs from today or the displayed period differs in the active calendar system.
+- Agenda week arrows move exactly seven local civil days and preserve the selected weekday. Its week starts on the same Monday-first convention used by Calendar and Cycle; selecting a date changes the selected day without changing canonical event dates.
+- Agenda and Cycle current-day actions appear only when their selected day/period is away from the application-local current day. Returning from Agenda preserves the Calendar selection; choosing Today synchronizes selection and displayed period.
+- All-day Agenda events appear under one “All day” section heading and use the standard event record presentation once. Timed events remain chronologically ordered and keep their real time.
+- Rounded controls use clipped, theme-aware pressed/focus/hover feedback. Preserve visible focus, 48 dp touch targets, accessibility semantics and intentional long-press/tooltips.
 - Calendar Month/Year selection switches content in place. Selecting a Year month opens that Month view; it does not open Agenda. Category selection remains unchanged when changing view or period, and `All` restores all sources/categories still allowed by source settings.
 - Mutually exclusive selections use one traveling indicator, retarget continuously during rapid changes, preserve stable touch targets and honor reduced-motion settings. The indicator is decorative and adds no accessibility node.
 - No automatic interpersonal messages. No user data or production persistence/notification behavior outside approved gates.

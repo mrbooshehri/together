@@ -10,9 +10,10 @@ import '../../app/demo_configuration.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/calendar_date_format.dart';
 import '../../domain/jalali_calendar.dart';
-import '../../l10n/app_localizations.dart';
+import '../../domain/calendar_week.dart';
 import 'agenda_data.dart';
 import '../calendar/calendar_event_details.dart';
+import '../calendar/calendar_category.dart';
 
 class AgendaPage extends StatefulWidget {
   const AgendaPage({
@@ -51,22 +52,10 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
   late DateTime selected = DateUtils.dateOnly(widget.initialDate);
   late DateTime _currentDay = _readToday();
   late bool _followsToday = DateUtils.isSameDay(selected, _currentDay);
-  late DateTime stripStart = _initialStripStart();
   Timer? _midnightTimer;
 
   DateTime _readToday() =>
       DateUtils.dateOnly((widget.clock ?? DateTime.now)().toLocal());
-
-  DateTime _initialStripStart() {
-    final end = DateTime(
-      _currentDay.year,
-      _currentDay.month,
-      _currentDay.day + 6,
-    );
-    return selected.isBefore(_currentDay) || selected.isAfter(end)
-        ? selected
-        : _currentDay;
-  }
 
   @override
   void initState() {
@@ -94,7 +83,6 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
         _currentDay = next;
         if (followedToday) {
           selected = next;
-          stripStart = next;
         }
       });
     }
@@ -115,7 +103,6 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
       _currentDay = next;
       if (followedToday) {
         selected = next;
-        stripStart = next;
       }
       _scheduleMidnightRefresh();
     }
@@ -128,11 +115,61 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  void _moveWeek(int delta) {
+    final next = DateTime(
+      selected.year,
+      selected.month,
+      selected.day + delta * 7,
+    );
+    setState(() {
+      selected = next;
+      _followsToday = DateUtils.isSameDay(selected, _currentDay);
+    });
+  }
+
+  void _goToToday() {
+    setState(() {
+      selected = _currentDay;
+      _followsToday = true;
+    });
+  }
+
+  String _weekLabel(
+    DateTime weekStart,
+    CalendarDateSystem system,
+    String locale,
+  ) {
+    final weekEnd = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day + 6,
+    );
+    final samePeriod =
+        system.yearOf(weekStart) == system.yearOf(weekEnd) &&
+        system.monthOf(weekStart) == system.monthOf(weekEnd);
+    if (samePeriod) {
+      final monthYear = formatDateInCalendar(
+        weekStart,
+        system: system,
+        locale: locale,
+        style: CalendarDateFormatStyle.monthYear,
+      );
+      return '${system.dayOf(weekStart)}–${system.dayOf(weekEnd)} $monthYear';
+    }
+    return '${formatDateInCalendar(weekStart, system: system, locale: locale)} – '
+        '${formatDateInCalendar(weekEnd, system: system, locale: locale)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
     final today = _currentDay;
+    final weekStart = calendarWeekStart(selected);
+    final showToday =
+        !DateUtils.isSameDay(selected, today) ||
+        !DateUtils.isSameDay(weekStart, calendarWeekStart(today));
+    final dateSystem = context.calendarDateSystem;
     final dayItems = agendaForDay(items, selected);
     final actionable = dayItems.where((item) => item.actionable).length;
     final done = dayItems
@@ -162,233 +199,291 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
             const SizedBox(height: 8),
             const Text('Make room for the little things.'),
             const SizedBox(height: 24),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      DateFormat.EEEE(locale).format(selected),
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    Text(
-                      context.formatCalendarDate(
-                        selected,
-                        style: CalendarDateFormatStyle.long,
-                        locale: locale,
-                      ),
-                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                    ),
-                  ],
-                ),
-                if (!DateUtils.isSameDay(selected, today))
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => setState(() {
-                        selected = today;
-                        stripStart = selected;
-                        _followsToday = true;
-                      }),
-                      borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(
-                          widthFactor: 1,
-                          child: Container(
-                            key: const ValueKey('agenda-today-pill'),
-                            height: 32,
-                            padding: const EdgeInsets.symmetric(horizontal: 11),
-                            decoration: BoxDecoration(
-                              color: TogetherColors.sage,
-                              borderRadius: BorderRadius.circular(
-                                TogetherRadius.pill,
+            TogetherCard(
+              key: const ValueKey('agenda-week-card'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final label = _weekLabel(weekStart, dateSystem, locale);
+                      final painter = TextPainter(
+                        text: TextSpan(
+                          text: label,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout();
+                      final navigator = TogetherPeriodNavigator(
+                        variant: TogetherPeriodSurface.week,
+                        previousLabel: 'Previous week',
+                        nextLabel: 'Next week',
+                        showCurrentPeriodShortcut: showToday,
+                        currentPeriodLabel: 'Go to today',
+                        shortcutKeyPrefix: 'agenda',
+                        onPrevious: () => _moveWeek(-1),
+                        onNext: () => _moveWeek(1),
+                        onCurrentPeriod: _goToToday,
+                      );
+                      if (painter.width + 12 + 144 <= constraints.maxWidth) {
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: theme.textTheme.titleSmall,
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 16,
-                                  color: TogetherColors.ink,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  AppLocalizations.of(context)!.navToday,
-                                  style: const TextStyle(
-                                    color: TogetherColors.ink,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            navigator,
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(label, style: theme.textTheme.titleSmall),
+                          const SizedBox(height: TogetherSpacing.x8),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: navigator,
                           ),
-                        ),
-                      ),
-                    ),
+                        ],
+                      );
+                    },
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final painter = TextPainter(
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                );
-                var textWidth = 0.0;
-                for (var i = 0; i < 7; i++) {
-                  final date = DateTime(
-                    stripStart.year,
-                    stripStart.month,
-                    stripStart.day + i,
-                  );
-                  painter.text = TextSpan(
-                    text: DateFormat.E(locale).format(date),
-                    style: theme.textTheme.bodyMedium,
-                  );
-                  painter.layout();
-                  textWidth = math.max(textWidth, painter.width);
-                }
-                painter.dispose();
-                final tileWidth = math.max(
-                  (constraints.maxWidth - 24) / 7,
-                  math.max(48.0, textWidth + 10),
-                );
-                return SingleChildScrollView(
-                  key: const ValueKey('agenda-date-strip'),
-                  scrollDirection: Axis.horizontal,
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < 7; i++)
-                          Builder(
-                            builder: (context) {
-                              final date = DateTime(
-                                stripStart.year,
-                                stripStart.month,
-                                stripStart.day + i,
-                              );
-                              final active = DateUtils.isSameDay(
-                                date,
-                                selected,
-                              );
-                              final hasEvents = items.any(
-                                (item) =>
-                                    DateUtils.isSameDay(item.event.date, date),
-                              );
-                              final label = context.formatCalendarWeekdayDate(
-                                date,
-                                locale: locale,
-                              );
-                              return Padding(
-                                padding: EdgeInsetsDirectional.only(
-                                  end: i == 6 ? 0 : 4,
-                                ),
-                                child: Material(
-                                  key: ValueKey(
-                                    'agenda-date-${DateFormat('yyyy-MM-dd').format(date)}',
-                                  ),
-                                  color: active
-                                      ? TogetherColors.ink
-                                      : theme.colorScheme.surface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    side: BorderSide(
-                                      color:
-                                          active &&
-                                              theme.brightness ==
-                                                  Brightness.dark
-                                          ? theme.colorScheme.outline
-                                          : Colors.transparent,
-                                    ),
-                                  ),
-                                  child: InkWell(
-                                    onTap: () => setState(() {
-                                      selected = date;
-                                      _followsToday = DateUtils.isSameDay(
-                                        selected,
-                                        _currentDay,
-                                      );
-                                    }),
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Semantics(
+                  const SizedBox(height: TogetherSpacing.x8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = TogetherSpacing.x4;
+                      final cellWidth = (constraints.maxWidth - gap * 6) / 7;
+                      final scale = MediaQuery.textScalerOf(context);
+                      final cellHeight = math.max(
+                        60.0,
+                        scale.scale(18) + scale.scale(14) + 20,
+                      );
+                      final narrowWeekdays =
+                          cellWidth < 42 || scale.scale(14) / 14 > 1.4;
+                      return AnimatedSwitcher(
+                        key: const ValueKey('agenda-date-strip'),
+                        duration: TogetherMotion.shouldReduce(context)
+                            ? Duration.zero
+                            : TogetherMotion.fast,
+                        switchInCurve: Curves.easeOutCubic,
+                        transitionBuilder: (child, animation) =>
+                            FadeTransition(opacity: animation, child: child),
+                        child: Row(
+                          key: ValueKey(
+                            'agenda-week-${weekStart.toIso8601String()}',
+                          ),
+                          children: [
+                            for (var index = 0; index < 7; index++) ...[
+                              if (index > 0) const SizedBox(width: gap),
+                              Expanded(
+                                child: Builder(
+                                  builder: (context) {
+                                    final date = DateTime(
+                                      weekStart.year,
+                                      weekStart.month,
+                                      weekStart.day + index,
+                                    );
+                                    final active = DateUtils.isSameDay(
+                                      date,
+                                      selected,
+                                    );
+                                    final currentDay = DateUtils.isSameDay(
+                                      date,
+                                      today,
+                                    );
+                                    final categories = CalendarCategory.values
+                                        .where(
+                                          (category) => items.any(
+                                            (item) =>
+                                                DateUtils.isSameDay(
+                                                  item.event.date,
+                                                  date,
+                                                ) &&
+                                                item.event.category == category,
+                                          ),
+                                        )
+                                        .toList(growable: false);
+                                    final label = context
+                                        .formatCalendarWeekdayDate(
+                                          date,
+                                          locale: locale,
+                                        );
+                                    return Semantics(
+                                      key: ValueKey(
+                                        'agenda-date-${DateFormat('yyyy-MM-dd').format(date)}',
+                                      ),
                                       label: label,
                                       selected: active,
                                       button: true,
-                                      excludeSemantics: true,
-                                      child: SizedBox(
-                                        width: tileWidth,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 8,
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: InkWell(
+                                          onTap: () => setState(() {
+                                            selected = date;
+                                            _followsToday = DateUtils.isSameDay(
+                                              selected,
+                                              _currentDay,
+                                            );
+                                          }),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                DateFormat.E(locale)
-                                                    .format(date),
-                                                style: TextStyle(
-                                                  color: active
-                                                      ? TogetherColors.surface
-                                                      : null,
-                                                ),
+                                          overlayColor:
+                                              TogetherInteractionFeedback.overlay(
+                                                context,
                                               ),
-                                              Text(
-                                                '${context.calendarDateSystem.dayOf(date)}',
-                                                style: TextStyle(
-                                                  color: active
-                                                      ? TogetherColors.surface
-                                                      : null,
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                height: 9,
-                                                child: Center(
-                                                  child: hasEvents
-                                                      ? Container(
-                                                          width: 6,
-                                                          height: 6,
-                                                          decoration: BoxDecoration(
+                                          child: AnimatedContainer(
+                                            duration:
+                                                TogetherMotion.shouldReduce(
+                                                  context,
+                                                )
+                                                ? Duration.zero
+                                                : TogetherMotion.fast,
+                                            key: ValueKey(
+                                              'agenda-date-cell-${DateFormat('yyyy-MM-dd').format(date)}',
+                                            ),
+                                            height: cellHeight,
+                                            decoration: BoxDecoration(
+                                              color: active
+                                                  ? TogetherColors.sage
+                                                  : theme.colorScheme.surface,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: currentDay && !active
+                                                  ? Border.all(
+                                                      color:
+                                                          TogetherColors.sage,
+                                                      width: 1.5,
+                                                    )
+                                                  : null,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                              vertical: 4,
+                                            ),
+                                            child: Stack(
+                                              clipBehavior: Clip.hardEdge,
+                                              children: [
+                                                Positioned(
+                                                  top: 0,
+                                                  left: 0,
+                                                  right: 0,
+                                                  child: Center(
+                                                    child: Text(
+                                                      narrowWeekdays
+                                                          ? DateFormat.EEEEE(
+                                                              locale,
+                                                            ).format(date)
+                                                          : DateFormat.E(locale)
+                                                                .format(date),
+                                                      maxLines: 1,
+                                                      style: theme
+                                                          .textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
                                                             color: active
                                                                 ? TogetherColors
-                                                                      .surface
-                                                                : theme
-                                                                      .colorScheme
-                                                                      .primary,
-                                                            shape:
-                                                                BoxShape.circle,
+                                                                      .ink
+                                                                : null,
                                                           ),
-                                                        )
-                                                      : null,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
+                                                Positioned.fill(
+                                                  top: 18,
+                                                  bottom: 10,
+                                                  child: Center(
+                                                    child: Text(
+                                                      '${dateSystem.dayOf(date)}',
+                                                      style: theme
+                                                          .textTheme
+                                                          .titleSmall
+                                                          ?.copyWith(
+                                                            color: active
+                                                                ? TogetherColors
+                                                                      .ink
+                                                                : null,
+                                                            fontWeight: active
+                                                                ? FontWeight
+                                                                      .w700
+                                                                : null,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  left: 0,
+                                                  right: 0,
+                                                  bottom: 0,
+                                                  height: 8,
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      for (final category
+                                                          in categories)
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 1,
+                                                              ),
+                                                          child: Container(
+                                                            key: ValueKey(
+                                                              'agenda-marker-${DateFormat('yyyy-MM-dd').format(date)}-${category.name}',
+                                                            ),
+                                                            width: 4,
+                                                            height: 4,
+                                                            decoration:
+                                                                BoxDecoration(
+                                                                  color: category
+                                                                      .color,
+                                                                  shape: BoxShape
+                                                                      .circle,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
-                      ],
-                    ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            Text(
+              DateFormat.EEEE(locale).format(selected),
+              style: theme.textTheme.headlineSmall,
+            ),
+            Text(
+              context.formatCalendarDate(
+                selected,
+                style: CalendarDateFormatStyle.long,
+                locale: locale,
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 20),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -396,7 +491,9 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
               runSpacing: 8,
               children: [
                 Text(
-                  '${dayItems.length} activities',
+                  dayItems.length == 1
+                      ? '1 scheduled event'
+                      : '${dayItems.length} scheduled events',
                   style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                 ),
                 if (actionable > 0)
@@ -467,13 +564,26 @@ class _AgendaSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final use24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    if (group == AgendaGroup.allDay) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('All day', style: theme.textTheme.titleLarge),
+          const SizedBox(height: TogetherSpacing.x12),
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) const SizedBox(height: TogetherSpacing.x8),
+            _AgendaCard(
+              item: items[index],
+              completed: completedIds.isCompleted(items[index].id),
+              showTime: false,
+              onToggle: () => onToggle(items[index]),
+            ),
+          ],
+        ],
+      );
+    }
     final (title, range, colors, icon) = switch (group) {
-      AgendaGroup.allDay => (
-        'All day',
-        '',
-        [const Color(0xFFE2E6E0), const Color(0xFFF1F2EE)],
-        Icons.calendar_today_outlined,
-      ),
+      AgendaGroup.allDay => throw StateError('All day was handled above.'),
       AgendaGroup.morning => (
         'Morning',
         use24 ? 'Before 12:00' : 'Before 12 PM',
@@ -541,6 +651,7 @@ class _AgendaSection extends StatelessWidget {
             _AgendaCard(
               item: items[i],
               completed: completedIds.isCompleted(items[i].id),
+              showTime: true,
               onToggle: () => onToggle(items[i]),
             ),
           ],
@@ -554,14 +665,25 @@ class _AgendaCard extends StatelessWidget {
   const _AgendaCard({
     required this.item,
     required this.completed,
+    required this.showTime,
     required this.onToggle,
   });
   final AgendaItem item;
   final bool completed;
+  final bool showTime;
   final VoidCallback onToggle;
   @override
   Widget build(BuildContext context) {
     final event = item.event;
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    final icon = TogetherIconography.of(switch (event.category) {
+      CalendarCategory.occasion => TogetherSymbol.partyPopper,
+      CalendarCategory.plan => TogetherSymbol.clipboardList,
+      CalendarCategory.care => TogetherSymbol.handHeart,
+      CalendarCategory.reminder => TogetherSymbol.alarmClock,
+      CalendarCategory.calendar => TogetherSymbol.calendarDays,
+    });
     return Material(
       color: completed
           ? Color.alphaBlend(
@@ -570,8 +692,10 @@ class _AgendaCard extends StatelessWidget {
             )
           : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
+        overlayColor: TogetherInteractionFeedback.overlay(context),
         onTap: () => showTogetherModal<void>(
           context,
           (_) => CalendarEventDetails(
@@ -581,76 +705,90 @@ class _AgendaCard extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Text(
-                      item.flexible
-                          ? 'Flexible'
-                          : event.time == null
-                          ? AppLocalizations.of(context)!.calendarAllDay
-                          : MaterialLocalizations.of(context).formatTimeOfDay(
-                              event.time!,
-                              alwaysUse24HourFormat:
-                                  MediaQuery.alwaysUse24HourFormatOf(context),
-                            ),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context)
-                            .extension<TogetherPalette>()!
-                            .secondaryText,
-                      ),
-                    ),
-                  ),
-                  if (item.actionable)
-                    IconButton(
-                      tooltip: completed
-                          ? 'Mark ${event.title} incomplete'
-                          : 'Complete ${event.title}',
-                      onPressed: onToggle,
-                      icon: Icon(
-                        completed ? Icons.check_circle : Icons.circle_outlined,
-                      ),
-                    )
-                  else
-                    const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Icons.chevron_right),
-                    ),
-                ],
-              ),
-              Text(
-                event.title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  decoration: completed ? TextDecoration.lineThrough : null,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: event.category.color.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                ),
+                child: Icon(
+                  icon,
+                  color: event.category.color,
+                  size: TogetherIcons.inline,
                 ),
               ),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: event.category.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      event.category.label,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context)
-                            .extension<TogetherPalette>()!
-                            .secondaryText,
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showTime)
+                      Text(
+                        item.flexible
+                            ? 'Flexible'
+                            : MaterialLocalizations.of(context).formatTimeOfDay(
+                                event.time!,
+                                alwaysUse24HourFormat:
+                                    MediaQuery.alwaysUse24HourFormatOf(context),
+                              ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.secondaryText,
+                        ),
+                      ),
+                    Text(
+                      event.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        decoration: completed
+                            ? TextDecoration.lineThrough
+                            : null,
                       ),
                     ),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: event.category.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: TogetherSpacing.x4),
+                        Flexible(
+                          child: Text(
+                            event.category.label,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (item.actionable)
+                IconButton(
+                  tooltip: completed
+                      ? 'Mark ${event.title} incomplete'
+                      : 'Complete ${event.title}',
+                  onPressed: onToggle,
+                  icon: Icon(
+                    completed ? Icons.check_circle : Icons.circle_outlined,
                   ),
-                ],
+                ),
+              SizedBox(
+                width: 32,
+                child: Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

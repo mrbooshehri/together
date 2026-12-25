@@ -114,7 +114,7 @@ void main() {
     expect(find.text('November 6, 2026'), findsOneWidget);
     expect(find.text('Recorded period'), findsOneWidget);
     expect(find.text('Recorded period · November 6–10'), findsOneWidget);
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.byTooltip('Go to today'));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -150,6 +150,67 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Cycle month navigation follows Jalali calendar boundaries', (
+    tester,
+  ) async {
+    final today = DateTime(2026, 12, 25);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: CalendarDateSystemScope(
+          system: CalendarDateSystem.jalali,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: CycleCalendar(session: session(), clock: () => today),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dey 1405'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsNothing);
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Azar 1405'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dey 1405'), findsOneWidget);
+    expect(find.byTooltip('Go to today'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cycle calendar fits compact large-text dark layout', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: CycleCalendar(session: session(), clock: () => today),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Previous month'), findsOneWidget);
+    expect(find.byTooltip('Next month'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('cycle calendar header stays in one row at phone width', (
     tester,
   ) async {
@@ -171,24 +232,19 @@ void main() {
       ),
     );
     final title = tester.getCenter(find.text('Dec 2026'));
-    final todayPill = tester.getCenter(
-      find.byKey(const ValueKey('cycle-today-pill')),
-    );
     final navigator = tester.getCenter(
-      find.byKey(const ValueKey('calendar-month-navigation-pill')),
+      find.byKey(const ValueKey('cycle-period-navigation-capsule')),
     );
-    expect((title.dy - todayPill.dy).abs(), lessThan(2));
-    expect((todayPill.dy - navigator.dy).abs(), lessThan(2));
-    expect(
-      tester.getSize(find.byKey(const ValueKey('cycle-today-pill'))).height,
-      32,
-    );
+    expect((title.dy - navigator.dy).abs(), lessThan(2));
     expect(
       tester
-          .getSize(find.byKey(const ValueKey('calendar-month-navigation-pill')))
+          .getSize(
+            find.byKey(const ValueKey('cycle-period-navigation-capsule')),
+          )
           .height,
       32,
     );
+    expect(find.byTooltip('Go to today'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('history orders records and separates ongoing period', (

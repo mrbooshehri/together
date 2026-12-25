@@ -165,6 +165,25 @@ abstract final class TogetherIconography {
   };
 }
 
+/// Shared, restrained state feedback for rounded custom interactions.
+abstract final class TogetherInteractionFeedback {
+  static WidgetStateProperty<Color?> overlay(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) {
+        return scheme.primary.withValues(alpha: 0.12);
+      }
+      if (states.contains(WidgetState.focused)) {
+        return scheme.primary.withValues(alpha: 0.14);
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return scheme.onSurface.withValues(alpha: 0.06);
+      }
+      return null;
+    });
+  }
+}
+
 enum TogetherSwipeDirectionPreference { automatic, swipeLeft, swipeRight }
 
 /// Share one configuration between collection controllers to keep the swipe
@@ -1156,9 +1175,12 @@ class TogetherFilterPill extends StatelessWidget {
       enabled: onPressed != null,
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(TogetherRadius.pill),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(TogetherRadius.pill),
+          overlayColor: TogetherInteractionFeedback.overlay(context),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: compact
@@ -1250,9 +1272,11 @@ class TogetherCard extends StatelessWidget {
         child: Material(
           color: fill,
           borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             borderRadius: radius,
+            overlayColor: TogetherInteractionFeedback.overlay(context),
             child: Padding(
               padding: padding ?? defaultPadding,
               child: foreground != null
@@ -1722,9 +1746,12 @@ class TogetherContextualAction extends StatelessWidget {
           height: touchHeight,
           child: Material(
             color: Colors.transparent,
+            borderRadius: BorderRadius.circular(TogetherRadius.pill),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onPressed,
               borderRadius: BorderRadius.circular(TogetherRadius.pill),
+              overlayColor: TogetherInteractionFeedback.overlay(context),
               child: Center(
                 child: Container(
                   width: fullWidth ? double.infinity : null,
