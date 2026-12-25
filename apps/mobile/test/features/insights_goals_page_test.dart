@@ -52,6 +52,7 @@ void main() {
   testWidgets(
     'Insights shows aggregate goal progress without individual management',
     (tester) async {
+      var manageGoalsOpened = false;
       final goals = PersonalGoalSession(
         goals: [
           goal(id: 'one', title: 'Make time for care', target: 1),
@@ -79,6 +80,9 @@ void main() {
             actionHistory: twoCareActions(),
             reminderHistory: const [],
             goalSession: goals,
+            onManageGoals: () {
+              manageGoalsOpened = true;
+            },
           ),
         ),
       );
@@ -96,6 +100,16 @@ void main() {
         find.byKey(const ValueKey('insights-goals-aggregate-progress')),
         findsOneWidget,
       );
+      final manageGoals = find.byKey(const ValueKey('insights-manage-goals'));
+      expect(
+        find.ancestor(
+          of: manageGoals,
+          matching: find.byKey(const ValueKey('insights-goals-card')),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(manageGoals);
+      expect(manageGoalsOpened, isTrue);
       expect(tester.takeException(), isNull);
     },
   );
@@ -103,6 +117,7 @@ void main() {
   testWidgets('empty goals do not show a setup prompt in Insights', (
     tester,
   ) async {
+    var manageGoalsOpened = false;
     await tester.pumpWidget(
       _app(
         InsightsPage(
@@ -110,6 +125,7 @@ void main() {
           bottomPadding: 160,
           clock: () => now,
           goalSession: PersonalGoalSession(),
+          onManageGoals: () => manageGoalsOpened = true,
         ),
       ),
     );
@@ -126,6 +142,9 @@ void main() {
       findsNothing,
     );
     expect(find.text('Your goals are paused.'), findsNothing);
+    expect(find.text('View goals'), findsNothing);
+    expect(find.byKey(const ValueKey('insights-goals-card')), findsNothing);
+    expect(manageGoalsOpened, isFalse);
     expect(tester.takeException(), isNull);
   });
 

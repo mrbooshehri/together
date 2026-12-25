@@ -327,7 +327,7 @@ void main() {
     expect(find.text('Schedule'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Insights opens the Goals workflow without changing Today', (
+  testWidgets('empty Insights leaves goal management under Plans', (
     tester,
   ) async {
     await tester.pumpWidget(_returningUserApp());
@@ -336,36 +336,38 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
-    final manageGoals = find.byKey(const ValueKey('insights-manage-goals'));
+    final insightsScroll = find
+        .descendant(
+          of: find.byKey(const ValueKey('insights-page-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
-      manageGoals,
+      find.text(
+        'These insights reflect your recorded actions, not the strength of your relationship.',
+      ),
       300,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('insights-page-scroll')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: insightsScroll,
     );
-    await tester.ensureVisible(manageGoals);
+    expect(find.text('View goals'), findsNothing);
+    expect(find.byKey(const ValueKey('insights-goals-card')), findsNothing);
+    await tester.tap(find.text('Plans').last);
     await tester.pumpAndSettle();
-    expect(find.text('View goals'), findsOneWidget);
-    expect(find.text('Create goal'), findsNothing);
-    await tester.tap(manageGoals);
+    expect(
+      find.byKey(const ValueKey('planning-workspace-goals')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('planning-workspace-goals')));
     await tester.pumpAndSettle();
-    expect(find.text('Goals'), findsOneWidget);
-    expect(find.byType(TogetherSecondaryPageHeader), findsOneWidget);
-    expect(find.text('Back'), findsNothing);
-    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.text('Goals'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('goals-create')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(TogetherNavigationDock), findsNothing);
+    expect(find.byType(TogetherNavigationDock), findsOneWidget);
     expect(find.byType(TogetherNavigationDock).hitTestable(), findsNothing);
     await tester.tap(find.byKey(const ValueKey('goal-cancel')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    expect(find.text('Goals'), findsWidgets);
     await tester.tap(find.text('Today').last);
     await tester.pumpAndSettle();
     expect(find.text('Make the little things count.'), findsOneWidget);

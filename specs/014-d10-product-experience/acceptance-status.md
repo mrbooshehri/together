@@ -1,8 +1,8 @@
 # D10 Acceptance Status
 
-**Date:** 2026-12-24
+**Date:** 2026-12-25
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G — Owner visual acceptance corrections
+**Active package:** D10.6.I5.G — Owner-approved Insights goal placement and unified period control refinements
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,7 +18,7 @@
 **D10.6.H H1 status:** Source inventory, comparison, proposal and disposition recorded. Four current synthetic host-widget component captures are available; installed-app pixels remain unverified. No app source changed.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G corrections implemented, fully host-tested, debug-built and runtime-checked; UX-R10 owner-accepted; focused owner visual review of the remaining corrections is pending
+**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G refinements implemented and host-verified; UX-R10 owner-accepted; focused owner visual review of remaining corrections is pending
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
 
 ## Latest owner-approved D10.6.I2–I4 amendment — normative
@@ -28,6 +28,23 @@ The current owner approval supersedes conflicting D10.5/DD-01–DD-13 navigation
 Settings is a compact grouped index: Appearance, Calendar, Notifications, Cycle settings, Privacy & security, Data management, About Together. Gregorian/Jalali is a global Settings → Calendar preference applied consistently to user-facing dates, including Cycle and Insights. Presentation conversion never rewrites canonical dates, recurrence anchors, scheduled occurrence times or event instants. UX-R09 is scoped to the actual consistency/calendar experience; no redundant navigator or Reports redesign.
 
 UX-R10's approved recessed capsule uses the semantic app canvas/background token as its exact fill inside the parent card, without raised surface, prominent border, elevation or shadow. Use for compatible Calendar Month/Year, Insights period and date-picker navigators. UX-R10 requires dedicated synthetic light/dark visual comparisons plus owner visual acceptance. Exact detailed contracts are in `docs/design/UX_CONSTITUTION.md` and `docs/design/DESIGN_SYSTEM.md`. D0–D9 and unaffected D10.6.A–G/H1 acceptance remains preserved as historical evidence; implementation/regression acceptance for affected shell and flows is in I5.
+
+## D10.6.I5.G — Insights goal placement and unified period control
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Empty Goals do not create a setup section or isolated navigation action in Insights | **Pass** | Widget test supplies an available management callback while the session has zero goals and verifies no card, “View goals” action or callback invocation. |
+| Goal aggregate remains data-backed and management stays under Planning → Goals | **Pass** | Existing aggregate calculation/correction/deletion tests remain; populated summary shows aggregate-only information and contextual navigation. |
+| Period selector, concise selected-period label and recessed navigator share one semantic card | **Pass** | Widget geometry test asserts the selector and navigator are descendants of the same card. |
+| Selected-period labels avoid duplicate date headings | **Pass** | Gregorian same-year week uses a date range and year on separate lines; cross-year week retains both endpoint years; Jalali fixture verifies `30 Azar – 6 Dey` and `1405`. |
+| Responsive label/navigator geometry and accessible controls | **Pass** | Existing geometry matrix covers 320/360/393/430/600 dp, 1×/1.5×/2× text and light/dark. Label bounds are checked against the 144 dp navigator slot; navigator targets remain 48 dp. |
+| Full regression | **Pass** | `flutter test`: 960 passed, zero failed. |
+| Analysis and maintained-source format | **Pass** | `flutter analyze`: no issues. `dart format --output=none --set-exit-if-changed apps/mobile/lib apps/mobile/test`: 260 files, zero changes. |
+| Diff and debug APK | **Pass** | `git diff --check` clean. `flutter build apk --debug --flavor together` succeeded. The repository-wide formatter separately reports an existing format difference in the vendored file marked automatically generated at `packages/lucide_icons_flutter/lib/lucide_icons.dart`; it was left unchanged. |
+| Managed runtime check | **Partial** | DTD hot reload succeeded and reported no runtime errors. Computer-use inventory exposes no emulator window; DTD Flutter driver is not enabled, so affected installed-app routes were not manually tapped or pixel-inspected. No secure screenshot was attempted. |
+| Owner visual acceptance | **Pending** | Host geometry and tests are not installed-app pixel acceptance. Stop here for owner review. |
+
+The accepted Calendar period navigator is unchanged. No Reports redesign, H2–H3 modal work, D10.7 closeout or production activation is included. Production persistence and normal notification delivery remain gated; owner preferences, permissions, data and `FLAG_SECURE` remain unchanged.
 
 ## D10.1 criteria
 

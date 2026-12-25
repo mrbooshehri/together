@@ -1,5 +1,13 @@
 # Together Handover
 
+## Current checkpoint — D10.6.I5.G Insights goal and period refinement — owner visual review pending — 2026-12-25
+
+At `6024b5f`, this bounded follow-up removes empty-goal setup/action UI from Insights, retains data-backed aggregate-only goal progress with its contextual Goals action, and combines the period selector, label and existing recessed navigator into one responsive card. The Calendar navigator and canonical goal/date owners are unchanged.
+
+Full regression: **960 passed / 0 failed**. `flutter analyze` reports no issues; maintained `apps/mobile/lib` and `apps/mobile/test` formatting checks 260 files with no changes; `git diff --check` passes; `flutter build apk --debug --flavor together` succeeds. Repository-wide `dart format --output=none --set-exit-if-changed .` flags only `packages/lucide_icons_flutter/lib/lucide_icons.dart`, whose header marks it automatically generated; no generated-file formatting churn was made. DTD hot reload succeeded and runtime-error query returned none. CUA lists no emulator window, and the connected Flutter app does not have Flutter driver enabled, so manual route interaction and pixel inspection were unavailable. No screenshot was captured; `FLAG_SECURE`, owner data/preferences/permissions and production gates remain untouched.
+
+Tests cover one-card composition, 320/360/393/430/600 dp widths, 1×/1.5×/2× text, light/dark, Gregorian/Jalali week labels including a Jalali year example, cross-year Gregorian range, empty and populated goal summary behavior, contextual callback location, and Planning → Goals shell reachability with modal-covered dock. Host tests are not owner visual acceptance. Next action: owner reviews the corrected Insights goal/period surfaces when available; keep D10.7 open and do not start H2–H3, Reports redesign, D11 or production activation.
+
 ## Current checkpoint — D10.6.I5.G final corrections; owner visual review pending — 2026-12-25
 
 The earlier I5.G verification recorded 1,063 tests; no raw log or run manifest explaining that total was retained. The later complete suite passed 958; this follow-up adds one geometry test and the latest complete suite passes **959 tests / 0 failed**. The 105 difference between 1,063 and 958 exactly equals the current 105 `*_test.dart` files, making a file-event versus test-case counting convention the most plausible explanation, though it cannot be confirmed without the historical log. The `dbfd8db`→current comparison modifies five test files and deletes none. Flutter analysis is clean, `dart format --output=none --set-exit-if-changed .` checked 272 files with 0 changes, and `git diff --check` passes. Normal `flutter build apk --debug --flavor together` succeeded; `app-together-debug.apk` is 215.4 MB.

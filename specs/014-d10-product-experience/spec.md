@@ -243,6 +243,8 @@ As a user, I can move across representative product journeys with consistent nav
 - **I5G-AC-003**: After owner accepts UX-R10, any additional approved visual corrections remain a bounded continuation of I5.G; the accepted capsule is preserved, and all other surfaces remain unaccepted until their specific owner review.
 - **I5G-AC-004**: Shared dock, segmented tabs, grouped Settings/Appearance, app-wide icon semantics, Schedule action, A/C responsive headers and Care Kit empty state consume approved centralized tokens and are covered by focused synthetic widget/render tests.
 - **I5G-AC-005**: The selected Calendar system is visible in the period heading together with its year; removing duplicate labels does not change canonical dates or calendar arithmetic.
+- **I5G-AC-006**: Insights omits goal setup and isolated navigation when the canonical goal collection is empty; when goal data exists, only a truthful aggregate summary is displayed and any goal-management entry is attached to that summary. Individual goals and lifecycle controls remain under Planning → Goals.
+- **I5G-AC-007**: Insights combines period granularity, selected-period label and the existing recessed navigator in one semantic card. Labels are concise and unambiguous in Gregorian/Jalali periods, including cross-year weeks; measured responsive reflow preserves 48 dp navigator targets and selected-calendar period boundaries.
 
 ## Success Criteria
 

@@ -58,6 +58,7 @@ The analysis deliverables are [journeys.md](./journeys.md), [information-archite
 | D10.6.I5.E | Global date-system integration | I5.A/C shared preference access | **Complete at focused/runtime boundary** |
 | D10.6.I5.F | Application-wide refinement and Insights | I5.A–E | **Complete at focused/runtime boundary** |
 | D10.6.I5.G | Integrated verification and owner review | I5.A–F | **Implementation and verification complete; owner visual acceptance pending** |
+| D10.6.I5.G goal/period refinement | Owner-approved goal placement and unified Insights period card | I5.G implementation; existing date/goal owners | **Implemented and verified by host suite/build; owner visual review pending** |
 | D10.6.H2–H3 | Modal concept approval and consolidation | H1; explicit owner selection before source change | **Not started** |
 | D10.7 | Integrated product-experience acceptance | Authorized D10.6 work | **Open; Cycle runtime, TalkBack and owner visual evidence remain outstanding** |
 | Proposed D11 | Reports and Reflection discovery and delivery | Separate owner authorization required | **Proposal only; implementation not approved** |

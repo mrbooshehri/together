@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
+import 'package:together/app/calendar_date_system_scope.dart';
 import 'package:together/domain/insights_demo_fixtures.dart';
 import 'package:together/domain/insights_models.dart';
+import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/features/insights/insights_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/main.dart';
@@ -25,11 +27,35 @@ void main() {
     await enterTestApplication(tester);
     expect(find.byKey(const ValueKey('insights-period-month')), findsOneWidget);
     expect(find.text('December 2026'), findsOneWidget);
+    final periodCard = find.byKey(
+      const ValueKey('insights-reporting-period-heading-row'),
+    );
+    expect(
+      find.descendant(
+        of: periodCard,
+        matching: find.byKey(
+          const ValueKey('insights-period-segmented-control'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: periodCard,
+        matching: find.byKey(
+          const ValueKey('insights-period-navigation-capsule'),
+        ),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('insights-period-week')), findsOneWidget);
-    expect(find.text('Nov 30 – Dec 6, 2026'), findsOneWidget);
+    expect(find.text('Nov 30 – Dec 6'), findsOneWidget);
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('Week of Nov 30, 2026'), findsNothing);
+    expect(find.text('Nov 30 – Dec 6, 2026'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -115,6 +141,30 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('insights-period-week')));
     await tester.pumpAndSettle();
     expect(find.text('Dec 28, 2026 – Jan 3, 2027'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Jalali week label uses selected-calendar dates and year', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        CalendarDateSystemScope(
+          system: CalendarDateSystem.jalali,
+          child: InsightsPage(
+            onProfile: _noop,
+            bottomPadding: 140,
+            clock: () => DateTime(2026, 12, 25, 12),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.tap(find.byKey(const ValueKey('insights-period-week')));
+    await tester.pumpAndSettle();
+    expect(find.text('30 Azar – 6 Dey'), findsOneWidget);
+    expect(find.text('1405'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -490,15 +540,18 @@ void main() {
           final periodTitle = tester.getRect(
             find.byKey(const ValueKey('insights-period-start')),
           );
+          final periodLabel = tester.getRect(
+            find.byKey(const ValueKey('insights-period-label')),
+          );
           final navigationSlot = tester.getRect(
             find.byKey(const ValueKey('insights-period-layout-slot')),
           );
           if (inline.evaluate().isNotEmpty) {
             expect(periodTitle.right, lessThanOrEqualTo(navigationSlot.left));
-            expect(periodTitle.top, navigationSlot.top);
+            expect(periodLabel.center.dy, navigationSlot.center.dy);
           } else {
             expect(
-              periodTitle.bottom + TogetherSpacing.x8,
+              periodLabel.bottom + TogetherSpacing.x8,
               lessThanOrEqualTo(navigationSlot.top),
             );
           }
@@ -927,7 +980,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
-      expect(find.text('Week of Nov 30, 2026'), findsOneWidget);
+      expect(find.text('Nov 30 – Dec 6'), findsOneWidget);
+      expect(find.text('2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -201,15 +201,12 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             const SizedBox(height: TogetherSpacing.x32),
             Text('Insights.', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: TogetherSpacing.x24),
-            _ReportingPeriodSelector(
-              selected: _kind,
-              onSelected: _selectPeriod,
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
             _PeriodHeading(
               range: resolved.calendarPeriod,
               periodKind: _kind,
               locale: Localizations.localeOf(context).toString(),
+              selected: _kind,
+              onSelected: _selectPeriod,
               previousLabel: 'Previous period',
               nextLabel: 'Next period',
               onPrevious: () => _movePeriod(-1),
@@ -293,21 +290,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     .secondaryText,
               ),
             ),
-            if (goals.isEmpty &&
-                goalsState?.isLoading != true &&
-                goalsState?.hasError != true) ...[
-              if (widget.onManageGoals != null) ...[
-                const SizedBox(height: TogetherSpacing.x24),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TogetherSectionAction(
-                    key: const ValueKey('insights-manage-goals'),
-                    label: 'View goals',
-                    onPressed: widget.onManageGoals,
-                  ),
-                ),
-              ],
-            ] else ...[
+            if (goals.isNotEmpty ||
+                goalsState?.isLoading == true ||
+                goalsState?.hasError == true) ...[
               const SizedBox(height: TogetherSpacing.x24),
               _PersonalGoalsSummary(
                 goals: goals,
@@ -361,51 +346,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 }
 
-class _ReportingPeriodSelector extends StatelessWidget {
-  const _ReportingPeriodSelector({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final InsightsPeriodKind selected;
-  final ValueChanged<InsightsPeriodKind> onSelected;
-
-  static const _periods = [
-    InsightsPeriodKind.week,
-    InsightsPeriodKind.month,
-    InsightsPeriodKind.quarter,
-    InsightsPeriodKind.year,
-  ];
-
-  @override
-  Widget build(BuildContext context) =>
-      TogetherSegmentedControl<InsightsPeriodKind>(
-        key: const ValueKey('insights-period-segmented-control'),
-        semanticLabel: 'Reporting period',
-        selected: selected,
-        segments: [
-          for (final period in _periods)
-            TogetherSegmentOption(
-              value: period,
-              label: switch (period) {
-                InsightsPeriodKind.week => 'Week',
-                InsightsPeriodKind.month => 'Month',
-                InsightsPeriodKind.quarter => 'Quarter',
-                InsightsPeriodKind.year => 'Year',
-                InsightsPeriodKind.custom => 'Custom',
-              },
-              key: ValueKey('insights-period-${period.name}'),
-            ),
-        ],
-        onSelected: onSelected,
-      );
-}
-
 class _PeriodHeading extends StatelessWidget {
   const _PeriodHeading({
     required this.range,
     required this.periodKind,
     required this.locale,
+    required this.selected,
+    required this.onSelected,
     required this.previousLabel,
     required this.nextLabel,
     required this.onPrevious,
@@ -417,6 +364,8 @@ class _PeriodHeading extends StatelessWidget {
   final InsightsDateRange range;
   final InsightsPeriodKind periodKind;
   final String locale;
+  final InsightsPeriodKind selected;
+  final ValueChanged<InsightsPeriodKind> onSelected;
   final String previousLabel;
   final String nextLabel;
   final VoidCallback onPrevious;
@@ -427,20 +376,56 @@ class _PeriodHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final system = CalendarDateSystemScope.of(context);
-    final title = switch (periodKind) {
-      InsightsPeriodKind.month => formatDateInCalendar(
-        range.start,
-        system: system,
-        locale: locale,
-        style: CalendarDateFormatStyle.monthYear,
+    final periodLabel = switch (periodKind) {
+      InsightsPeriodKind.month => (
+        primary: formatDateInCalendar(
+          range.start,
+          system: system,
+          locale: locale,
+          style: CalendarDateFormatStyle.monthYear,
+        ),
+        secondary: null,
       ),
-      InsightsPeriodKind.year => 'Year ${system.yearOf(range.start)}',
-      InsightsPeriodKind.quarter =>
-        'Quarter ${((system.monthOf(range.start) - 1) ~/ 3) + 1}, ${system.yearOf(range.start)}',
-      InsightsPeriodKind.week =>
-        'Week of ${formatDateInCalendar(range.start, system: system, locale: locale, style: CalendarDateFormatStyle.medium)}',
-      InsightsPeriodKind.custom => 'Selected period',
+      InsightsPeriodKind.year => (
+        primary: 'Year ${system.yearOf(range.start)}',
+        secondary: null,
+      ),
+      InsightsPeriodKind.quarter => (
+        primary:
+            'Quarter ${((system.monthOf(range.start) - 1) ~/ 3) + 1}, ${system.yearOf(range.start)}',
+        secondary: null,
+      ),
+      InsightsPeriodKind.week => _formatWeekPeriodLabel(range, locale, system),
+      InsightsPeriodKind.custom => (
+        primary: 'Selected period',
+        secondary: null,
+      ),
     };
+    final segmentedControl = TogetherSegmentedControl<InsightsPeriodKind>(
+      key: const ValueKey('insights-period-segmented-control'),
+      semanticLabel: 'Reporting period',
+      selected: selected,
+      segments: [
+        for (final period in const [
+          InsightsPeriodKind.week,
+          InsightsPeriodKind.month,
+          InsightsPeriodKind.quarter,
+          InsightsPeriodKind.year,
+        ])
+          TogetherSegmentOption(
+            value: period,
+            label: switch (period) {
+              InsightsPeriodKind.week => 'Week',
+              InsightsPeriodKind.month => 'Month',
+              InsightsPeriodKind.quarter => 'Quarter',
+              InsightsPeriodKind.year => 'Year',
+              InsightsPeriodKind.custom => 'Custom',
+            },
+            key: ValueKey('insights-period-${period.name}'),
+          ),
+      ],
+      onSelected: onSelected,
+    );
     final navigator = TogetherPeriodNavigator(
       variant: TogetherPeriodSurface.year,
       previousLabel: previousLabel,
@@ -457,75 +442,89 @@ class _PeriodHeading extends StatelessWidget {
         builder: (context, constraints) {
           final titleStyle = Theme.of(context).textTheme.titleLarge!;
           final titleMeasure = TextPainter(
-            text: TextSpan(text: title, style: titleStyle),
+            text: TextSpan(text: periodLabel.primary, style: titleStyle),
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
           )..layout();
+          var labelWidth = titleMeasure.width;
+          if (periodLabel.secondary != null) {
+            final yearMeasure = TextPainter(
+              text: TextSpan(
+                text: periodLabel.secondary,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout();
+            if (yearMeasure.width > labelWidth) labelWidth = yearMeasure.width;
+            yearMeasure.dispose();
+          }
           const navigatorWidth = 144.0;
+          const labelSpacing = TogetherSpacing.x12;
           final fitsInline =
               constraints.maxWidth.isFinite &&
-              titleMeasure.width + TogetherSpacing.x12 + navigatorWidth <=
+              labelWidth + labelSpacing + navigatorWidth <=
                   constraints.maxWidth;
           titleMeasure.dispose();
 
           final periodTitle = Text(
-            title,
+            periodLabel.primary,
             key: const ValueKey('insights-period-start'),
             style: titleStyle,
           );
-          final periodRange = periodKind == InsightsPeriodKind.month
-              ? null
-              : Text(
-                  _formatRange(range, locale, system),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                );
-
-          if (fitsInline) {
-            return Row(
-              key: const ValueKey('insights-period-heading-inline'),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      periodTitle,
-                      if (periodRange != null) ...[
-                        const SizedBox(height: TogetherSpacing.x4),
-                        periodRange,
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: TogetherSpacing.x12),
-                KeyedSubtree(
-                  key: const ValueKey('insights-period-layout-slot'),
-                  child: navigator,
-                ),
-              ],
-            );
-          }
-
-          return Column(
-            key: const ValueKey('insights-period-heading-stacked'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          final periodLabelWidget = Column(
+            key: const ValueKey('insights-period-label'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               periodTitle,
-              if (periodRange != null) ...[
+              if (periodLabel.secondary case final secondary?) ...[
                 const SizedBox(height: TogetherSpacing.x4),
-                periodRange,
-              ],
-              const SizedBox(height: TogetherSpacing.x8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: KeyedSubtree(
-                  key: const ValueKey('insights-period-layout-slot'),
-                  child: navigator,
+                Text(
+                  secondary,
+                  key: const ValueKey('insights-period-year'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
+              ],
+            ],
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              segmentedControl,
+              const SizedBox(height: TogetherSpacing.x16),
+              if (fitsInline)
+                Row(
+                  key: const ValueKey('insights-period-heading-inline'),
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: periodLabelWidget),
+                    const SizedBox(width: labelSpacing),
+                    KeyedSubtree(
+                      key: const ValueKey('insights-period-layout-slot'),
+                      child: navigator,
+                    ),
+                  ],
+                )
+              else
+                Column(
+                  key: const ValueKey('insights-period-heading-stacked'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    periodLabelWidget,
+                    const SizedBox(height: TogetherSpacing.x8),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: KeyedSubtree(
+                        key: const ValueKey('insights-period-layout-slot'),
+                        child: navigator,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           );
         },
@@ -2152,6 +2151,39 @@ String _formatRange(
     return '${formatDateInCalendar(start, system: system, locale: locale)} – ${formatDateInCalendar(end, system: system, locale: locale)}';
   }
   return '${formatDateInCalendar(start, system: system, locale: locale)} – ${formatDateInCalendar(end, system: system, locale: locale)}';
+}
+
+({String primary, String? secondary}) _formatWeekPeriodLabel(
+  InsightsDateRange range,
+  String locale,
+  CalendarDateSystem system,
+) {
+  if (system == CalendarDateSystem.gregorian) {
+    final sameYear = range.start.year == range.end.year;
+    if (sameYear) {
+      final start = intl.DateFormat.MMMd(locale).format(range.start);
+      final end = intl.DateFormat.MMMd(locale).format(range.end);
+      return (
+        primary: '$start – $end',
+        secondary: intl.DateFormat.y(locale).format(range.end),
+      );
+    }
+    return (primary: _formatRange(range, locale, system), secondary: null);
+  }
+
+  final startYear = system.yearOf(range.start);
+  final endYear = system.yearOf(range.end);
+  final startMonth = JalaliCalendar.monthNames[system.monthOf(range.start) - 1];
+  final endMonth = JalaliCalendar.monthNames[system.monthOf(range.end) - 1];
+  if (startYear == endYear) {
+    return (
+      primary:
+          '${system.dayOf(range.start)} $startMonth – '
+          '${system.dayOf(range.end)} $endMonth',
+      secondary: '$endYear',
+    );
+  }
+  return (primary: _formatRange(range, locale, system), secondary: null);
 }
 
 DateTime _dateOnly(DateTime value) {
