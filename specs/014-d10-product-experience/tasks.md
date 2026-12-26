@@ -296,3 +296,14 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T194 [G5] Add responsive/semantic feature-path tests and safe 393 dp synthetic host gallery for Agenda, Public Holidays, Reminders and Calendar settings in light/dark. Actual-feature gallery was visually inspected; test font fallback means it establishes geometry/color, not typography.
 - [x] T195 [G5] Diagnose Jalali/Gregorian selection latency from source and runtime measurement where available; no unsafe ordering or persistence delay was introduced. Source confirms the UI selection updates immediately while preference writes remain serialized. Profile-mode frame timings could not be collected from the managed debug session, so release-quality smoothness is not claimed.
 - [x] T196 [G5] Full Flutter suite passed (**1,031 passed / 0 failed**); analysis clean; formatter checked **274 files / 0 changed**; `git diff --check` clean; normal together debug APK built. ADB runtime taps/hierarchy verified Agenda week navigation/Today, Availability/holiday expansion, Reminders filtering/choice, Calendar settings and sources. Owner visual acceptance remains pending.
+
+
+## D10.6.I5 — Today Dashboard and Typography Foundation
+
+- [x] T203 [I5] Bundle licensed DM Sans (Latin) and Vazirmatn (Arabic-script fallback) at registered 400/500/600/700 weights; retain pinned source/license/hash provenance and keep runtime offline.
+- [x] T204 [I5] Add centralized semantic typography roles to the existing Together design tokens and theme, preserving system text scaling, RTL and active-calendar behavior.
+- [x] T205 [I5] Render Today agenda entries with a time-led record card, reuse the canonical CalendarEventCard for Looking ahead, and group existing effective Recorded Actions into a local-date journal timeline without changing owners or record semantics.
+- [x] T206 [I5] Keep the approved Today contextual reminder card intact and use shared typography. Clip dock press feedback to a subtle destination stadium while preserving the persistent traveling selection, focus and cancellation behavior.
+- [x] T207 [I5] Add font-manifest/weight/glyph-fallback, width/text-scale, real Today agenda/timeline, upcoming-card and dock press-cancellation tests; inspect actual route widgets rather than only typography samples.
+- [x] T208 [I5] Complete the full Flutter suite (**1,047 passed, 0 failed**), Flutter analysis (clean), maintained-source formatting (**276 files, 0 changed**), diff check (clean), normal Together debug build (success), managed-app hot restart and representative actual navigation/accessibility-hierarchy checks. Installed-app pixel and owner visual acceptance remain separate and pending.
+- [x] T209 [I5] Record font provenance and package evidence; preserve D10.7 as open and stop without beginning D11 or production activation.

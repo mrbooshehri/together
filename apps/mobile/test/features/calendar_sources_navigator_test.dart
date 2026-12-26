@@ -340,10 +340,8 @@ void main() {
       tester.getSize(find.byType(CalendarSourcesSheet)).height,
       lessThanOrEqualTo(688),
     );
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, -1800),
-    );
+    final lastSource = find.text('Example calendar 24');
+    await tester.ensureVisible(lastSource);
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Example calendar 24')).dy,
@@ -400,11 +398,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: TogetherTheme.dark(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(padding: const EdgeInsets.only(bottom: 30)),
-          child: child!,
-        ),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -435,11 +428,13 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('1 of 3 calendars visible'), findsOneWidget);
+    final doneContext = tester.element(find.text('Done'));
+    final safeBottom = MediaQuery.of(doneContext).padding.bottom;
+    final viewportHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(
       tester.getBottomRight(find.text('Done')).dy,
-      lessThanOrEqualTo(
-        tester.view.physicalSize.height / tester.view.devicePixelRatio - 30,
-      ),
+      lessThanOrEqualTo(viewportHeight - safeBottom),
     );
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();

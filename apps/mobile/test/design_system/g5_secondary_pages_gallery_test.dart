@@ -13,7 +13,10 @@ import 'package:together/features/space/your_space_page.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
+import 'test_font_loader.dart';
+
 void main() {
+  setUpAll(loadTogetherTestFonts);
   testWidgets('G5 actual weekly Agenda rendering, light and dark', (
     tester,
   ) async {

@@ -5,7 +5,10 @@ import 'package:together/app/shell_widgets.dart';
 import 'package:together/design_system/design_system.dart';
 import 'package:together/l10n/app_localizations.dart';
 
+import 'test_font_loader.dart';
+
 void main() {
+  setUpAll(loadTogetherTestFonts);
   testWidgets('synthetic I5 shared component review board', (tester) async {
     tester.view.physicalSize = const Size(430, 1160);
     tester.view.devicePixelRatio = 1;

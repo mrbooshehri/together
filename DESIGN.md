@@ -20,31 +20,60 @@ colors:
   destructive-foreground: "#943C36"
   destructive-background: "#F5E0DD"
 typography:
+  brand:
+    fontFamily: "DM Sans"
+    fontSize: "16px"
+    fontWeight: 600
   display:
-    fontFamily: "Material system sans-serif"
-    fontSize: "44px"
+    fontFamily: "DM Sans"
+    fontSize: "40px"
     fontWeight: 700
-    lineHeight: 1.136
+    lineHeight: 1.125
   page:
-    fontFamily: "Material system sans-serif"
+    fontFamily: "DM Sans"
     fontSize: "32px"
     fontWeight: 700
-    lineHeight: 1.188
+    lineHeight: 1.219
   section:
-    fontFamily: "Material system sans-serif"
+    fontFamily: "DM Sans"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: 1.25
+  card:
+    fontFamily: "DM Sans"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.333
+  record:
+    fontFamily: "DM Sans"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.375
   body:
-    fontFamily: "Material system sans-serif"
-    fontSize: "15px"
+    fontFamily: "DM Sans"
+    fontSize: "16px"
     fontWeight: 400
-    lineHeight: 1.467
-  label:
-    fontFamily: "Material system sans-serif"
+    lineHeight: 1.5
+  supporting:
+    fontFamily: "DM Sans"
     fontSize: "14px"
-    fontWeight: 500
+    fontWeight: 400
     lineHeight: 1.429
+  metadata:
+    fontFamily: "DM Sans"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.385
+  label:
+    fontFamily: "DM Sans"
+    fontSize: "14px"
+    fontWeight: 600
+    lineHeight: 1.429
+  navigation:
+    fontFamily: "DM Sans"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1.333
 rounded:
   small: "12px"
   medium: "18px"
@@ -195,4 +224,29 @@ The G4 geometry contract is normative for the actual feature widgets and supplem
 - **Reminders:** the compact status reports Android permission separately from Together's delivery gate; granted permission never implies delivery activation. Permission management routes to Settings → Notifications. Use one Add reminder entry point to choose General or Occasion and then enter the canonical existing owner editor. Keep MessageReminder authored-message ownership and privacy-safe projections intact.
 - **Calendar settings:** Schedule and Settings converge on the same Calendar settings page. Its date-system choice and Calendar sources entry preserve the existing owners and staged source lifecycle. Opening the source sheet never requests permission by itself.
 - **Event records:** compact date tiles use the active calendar's localized short-month formatter on one line. Keep title primary; category and actual timing/date range form secondary metadata. Preserve full-date accessibility semantics and source ordering/visibility.
+
+## Typography foundation — DM Sans and Vazirmatn
+
+Use locally bundled **DM Sans** as Together's primary Latin family. The four registered weights are real 400/500/600/700 instances generated from the official Google Fonts variable TTF at optical size 14; the source and font-tools version are documented in `docs/design/font-provenance.md`. The source and derived files retain the SIL Open Font License text in the app assets. **Vazirmatn** is the ordered Arabic-script fallback for Persian, Arabic, localized numerals and mixed-script content; it is bundled locally with matching weights. This preference does not change application language, calendar system or RTL behavior. Do not fetch fonts at runtime or add typography network access.
+
+`TogetherTypography` is the semantic scale. It distinguishes brand (16/600), primary editorial title (40/700), secondary page title (32/700), section (24/600), card (18/600), record (16/600), body (16/400, 1.5 line height), supporting (14/400), metadata (13/500), normal action (14/600), compact action (13/600), and navigation (12/500). Existing specialized roles may remain when their purpose is distinct. Text scaling remains enabled; layouts grow or reflow rather than shrink, truncate meaningful copy or clip.
+
+## Today record and journal patterns
+
+- **Your day:** use a neutral, time-led record card: centered localized time/all-day tile, event title, category dot and category label. Show a trailing completion control only for existing actionable Agenda items. Show an end time when the record has one. Do not invent a detail chevron for a non-navigable row.
+- **Looking ahead:** reuse `CalendarEventCard`; its active-calendar short-month tile, title, category and meaningful time range stay grouped, and the full-card Calendar navigation remains intact.
+- **Your plans:** keep the existing compact destination row with notebook-pen tonal icon container and chevron; do not add another creation action.
+- **Little moments:** one neutral card groups existing recent recorded actions by their persisted local date, newest date first. The timeline rail is measured from actual content and connects date-group markers only. Action titles remain actual records, not progress/quality scoring. Retain the existing history destination and empty/unavailable wording; do not alter action timestamps.
+- **Dock press feedback:** selected travel remains the existing full-slot stadium. Press/focus feedback is a subtle theme-aware StadiumBorder ink overlay clipped to the target, and must not obscure the selected destination or become a second persistent selected treatment.
 - **Evidence:** actual feature-path widget assertions cover responsive geometry, state, semantics and navigation. The G5 host gallery uses Agenda, Public Holidays, Reminders and Calendar settings rendering paths in light/dark. Flutter test-font goldens are inspected for layout/surface geometry only, not Android typography or installed-app pixels. Profile-mode frame claims require profile-capable runtime evidence; do not infer release performance from debug/emulator behavior.
+
+
+## D10.6 — Typography and Today refinements
+
+DM Sans is Together's bundled primary Latin typeface. Vazirmatn is the bundled Arabic-script fallback for Persian, Arabic, localized digits and mixed-script runs. Both families are registered locally at real 400/500/600/700 weights; no runtime font download or typography network dependency is used. Source commits, licenses and asset hashes are documented in `docs/design/font-provenance.md`.
+
+Use the semantic `TogetherTypography` roles in `tokens.dart`; the scale is a hierarchy of roles, not a rule to force all copy into the same size. Primary display is 40/700, page title 32/700, section 24/600, card 18/600, record 16/600, body 16/400 with 1.5 line-height, supporting 14, metadata 13/500, action 14/600, compact action 13/600, and navigation 12/500. Accessibility scaling stays enabled. Persian/Arabic fallback and RTL must be checked with mixed-script and localized-number fixtures.
+
+Today schedule records use a neutral time-led tile, with title and semantic category grouped beside it. Looking ahead reuses `CalendarEventCard` and the shared active-calendar short-month formatter. Recent recorded moments group existing effective actions by their recorded local date in a neutral journal timeline; the date grouping does not imply progress or relationship scoring. The accepted cream-toned contextual reminder card remains unchanged.
+
+The dock keeps one full-slot traveling selection. Press feedback is a subtle semantic overlay clipped to the actual stadium hit surface; it is not a second selection background, and cancelling a press leaves selection unchanged.

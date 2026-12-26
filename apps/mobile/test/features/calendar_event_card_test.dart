@@ -52,7 +52,10 @@ void main() {
       expect(month.maxLines, 1);
       expect(month.softWrap, isFalse);
       expect(find.text(system.dayOf(date).toString()), findsOneWidget);
-      expect(find.text('Synthetic anniversary'), findsOneWidget);
+      final title = tester.widget<Text>(find.text('Synthetic anniversary'));
+      expect(title.style?.fontFamily, TogetherTypography.primaryFontFamily);
+      expect(title.style?.fontSize, 16);
+      expect(title.style?.fontWeight, FontWeight.w600);
       expect(find.text('All day'), findsOneWidget);
       expect(
         tester

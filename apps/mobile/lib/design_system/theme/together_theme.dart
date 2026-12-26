@@ -127,12 +127,19 @@ abstract final class TogetherTheme {
     final text =
         TextTheme(
               displayLarge: TogetherTypography.display,
+              displayMedium: TogetherTypography.page,
               headlineLarge: TogetherTypography.page,
+              headlineMedium: TogetherTypography.section,
               headlineSmall: TogetherTypography.section,
               titleLarge: TogetherTypography.card,
+              titleMedium: TogetherTypography.record,
+              titleSmall: TogetherTypography.record,
+              bodyLarge: TogetherTypography.body,
               bodyMedium: TogetherTypography.body,
-              bodySmall: TogetherTypography.caption,
+              bodySmall: TogetherTypography.supporting,
               labelLarge: TogetherTypography.label,
+              labelMedium: TogetherTypography.compactAction,
+              labelSmall: TogetherTypography.caption,
             )
             .apply(bodyColor: ink, displayColor: ink)
             .copyWith(
@@ -143,6 +150,8 @@ abstract final class TogetherTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      fontFamily: TogetherTypography.primaryFontFamily,
+      fontFamilyFallback: TogetherTypography.fontFamilyFallback,
       brightness: scheme.brightness,
       colorScheme: scheme,
       iconTheme: IconThemeData(color: scheme.onSurfaceVariant),

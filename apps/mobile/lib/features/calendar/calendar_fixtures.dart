@@ -41,6 +41,15 @@ class CalendarEvent {
   String timeLabel(BuildContext context) => time == null
       ? AppLocalizations.of(context)!.calendarAllDay
       : MaterialLocalizations.of(context).formatTimeOfDay(time!);
+
+  String timeRangeLabel(BuildContext context) {
+    final start = timeLabel(context);
+    final end = endTime;
+    if (time == null || end == null) return start;
+    final localizations = MaterialLocalizations.of(context);
+    return '${localizations.formatTimeOfDay(time!)} – '
+        '${localizations.formatTimeOfDay(end)}';
+  }
 }
 
 int compareCalendarEvents(CalendarEvent a, CalendarEvent b) {

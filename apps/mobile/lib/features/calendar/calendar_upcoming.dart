@@ -41,7 +41,7 @@ class CalendarUpcoming extends StatelessWidget {
             CalendarEventCard(
               title: shown[i].title,
               date: shown[i].date,
-              time: shown[i].timeLabel(context),
+              time: shown[i].timeRangeLabel(context),
               category: shown[i].category.label,
               onTap: () => onEvent(shown[i]),
             ),

@@ -51,6 +51,12 @@ abstract final class TogetherColors {
       navigationDockSelectionForeground = Color(0xFFC5DECB),
       navigationDockSelectedLabel = Color(0xFFC5DECB),
       navigationDockInactive = Color(0xFFE4EAE4),
+      navigationDockPressedLight = Color(0x1FE4EAE4),
+      navigationDockPressedDark = Color(0x22C5DECB),
+      navigationDockHoverLight = Color(0x14E4EAE4),
+      navigationDockHoverDark = Color(0x18C5DECB),
+      navigationDockFocusLight = Color(0x36527359),
+      navigationDockFocusDark = Color(0x36B5CDB8),
       segmentTrackLight = Color(0xFFDFE8DD),
       segmentTrackDark = Color(0xFF303630),
       segmentSelectedLight = Color(0xFFFFFFFF),
@@ -167,39 +173,100 @@ abstract final class TogetherShadows {
 }
 
 abstract final class TogetherTypography {
+  static const primaryFontFamily = 'DMSans';
+  static const arabicScriptFallbackFamily = 'Vazirmatn';
+  static const fontFamilyFallback = <String>[arabicScriptFallbackFamily];
+
+  static const brand = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 22 / 16,
+  );
   static const display = TextStyle(
-    fontSize: 44,
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 40,
     fontWeight: FontWeight.w700,
-    height: 50 / 44,
+    height: 45 / 40,
+    letterSpacing: -0.5,
   );
   static const page = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 32,
     fontWeight: FontWeight.w700,
-    height: 38 / 32,
+    height: 39 / 32,
   );
   static const section = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 24,
     fontWeight: FontWeight.w600,
     height: 30 / 24,
   );
   static const card = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     height: 24 / 18,
   );
-  static const body = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    height: 22 / 15,
+  static const record = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 22 / 16,
   );
-  static const label = TextStyle(
+  static const body = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 24 / 16,
+  );
+  static const supporting = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     height: 20 / 14,
   );
-  static const caption = TextStyle(
+  static const metadata = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 18 / 13,
+  );
+  static const label = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 20 / 14,
+  );
+  static const compactAction = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 18 / 13,
+  );
+  static const navigation = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w500,
+    height: 16 / 12,
+  );
+  static const caption = TextStyle(
+    fontFamily: primaryFontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
     height: 16 / 12,
   );
 }

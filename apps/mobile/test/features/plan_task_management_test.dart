@@ -77,6 +77,8 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
   }
 
   Future<void> scrollToPreparationHeading(WidgetTester tester) async {

@@ -1,6 +1,12 @@
 # Together development progress
 
-## Current checkpoint — D10.6.I5.G5 secondary pages and shared component refinement — 2026-12-26
+## Current checkpoint — D10.6.I5 Today dashboard and typography foundation — 2026-12-26
+
+DM Sans is bundled as the primary Latin face with real 400/500/600/700 weights; locally bundled, licensed Vazirmatn provides the Arabic-script fallback. Semantic type roles now flow through Together's existing tokens/theme. Today has time-led agenda records, shared Calendar upcoming cards and a date-grouped journal timeline; the accepted reminder card remains intact. Dock press feedback is subtly clipped to its stadium destination target.
+
+Verification: complete suite **1,047 passed / 0 failed**; `flutter analyze` clean; maintained-source formatter checked **276 files / 0 changes**; `git diff --check` clean; normal together debug APK built. Synthetic actual-feature light/dark fixtures using the bundled fonts were visually inspected. Managed hot restart completed; safe ADB taps/hierarchy verified Today → Calendar → Today → Agenda/Back and Plans, Care, Insights roots. `FLAG_SECURE` is confirmed on the live window; no screenshots, owner records/preferences/permissions or production gates were changed. Installed typography pixels and owner visual acceptance remain pending. D10.7 remains open for its existing Cycle runtime, TalkBack and integrated acceptance; no D11 or production activation started.
+
+## Previous package — D10.6.I5.G5 secondary pages and shared component refinement (2026-12-26)
 
 G5 adds calendar-aware weekly Agenda ranges with responsive header alignment and full range semantics; shared compact, normal and full-width action geometry; one Availability shared-schedule heading; monthly public-holiday accordions backed only by existing holiday periods; sage selected treatment for shared category filters; and a Reminders page centered on reminder definitions and upcoming occurrences with permission and delivery gate status separated. Both Schedule and Settings open the canonical Calendar settings page; the source sheet retains staged selection and permission boundaries. Compact event cards use active-calendar short month labels and grouped metadata. Calendar indicators have the approved bottom clearance.
 

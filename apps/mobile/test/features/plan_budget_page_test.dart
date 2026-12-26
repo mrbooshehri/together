@@ -119,9 +119,11 @@ void main() {
     expect(saved.single.actualSpendingDate, isNull);
     expect(find.textContaining('﷼'), findsWidgets);
 
-    await tester.ensureVisible(
-      find.byKey(ValueKey('budget-expense-${saved.single.id.value}')),
+    final expense = find.byKey(
+      ValueKey('budget-expense-${saved.single.id.value}'),
     );
+    await tester.ensureVisible(expense);
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(ValueKey('budget-expense-${saved.single.id.value}')),
     );

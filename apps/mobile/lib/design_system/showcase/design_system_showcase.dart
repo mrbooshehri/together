@@ -279,12 +279,18 @@ class _DesignSystemShowcaseState extends State<DesignSystemShowcase> {
       const TogetherSectionHeader(title: 'Typography'),
       const SizedBox(height: 16),
       for (final item in <(String, TextStyle)>[
-        ('Display', TogetherTypography.display),
+        ('Brand', TogetherTypography.brand),
+        ('Editorial display', TogetherTypography.display),
         ('Page title', TogetherTypography.page),
-        ('Section', TogetherTypography.section),
-        ('Card', TogetherTypography.card),
+        ('Section heading', TogetherTypography.section),
+        ('Card heading', TogetherTypography.card),
+        ('Record title', TogetherTypography.record),
         ('Body', TogetherTypography.body),
-        ('Label', TogetherTypography.label),
+        ('Supporting', TogetherTypography.supporting),
+        ('Metadata', TogetherTypography.metadata),
+        ('Normal action', TogetherTypography.label),
+        ('Compact action', TogetherTypography.compactAction),
+        ('Navigation', TogetherTypography.navigation),
         ('Caption', TogetherTypography.caption),
       ]) ...[
         Text(

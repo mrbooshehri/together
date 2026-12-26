@@ -74,7 +74,7 @@ class CalendarEventCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleLarge),
+                    Text(title, style: TogetherTypography.record),
                     const SizedBox(height: TogetherSpacing.x4),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,

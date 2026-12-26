@@ -23,3 +23,10 @@ Use root `DESIGN.md` as the concise normative system and `apps/mobile/lib/design
 ## G4 measurable geometry
 
 At 393 dp, inspect actual Today, Calendar and navigation widget renderings in light/dark. Dock targets share equal slots and the full stadium selection surface has no inset crescent or endpoint flat edge. Calendar Month/Year share card bounds; Month rows reach the calculated body bottom with 20 dp final card padding; Year labels center in empty tiles. Calendar filters form the balanced 3×2 layout when labels fit, with the dot+label group centered as a whole. Reflow only when measured content/accessibility size needs it. Gregorian/Jalali Today badges use localized short-month names, never substring truncation. Synthetic host golden typography is not installed Android visual evidence.
+
+
+## Typography and Today record surfaces
+
+Use the centralized `TogetherTypography` semantic roles. DM Sans is primary for Latin; the locally bundled Vazirmatn family is the Arabic-script fallback. Keep both local/offline and use the registered real 400/500/600/700 weights. Preserve Persian/Arabic, localized digits, bidirectional runs and system text scaling. Do not rely on synthetic bold or per-screen font-size literals when a semantic role exists. Full source/license/hash provenance is in `docs/design/font-provenance.md`.
+
+Today schedule items are time-led record cards: an approximately 64×54 dp minimum time tile, flexible title/category column, 12 dp separation, and no chevron unless the record actually navigates. Looking ahead reuses the shared Calendar event card and one-line active-calendar short month tile. The Little moments journal groups canonical actions by their stored local date, uses content-height timeline connectors, and never represents counts as relationship quality or achievement.

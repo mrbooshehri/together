@@ -73,3 +73,14 @@
 - [ ] Calendar markers keep at least 6 dp bottom clearance inside date surfaces. Coming-up month labels remain one-line localized short names and full dates remain in semantics.
 - [ ] Inspect current-source synthetic host gallery images for Agenda, Public Holidays, Reminders and Calendar settings in light/dark. State test-font limitations; do not infer Android typography/pixels. Preserve `FLAG_SECURE` and do not capture the installed app.
 - [ ] Record profiling device/mode and frame timing for date-system switching if profile-capable runtime evidence is available. If emulator/profile limitations prevent measurement, explicitly report that limitation and do not claim release-quality smoothness from a debug/widget test.
+
+
+## Typography and Today acceptance
+
+- [ ] `FontManifest.json` registers bundled DM Sans and Vazirmatn at 400/500/600/700, and each TTF loads from the app asset bundle. OFL files and pinned provenance/hash record are present; no runtime font request exists.
+- [ ] Theme typography roles use DM Sans with Vazirmatn fallback; semantic sizes/weights and body line-height match `TogetherTypography`. Tests render Latin, Persian, Arabic-script digits and mixed runs in RTL and LTR at 320/360/393/430/600 dp and 1×/2× scale without overflow.
+- [ ] Today schedule uses a minimum 64×54 dp time tile and a flexible title/category grouping, maintains the localized actual time range and existing sort/visibility/navigation/completion semantics, and creates no Recorded Action implicitly.
+- [ ] Looking ahead uses the existing `CalendarEventCard`, active-calendar short-month formatter and full date semantics, with existing query and navigation unchanged.
+- [ ] The actual Today journal groups canonical recent records by their existing local dates, preserves order and detail access, and draws connectors only through the actual group height. It is not described as relationship quality, progress or achievement.
+- [ ] Held/cancelled dock press stays stadium-clipped and does not change the selected slot; completed tap uses the existing whole-slot indicator. Focus state remains visible.
+- [ ] Host render/font tests are labeled separately from emulator interactions and owner pixel acceptance. Keep `FLAG_SECURE` enabled; do not capture a secure app screenshot.

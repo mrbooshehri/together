@@ -90,7 +90,9 @@ void main() {
     final icon = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('today-your-plans')),
-        matching: find.byIcon(Icons.calendar_month_outlined),
+        matching: find.byIcon(
+          TogetherIconography.of(TogetherSymbol.notebookPen),
+        ),
       ),
     );
     expect(icon.color, TogetherTheme.dark().colorScheme.onSurface);

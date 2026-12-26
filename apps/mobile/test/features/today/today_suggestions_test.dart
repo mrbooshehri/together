@@ -11,13 +11,19 @@ import 'package:together/domain/canonical_care_models.dart';
 import 'package:together/domain/planning_models.dart';
 import 'package:together/domain/recorded_actions.dart';
 import 'package:together/domain/value_types.dart';
+import 'package:together/features/agenda/agenda_data.dart';
+import 'package:together/features/calendar/calendar_category.dart';
+import 'package:together/features/calendar/calendar_fixtures.dart';
 import 'package:together/features/today/today_page.dart';
 import 'package:together/features/today/today_suggestions.dart';
 import 'package:together/features/care/care_preferences_model.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
+import '../../design_system/test_font_loader.dart';
+
 void main() {
+  setUpAll(loadTogetherTestFonts);
   testWidgets('Today empty schedule uses the shared horizontal card heading', (
     tester,
   ) async {
@@ -105,6 +111,188 @@ void main() {
     expect(app.recordedActions.history, isNull);
   });
 
+  testWidgets('Today agenda uses time-led canonical records', (tester) async {
+    final app = ApplicationSessions.create(
+      clock: () => DateTime(2026, 6, 15, 9),
+      demoSettings: const DemoSettings(),
+    );
+    final agenda = AgendaSession(
+      items: [
+        AgendaItem(
+          CalendarEvent(
+            title: 'Synthetic all-day occasion',
+            date: DateTime(2026, 6, 15),
+            category: CalendarCategory.occasion,
+            source: 'Together occasions',
+          ),
+        ),
+        AgendaItem(
+          CalendarEvent(
+            title: 'Synthetic timed plan',
+            date: DateTime(2026, 6, 15),
+            time: const TimeOfDay(hour: 19, minute: 0),
+            endTime: const TimeOfDay(hour: 20, minute: 0),
+            category: CalendarCategory.plan,
+            source: 'Together activities',
+            actionable: true,
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          onboardingSettingsStorageProvider.overrideWithValue(
+            _OnboardingStorage()..completed = true,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: TogetherTheme.light(),
+          home: TodayPage(
+            onProfile: () {},
+            onCalendar: () {},
+            onInsights: () {},
+            onPlanning: () {},
+            bottomPadding: 24,
+            clock: app.clock,
+            sessions: app,
+            agendaSession: agenda,
+            demoSettings: const DemoSettings(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Synthetic timed plan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('All day'), findsOneWidget);
+    expect(find.text('7:00 PM – 8:00 PM'), findsOneWidget);
+    expect(find.text('Synthetic all-day occasion'), findsOneWidget);
+    expect(find.text('Synthetic timed plan'), findsOneWidget);
+    final card = find
+        .ancestor(
+          of: find.text('Synthetic timed plan'),
+          matching: find.byType(TogetherCard),
+        )
+        .first;
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byIcon(Icons.check_circle_outline),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Complete Synthetic timed plan'));
+    await tester.pumpAndSettle();
+    expect(agenda.isCompleted(agenda.items.last.id), isTrue);
+    expect(app.recordedActions.history, isNull);
+  });
+
+  testWidgets('Today agenda cards fit supported widths and 2x text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 1100);
+    tester.platformDispatcher.textScaleFactorTestValue = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
+      for (final scale in [1.0, 2.0]) {
+        tester.view.physicalSize = Size(width, 1100);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        final app = ApplicationSessions.create(
+          clock: () => DateTime(2026, 6, 15, 9),
+          demoSettings: const DemoSettings(),
+        );
+        final agenda = AgendaSession(
+          items: [
+            AgendaItem(
+              CalendarEvent(
+                id: 'responsive-all-day',
+                title: 'A thoughtful anniversary',
+                date: DateTime(2026, 6, 15),
+                category: CalendarCategory.occasion,
+                source: 'Together occasions',
+              ),
+            ),
+            AgendaItem(
+              CalendarEvent(
+                id: 'responsive-timed',
+                title: 'Dinner together',
+                date: DateTime(2026, 6, 15),
+                time: const TimeOfDay(hour: 19, minute: 0),
+                endTime: const TimeOfDay(hour: 20, minute: 0),
+                category: CalendarCategory.plan,
+                source: 'Together plans',
+                actionable: true,
+              ),
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databasePersistenceGateProvider.overrideWithValue(false),
+              onboardingSettingsStorageProvider.overrideWithValue(
+                _OnboardingStorage()..completed = true,
+              ),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: TogetherTheme.light(),
+              home: TodayPage(
+                onProfile: () {},
+                onCalendar: () {},
+                onInsights: () {},
+                onPlanning: () {},
+                bottomPadding: 24,
+                clock: app.clock,
+                sessions: app,
+                agendaSession: agenda,
+                demoSettings: const DemoSettings(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Dinner together'),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('A thoughtful anniversary'), findsOneWidget);
+        expect(find.text('Dinner together'), findsOneWidget);
+        expect(
+          tester
+              .getSize(
+                find.byKey(const ValueKey('today-agenda-responsive-all-day')),
+              )
+              .width,
+          closeTo(width - 48, .1),
+        );
+        expect(
+          tester
+              .getSize(
+                find.byKey(
+                  const ValueKey('today-agenda-time-responsive-timed'),
+                ),
+              )
+              .width,
+          lessThanOrEqualTo(128),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   testWidgets('first-run orientation is skippable and keeps Today usable', (
     tester,
   ) async {
@@ -173,6 +361,7 @@ void main() {
     for (final (id, name, day) in [
       ('00000000-0000-4000-8000-000000000201', 'Earlier walk', 13),
       ('00000000-0000-4000-8000-000000000202', 'Recent shared tea', 15),
+      ('00000000-0000-4000-8000-000000000203', 'Thoughtful message', 15),
     ]) {
       final activity = snapshot(name);
       app.recordedActions.append(
@@ -221,12 +410,23 @@ void main() {
       scrollable: scrollable,
     );
     expect(find.text('Recent shared tea'), findsOneWidget);
+    expect(find.text('Thoughtful message'), findsOneWidget);
     expect(find.text('Earlier walk'), findsOneWidget);
+    expect(find.textContaining('gestures'), findsNothing);
+    expect(find.byKey(const ValueKey('today-recent-moments')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Recent shared tea')).dy,
       lessThan(tester.getTopLeft(find.text('Earlier walk')).dy),
     );
-    expect(find.text('Jun 15, 2026'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('today-journal-date-2026-6-15')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('today-journal-date-2026-6-13')),
+      findsOneWidget,
+    );
   });
 
   test('occasion thought is bounded and ordered deterministically', () {
@@ -487,6 +687,7 @@ void main() {
       clock: () => DateTime(2026, 6, 15, 9),
       demoSettings: const DemoSettings(),
     );
+    var openedCalendar = false;
     final occasion = Occasion(
       id: UuidV4.parse('00000000-0000-4000-8000-000000000111'),
       title: 'Synthetic anniversary',
@@ -508,7 +709,7 @@ void main() {
           theme: TogetherTheme.light(),
           home: TodayPage(
             onProfile: () {},
-            onCalendar: () {},
+            onCalendar: () => openedCalendar = true,
             onInsights: () {},
             onPlanning: () {},
             bottomPadding: 24,
@@ -521,6 +722,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final upcomingCard = find.byKey(
+      const ValueKey('calendar-event-card-semantics'),
+    );
+    expect(upcomingCard, findsOneWidget);
+    await tester.ensureVisible(upcomingCard);
+    await tester.tap(upcomingCard);
+    await tester.pumpAndSettle();
+    expect(openedCalendar, isTrue);
     expect(find.text('A little thought'), findsNothing);
     expect(find.text('Why this suggestion?'), findsOneWidget);
     expect(

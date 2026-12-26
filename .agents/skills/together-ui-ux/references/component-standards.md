@@ -39,3 +39,11 @@ Reuse components from `apps/mobile/lib/design_system/components/` and tokens fro
 - Calendar Year has exactly 3 columns and 4 rows; row gap is 8 dp and tile height is derived from shared body height. Empty labels are centered vertically and horizontally. Month/Year card dimensions match within 0.5 dp at equal viewport/text scale.
 - Every filter pill is an equal-width, at-least-48 dp target. Its optional 7 dp dot and label with 6 dp gap are centered together within the pill within 0.5 dp. Labels are complete and unclipped.
 - Today badge uses `shortMonth` for the active system, stays on one line, and its semantics expose the full date.
+
+
+## Typography and Today
+
+- Use the `TogetherTypography` roles (brand, display, page, section, card, record, body, supporting, metadata, action, compact action, navigation, caption) instead of repeating local family/weight/size combinations. Preserve component-specific roles where intentional.
+- The registered `DMSans` family is primary Latin; `Vazirmatn` is the Persian/Arabic fallback. Keep local licensed font binaries and their OFL files together; no runtime fetching.
+- Today agenda records use a time-led neutral record card. Keep meaningful time range in the tile only, and title/category in a flexible content column. Looking ahead uses `CalendarEventCard` rather than a parallel component.
+- Recent actions remain canonical records grouped by `originalLocalDate`; keep display conversion in the view layer and use a dynamic connector sized to actual date-group content. Preserve existing record ordering and detail access.

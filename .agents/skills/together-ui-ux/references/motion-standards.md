@@ -21,3 +21,8 @@
 ## G4 dock motion geometry
 
 Keep one persistent traveling dock indicator beneath its five targets. It must remain a full-slot stadium at start, every intermediate frame, interruption and completion; geometry never becomes an endpoint-specific rounded rectangle. Its rectangle is derived from the current animated x position and stable slot width, while height remains the dock's measured height and the complete dock clips it. Verify actual indicator rectangle/shape at 0%, intermediate, and 100% progress. Do not conflate pressed feedback with the selected indicator.
+
+
+## Dock press feedback
+
+The currently selected full-slot stadium remains visible while a different slot is pressed. Clip the press overlay to that destination's stadium shape, use subtle theme-aware semantic color, and let cancellation restore the unchanged selection. A completed tap alone retargets the existing persistent traveling indicator. Preserve keyboard focus, semantics and accessibility feedback; never remove all interaction feedback to hide a splash defect.

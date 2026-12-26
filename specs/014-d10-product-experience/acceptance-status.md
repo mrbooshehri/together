@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G5 secondary pages and shared component refinement — implementation and verification complete; owner visual review pending
+**Active package:** D10.6.I5 Today Dashboard Refinement and Typography Foundation — implementation and verification complete; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -20,6 +20,21 @@
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
 **D10.6.I5 status:** A–F complete at focused/runtime boundaries; G1–G5 implementation and current-source automated/runtime checks are complete at their bounded scopes. Owner visual acceptance remains pending; D10.7 remains open.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## D10.6.I5 — Today Dashboard Refinement and Typography Foundation
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| DM Sans is bundled as the primary Latin face with real 400/500/600/700 weights; Persian/Arabic-script fallback is local and licensed | **Pass** | Pinned upstream commits, original OFL files, generation method and SHA-256 values are recorded in [`docs/design/font-provenance.md`](../../docs/design/font-provenance.md). Font manifest tests verify all registered faces and Persian/Arabic/numeral coverage. No runtime font fetch. |
+| Semantic typography roles are centralized and accessibility scaling/RTL are preserved | **Pass (host)** | TogetherTypography and TogetherTheme cover brand, display/page/section/card/record/body/supporting/metadata/action/navigation roles. Responsive tests include 320/360/393/430/600 dp, 1×/2× scale, Persian and mixed-script content. |
+| Today scheduled records use time-led cards and Looking ahead reuses the canonical Calendar event card | **Pass (host/runtime navigation)** | Actual Today route widget tests cover all-day and timed/range tiles, date and metadata geometry, responsive widths and navigation. The installed Today surface and Calendar/Agenda routes were observed through real Android taps and accessibility hierarchy; the owner session had no scheduled records, so populated cards were verified with synthetic host fixtures. |
+| Little moments groups actual recent Recorded Actions by their original local date using a content-height timeline | **Pass (host)** | Tests cover multiple actions on one date, multiple date groups, long titles, semantic dates and timeline layout. Grouping uses `originalLocalDate`; no timestamps or records are rewritten. Synthetic light/dark gallery fixtures were rendered and inspected. |
+| Approved Today reminder design and five-root dock behavior are retained; pressed state is clipped to the stadium destination target | **Pass (host/runtime navigation)** | Dock interaction tests cover press/cancel/completed tap, persistent selected appearance, stadium clipping, accessible state and navigation. The live dock and primary roots were checked using safe ADB taps. |
+| Full regression, analysis, maintained-source formatting, diff check and normal debug APK build | **Pass** | Final full suite: **1,047 passed / 0 failed**. `flutter analyze` clean; maintained `lib`/`test` format check **276 files / 0 changed**; `git diff --check` clean; normal `together` debug APK build succeeded. |
+| Managed app and integrated runtime | **Pass at interaction/hierarchy boundary** | `scripts/flutter-dev restart` completed in 1.871 s. Actual ADB navigation checked Today → Calendar Month/Year surface → Today → Agenda and Back, plus Plans/Goals, Care tabs, Insights periods and return to Today. Process/package stayed `dev.together.together`; no records, preferences or permissions were changed. Recent managed logs have no Flutter exception/fatal output after restart. |
+| Installed-app typography/pixel acceptance | **Pending** | `FLAG_SECURE` remains enabled, so no installed screenshot or pixel claim is made. Host synthetic light/dark renders load the bundled DM Sans/Vazirmatn fonts plus the app's Material and package-qualified Lucide icon fonts; updated Today, Calendar, Agenda, holiday and Reminders boards were inspected before the final **1,047-pass** suite. They do not substitute for owner visual acceptance. D10.7 remains open for its existing owner visual, TalkBack and Cycle runtime requirements. |
+
+No D10.7 closure, H2–H3 reopening, D11 work, production persistence activation or normal notification delivery activation occurred.
 
 ## D10.6.I5.G5 — Secondary pages and shared component refinement — 2026-12-26
 
@@ -621,3 +636,19 @@ The managed emulator, app package and owner data/preferences/permissions were pr
 D10.7 remains open. Production persistence and normal notification delivery remain gated. No H2–H3, D11 or production activation work is included.
 
 **G4 completion:** the targeted source and regression work is complete at the automated and safe runtime-interaction boundary. Synthetic host comparison boards in `apps/mobile/test/design_system/goldens/g4_*.png` were visually inspected in both themes. Their fallback glyphs appear as blocks, so they establish geometry/surface/color placement only and cannot establish Android typography or pixel fidelity. The shared I5 light board was also intentionally regenerated after inspecting its failed render and confirming that its only difference was the newly approved full-slot, uniformly rounded selection shape. Owner visual acceptance remains pending; do not close D10.7.
+
+
+## D10.6.I5 — Today Dashboard and Typography Foundation (active)
+
+| Criterion | Status | Evidence / limitation |
+|---|---|---|
+| DM Sans local primary font and real weights | **Implemented, focused test pass** | The Flutter font manifest registers DM Sans 400/500/600/700; all four local TTFs load. Pinned upstream source, full OFL license, generated-instance method and hashes are in `docs/design/font-provenance.md`. |
+| Persian/Arabic fallback and mixed-script support | **Implemented, focused host-render pass** | Vazirmatn is locally bundled and registered at the same weights. Font cmap review and Flutter host fixtures include Persian, Arabic-script digits and mixed Latin/Persian strings in RTL/LTR; widths 320/360/393/430/600 dp and 1×/2× are covered. This is not a full language-translation acceptance. |
+| Semantic typography roles | **Implemented** | `TogetherTypography` centralizes display, page, section, card, record, body, supporting, metadata and action roles; TogetherTheme applies them with DM Sans primary and Vazirmatn fallback. |
+| Today schedule records | **Implemented, focused host test pass** | All-day and timed synthetic records use time-led cards; actual time range, order, existing explicit demo completion, and no-implicit-Recorded-Action behavior are covered. |
+| Looking ahead | **Implemented, focused host test pass** | Today uses the existing CalendarEventCard and active-calendar short-month formatting; an actual rendered card tap is asserted to route to Calendar. Existing inclusion/query projection is unchanged. |
+| Little moments journal | **Implemented, focused host test pass** | Canonical recent actions remain capped/ordered by the existing preview; groups are keyed by original local dates, actions on the same day share a group, and date-group connector sizing follows content. Empty/unavailable behavior remains. |
+| Dock pressed state | **Implemented, focused host test pass** | A held/cancelled Calendar press uses StadiumBorder clipping and the semantic subtle overlay, leaves Today selected, and a completed tap invokes navigation/travel. Existing animation tests remain. |
+| Full regression/analyzer/format/build | **Pending** | Run current-source full suite, Flutter analysis, maintained-source formatting, `git diff --check` and normal debug APK before completion. |
+| Installed-app runtime | **Pending** | Load this revision through the authorized managed Flutter session and verify Today agenda/Looking ahead/journal plus dock press/tap without changing owner data/settings/perms. `FLAG_SECURE` blocks safe pixel capture; do not claim installed-app pixels from host fixtures. |
+| Owner visual acceptance | **Pending** | Owner review is required after implementation; automated and runtime evidence do not close this boundary. D10.7 remains open. |

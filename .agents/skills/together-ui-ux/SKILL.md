@@ -44,3 +44,8 @@ Passing widget or unit tests alone does not establish visual quality. For change
 - Root `DESIGN.md` for the concise design contract.
 - `docs/design/DESIGN_SYSTEM.md` and `docs/design/UX_CONSTITUTION.md` for accepted patterns and precedence history.
 - `specs/014-d10-product-experience/acceptance-status.md` for current D10 status and owner review boundaries.
+
+
+### Typography and Today dashboard
+
+Use Together's bundled DM Sans/Vazirmatn semantic typography system and keep the fonts offline with their licenses. Preserve Persian/Arabic glyph fallback, mixed-script bidi and accessibility scaling. For Today, use the shared time-led agenda and upcoming-event record components, and a date-grouped journal over canonical Recorded Actions. Preserve existing query/order/visibility and action semantics. Dock press feedback must be clipped and distinct from traveling selection. See the visual, component, interaction, motion and acceptance references for measurable checks.

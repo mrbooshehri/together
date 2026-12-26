@@ -107,6 +107,52 @@ void main() {
     expect(TogetherIconography.of(TogetherSymbol.info), LucideIcons.info);
   });
 
+  testWidgets('dock press feedback is stadium-clipped and cancel-safe', (
+    tester,
+  ) async {
+    var selected = AppDestination.today;
+    await tester.pumpWidget(
+      _app(
+        child: StatefulBuilder(
+          builder: (context, setState) => TogetherNavigationDock(
+            selected: selected,
+            onSelect: (value) => setState(() => selected = value),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final calendarTarget = find.byKey(
+      const ValueKey('navigation-destination-calendar'),
+    );
+    final ink = tester
+        .widgetList<InkWell>(
+          find.descendant(of: calendarTarget, matching: find.byType(InkWell)),
+        )
+        .single;
+    expect(ink.customBorder, isA<StadiumBorder>());
+    expect(
+      ink.overlayColor!.resolve({WidgetState.pressed}),
+      TogetherColors.navigationDockPressedLight,
+    );
+
+    final gesture = await tester.startGesture(tester.getCenter(calendarTarget));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(selected, AppDestination.today);
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(selected, AppDestination.today);
+
+    await tester.tap(calendarTarget);
+    await tester.pump(const Duration(milliseconds: 140));
+    expect(selected, AppDestination.calendar);
+    final indicator = tester.getRect(
+      find.byKey(const ValueKey('navigation-dock-selection')),
+    );
+    expect(indicator.left, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dock selection travels over one stable whole-item surface', (
     tester,
   ) async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,12 +16,13 @@ import '../../domain/value_types.dart';
 import '../../l10n/app_localizations.dart';
 import '../../security/application_lock.dart';
 import '../agenda/agenda_data.dart';
-import '../calendar/calendar_category.dart';
+import '../calendar/calendar_event_card.dart';
 import '../calendar/calendar_scheduled_records.dart';
 import '../care/care_activity_providers.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/cycle_data_providers.dart';
 import '../insights/recorded_action_providers.dart';
+import '../../domain/recorded_actions.dart';
 import '../scheduling/scheduling_data_providers.dart';
 import 'today_suggestions.dart';
 import 'today_strings.dart';
@@ -263,6 +265,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final actionHistory = actionState?.asData?.value.history;
     final recentActions = actionHistory?.effectiveActions.toList() ?? [];
     recentActions.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    final journalGroups = _groupRecentActions(recentActions.take(3));
     final plansDescription = scheduleState?.hasError == true
         ? 'Plans are unavailable right now.'
         : scheduleState?.isLoading == true && scheduledRecords == null
@@ -300,16 +303,14 @@ class _TodayPageState extends ConsumerState<TodayPage>
             description: 'Your selected day has no scheduled Together records.',
           )
         else
-          TogetherCard(
+          Column(
             key: const ValueKey('today-your-day'),
-            child: Column(
-              children: [
-                for (var index = 0; index < todayItems.length; index++) ...[
-                  if (index > 0) const Divider(),
-                  _todayAgendaTile(todayItems[index], agenda),
-                ],
+            children: [
+              for (var index = 0; index < todayItems.length; index++) ...[
+                if (index > 0) const SizedBox(height: TogetherSpacing.x12),
+                _todayAgendaTile(todayItems[index], agenda),
               ],
-            ),
+            ],
           ),
       ],
     );
@@ -496,50 +497,17 @@ class _TodayPageState extends ConsumerState<TodayPage>
           onTrailing: widget.onLogAction ?? widget.onInsights,
         ),
         const SizedBox(height: 12),
-        TogetherCard(
+        _RecentMomentsCard(
           onTap: widget.onHistory ?? widget.onInsights,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                actionState?.hasError == true
-                    ? 'Recorded moments are unavailable right now.'
-                    : actionState?.isLoading == true && actionHistory == null
-                    ? 'Loading recorded moments…'
-                    : actionHistory == null
-                    ? 'Activity history is not available in this session.'
-                    : actionHistory.effectiveActions.isEmpty
-                    ? 'No moments recorded yet.'
-                    : '${actionHistory.effectiveActions.length} recorded moments. See what you have done together.',
-              ),
-              if (recentActions.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                for (final action in recentActions.take(3))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.favorite_border, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(action.snapshot.activityName)),
-                        const SizedBox(width: 8),
-                        Text(
-                          context.formatCalendarDate(
-                            DateTime(
-                              action.originalLocalDate.year,
-                              action.originalLocalDate.month,
-                              action.originalLocalDate.day,
-                            ),
-                            locale: Localizations.localeOf(context).toString(),
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ],
-          ),
+          groups: journalGroups,
+          today: LocalDate(now.year, now.month, now.day),
+          emptyOrUnavailableMessage: actionState?.hasError == true
+              ? 'Recorded moments are unavailable right now.'
+              : actionState?.isLoading == true && actionHistory == null
+              ? 'Loading recorded moments…'
+              : actionHistory == null
+              ? 'Activity history is not available in this session.'
+              : 'No moments recorded yet.',
         ),
       ]);
     }
@@ -569,6 +537,19 @@ class _TodayPageState extends ConsumerState<TodayPage>
     return _demoAgenda;
   }
 
+  List<_RecentActionDateGroup> _groupRecentActions(
+    Iterable<RecordedAction> actions,
+  ) {
+    final grouped = <LocalDate, List<RecordedAction>>{};
+    for (final action in actions) {
+      grouped.putIfAbsent(action.originalLocalDate, () => []).add(action);
+    }
+    return [
+      for (final entry in grouped.entries)
+        _RecentActionDateGroup(date: entry.key, actions: entry.value),
+    ];
+  }
+
   Future<void> _snooze() async {
     final result = await showTogetherModal<bool>(
       context,
@@ -577,36 +558,107 @@ class _TodayPageState extends ConsumerState<TodayPage>
     if (result == true && mounted) setState(() => snoozed = true);
   }
 
-  Widget _todayAgendaTile(AgendaItem item, AgendaSession agenda) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(
-      item.event.category == CalendarCategory.plan
-          ? Icons.favorite_border
-          : item.event.category == CalendarCategory.care
-          ? Icons.spa_outlined
-          : Icons.calendar_today_outlined,
-    ),
-    title: Text(item.event.title),
-    subtitle: Text(
-      '${item.event.timeLabel(context)} · ${item.event.category.label}',
-    ),
-    trailing: item.actionable
-        ? IconButton(
-            tooltip: agenda.isCompleted(item.id)
-                ? 'Mark ${item.event.title} incomplete'
-                : 'Complete ${item.event.title}',
-            onPressed: () {
-              setState(() => agenda.toggle(item.id));
-              widget.onSessionChanged?.call();
-            },
-            icon: Icon(
-              agenda.isCompleted(item.id)
-                  ? Icons.check_circle
-                  : Icons.check_circle_outline,
-            ),
-          )
-        : null,
-  );
+  Widget _todayAgendaTile(AgendaItem item, AgendaSession agenda) {
+    final theme = Theme.of(context);
+    final completed = agenda.isCompleted(item.id);
+    return TogetherCard(
+      key: ValueKey('today-agenda-${item.id}'),
+      padding: const EdgeInsets.all(TogetherSpacing.x16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final hasAction = item.actionable;
+          final timeTileWidth = item.event.time == null
+              ? 72.0
+              : item.event.endTime == null
+              ? 84.0
+              : math.min(
+                  128.0,
+                  math.max(
+                    88.0,
+                    constraints.maxWidth -
+                        (hasAction ? 116.0 : 88.0) -
+                        TogetherSpacing.x12,
+                  ),
+                );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: timeTileWidth,
+                child: Container(
+                  key: ValueKey('today-agenda-time-${item.id}'),
+                  constraints: const BoxConstraints(minHeight: 54),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                  ),
+                  child: Text(
+                    item.event.timeRangeLabel(context),
+                    textAlign: TextAlign.center,
+                    style: TogetherTypography.metadata.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  key: ValueKey('today-agenda-content-${item.id}'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.event.title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: item.event.category.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: TogetherSpacing.x8),
+                        Expanded(
+                          child: Text(
+                            item.event.category.label,
+                            style: TogetherTypography.caption.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (hasAction) ...[
+                const SizedBox(width: TogetherSpacing.x4),
+                IconButton(
+                  tooltip: completed
+                      ? 'Mark ${item.event.title} incomplete'
+                      : 'Complete ${item.event.title}',
+                  onPressed: () {
+                    setState(() => agenda.toggle(item.id));
+                    widget.onSessionChanged?.call();
+                  },
+                  icon: Icon(
+                    completed ? Icons.check_circle : Icons.check_circle_outline,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   void _why() => showTogetherModal<void>(
     context,
@@ -673,32 +725,171 @@ final class _LookingAhead extends StatelessWidget {
         ),
       );
     }
-    final locale = Localizations.localeOf(context).toString();
-    return TogetherCard(
-      padding: const EdgeInsetsDirectional.all(TogetherSpacing.x12),
-      child: Column(
-        children: [
-          for (var index = 0; index < events.length; index++) ...[
-            if (index > 0) const Divider(height: TogetherSpacing.x12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              onTap: onOpenCalendar,
-              leading: Icon(
-                events[index].category == CalendarCategory.occasion
-                    ? Icons.celebration_outlined
-                    : Icons.calendar_month_outlined,
-              ),
-              title: Text(events[index].title),
-              subtitle: Text(
-                '${context.formatCalendarWeekdayDate(events[index].date, locale: locale)}'
-                '${events[index].time == null ? '' : ' · ${events[index].timeLabel(context)}'}',
-              ),
-            ),
-          ],
+    return Column(
+      children: [
+        for (var index = 0; index < events.length; index++) ...[
+          if (index > 0) const SizedBox(height: TogetherSpacing.x12),
+          CalendarEventCard(
+            title: events[index].title,
+            date: events[index].date,
+            time: events[index].timeRangeLabel(context),
+            category: events[index].category.label,
+            onTap: onOpenCalendar,
+          ),
         ],
-      ),
+      ],
     );
   }
+}
+
+final class _RecentActionDateGroup {
+  const _RecentActionDateGroup({required this.date, required this.actions});
+
+  final LocalDate date;
+  final List<RecordedAction> actions;
+}
+
+final class _RecentMomentsCard extends StatelessWidget {
+  const _RecentMomentsCard({
+    required this.onTap,
+    required this.groups,
+    required this.today,
+    required this.emptyOrUnavailableMessage,
+  });
+
+  final VoidCallback onTap;
+  final List<_RecentActionDateGroup> groups;
+  final LocalDate today;
+  final String emptyOrUnavailableMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    return TogetherCard(
+      key: const ValueKey('today-recent-moments'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(TogetherSpacing.x20),
+      child: groups.isEmpty
+          ? Text(emptyOrUnavailableMessage)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var index = 0; index < groups.length; index++) ...[
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          child: Column(
+                            children: [
+                              const _JournalTimelineMarker(),
+                              if (index < groups.length - 1)
+                                Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      width: 1.5,
+                                      color: theme.brightness == Brightness.dark
+                                          ? TogetherColors.groupedIconDark
+                                                .withValues(alpha: 0.55)
+                                          : TogetherColors.mutedSage,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: TogetherSpacing.x12),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              bottom: index < groups.length - 1 ? 20 : 0,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  key: ValueKey(
+                                    'today-journal-date-${groups[index].date.year}-${groups[index].date.month}-${groups[index].date.day}',
+                                  ),
+                                  groups[index].date == today
+                                      ? AppLocalizations.of(context)!.navToday
+                                      : context.formatCalendarDate(
+                                          DateTime(
+                                            groups[index].date.year,
+                                            groups[index].date.month,
+                                            groups[index].date.day,
+                                          ),
+                                          locale: locale,
+                                          style: CalendarDateFormatStyle.long,
+                                        ),
+                                  style: TogetherTypography.metadata.copyWith(
+                                    color: groups[index].date == today
+                                        ? theme.brightness == Brightness.dark
+                                              ? TogetherColors.groupedIconDark
+                                              : TogetherColors.groupedIconLight
+                                        : theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: TogetherSpacing.x8),
+                                for (
+                                  var actionIndex = 0;
+                                  actionIndex < groups[index].actions.length;
+                                  actionIndex++
+                                ) ...[
+                                  if (actionIndex > 0)
+                                    const SizedBox(height: TogetherSpacing.x8),
+                                  Text(
+                                    groups[index]
+                                        .actions[actionIndex]
+                                        .snapshot
+                                        .activityName,
+                                    style: TogetherTypography.record.copyWith(
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+final class _JournalTimelineMarker extends StatelessWidget {
+  const _JournalTimelineMarker();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      width: 16,
+      height: 16,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: TogetherColors.mutedSage,
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: TogetherColors.sage,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 final class _YourPlansEntry extends StatelessWidget {
@@ -731,7 +922,7 @@ final class _YourPlansEntry extends StatelessWidget {
             borderRadius: BorderRadius.circular(TogetherRadius.medium),
           ),
           child: Icon(
-            Icons.calendar_month_outlined,
+            TogetherIconography.of(TogetherSymbol.notebookPen),
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),

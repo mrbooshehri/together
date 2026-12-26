@@ -269,6 +269,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(agreement);
+    await tester.pumpAndSettle();
     await tester.tap(agreement);
     await tester.pumpAndSettle();
 

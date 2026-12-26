@@ -350,12 +350,17 @@ class CalendarSourcesSheet extends StatelessWidget {
             )
             .length;
     final total = sources.length + configuredSources.length;
+    final viewportHeight = MediaQuery.sizeOf(context).height;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final contentHeightLimit = viewportHeight * (textScale > 1.25 ? .86 : .72);
+    final modalHeightLimit = math.min(
+      viewportHeight * .9 - 32,
+      contentHeightLimit,
+    );
     return SizedBox(
       width: double.infinity,
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .9 - 32,
-        ),
+        constraints: BoxConstraints(maxHeight: modalHeightLimit),
         child: SafeArea(
           top: false,
           child: Padding(

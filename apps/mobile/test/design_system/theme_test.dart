@@ -28,11 +28,11 @@ void main() {
     expect(TogetherRadius.sheet, 28);
 
     final typography = light.textTheme;
-    expect(typography.displayLarge!.fontSize, 44);
-    expect(typography.displayLarge!.height! * 44, closeTo(50, .001));
+    expect(typography.displayLarge!.fontSize, 40);
+    expect(typography.displayLarge!.height! * 40, closeTo(45, .001));
     expect(typography.displayLarge!.fontWeight, FontWeight.w700);
     expect(typography.headlineLarge!.fontSize, 32);
-    expect(typography.headlineLarge!.height! * 32, closeTo(38, .001));
+    expect(typography.headlineLarge!.height! * 32, closeTo(39, .001));
     expect(typography.headlineLarge!.fontWeight, FontWeight.w700);
     expect(typography.headlineSmall!.fontSize, 24);
     expect(typography.headlineSmall!.height! * 24, closeTo(30, .001));
@@ -40,15 +40,15 @@ void main() {
     expect(typography.titleLarge!.fontSize, 18);
     expect(typography.titleLarge!.height! * 18, closeTo(24, .001));
     expect(typography.titleLarge!.fontWeight, FontWeight.w600);
-    expect(typography.bodyMedium!.fontSize, 15);
-    expect(typography.bodyMedium!.height! * 15, closeTo(22, .001));
+    expect(typography.bodyMedium!.fontSize, 16);
+    expect(typography.bodyMedium!.height! * 16, closeTo(24, .001));
     expect(typography.bodyMedium!.fontWeight, FontWeight.w400);
     expect(typography.labelLarge!.fontSize, 14);
     expect(typography.labelLarge!.height! * 14, closeTo(20, .001));
-    expect(typography.labelLarge!.fontWeight, FontWeight.w500);
+    expect(typography.labelLarge!.fontWeight, FontWeight.w600);
     expect(typography.bodySmall!.fontSize, 12);
     expect(typography.bodySmall!.height! * 12, closeTo(16, .001));
-    expect(typography.bodySmall!.fontWeight, FontWeight.w400);
+    expect(typography.bodySmall!.fontWeight, FontWeight.w500);
     expect(TogetherGradients.connection.colors.first, const Color(0xFFC3D9EF));
     expect(TogetherGradients.connection.colors.last, const Color(0xFFE4EDF2));
     expect(TogetherGradients.care.colors.first, const Color(0xFFC4DBC6));

@@ -22,9 +22,7 @@ class TogetherShellHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(
-        child: Text("together.", style: Theme.of(context).textTheme.titleLarge),
-      ),
+      Expanded(child: Text("together.", style: TogetherTypography.brand)),
       IconButton.filledTonal(
         onPressed: onProfile,
         tooltip: AppLocalizations.of(context)!.profileSettings,
@@ -210,8 +208,40 @@ class TogetherNavigationDock extends StatelessWidget {
                                 color: Colors.transparent,
                                 child: InkWell(
                                   onTap: () => onSelect(destination),
-                                  borderRadius: BorderRadius.circular(
-                                    TogetherRadius.large,
+                                  customBorder: const StadiumBorder(),
+                                  overlayColor: WidgetStateProperty.resolveWith(
+                                    (states) {
+                                      if (states.contains(
+                                            WidgetState.pressed,
+                                          ) &&
+                                          destination != selected) {
+                                        return dark
+                                            ? TogetherColors
+                                                  .navigationDockPressedDark
+                                            : TogetherColors
+                                                  .navigationDockPressedLight;
+                                      }
+                                      if (states.contains(
+                                        WidgetState.focused,
+                                      )) {
+                                        return dark
+                                            ? TogetherColors
+                                                  .navigationDockFocusDark
+                                            : TogetherColors
+                                                  .navigationDockFocusLight;
+                                      }
+                                      if (states.contains(
+                                            WidgetState.hovered,
+                                          ) &&
+                                          destination != selected) {
+                                        return dark
+                                            ? TogetherColors
+                                                  .navigationDockHoverDark
+                                            : TogetherColors
+                                                  .navigationDockHoverLight;
+                                      }
+                                      return null;
+                                    },
                                   ),
                                   child: Center(
                                     child: Column(
