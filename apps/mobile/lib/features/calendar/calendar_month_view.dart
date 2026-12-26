@@ -38,7 +38,7 @@ class CalendarMonthView extends StatefulWidget {
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final rowHeight = math.max(36.0, scaler.scale(18) * 1.4);
-    final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
+    final weekdayHeight = math.max(22.0, scaler.scale(12) * 1.8);
     final start = dateSystem.firstDayOfMonth(
       dateSystem.yearOf(displayed),
       dateSystem.monthOf(displayed),
@@ -51,7 +51,7 @@ class CalendarMonthView extends StatefulWidget {
             ) +
             6) ~/
         7;
-    return rowHeight * weekCount + weekdayHeight + TogetherSpacing.x8;
+    return rowHeight * weekCount + weekdayHeight;
   }
 
   @override
@@ -77,11 +77,8 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
             ) +
             6) ~/
         7;
-    final weekdayHeight = math.max(22.0, scaler.scale(12) * 2.4);
-    return math.max(
-      minimum,
-      (widget.bodyHeight - weekdayHeight - TogetherSpacing.x8) / weeks,
-    );
+    final weekdayHeight = math.max(22.0, scaler.scale(12) * 1.8);
+    return math.max(minimum, (widget.bodyHeight - weekdayHeight) / weeks);
   }
 
   @override
@@ -109,7 +106,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
               rowHeight: rowHeight,
               daysOfWeekHeight: math.max(
                 22,
-                MediaQuery.textScalerOf(context).scale(12) * 2.4,
+                MediaQuery.textScalerOf(context).scale(12) * 1.8,
               ),
               selectedDayPredicate: (day) => DateUtils.isSameDay(day, selected),
               onDaySelected: (day, _) => onPick(day),
@@ -314,7 +311,7 @@ class _JalaliMonthGrid extends StatelessWidget {
         SizedBox(
           height: math.max(
             22,
-            MediaQuery.textScalerOf(context).scale(12) * 2.4,
+            MediaQuery.textScalerOf(context).scale(12) * 1.8,
           ),
           child: Row(
             children: [
@@ -332,11 +329,11 @@ class _JalaliMonthGrid extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
         GridView.builder(
           key: const ValueKey('calendar-jalali-month-grid'),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 7,
             mainAxisExtent: rowHeight,

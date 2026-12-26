@@ -22,3 +22,11 @@ Reuse components from `apps/mobile/lib/design_system/components/` and tokens fro
 - In informational and empty-state cards, an optional leading icon and title share a horizontal row; align them vertically within 2 dp. Supporting text begins below the row, and creation actions follow supporting text. Preserve `Saved Ideas`' semantic cream icon treatment while keeping its heading aligned.
 - Form field state, validation, Save/Cancel, dirty confirmation and origin restoration follow the owning workflow.
 - Current owner review items are not implicit component requirements until resolved by the owner.
+
+## G4 pixel geometry assertions
+
+- Root dock indicator bounds equal the selected equal-width slot at all five indices: `left = i*(W/5)`, `top = 0`, `width = W/5`, `height = H`; radius is `min(W/5,H)/2` for every slot and the dock clips to its outer stadium. A single centered icon/label column uses a stable 24 dp icon slot and 6 dp gap; labels share baselines and targets do not shift on selection.
+- Calendar Month body height divides the space after weekday header/gap by the exact visible week count `ceil((offset + days)/7)`. Assert five/six week row heights, first/last row bounds and intentional 20 dp card bottom padding. There is no invisible sixth row or blank spacer beneath actual content.
+- Calendar Year has exactly 3 columns and 4 rows; row gap is 8 dp and tile height is derived from shared body height. Empty labels are centered vertically and horizontally. Month/Year card dimensions match within 0.5 dp at equal viewport/text scale.
+- Every filter pill is an equal-width, at-least-48 dp target. Its optional 7 dp dot and label with 6 dp gap are centered together within the pill within 0.5 dp. Labels are complete and unclipped.
+- Today badge uses `shortMonth` for the active system, stays on one line, and its semantics expose the full date.

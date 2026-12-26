@@ -109,6 +109,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Today uses a one-line localized short Gregorian month badge', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CalendarDateSystemScope(
+            system: CalendarDateSystem.gregorian,
+            child: TodayPage(
+              onProfile: () {},
+              onCalendar: () {},
+              onInsights: () {},
+              onPlanning: () {},
+              bottomPadding: 24,
+              clock: () => DateTime(2026, 12, 24),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final abbreviatedMonth = tester.widget<Text>(
+      find.byKey(const ValueKey('today-date-month-abbreviation')),
+    );
+    expect(abbreviatedMonth.data, 'DEC');
+    expect(abbreviatedMonth.maxLines, 1);
+    expect(abbreviatedMonth.softWrap, isFalse);
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('today-date-tile'))).label,
+      contains('December'),
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('Agenda date cells follow the global Jalali preference', (
     tester,
   ) async {

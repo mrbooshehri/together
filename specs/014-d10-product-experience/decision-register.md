@@ -99,3 +99,14 @@ Implementation status: H3 uses a shared root confirmation component/helper, the 
 | H-DD-08 | Delete confirmations name the record and explain actual consequences. Feature-specific consequences and stronger Cycle, data/backup, restore and security protections are preserved; they are not flattened into generic copy. |
 | H-DD-09 | Calendar source rediscovery confirmation (H-M15) is one root-centered confirmation dialog. Continue/Enable remains a user choice and never grants Android permission or bypasses its standard permission flow. |
 | H-DD-10 | Modal transitions use native Flutter motion with prompt interruption, immediate action feedback and reduced-motion behavior. Existing accepted dismiss rules are preserved unless the owner explicitly approved a change. |
+
+## G4 pixel geometry decisions — 2026-12-26
+
+| ID | Normative decision |
+|---|---|
+| G4-DD-01 | The navigation selection is one continuous stadium occupying the complete selected slot `(i*W/5, 0, W/5, H)` with radius `min(W/5,H)/2` for every index. Clip the complete dock to its outer stadium. No endpoint-specific square edge, inset crescent or extra selected-icon background is permitted. |
+| G4-DD-02 | Each root destination centers a single icon/label column with stable 24 dp icon slot, 6 dp gap and shared label baseline. Normal references are 66 dp overall height, 24 dp selected and 21–22 dp unselected glyphs. Adaptive growth follows measured accessibility needs. |
+| G4-DD-03 | Calendar Month uses exactly `ceil((leadingOffset + daysInMonth)/7)` rows. After weekday header and gap, divide the shared body among those visible rows; never render/reserve an invisible sixth week or leave blank body space below actual rows. Year uses three columns/four rows, 8 dp gaps and derived equal tile height. Empty labels center in both axes; card bottom padding is intentionally 20 dp. |
+| G4-DD-04 | Calendar filter dot and complete label are one centered intrinsic group inside each equal-width pill. Keep the approved balanced three-column/two-row layout where labels fit and adapt responsively otherwise. |
+| G4-DD-05 | Today compact month labels use the active calendar's localized short-month symbol, not arbitrary substring truncation, and expose the full date accessibly. |
+| G4-DD-06 | Actual Today, Calendar and navigation feature paths must be covered by geometry tests. Synthetic host comparison boards are supporting component evidence only and cannot be called installed-app pixel or owner visual acceptance. |

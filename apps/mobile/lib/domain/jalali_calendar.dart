@@ -118,6 +118,20 @@ abstract final class JalaliCalendar {
     'Bahman',
     'Esfand',
   ];
+  static const shortMonthNames = <String>[
+    'FAR',
+    'ORD',
+    'KHO',
+    'TIR',
+    'MOR',
+    'SHA',
+    'MEH',
+    'ABA',
+    'AZA',
+    'DEY',
+    'BAH',
+    'ESF',
+  ];
 
   // Borkowski cycle boundaries. Together's UI is intentionally bounded to
   // Gregorian 2020–2035, well inside the method's documented accurate range.

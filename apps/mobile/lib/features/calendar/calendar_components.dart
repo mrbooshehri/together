@@ -68,12 +68,11 @@ class CalendarFilterChips extends StatelessWidget {
       )..layout();
       // Three columns are the normal arrangement. Move to two when a full
       // readable label plus category key cannot fit at the active text scale.
-      const requiredLabelRoom = 92.0;
       final threeColumnWidth = (constraints.maxWidth - gap * 2) / 3;
       final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
       final measuredLabelRoom = scale <= 1.2
           ? 98.0
-          : math.max(requiredLabelRoom, painter.width + 29);
+          : math.max(76.0, painter.width + 29);
       final columns = threeColumnWidth >= measuredLabelRoom ? 3 : 2;
       painter.dispose();
       final cellWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -103,6 +102,12 @@ class CalendarFilterChips extends StatelessWidget {
                       key: ValueKey('calendar-filter-${rowFilters[index]}'),
                       visualKey: ValueKey(
                         'calendar-filter-surface-${rowFilters[index]}',
+                      ),
+                      indicatorKey: ValueKey(
+                        'calendar-filter-dot-${rowFilters[index]}',
+                      ),
+                      labelKey: ValueKey(
+                        'calendar-filter-label-${rowFilters[index]}',
                       ),
                       label: rowFilters[index],
                       selected: selected == rowFilters[index],

@@ -492,11 +492,16 @@ class CalendarPageState extends State<CalendarPage>
                     (constraints.maxWidth - TogetherSpacing.card * 2)
                         .clamp(0.0, double.infinity)
                         .toDouble();
+                final yearEvents = [
+                  for (final event in visible)
+                    (date: event.date, category: event.category),
+                ];
                 final yearBodyHeight = CalendarYearView.reservedBodyHeight(
                   context,
                   width: bodyWidth,
                   year: year,
                   dateSystem: dateSystem,
+                  events: yearEvents,
                 );
                 final monthBodyHeight = CalendarMonthView.reservedBodyHeight(
                   context,
@@ -527,10 +532,7 @@ class CalendarPageState extends State<CalendarPage>
                     dateSystem: dateSystem,
                     selected: selected,
                     bodyHeight: bodyHeight,
-                    events: [
-                      for (final event in visible)
-                        (date: event.date, category: event.category),
-                    ],
+                    events: yearEvents,
                     today: today,
                     onMove: month,
                     onPick: (d) async {

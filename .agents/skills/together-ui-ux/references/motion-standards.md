@@ -15,3 +15,7 @@
 - Agenda week changes use a restrained short fade within the weekly card. Selected cells may transition their sage/current-day treatment without moving the date grid. Use the same reduced-motion setting; week arrows remain immediate and never delay selection or Back navigation.
 - Calendar, Agenda and Cycle indicator placement is stable during selection and period transitions. Event dots remain inside cells; motion must not shift dates or leak pressed overlays outside rounded shapes.
 - Do not add a motion dependency for routine transitions.
+
+## G4 dock motion geometry
+
+Keep one persistent traveling dock indicator beneath its five targets. It must remain a full-slot stadium at start, every intermediate frame, interruption and completion; geometry never becomes an endpoint-specific rounded rectangle. Its rectangle is derived from the current animated x position and stable slot width, while height remains the dock's measured height and the complete dock clips it. Verify actual indicator rectangle/shape at 0%, intermediate, and 100% progress. Do not conflate pressed feedback with the selected indicator.

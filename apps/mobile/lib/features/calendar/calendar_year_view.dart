@@ -33,11 +33,12 @@ class CalendarYearView extends StatelessWidget {
     required double width,
     required int year,
     required CalendarDateSystem dateSystem,
+    List<CalendarYearEvent> events = const [],
   }) {
     final cellWidth = (width - _columnGap * 2) / 3;
     final labelWidth = math.max(0.0, cellWidth - _tilePadding * 2);
     final style = Theme.of(context).textTheme.labelLarge;
-    var titleHeight = 0.0;
+    var requiredTileHeight = 60.0;
     for (var month = 1; month <= 12; month++) {
       final date = dateSystem.firstDayOfMonth(year, month);
       final name = _monthName(
@@ -50,14 +51,21 @@ class CalendarYearView extends StatelessWidget {
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
       )..layout(maxWidth: labelWidth);
-      titleHeight = math.max(titleHeight, painter.height);
+      // Month labels stay centered without a phantom marker band. Raise the
+      // shared body only when this actual month content needs more room.
+      final hasIndicators = events.any(
+        (event) =>
+            dateSystem.yearOf(event.date) == year &&
+            dateSystem.monthOf(event.date) == month,
+      );
+      final indicatorHeight = hasIndicators ? TogetherSpacing.x8 + 7 : 0.0;
+      requiredTileHeight = math.max(
+        requiredTileHeight,
+        painter.height + indicatorHeight + _tilePadding * 2,
+      );
+      painter.dispose();
     }
-    // Keep normal-scale tiles compact. The marker band is reserved even when
-    // there are no events, so adding an event never changes tile geometry.
-    const markerBandHeight = 7.0;
-    final contentHeight =
-        titleHeight + _tilePadding * 2 + TogetherSpacing.x8 + markerBandHeight;
-    return math.max(60.0, contentHeight);
+    return requiredTileHeight;
   }
 
   static double reservedBodyHeight(
@@ -65,8 +73,15 @@ class CalendarYearView extends StatelessWidget {
     required double width,
     required int year,
     required CalendarDateSystem dateSystem,
+    List<CalendarYearEvent> events = const [],
   }) =>
-      tileHeightFor(context, width: width, year: year, dateSystem: dateSystem) *
+      tileHeightFor(
+            context,
+            width: width,
+            year: year,
+            dateSystem: dateSystem,
+            events: events,
+          ) *
           4 +
       TogetherSpacing.x8 * 3;
 
@@ -78,6 +93,7 @@ class CalendarYearView extends StatelessWidget {
         width: constraints.maxWidth,
         year: year,
         dateSystem: dateSystem,
+        events: events,
       );
       final resolvedBodyHeight =
           bodyHeight ??
@@ -86,6 +102,7 @@ class CalendarYearView extends StatelessWidget {
             width: constraints.maxWidth,
             year: year,
             dateSystem: dateSystem,
+            events: events,
           );
       final rowHeight = (resolvedBodyHeight - TogetherSpacing.x8 * 3) / 4;
       return Column(
@@ -224,30 +241,32 @@ class CalendarYearMonthTile extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  SizedBox(
-                    height: 7,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final category in categories) ...[
-                          if (categories.indexOf(category) > 0)
-                            const SizedBox(width: 4),
-                          Container(
-                            key: ValueKey(
-                              'calendar-year-marker-$year-$month-${category.name}',
+                  if (categories.isNotEmpty) ...[
+                    const SizedBox(height: TogetherSpacing.x8),
+                    SizedBox(
+                      height: 7,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final category in categories) ...[
+                            if (categories.indexOf(category) > 0)
+                              const SizedBox(width: 4),
+                            Container(
+                              key: ValueKey(
+                                'calendar-year-marker-$year-$month-${category.name}',
+                              ),
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: category.color,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: category.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

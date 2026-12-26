@@ -152,3 +152,7 @@ The D10.5 owner decision register and [UX Constitution](../../docs/design/UX_CON
 ## Stop condition
 
 Stop at D10 acceptance. Production persistence, normal notification delivery and public distribution remain gated. Do not waive physical-device or security requirements. D10 cannot be marked fully owner-accepted until required owner visual review is completed through a FLAG_SECURE-safe method; do not capture screenshots by weakening security.
+
+## G4 pixel geometry correction package
+
+Scope: correct only the dock, Calendar grid/filter and Today compact badge rendering discrepancies reported after G3. Shared implementation ownership stays in the navigation dock, existing Calendar views/filter pill and active-calendar formatter. Acceptance proceeds through actual feature-path geometry tests and synthetic 393 dp boards, followed by full regression/analyzer/format/debug build and authorized managed hot restart plus safe interactions. Host-rendered boards do not substitute for installed-app pixel or owner acceptance. D10.7 remains open.

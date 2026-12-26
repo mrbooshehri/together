@@ -51,3 +51,13 @@
 - [ ] Agenda all-day records have one section heading and one standard record surface per event; no nested card or repeated “All day” text. Timed records retain chronological order and actual time. Singular and plural count labels match the count.
 - [ ] Rounded shared interaction surfaces clip pressed/focus/hover feedback to their visible rounded bounds in light/dark. Verify focus remains visible and the target remains at least 48 dp; do not rely on disabling ripple/feedback.
 - [ ] Weekly Agenda and Cycle month transitions preserve cell geometry and respond immediately when reduced motion is enabled; no cell indicator or selected treatment escapes its date cell.
+
+## G4 feature-path geometry
+
+- [ ] At 320, 360, 393, 430 and 600 dp and at normal/increased text, verify actual app-shell dock geometry at first, middle and last destinations. The selected stadium exactly covers its slot using radius `min(slotWidth,dockHeight)/2`; verify indicator containment at start, intermediate and end animation frames.
+- [ ] Assert dock icon-slot centers and label baselines are stable across selection; selected and inactive icons remain within their fixed slot. No label clipping or horizontally unequal slots.
+- [ ] At the same Calendar viewport and scale, Month/Year selector and card edges align; card heights match within 0.5 dp. Assert actual 5- and 6-week row distributions, no phantom sixth week, and final row-to-card inset equals the intentional 20 dp bottom padding.
+- [ ] Assert Year's 3×4 tiles use `rowHeight=(bodyHeight-24 dp)/4`, 8 dp row gaps, complete names, and 2D-centered empty-month text.
+- [ ] Assert all six Calendar pills share equal width and target height; dot+label group center matches pill center within 0.5 dp and all labels are visible. Verify responsive two-column fallback at compact/localized/large-text constraints.
+- [ ] Verify actual Today feature path at 393 dp in Gregorian and Jalali states: December renders `DEC`, Dey renders `DEY`, each one line, while semantics provide the full date.
+- [ ] Inspect synthetic light/dark host comparison boards before accepting goldens. State their font and device limitations. Do not describe host boards as installed-app screenshots or pixel verification.

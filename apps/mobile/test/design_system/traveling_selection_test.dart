@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -145,12 +146,7 @@ void main() {
     );
     expect(
       (selectedSurface.decoration as BoxDecoration).borderRadius,
-      BorderRadiusDirectional.only(
-        topStart: const Radius.circular(TogetherRadius.pill),
-        bottomStart: const Radius.circular(TogetherRadius.pill),
-        topEnd: const Radius.circular(TogetherRadius.large),
-        bottomEnd: const Radius.circular(TogetherRadius.large),
-      ),
+      BorderRadius.circular(math.min(dockRect.width / 5, dockRect.height) / 2),
     );
     final todayIcon = tester.getRect(find.byIcon(LucideIcons.house));
     final todayLabel = tester.getRect(find.text('Today'));
@@ -159,7 +155,7 @@ void main() {
     );
     expect(dockRect.height, inInclusiveRange(64, 68));
     expect(surfaceRect.left, dockRect.left);
-    expect(surfaceRect.right, lessThan(dockRect.right));
+    expect(surfaceRect.right, closeTo(dockRect.left + dockRect.width / 5, 0.5));
     expect(surfaceRect.top, dockRect.top);
     expect(surfaceRect.bottom, dockRect.bottom);
     expect(surfaceRect.top, lessThan(todayIcon.top));
@@ -253,12 +249,7 @@ void main() {
     );
     expect(
       (endSurface.decoration as BoxDecoration).borderRadius,
-      BorderRadiusDirectional.only(
-        topStart: const Radius.circular(TogetherRadius.large),
-        bottomStart: const Radius.circular(TogetherRadius.large),
-        topEnd: const Radius.circular(TogetherRadius.pill),
-        bottomEnd: const Radius.circular(TogetherRadius.pill),
-      ),
+      BorderRadius.circular(math.min(dockRect.width / 5, dockRect.height) / 2),
     );
     expect(
       tester.getRect(indicator).center.dx,
@@ -430,13 +421,11 @@ void main() {
   });
 
   testWidgets(
-    'dock selection covers a full equal segment at either outer end',
+    'dock selection covers an equal stadium segment at every destination',
     (tester) async {
       for (final width in [320.0, 360, 393, 430, 600]) {
-        for (final destination in [
-          AppDestination.today,
-          AppDestination.insights,
-        ]) {
+        final labelBaselines = <double>[];
+        for (final destination in AppDestination.values) {
           await tester.pumpWidget(
             _app(
               width: width.toDouble(),
@@ -451,22 +440,68 @@ void main() {
           final dock = tester.getRect(
             find.byKey(const ValueKey('navigation-dock-surface')),
           );
-          expect(dock.height, inInclusiveRange(64, 68), reason: '$width dp');
+          expect(dock.height, inInclusiveRange(66, 72), reason: '$width dp');
           final selected = tester.getRect(
             find.descendant(
               of: find.byKey(const ValueKey('navigation-dock-selection')),
               matching: find.byType(DecoratedBox),
             ),
           );
+          final segmentWidth = dock.width / 5;
           expect(selected.height, dock.height, reason: '$width dp');
-          if (destination == AppDestination.today) {
-            expect(selected.left, dock.left, reason: '$width dp');
-            expect(selected.right, lessThan(dock.right), reason: '$width dp');
-          } else {
-            expect(selected.right, dock.right, reason: '$width dp');
-            expect(selected.left, greaterThan(dock.left), reason: '$width dp');
-          }
+          expect(
+            selected.left,
+            closeTo(dock.left + segmentWidth * destination.index, 0.5),
+            reason: '$width dp / ${destination.name}',
+          );
+          expect(selected.width, closeTo(segmentWidth, 0.5));
+          final shape = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: find.byKey(const ValueKey('navigation-dock-selection')),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          expect(
+            (shape.decoration as BoxDecoration).borderRadius,
+            BorderRadius.circular(math.min(segmentWidth, dock.height) / 2),
+          );
+          final slot = find.byKey(
+            ValueKey('navigation-destination-${destination.name}'),
+          );
+          final iconSlot = tester.getRect(
+            find.byKey(ValueKey('navigation-icon-slot-${destination.name}')),
+          );
+          final labelSlot = tester.getRect(
+            find.byKey(ValueKey('navigation-label-slot-${destination.name}')),
+          );
+          final icon = tester.getRect(
+            find.descendant(of: slot, matching: find.byType(Icon)),
+          );
+          final label = tester.getRect(
+            find.text(
+              destination.label(AppLocalizations.of(tester.element(slot))!),
+            ),
+          );
+          expect(icon.center.dx, closeTo(label.center.dx, 0.5));
+          labelBaselines.add(label.bottom);
+          expect(iconSlot.width, 24);
+          expect(iconSlot.height, 24);
+          expect(labelSlot.width, closeTo(segmentWidth - 8, 0.5));
+          expect(
+            (math.min(icon.top, label.top) +
+                    math.max(icon.bottom, label.bottom)) /
+                2,
+            closeTo(dock.center.dy, 2),
+            reason: '$width dp / ${destination.name}',
+          );
           expect(tester.takeException(), isNull, reason: '$width dp');
+        }
+        for (final baseline in labelBaselines.skip(1)) {
+          expect(
+            baseline,
+            closeTo(labelBaselines.first, 0.5),
+            reason: '$width dp label baseline consistency',
+          );
         }
       }
     },

@@ -1083,6 +1083,8 @@ class TogetherFilterPill extends StatelessWidget {
     this.indicatorColor,
     this.leadingIcon,
     this.visualKey,
+    this.indicatorKey,
+    this.labelKey,
     this.maxWidth,
     this.compact = false,
     this.fullWidth = false,
@@ -1098,6 +1100,8 @@ class TogetherFilterPill extends StatelessWidget {
   final Color? indicatorColor;
   final IconData? leadingIcon;
   final Key? visualKey;
+  final Key? indicatorKey;
+  final Key? labelKey;
   final double? maxWidth;
   final bool compact;
   final bool fullWidth;
@@ -1151,22 +1155,41 @@ class TogetherFilterPill extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final leadingExtent = leadingIcon != null
+                ? 22.0
+                : indicatorColor != null
+                ? 13.0
+                : 0.0;
+            final labelWidth = (constraints.maxWidth - leadingExtent)
+                .clamp(0.0, double.infinity)
+                .toDouble();
+            final labelStyle = theme.textTheme.labelMedium?.copyWith(
+              color: foreground,
+              fontSize: labelFontSize ?? 13,
+              fontWeight: FontWeight.w500,
+            );
+            final labelPainter = TextPainter(
+              text: TextSpan(text: label, style: labelStyle),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              textAlign: TextAlign.center,
+            )..layout(maxWidth: labelWidth);
             final labelWidget = Text(
               label,
+              key: labelKey,
               softWrap: true,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: foreground,
-                fontSize: labelFontSize ?? 13,
-                fontWeight: FontWeight.w500,
-              ),
+              textAlign: TextAlign.center,
+              style: labelStyle,
             );
-            return Row(
+            final row = Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (leadingIcon != null)
                   Icon(leadingIcon, size: 16, color: foreground)
                 else if (indicatorColor != null) ...[
                   Container(
+                    key: indicatorKey,
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
@@ -1176,11 +1199,20 @@ class TogetherFilterPill extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                 ],
-                if (constraints.hasBoundedWidth)
-                  Flexible(child: labelWidget)
-                else
-                  labelWidget,
+                SizedBox(
+                  width: labelPainter.maxIntrinsicWidth
+                      .clamp(0.0, labelWidth)
+                      .toDouble(),
+                  child: labelWidget,
+                ),
               ],
+            );
+            labelPainter.dispose();
+            return Align(
+              alignment: Alignment.center,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: row,
             );
           },
         ),
@@ -1207,14 +1239,12 @@ class TogetherFilterPill extends StatelessWidget {
                     width: double.infinity,
                     child: Center(child: pillContent()),
                   )
-                : compact
-                ? Align(
+                : Align(
                     alignment: Alignment.center,
                     widthFactor: 1,
                     heightFactor: 1,
                     child: pillContent(),
-                  )
-                : Center(child: pillContent()),
+                  ),
           ),
         ),
       ),

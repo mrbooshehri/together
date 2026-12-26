@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:flutter/material.dart";
 
 import "../design_system/design_system.dart";
@@ -150,37 +152,16 @@ class TogetherNavigationDock extends StatelessWidget {
               textDirection: Directionality.of(context),
               textScaler: MediaQuery.textScalerOf(context),
               textAlign: TextAlign.center,
-            )..layout(maxWidth: segmentWidth);
+            )..layout(maxWidth: segmentWidth - 8);
             if (painter.height > labelHeight) labelHeight = painter.height;
+            painter.dispose();
           }
-          final selectedIndex = selected == null
-              ? null
-              : destinations.indexOf(selected!);
-          final selectionRadius = BorderRadiusDirectional.only(
-            topStart: Radius.circular(
-              selectedIndex == 0 ? TogetherRadius.pill : TogetherRadius.large,
-            ),
-            bottomStart: Radius.circular(
-              selectedIndex == 0 ? TogetherRadius.pill : TogetherRadius.large,
-            ),
-            topEnd: Radius.circular(
-              selectedIndex == destinations.length - 1
-                  ? TogetherRadius.pill
-                  : TogetherRadius.large,
-            ),
-            bottomEnd: Radius.circular(
-              selectedIndex == destinations.length - 1
-                  ? TogetherRadius.pill
-                  : TogetherRadius.large,
-            ),
-          );
           const iconBox = 24.0;
-          const rowVerticalInset = 4.0;
-          const iconLabelGap = 5.0;
-          final rowHeight =
-              (rowVerticalInset * 2 + iconBox + iconLabelGap + labelHeight)
-                  .clamp(ShellTokens.dockHeight, double.infinity)
-                  .toDouble();
+          const iconLabelGap = 6.0;
+          final rowHeight = (iconBox + iconLabelGap + labelHeight + 16)
+              .clamp(ShellTokens.dockHeight, double.infinity)
+              .toDouble();
+          final indicatorRadius = math.min(segmentWidth, rowHeight) / 2;
           final animationsDisabled = TogetherMotion.shouldReduce(context);
           final selectionDuration = animationsDisabled
               ? Duration.zero
@@ -208,7 +189,7 @@ class TogetherNavigationDock extends StatelessWidget {
                         curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
                           color: TogetherColors.navigationDockSelectionSurface,
-                          borderRadius: selectionRadius,
+                          borderRadius: BorderRadius.circular(indicatorRadius),
                         ),
                       ),
                     ),
@@ -232,14 +213,14 @@ class TogetherNavigationDock extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(
                                     TogetherRadius.large,
                                   ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: rowVerticalInset,
-                                    ),
+                                  child: Center(
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         SizedBox(
+                                          key: ValueKey(
+                                            'navigation-icon-slot-${destination.name}',
+                                          ),
                                           width: iconBox,
                                           height: iconBox,
                                           child: Center(
@@ -272,26 +253,37 @@ class TogetherNavigationDock extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(height: iconLabelGap),
-                                        AnimatedDefaultTextStyle(
-                                          duration: selectionDuration,
-                                          curve: Curves.easeOutCubic,
-                                          style:
-                                              textStyle?.copyWith(
-                                                color: destination == selected
-                                                    ? TogetherColors
-                                                          .navigationDockSelectedLabel
-                                                    : TogetherColors
-                                                          .navigationDockInactive,
-                                                fontWeight:
-                                                    destination == selected
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                              ) ??
-                                              const TextStyle(),
-                                          child: Text(
-                                            destination.label(s),
-                                            textAlign: TextAlign.center,
-                                            softWrap: true,
+                                        SizedBox(
+                                          key: ValueKey(
+                                            'navigation-label-slot-${destination.name}',
+                                          ),
+                                          width: segmentWidth - 8,
+                                          height: labelHeight,
+                                          child: Align(
+                                            alignment: Alignment.bottomCenter,
+                                            child: AnimatedDefaultTextStyle(
+                                              duration: selectionDuration,
+                                              curve: Curves.easeOutCubic,
+                                              style:
+                                                  textStyle?.copyWith(
+                                                    color:
+                                                        destination == selected
+                                                        ? TogetherColors
+                                                              .navigationDockSelectedLabel
+                                                        : TogetherColors
+                                                              .navigationDockInactive,
+                                                    fontWeight:
+                                                        destination == selected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                  ) ??
+                                                  const TextStyle(),
+                                              child: Text(
+                                                destination.label(s),
+                                                textAlign: TextAlign.center,
+                                                softWrap: true,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],

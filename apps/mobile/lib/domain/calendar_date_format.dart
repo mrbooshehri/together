@@ -8,6 +8,7 @@ enum CalendarDateFormatStyle {
   long,
   compactMonthYear,
   monthYear,
+  shortMonth,
 }
 
 /// Formats a civil date in the selected calendar while preserving locale
@@ -25,6 +26,7 @@ String formatDateInCalendar(
       CalendarDateFormatStyle.long => DateFormat.yMMMMd(locale),
       CalendarDateFormatStyle.compactMonthYear => DateFormat.yMMM(locale),
       CalendarDateFormatStyle.monthYear => DateFormat.yMMMM(locale),
+      CalendarDateFormatStyle.shortMonth => DateFormat.MMM(locale),
     };
     return formatter.format(date);
   }
@@ -39,6 +41,8 @@ String formatDateInCalendar(
     CalendarDateFormatStyle.compactMonthYear =>
       '${JalaliCalendar.monthAbbreviations[value.month - 1]} ${value.year}',
     CalendarDateFormatStyle.monthYear => '$month ${value.year}',
+    CalendarDateFormatStyle.shortMonth =>
+      JalaliCalendar.shortMonthNames[value.month - 1],
   };
 }
 

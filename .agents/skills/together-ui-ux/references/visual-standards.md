@@ -16,3 +16,7 @@ Use root `DESIGN.md` as the concise normative system and `apps/mobile/lib/design
 - Calendar category filters use equal columns in a balanced 3×2 grid when measured labels fit, switching to two columns for compact width/localization/accessibility text. Pills are about 42 dp visually and at least 48 dp interactively, with 8 dp gaps. Selected uses sage and dark ink, never black. Keep semantic dots and labels visible. The prior intrinsic irregular wrapping layout is superseded.
 - Group utility/navigation rows; avoid unnecessary card-per-row layouts and harsh ordinary dividers.
 - Distinguish accepted patterns from owner-pending visual review. Consult feature 014 before claiming a correction is accepted.
+
+## G4 measurable geometry
+
+At 393 dp, inspect actual Today, Calendar and navigation widget renderings in light/dark. Dock targets share equal slots and the full stadium selection surface has no inset crescent or endpoint flat edge. Calendar Month/Year share card bounds; Month rows reach the calculated body bottom with 20 dp final card padding; Year labels center in empty tiles. Calendar filters form the balanced 3×2 layout when labels fit, with the dot+label group centered as a whole. Reflow only when measured content/accessibility size needs it. Gregorian/Jalali Today badges use localized short-month names, never substring truncation. Synthetic host golden typography is not installed Android visual evidence.

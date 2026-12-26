@@ -271,3 +271,11 @@ As a user, I can move across representative product journeys with consistent nav
 - Current D10.6.H source inventory is not itself proof of visual quality; a host-widget comparison artifact or safe owner review is still needed before visual modal acceptance.
 - D10.6.I1 capability and feedback inventory is source-grounded; user-reported visual concerns remain owner observations until a safe visual review or explicit owner decision establishes a product direction.
 - No preferred redesign is implied by the three known owner observations; D10.5 remains the approval point for concepts.
+
+## G4 pixel geometry requirements
+
+- Root dock selected shape uses one full-slot stadium with uniform mathematical radius `min(W/5,H)/2`, no endpoint exceptions; its fixed icon/label group is vertically centered with a 24 dp slot and 6 dp gap.
+- Month calendar body height is distributed across only the actual `ceil((offset + days)/7)` rows after the weekday header. Year uses equal 3×4 tiles and the same body. Empty month labels center without reserved event bands; both modes preserve intentional 20 dp bottom card padding.
+- Each balanced Calendar pill centers its semantic dot and full label together within an equal-width target.
+- Today compact month badge uses an active-calendar localized short month name and remains one line; full date remains accessible.
+- Feature widget geometry is asserted at supported widths. Safe synthetic host renders and runtime interaction are separate evidence classes. Owner visual acceptance is pending and no FLAG_SECURE bypass is permitted.

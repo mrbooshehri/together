@@ -785,11 +785,13 @@ class _DateTile extends StatelessWidget {
               c
                   .formatCalendarDate(
                     date,
-                    style: CalendarDateFormatStyle.monthYear,
+                    style: CalendarDateFormatStyle.shortMonth,
                   )
-                  .split(' ')
-                  .first
                   .toUpperCase(),
+              key: const ValueKey('today-date-month-abbreviation'),
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
             ),
           ],
         ),

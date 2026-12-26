@@ -94,6 +94,8 @@ void main() {
       final messagesFilter = find.byKey(
         const ValueKey('reminder-filter-messages'),
       );
+      await tester.ensureVisible(messagesFilter);
+      await tester.pumpAndSettle();
       await tester.tap(messagesFilter);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(

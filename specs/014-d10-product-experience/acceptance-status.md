@@ -587,3 +587,20 @@ Verification: **244 focused tests passed, zero failed** across global preference
 | Owner visual acceptance | **Pending** | No screenshot bypass was used; `FLAG_SECURE` remains enabled. Synthetic host renders are supporting evidence only. Owner review of the current installed package is still required. |
 
 The managed emulator, app package and owner data/preferences/permissions were preserved. Production persistence and normal notification delivery remain gated. The owner-accepted H3 modal visuals and UX-R10 recessed Calendar capsule remain separately accepted and unchanged. D10.7 remains open for integrated acceptance, outstanding Cycle runtime states, TalkBack and owner visual review. H2–H3, D11 and production activation were not reopened.
+
+## D10.6.I5.G4 — Pixel geometry and rendering corrections — 2026-12-26
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Full-slot dock stadium, uniform endpoint curvature and centered icon/label groups | **Implemented; focused host verified** | Actual shell widget tests measure all five indicator bounds and radius, icon slot centers and stable label baselines at compact and comfortable widths. |
+| Exact Calendar visible-row body distribution, no phantom week, centered empty Year labels, shared card geometry | **Implemented; focused host verified** | Actual Calendar feature tests cover Gregorian/Jalali five/six week grids, body/row bounds and Year empty/populated content. |
+| Calendar filter group centering and responsive equal pills | **Implemented; focused host verified** | Actual filter widget assertions measure dot+label group center, equal widths and target geometry, and exercise every category. |
+| Today short-month badge and accessible full date | **Implemented; focused host verified** | Actual Today route tests verify Gregorian `DEC`, Jalali `DEY`, one line and full date semantics. |
+| 393 dp synthetic boards in light/dark with dock positions, Calendar systems/row counts, year states and six filters | **Generated and host-inspected** | `apps/mobile/test/design_system/goldens/g4_*.png`. Host test font has block glyphs; boards support geometry and color review but are not installed typography/pixel evidence. |
+| Full regression, analysis, formatting and debug build | **Pass** | Full `flutter test`: **1,018 passed / 0 failed**; `flutter analyze`: no issues; maintained-source `dart format --output=none --set-exit-if-changed lib test`: **271 files / 0 changed**; `git diff --check`: clean; normal `flutter build apk --debug --flavor together`: success. Existing Kotlin Gradle Plugin migration and SDK XML-version warnings appeared; the build completed. |
+| Managed current-source installed interaction | **Pass (interaction only)** | Authorized hot restart completed. On the 1080×2400 emulator, safe ADB taps selected Plans, Care, Insights, Calendar and Today; Calendar Month and Year both rendered, and Year exposed 12 month tiles across three columns/four rows. Package path and READ_CALENDAR/POST_NOTIFICATIONS grants were unchanged. Last-100-line log review found no Flutter exception/fatal/unhandled entry; one existing HWUI EGL format warning appeared. No screenshots were captured and in-flight pixel motion was not inspected. |
+| Owner visual acceptance | **Pending** | Separate owner review; `FLAG_SECURE` remains enabled. |
+
+D10.7 remains open. Production persistence and normal notification delivery remain gated. No H2–H3, D11 or production activation work is included.
+
+**G4 completion:** the targeted source and regression work is complete at the automated and safe runtime-interaction boundary. Synthetic host comparison boards in `apps/mobile/test/design_system/goldens/g4_*.png` were visually inspected in both themes. Their fallback glyphs appear as blocks, so they establish geometry/surface/color placement only and cannot establish Android typography or pixel fidelity. The shared I5 light board was also intentionally regenerated after inspecting its failed render and confirming that its only difference was the newly approved full-slot, uniformly rounded selection shape. Owner visual acceptance remains pending; do not close D10.7.
