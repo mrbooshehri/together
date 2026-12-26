@@ -28,3 +28,10 @@ Keep one persistent traveling dock indicator beneath its five targets. It must r
 The currently selected full-slot stadium remains visible while a different slot is pressed. Clip the press overlay to that destination's stadium shape, use subtle theme-aware semantic color, and let cancellation restore the unchanged selection. A completed tap alone retargets the existing persistent traveling indicator. Preserve keyboard focus, semantics and accessibility feedback; never remove all interaction feedback to hide a splash defect.
 - Reminder occurrence disclosures use native `AnimatedSize` and chevron rotation with the established restrained ease-out duration; reduced-motion mode switches immediately. Expansion stays local to the reminder definition card, exposes expanded state, and does not change the derived occurrence set or push a new route.
 - Date-picker Today visibility is derived from draft civil day plus displayed active-calendar period. Animate only the conditional shortcut/divider slot with the shared reduced-motion-aware transition; when absent, previous/next controls remain right-aligned with no placeholder width. Today updates the draft and period immediately and never waits for the transition to commit.
+
+## D10 residual interaction motion
+
+- Press feedback settles in roughly 80–120 ms and releases in 120–180 ms, with semantic theme colors and shape clipping. It never replaces a persistent selected state or traveling peer-selection surface.
+- Pointer cancellation, drag-away, scrolling, route close and menu open clear transient feedback. Avoid scale, bounce or elevation flourishes.
+- Shared time wheels remain controller-synchronized; changing AM/PM leaves the centered hour and minute unchanged. Mode changes reflect the same draft immediately. Reduce nonessential transitions under reduced-motion settings.
+- Contextual menu open/close follows platform menu semantics; do not animate or delay the underlying record operation.

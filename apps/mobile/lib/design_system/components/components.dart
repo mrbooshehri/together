@@ -145,7 +145,7 @@ abstract final class TogetherIconography {
     TogetherSymbol.mail => LucideIcons.mail,
     TogetherSymbol.mails => LucideIcons.mails,
     TogetherSymbol.message => LucideIcons.messageCircle,
-    TogetherSymbol.more => LucideIcons.ellipsis,
+    TogetherSymbol.more => LucideIcons.ellipsisVertical,
     TogetherSymbol.moon => LucideIcons.moon,
     TogetherSymbol.notebookPen => LucideIcons.notebookPen,
     TogetherSymbol.palette => LucideIcons.palette,
@@ -173,13 +173,13 @@ abstract final class TogetherInteractionFeedback {
     final scheme = Theme.of(context).colorScheme;
     return WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.pressed)) {
-        return scheme.primary.withValues(alpha: 0.12);
+        return scheme.onSurface.withValues(alpha: 0.06);
       }
       if (states.contains(WidgetState.focused)) {
-        return scheme.primary.withValues(alpha: 0.14);
+        return scheme.primary.withValues(alpha: 0.12);
       }
       if (states.contains(WidgetState.hovered)) {
-        return scheme.onSurface.withValues(alpha: 0.06);
+        return scheme.onSurface.withValues(alpha: 0.04);
       }
       return null;
     });
@@ -879,6 +879,7 @@ class TogetherSegmentedControl<T> extends StatelessWidget {
             child: InkWell(
               onTap: enabled ? () => onSelected(segment.value) : null,
               borderRadius: BorderRadius.circular(TogetherRadius.pill),
+              overlayColor: TogetherInteractionFeedback.overlay(context),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minWidth: 48, minHeight: height),
                 child: SizedBox(
@@ -1364,6 +1365,44 @@ class TogetherCard extends StatelessWidget {
   }
 }
 
+/// Contrast-safe progress indicator shared by Goals and preparation summaries.
+/// Domain code owns the value and accessible description.
+class TogetherProgressIndicator extends StatelessWidget {
+  const TogetherProgressIndicator({
+    super.key,
+    required this.value,
+    required this.semanticLabel,
+    required this.semanticValue,
+    this.minHeight = 8,
+  });
+
+  final double? value;
+  final String semanticLabel;
+  final String semanticValue;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<TogetherPalette>()!;
+    return Semantics(
+      label: semanticLabel,
+      value: semanticValue,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(TogetherRadius.pill),
+        child: LinearProgressIndicator(
+          value: value,
+          minHeight: minHeight,
+          color: palette.success,
+          backgroundColor: theme.brightness == Brightness.dark
+              ? theme.colorScheme.surfaceContainerHighest
+              : palette.successBackground,
+        ),
+      ),
+    );
+  }
+}
+
 class TogetherGradientCard extends StatelessWidget {
   const TogetherGradientCard({
     super.key,
@@ -1481,6 +1520,7 @@ class TogetherButton extends StatelessWidget {
       shape: const WidgetStatePropertyAll(shape),
       textStyle: const WidgetStatePropertyAll(TogetherTypography.label),
       iconSize: const WidgetStatePropertyAll(TogetherIcons.button),
+      overlayColor: TogetherInteractionFeedback.overlay(context),
     );
     ButtonStyle filled(Color background, Color foreground) =>
         FilledButton.styleFrom(
@@ -1492,7 +1532,7 @@ class TogetherButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
           shape: shape,
           textStyle: TogetherTypography.label,
-        );
+        ).copyWith(overlayColor: TogetherInteractionFeedback.overlay(context));
     final outline = OutlinedButton.styleFrom(
       backgroundColor: theme.colorScheme.surface,
       foregroundColor: theme.colorScheme.onSurface,
@@ -1501,7 +1541,7 @@ class TogetherButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
       shape: shape,
       textStyle: TogetherTypography.label,
-    );
+    ).copyWith(overlayColor: TogetherInteractionFeedback.overlay(context));
     Widget button = switch (variant) {
       TogetherButtonVariant.primary => FilledButton(
         style: filled(TogetherColors.sage, TogetherColors.ink),
@@ -1597,11 +1637,14 @@ class TogetherIconButton extends StatelessWidget {
           onPressed: onPressed,
           tooltip: label,
           isSelected: selected,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            padding: EdgeInsets.zero,
-            shape: const CircleBorder(),
-          ),
+          style:
+              IconButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
+              ).copyWith(
+                overlayColor: TogetherInteractionFeedback.overlay(context),
+              ),
           icon: AnimatedContainer(
             duration: TogetherMotion.fast,
             width: selected ? 44 : 42,
@@ -1671,71 +1714,86 @@ class TogetherOverflowMenu<T> extends StatelessWidget {
     final palette = theme.extension<TogetherPalette>()!;
     final visible = actions.where((action) => action.visible).toList();
     final firstDestructive = visible.indexWhere((action) => action.destructive);
-    return MenuAnchor(
-      consumeOutsideTap: false,
-      crossAxisUnconstrained: false,
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surface),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        elevation: const WidgetStatePropertyAll(1),
-        padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
-        side: WidgetStatePropertyAll(BorderSide(color: palette.controlOutline)),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TogetherRadius.medium),
-          ),
-        ),
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return PopupMenuButton<T>(
+      tooltip: label,
+      useRootNavigator: true,
+      position: PopupMenuPosition.under,
+      padding: EdgeInsets.zero,
+      iconSize: TogetherIcons.standard,
+      icon: Icon(TogetherIconography.of(TogetherSymbol.more)),
+      iconColor: theme.colorScheme.onSurfaceVariant,
+      constraints: BoxConstraints(
+        minWidth: 200,
+        maxWidth: (MediaQuery.sizeOf(context).width - 24).clamp(200, 320),
+        maxHeight:
+            (MediaQuery.sizeOf(context).height -
+                    MediaQuery.paddingOf(context).vertical -
+                    24)
+                .clamp(120, 640),
       ),
-      menuChildren: [
+      elevation: 1,
+      surfaceTintColor: Colors.transparent,
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TogetherRadius.medium),
+        side: BorderSide(color: palette.controlOutline),
+      ),
+      menuPadding: const EdgeInsets.all(8),
+      style: IconButton.styleFrom(
+        foregroundColor: theme.colorScheme.onSurfaceVariant,
+        backgroundColor: Colors.transparent,
+        shape: const CircleBorder(),
+        minimumSize: const Size(48, 48),
+        fixedSize: const Size(48, 48),
+        padding: EdgeInsets.zero,
+      ).copyWith(overlayColor: TogetherInteractionFeedback.overlay(context)),
+      onSelected: onSelected,
+      itemBuilder: (context) => [
         for (var index = 0; index < visible.length; index++) ...[
           if (index == firstDestructive && firstDestructive >= 0)
-            const Divider(height: 8),
-          _menuItem(context, visible[index], index),
+            const PopupMenuDivider(height: 8),
+          PopupMenuItem<T>(
+            key: ValueKey('together-overflow-${visible[index].value}-$index'),
+            value: visible[index].value,
+            enabled: visible[index].enabled,
+            height: 48 * textScale,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (visible[index].icon != null ||
+                    visible[index].symbol != null) ...[
+                  Icon(
+                    visible[index].symbol == null
+                        ? visible[index].icon
+                        : TogetherIconography.of(visible[index].symbol!),
+                    size: TogetherIcons.inline,
+                    color: visible[index].destructive
+                        ? (theme.brightness == Brightness.dark
+                              ? theme.colorScheme.error
+                              : palette.error)
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Flexible(
+                  child: Text(
+                    visible[index].label,
+                    style: TogetherTypography.label.copyWith(
+                      color: visible[index].destructive
+                          ? (theme.brightness == Brightness.dark
+                                ? theme.colorScheme.error
+                                : palette.error)
+                          : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ],
-      builder: (context, controller, child) => PopScope<void>(
-        canPop: !controller.isOpen,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && controller.isOpen) controller.close();
-        },
-        child: TogetherIconButton(
-          symbol: TogetherSymbol.more,
-          label: label,
-          selected: controller.isOpen,
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-        ),
-      ),
-    );
-  }
-
-  Widget _menuItem(
-    BuildContext context,
-    TogetherMenuAction<T> action,
-    int index,
-  ) {
-    final palette = Theme.of(context).extension<TogetherPalette>()!;
-    final theme = Theme.of(context);
-    final destructiveColor = theme.brightness == Brightness.dark
-        ? theme.colorScheme.error
-        : palette.error;
-    return MenuItemButton(
-      key: ValueKey('together-overflow-${action.value}-$index'),
-      onPressed: action.enabled ? () => onSelected(action.value) : null,
-      leadingIcon: action.icon == null && action.symbol == null
-          ? null
-          : Icon(
-              action.symbol == null
-                  ? action.icon
-                  : TogetherIconography.of(action.symbol!),
-              size: TogetherIcons.inline,
-              color: action.destructive ? destructiveColor : null,
-            ),
-      style: MenuItemButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: action.destructive ? destructiveColor : null,
-      ),
-      child: Text(action.label, style: TogetherTypography.label),
     );
   }
 }

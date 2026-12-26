@@ -1603,7 +1603,7 @@ void main() {
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Hidden'), findsNothing);
     expect(find.text('Delete'), findsOneWidget);
-    expect(find.byType(Divider), findsOneWidget);
+    expect(find.byType(PopupMenuDivider), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(selected, 'delete');
@@ -1634,9 +1634,16 @@ void main() {
     );
     await tester.tap(find.byTooltip('More options'));
     await tester.pumpAndSettle();
-    final menuItem = tester.widget<MenuItemButton>(find.byType(MenuItemButton));
     expect(
-      menuItem.style!.foregroundColor!.resolve({}),
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('together-overflow-delete-0')),
+              matching: find.text('Delete'),
+            ),
+          )
+          .style!
+          .color,
       TogetherTheme.dark().colorScheme.error,
     );
   });

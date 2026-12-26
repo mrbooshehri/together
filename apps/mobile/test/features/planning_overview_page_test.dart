@@ -177,7 +177,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
     final semantics = tester.ensureSemantics();
-    final saveLabel = find.text('Create special plan');
+    final saveLabel = find.text('Save plan');
     await tester.ensureVisible(saveLabel);
     await tester.tap(saveLabel);
     await tester.pumpAndSettle();
@@ -505,7 +505,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Unclassified'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final layoutException = tester.takeException();
+    expect(layoutException, isNull, reason: '$layoutException');
     final specialFilter = find.byKey(const ValueKey('planning-filter-special'));
     await tester.scrollUntilVisible(
       specialFilter,

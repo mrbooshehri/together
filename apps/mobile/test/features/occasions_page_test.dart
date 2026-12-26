@@ -59,13 +59,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Add an occasion'), findsNothing);
 
-      await tester.ensureVisible(find.byTooltip('Occasion options'));
+      await tester.ensureVisible(
+        find.byTooltip('More actions for this occasion'),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Occasion options'));
+      await tester.tap(find.byTooltip('More actions for this occasion'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('together-overflow-delete-1')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete occasion'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete occasion').last);
       await tester.pumpAndSettle();
       expect(find.text('Synthetic anniversary'), findsNothing);
     },
@@ -120,7 +124,7 @@ void main() {
         find.text(system.yearOf(DateTime(2026, 12, 26)).toString()),
         findsOneWidget,
       );
-      expect(find.byTooltip('Occasion options'), findsOneWidget);
+      expect(find.byTooltip('More actions for this occasion'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

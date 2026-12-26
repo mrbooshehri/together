@@ -337,27 +337,22 @@ class _GoalCard extends StatelessWidget {
                 ),
               )
             else ...[
-              Semantics(
-                label: 'Goal progress',
-                value: '$count of ${goal.targetCount} actions',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(TogetherRadius.pill),
-                  child: LinearProgressIndicator(
-                    value: progress.ratio,
-                    minHeight: 8,
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    color: TogetherColors.sage,
-                  ),
-                ),
+              TogetherProgressIndicator(
+                semanticLabel: 'Goal progress',
+                semanticValue: '$count of ${goal.targetCount} actions',
+                value: progress.ratio,
               ),
               const SizedBox(height: TogetherSpacing.x8),
-              Text(
-                count >= goal.targetCount
-                    ? '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · ${((progress.ratio ?? 0) * 100).round()}%'
-                    : '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · ${((progress.ratio ?? 0) * 100).round()}%',
-                style: Theme.of(context).textTheme.bodySmall,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  Text('${((progress.ratio ?? 0) * 100).round()}%'),
+                ],
               ),
             ],
           ] else if (goal.completionMetadata != null) ...[
@@ -416,9 +411,9 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
               onBack: onBack,
               trailing: goal == null
                   ? null
-                  : PopupMenuButton<String>(
+                  : TogetherOverflowMenu<String>(
                       key: const ValueKey('goal-secondary-actions'),
-                      tooltip: 'Goal options',
+                      label: 'More actions for this goal',
                       onSelected: (value) {
                         if (value == 'pause') {
                           _togglePaused(context, ref, goal);
@@ -427,21 +422,22 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                           _confirmDelete(context, ref, goal);
                         }
                       },
-                      itemBuilder: (context) => [
+                      actions: [
                         if (goal.completionMetadata == null)
-                          PopupMenuItem(
-                            key: const ValueKey('goal-toggle-paused'),
+                          TogetherMenuAction(
                             value: 'pause',
-                            child: Text(
-                              goal.status == PersonalGoalStatus.paused
-                                  ? 'Resume goal'
-                                  : 'Pause goal',
-                            ),
+                            label: goal.status == PersonalGoalStatus.paused
+                                ? 'Resume goal'
+                                : 'Pause goal',
+                            icon: goal.status == PersonalGoalStatus.paused
+                                ? Icons.play_arrow_rounded
+                                : Icons.pause_rounded,
                           ),
-                        const PopupMenuItem(
-                          key: ValueKey('goal-delete'),
+                        const TogetherMenuAction(
                           value: 'delete',
-                          child: Text('Delete goal'),
+                          label: 'Delete goal',
+                          symbol: TogetherSymbol.trash,
+                          destructive: true,
                         ),
                       ],
                     ),
@@ -525,13 +521,14 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
     final frequency = goal.frequency == InsightsGoalFrequency.weekly
         ? 'week'
         : 'month';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TogetherCard(
           key: const ValueKey('goal-details-progress'),
           variant: TogetherCardVariant.featured,
+          featuredColor: theme.extension<TogetherPalette>()!.successBackground,
+          contentColor: theme.colorScheme.onSurface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -560,30 +557,33 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 const Text('Progress cannot currently be measured.')
               else ...[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: Text(
-                        '$actionCount of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}',
-                        style: theme.textTheme.titleMedium,
+                        '$actionCount of ${goal.targetCount}',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
-                    Text('${((progress.ratio ?? 0) * 100).round()}%'),
+                    Text(
+                      '${((progress.ratio ?? 0) * 100).round()}%',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: TogetherSpacing.x8),
-                Semantics(
-                  label: 'Goal progress',
-                  value: '$actionCount of ${goal.targetCount} recorded actions',
-                  child: LinearProgressIndicator(
-                    value: progress.ratio,
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: TogetherColors.sage,
-                  ),
-                ),
-                const SizedBox(height: TogetherSpacing.x8),
-                Text(
-                  '$actionCount of ${goal.targetCount} actions this $frequency',
+                Text('Actions recorded', style: theme.textTheme.bodySmall),
+                const SizedBox(height: TogetherSpacing.x12),
+                TogetherProgressIndicator(
+                  semanticLabel: 'Goal progress',
+                  semanticValue:
+                      '$actionCount of ${goal.targetCount} recorded actions',
+                  value: progress.ratio,
                 ),
                 if (history?.actions.isEmpty ?? false) ...[
                   const SizedBox(height: TogetherSpacing.x8),
@@ -1025,48 +1025,93 @@ class _PersonalGoalFormSheetState
                               _frequency == InsightsGoalFrequency.weekly
                                   ? 'Target actions per week'
                                   : 'Target actions per month',
-                              Row(
-                                children: [
-                                  IconButton.filledTonal(
-                                    key: const ValueKey(
-                                      'goal-target-decrement',
-                                    ),
-                                    tooltip: 'Decrease target',
-                                    onPressed:
-                                        (int.tryParse(_target.text) ?? 1) > 1
-                                        ? () => _adjustTarget(-1)
-                                        : null,
-                                    icon: const Icon(Icons.remove_rounded),
+                              Container(
+                                padding: const EdgeInsets.all(
+                                  TogetherSpacing.x8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(
+                                    TogetherRadius.medium,
                                   ),
-                                  const SizedBox(width: TogetherSpacing.x8),
-                                  Expanded(
-                                    child: TextFormField(
-                                      key: const ValueKey('goal-target-field'),
-                                      controller: _target,
-                                      textAlign: TextAlign.center,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.done,
-                                      decoration: decoration('For example, 2'),
-                                      validator: (value) {
-                                        final target = int.tryParse(
-                                          value?.trim() ?? '',
-                                        );
-                                        return target != null && target > 0
-                                            ? null
-                                            : 'Enter a number greater than zero.';
-                                      },
+                                ),
+                                child: Row(
+                                  children: [
+                                    IconButton.filledTonal(
+                                      key: const ValueKey(
+                                        'goal-target-decrement',
+                                      ),
+                                      tooltip: 'Decrease target',
+                                      onPressed:
+                                          (int.tryParse(_target.text) ?? 1) > 1
+                                          ? () => _adjustTarget(-1)
+                                          : null,
+                                      icon: const Icon(Icons.remove_rounded),
                                     ),
-                                  ),
-                                  const SizedBox(width: TogetherSpacing.x8),
-                                  IconButton.filledTonal(
-                                    key: const ValueKey(
-                                      'goal-target-increment',
+                                    const SizedBox(width: TogetherSpacing.x8),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TextFormField(
+                                            key: const ValueKey(
+                                              'goal-target-field',
+                                            ),
+                                            controller: _target,
+                                            textAlign: TextAlign.center,
+                                            keyboardType: TextInputType.number,
+                                            textInputAction:
+                                                TextInputAction.done,
+                                            onChanged: (_) => setState(() {}),
+                                            style: theme.textTheme.headlineSmall
+                                                ?.copyWith(
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              border: InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                    vertical: 4,
+                                                  ),
+                                            ),
+                                            validator: (value) {
+                                              final target = int.tryParse(
+                                                value?.trim() ?? '',
+                                              );
+                                              return target != null &&
+                                                      target > 0
+                                                  ? null
+                                                  : 'Enter a number greater than zero.';
+                                            },
+                                          ),
+                                          Text(
+                                            (int.tryParse(_target.text) ?? 0) ==
+                                                    1
+                                                ? 'action'
+                                                : 'actions',
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    tooltip: 'Increase target',
-                                    onPressed: () => _adjustTarget(1),
-                                    icon: const Icon(Icons.add_rounded),
-                                  ),
-                                ],
+                                    const SizedBox(width: TogetherSpacing.x8),
+                                    IconButton.filled(
+                                      key: const ValueKey(
+                                        'goal-target-increment',
+                                      ),
+                                      tooltip: 'Increase target',
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: TogetherColors.sage,
+                                        foregroundColor: TogetherColors.ink,
+                                      ),
+                                      onPressed: () => _adjustTarget(1),
+                                      icon: const Icon(Icons.add_rounded),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             Padding(
@@ -1125,24 +1170,20 @@ class _PersonalGoalFormSheetState
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: TogetherButton(
                               key: const ValueKey('goal-cancel'),
+                              label: 'Cancel',
+                              variant: TogetherButtonVariant.secondary,
                               onPressed: _saving ? null : _requestClose,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: const Text('Cancel'),
                             ),
                           ),
                           const SizedBox(width: TogetherSpacing.x12),
                           Expanded(
-                            child: FilledButton(
+                            child: TogetherButton(
                               key: const ValueKey('goal-save'),
+                              label: _saving ? 'Saving…' : 'Save goal',
                               onPressed: _saving ? null : _save,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: Text(_saving ? 'Saving…' : 'Save goal'),
+                              fullWidth: true,
                             ),
                           ),
                         ],

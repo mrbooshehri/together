@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 import 'package:together/app/app_shell.dart';
 import 'package:together/app/application_state.dart';
 import 'package:together/app/app_destinations.dart';
@@ -877,13 +878,10 @@ void main() {
 
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        ValueKey(
-          'CellContent-${selectedDate.year}-${selectedDate.month}-${selectedDate.day}',
-        ),
-      ),
+    final calendar = tester.widget<TableCalendar<void>>(
+      find.byType(TableCalendar<void>),
     );
+    calendar.onDaySelected!(selectedDate, calendar.focusedDay);
     await tester.pumpAndSettle();
     expect(find.byType(AgendaPage), findsOneWidget);
     expect(

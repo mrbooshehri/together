@@ -160,3 +160,13 @@ The following owner-approved refinements are normative for this bounded package 
 - Schedule and global Settings converge on the existing Calendar settings page and source-sheet lifecycle. Opening the sheet does not itself request permission.
 - Coming-up cards use the active calendar's localized short-month formatter, one-line compact tile and grouped title/category/actual timing hierarchy. Full dates stay in accessibility semantics.
 - Shared selection-motion performance is not declared smooth without measured runtime frames. Preserve immediate preference semantics and report profile-mode limitations accurately.
+
+## D10 residual global interaction and timezone decisions — 2026-12-27
+
+| ID | Normative decision |
+|---|---|
+| R19-01 | Every interactive surface owns one shape-clipped, restrained semantic pressed state. Preserve focus, hover, selection, disabled and platform semantics. Cancellation, scroll takeover, route removal and menu dismissal clear temporary feedback. Global splash removal is prohibited. |
+| R19-02 | Record operations use a shared anchored rounded contextual menu with an accessible 48×48 dp ellipsis target, adaptive readable rows, semantic icons and stable ordering. Destructive operations are last and require existing confirmation; outside/back dismissal cannot mutate records. |
+| R19-03 | Ordinary enabled Save/Create actions use the sage primary design-system variant; disabled validation remains disabled. Confirmation buttons are equal geometry in pairs and reflow together under width/text constraints. |
+| R03-01 | Offline timezone search is backed by a deterministic filtered GeoNames cities15000 index validated against pinned IANA TZDB Zones/Links. GeoNames supplies location names only; IANA remains authority for identifiers/calculation. Runtime network and location access are prohibited. The complete language-tagged alternateNamesV2 archive was not retrieved; city-script aliases are present, complete Persian country alias coverage is not claimed. |
+| R03-02 | Persist canonical supported IANA IDs, retain distinct city/region results, use deterministic exact/prefix/substring/fuzzy ranking and preserve existing valid legacy aliases without rewriting historical records. Never silently substitute UTC or infer a partner zone. |

@@ -50,11 +50,11 @@ void main() {
       expect(filterMaterial.clipBehavior, Clip.antiAlias);
       expect(
         filterInk.overlayColor!.resolve({WidgetState.pressed}),
-        theme.colorScheme.primary.withValues(alpha: .12),
+        theme.colorScheme.onSurface.withValues(alpha: .06),
       );
       expect(
         filterInk.overlayColor!.resolve({WidgetState.focused}),
-        theme.colorScheme.primary.withValues(alpha: .14),
+        theme.colorScheme.primary.withValues(alpha: .12),
       );
 
       final cardInk = tester.widget<InkWell>(

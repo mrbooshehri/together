@@ -109,11 +109,7 @@ final class _SpecialPlanEditorPageState
                         widget.initialPlan == null ? 'New plan' : 'Edit plan',
                         style: theme.textTheme.headlineLarge,
                       ),
-                      const SizedBox(height: TogetherSpacing.x8),
-                      Text(
-                        'Add the details you want to prepare for.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      Text('Special plan', style: theme.textTheme.titleMedium),
                       const SizedBox(height: TogetherSpacing.x16),
                       Text('Category', style: theme.textTheme.titleLarge),
                       const SizedBox(height: TogetherSpacing.x12),
@@ -184,7 +180,9 @@ final class _SpecialPlanEditorPageState
                           placeholder: 'Not decided',
                           error: _dateError,
                           onPressed: _saving ? null : _chooseDate,
-                          onClear: () => _toggleDate(false),
+                          onClear: !_dateEnabled
+                              ? null
+                              : () => _toggleDate(false),
                         ),
                         const SizedBox(height: TogetherSpacing.x16),
                       ],
@@ -257,7 +255,7 @@ final class _SpecialPlanEditorPageState
                   onSecondary: _requestClose,
                   primaryKey: const ValueKey('special-plan-save'),
                   primaryLabel: widget.initialPlan == null
-                      ? 'Create special plan'
+                      ? 'Save plan'
                       : 'Save changes',
                   onPrimary: _save,
                   saving: _saving,
@@ -493,7 +491,7 @@ final class _SpecialCategoryTile extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(TogetherRadius.large),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 80),
+            constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.all(TogetherSpacing.x12),
             decoration: BoxDecoration(
               color: selected
@@ -503,7 +501,7 @@ final class _SpecialCategoryTile extends StatelessWidget {
                   : theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.55,
                     ),
-              borderRadius: BorderRadius.circular(TogetherRadius.large),
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
               border: Border.all(
                 color: selected
                     ? theme.colorScheme.primary
@@ -513,13 +511,10 @@ final class _SpecialCategoryTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(_categoryIcon(category), size: 24),
+                Icon(_categoryIcon(category), size: 20),
                 const SizedBox(width: TogetherSpacing.x8),
                 Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  size: 20,
-                ),
+                if (selected) const Icon(Icons.check_rounded, size: 18),
               ],
             ),
           ),

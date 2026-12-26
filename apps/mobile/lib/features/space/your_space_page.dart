@@ -355,11 +355,14 @@ final class AvailabilityPage extends ConsumerWidget {
     required this.application,
     required this.onBack,
     this.onOpenPublicHolidays,
+    this.timezoneSearchIndex,
   });
 
   final ApplicationSessions application;
   final VoidCallback onBack;
   final VoidCallback? onOpenPublicHolidays;
+  @visibleForTesting
+  final TogetherTimezoneSearchIndex? timezoneSearchIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -544,6 +547,7 @@ final class AvailabilityPage extends ConsumerWidget {
             subject: selectedSubject,
             initialRule: editing,
             initialTimezone: initialTimezone,
+            timezoneSearchIndex: timezoneSearchIndex,
           ),
         );
     if (draft == null || !context.mounted) return;
@@ -661,6 +665,7 @@ final class AvailabilityPage extends ConsumerWidget {
               ),
         initialTimezone: initialTimezone,
         isEditing: editing != null,
+        timezoneSearchIndex: timezoneSearchIndex,
       ),
     );
     if (draft == null || !context.mounted) return;
@@ -840,45 +845,87 @@ final class _AvailabilityScheduleCard extends StatelessWidget {
             const SizedBox(height: TogetherSpacing.x12),
             for (var index = 0; index < rules.length; index++) ...[
               if (index > 0) const Divider(height: TogetherSpacing.x16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_weekdayLabel(rules[index].weekdays)} · ${rules[index].startTime}–${rules[index].endTime}',
-                          style: theme.textTheme.titleSmall,
+              Builder(
+                builder: (context) {
+                  final rule = rules[index];
+                  final start = TimeOfDay(
+                    hour: rule.startTime.hour,
+                    minute: rule.startTime.minute,
+                  ).format(context);
+                  final end = TimeOfDay(
+                    hour: rule.endTime.hour,
+                    minute: rule.endTime.minute,
+                  ).format(context);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$start – $end',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Text(
+                              _weekdayLabel(
+                                rule.weekdays,
+                                Localizations.localeOf(context).toString(),
+                              ),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Row(
+                              children: [
+                                const Icon(Icons.public_outlined, size: 15),
+                                const SizedBox(width: TogetherSpacing.x4),
+                                Expanded(
+                                  child: Text(
+                                    rule.timeZoneId.value,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: TogetherSpacing.x4),
-                        Text(
-                          rules[index].timeZoneId.value,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      TogetherOverflowMenu<String>(
+                        label: 'More actions for ${title.toLowerCase()}',
+                        actions: const [
+                          TogetherMenuAction(
+                            value: 'edit',
+                            label: 'Edit',
+                            symbol: TogetherSymbol.pencil,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Edit ${title.toLowerCase()}',
-                    onPressed: () => onEdit(rules[index]),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'Delete ${title.toLowerCase()}',
-                    onPressed: () => onDelete(rules[index]),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
+                          TogetherMenuAction(
+                            value: 'delete',
+                            label: 'Delete',
+                            symbol: TogetherSymbol.trash,
+                            destructive: true,
+                          ),
+                        ],
+                        onSelected: (value) =>
+                            value == 'edit' ? onEdit(rule) : onDelete(rule),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
             const SizedBox(height: TogetherSpacing.x8),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TogetherContextualAction(
-                label: 'Add another rule',
+                label: 'Add working hours',
                 icon: TogetherIconography.of(TogetherSymbol.plus),
                 onPressed: onAdd,
               ),
@@ -1054,8 +1101,21 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                                 ),
                               ),
                               onTap: () => onEditException(item),
-                              trailing: PopupMenuButton<String>(
-                                tooltip: 'Unavailable day actions',
+                              trailing: TogetherOverflowMenu<String>(
+                                label: 'More actions for unavailable day',
+                                actions: const [
+                                  TogetherMenuAction(
+                                    value: 'edit',
+                                    label: 'Edit unavailable day',
+                                    symbol: TogetherSymbol.pencil,
+                                  ),
+                                  TogetherMenuAction(
+                                    value: 'delete',
+                                    label: 'Delete unavailable day',
+                                    symbol: TogetherSymbol.trash,
+                                    destructive: true,
+                                  ),
+                                ],
                                 onSelected: (value) async {
                                   if (value == 'edit') onEditException(item);
                                   if (value == 'delete') {
@@ -1082,16 +1142,6 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                                     }
                                   }
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete'),
-                                  ),
-                                ],
                               ),
                             ),
                           ),
@@ -1114,14 +1164,29 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                                 tone: TogetherColors.cream,
                               ),
                               title: Text(
-                                '${DateFormat.EEEE(Localizations.localeOf(context).toString()).format(DateTime(item.date.year, item.date.month, item.date.day))} · ${TimeOfDay(hour: item.startTime.hour, minute: item.startTime.minute).format(context)}–${TimeOfDay(hour: item.endTime.hour, minute: item.endTime.minute).format(context)}',
+                                '${TimeOfDay(hour: item.startTime.hour, minute: item.startTime.minute).format(context)}–${TimeOfDay(hour: item.endTime.hour, minute: item.endTime.minute).format(context)}',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                               subtitle: Text(
-                                '${context.formatCalendarDate(DateTime(item.date.year, item.date.month, item.date.day), style: CalendarDateFormatStyle.long)}${item.effectiveEndDate.compareTo(item.date) > 0 ? ' – ${context.formatCalendarDate(DateTime(item.effectiveEndDate.year, item.effectiveEndDate.month, item.effectiveEndDate.day), style: CalendarDateFormatStyle.long)}' : ''} · ${item.timeZoneId.value}',
+                                '${DateFormat.EEEE(Localizations.localeOf(context).toString()).format(DateTime(item.date.year, item.date.month, item.date.day))}, ${context.formatCalendarDate(DateTime(item.date.year, item.date.month, item.date.day), style: CalendarDateFormatStyle.long)}${item.effectiveEndDate.compareTo(item.date) > 0 ? ' – ${context.formatCalendarDate(DateTime(item.effectiveEndDate.year, item.effectiveEndDate.month, item.effectiveEndDate.day), style: CalendarDateFormatStyle.long)}' : ''}\n${item.timeZoneId.value}',
                               ),
                               onTap: () => onEditCommitment(item),
-                              trailing: PopupMenuButton<String>(
-                                tooltip: 'Commitment actions',
+                              trailing: TogetherOverflowMenu<String>(
+                                label: 'More actions for commitment',
+                                actions: const [
+                                  TogetherMenuAction(
+                                    value: 'edit',
+                                    label: 'Edit commitment',
+                                    symbol: TogetherSymbol.pencil,
+                                  ),
+                                  TogetherMenuAction(
+                                    value: 'delete',
+                                    label: 'Delete commitment',
+                                    symbol: TogetherSymbol.trash,
+                                    destructive: true,
+                                  ),
+                                ],
                                 onSelected: (value) async {
                                   if (value == 'edit') onEditCommitment(item);
                                   if (value == 'delete') {
@@ -1148,16 +1213,6 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                                     }
                                   }
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete'),
-                                  ),
-                                ],
                               ),
                             ),
                           ),
@@ -1187,6 +1242,7 @@ final class _KnownCommitmentEditor extends StatefulWidget {
     required this.initialEnd,
     required this.initialTimezone,
     required this.isEditing,
+    this.timezoneSearchIndex,
   });
 
   final DateTime initialDate;
@@ -1194,6 +1250,7 @@ final class _KnownCommitmentEditor extends StatefulWidget {
   final TimeOfDay initialEnd;
   final String initialTimezone;
   final bool isEditing;
+  final TogetherTimezoneSearchIndex? timezoneSearchIndex;
 
   @override
   State<_KnownCommitmentEditor> createState() => _KnownCommitmentEditorState();
@@ -1220,25 +1277,6 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
     if (selected != null && mounted) {
       setState(() {
         _date = selected;
-        _dirty = true;
-      });
-    }
-  }
-
-  Future<void> _chooseTime({required bool start}) async {
-    final selected = await showTogetherTimePicker(
-      context: context,
-      initialTime: start ? _start : _end,
-      title: start ? 'Commitment start' : 'Commitment end',
-      initialPrecision: TogetherTimePrecision.exact,
-    );
-    if (selected != null && mounted) {
-      setState(() {
-        if (start) {
-          _start = selected;
-        } else {
-          _end = selected;
-        }
         _dirty = true;
       });
     }
@@ -1335,15 +1373,33 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
                             final sideBySide =
                                 constraints.maxWidth >= 360 &&
                                 media.textScaler.scale(14) < 19;
-                            final startField = pickerField(
-                              'Starts',
-                              _start.format(context),
-                              () => _chooseTime(start: true),
+                            final startField = TogetherTimeField(
+                              label: 'Starts',
+                              value: _start,
+                              placeholder: 'Choose start time',
+                              showClear: false,
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() {
+                                    _start = value;
+                                    _dirty = true;
+                                  });
+                                }
+                              },
                             );
-                            final endField = pickerField(
-                              'Ends',
-                              _end.format(context),
-                              () => _chooseTime(start: false),
+                            final endField = TogetherTimeField(
+                              label: 'Ends',
+                              value: _end,
+                              placeholder: 'Choose end time',
+                              showClear: false,
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() {
+                                    _end = value;
+                                    _dirty = true;
+                                  });
+                                }
+                              },
                             );
                             return sideBySide
                                 ? Row(
@@ -1363,13 +1419,17 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
                           },
                         ),
                         const SizedBox(height: 12),
-                        TextField(
-                          controller: _timezone,
-                          onChanged: (_) => setState(() => _dirty = true),
-                          decoration: const InputDecoration(
-                            labelText: 'Timezone',
-                            hintText: 'Enter the supplied timezone, such as Asia/Tehran',
-                          ),
+                        TogetherTimezoneField(
+                          key: const ValueKey('commitment-timezone'),
+                          value: _timezone.text,
+                          deviceTimeZoneId: widget.isEditing
+                              ? null
+                              : widget.initialTimezone,
+                          searchIndex: widget.timezoneSearchIndex,
+                          onChanged: (value) => setState(() {
+                            _timezone.text = value;
+                            _dirty = true;
+                          }),
                         ),
                         if (_start == _end)
                           const Padding(
@@ -1419,11 +1479,13 @@ final class _WorkingHoursEditor extends StatefulWidget {
     required this.subject,
     required this.initialTimezone,
     this.initialRule,
+    this.timezoneSearchIndex,
   });
 
   final AvailabilitySubject subject;
   final String initialTimezone;
   final AvailabilityRule? initialRule;
+  final TogetherTimezoneSearchIndex? timezoneSearchIndex;
 
   @override
   State<_WorkingHoursEditor> createState() => _WorkingHoursEditorState();
@@ -1502,26 +1564,28 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Timezone', style: theme.textTheme.labelLarge),
-            const SizedBox(height: TogetherSpacing.x8),
-            TextField(
+            TogetherTimezoneField(
               key: const ValueKey('working-hours-timezone'),
-              controller: _timezone,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'e.g. Asia/Tehran',
-                helperText: 'Enter the IANA timezone explicitly.',
-              ),
+              value: _timezone.text,
+              deviceTimeZoneId:
+                  widget.subject == AvailabilitySubject.user &&
+                      widget.initialRule == null
+                  ? widget.initialTimezone
+                  : null,
+              searchIndex: widget.timezoneSearchIndex,
+              onChanged: (value) => setState(() => _timezone.text = value),
             ),
             const SizedBox(height: TogetherSpacing.x16),
             Text('Days', style: theme.textTheme.labelLarge),
             const SizedBox(height: TogetherSpacing.x8),
             LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 336 ? 7 : 4;
+                final columns = constraints.maxWidth >= 360 ? 7 : 4;
+                const spacing = TogetherSpacing.x4;
+                final tileWidth =
+                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
                 return Wrap(
-                  spacing: columns == 7 ? 0 : TogetherSpacing.x4,
+                  spacing: spacing,
                   runSpacing: TogetherSpacing.x4,
                   children: [
                     for (var day = 1; day <= 7; day++)
@@ -1549,9 +1613,7 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
                               context,
                             ),
                             child: Container(
-                              width: columns == 7
-                                  ? constraints.maxWidth / 7
-                                  : 48,
+                              width: tileWidth,
                               height: 48,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
@@ -1689,219 +1751,296 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
   }
 }
 
-final class PublicHolidaysPage extends StatelessWidget {
+final class PublicHolidaysPage extends StatefulWidget {
   const PublicHolidaysPage({super.key, required this.onBack, this.clock});
 
   final VoidCallback onBack;
   final AppClock? clock;
 
   @override
+  State<PublicHolidaysPage> createState() => _PublicHolidaysPageState();
+}
+
+final class _PublicHolidaysPageState extends State<PublicHolidaysPage> {
+  Future<Map<String, dynamic>>? _dataset;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dataset ??= DefaultAssetBundle.of(context)
+        .loadString('assets/data/calendars/iran_holidays_1405.json')
+        .then((source) => jsonDecode(source) as Map<String, dynamic>);
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false,
-      child: ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          24,
-          12,
-          24,
-          MediaQuery.paddingOf(context).bottom + 24,
-        ),
-        children: [
-          TogetherSecondaryPageHeader(onBack: onBack),
-          const SizedBox(height: TogetherSpacing.x24),
-          Text(
-            'Public holidays',
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: TogetherSpacing.x8),
-          Text(
-            'Iran · Available through ${context.formatCalendarDate(DateTime.utc(2027, 3, 20), style: CalendarDateFormatStyle.long)}',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          _IranHolidayList(clock: clock),
-          const SizedBox(height: TogetherSpacing.x16),
-          _HolidayDatesDisclosure(),
-        ],
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: _dataset,
+        builder: (context, snapshot) {
+          final dataset = snapshot.data;
+          final coverageEnd = dataset == null
+              ? null
+              : DateTime.parse(dataset['coverageEnd'] as String);
+          return ListView(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              24,
+              12,
+              24,
+              MediaQuery.paddingOf(context).bottom + 24,
+            ),
+            children: [
+              TogetherSecondaryPageHeader(onBack: widget.onBack),
+              const SizedBox(height: TogetherSpacing.x24),
+              Text(
+                'Public holidays',
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
+              Text(
+                dataset == null
+                    ? 'Iran · Holiday coverage unavailable'
+                    : 'Iran · Until ${context.formatCalendarDate(coverageEnd!, style: CalendarDateFormatStyle.monthYear)}',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: TogetherSpacing.x16),
+              if (snapshot.hasError)
+                const TogetherEmptyState(
+                  icon: Icons.event_busy_outlined,
+                  title: 'Holiday dates are unavailable.',
+                  description: 'The bundled calendar could not be read.',
+                )
+              else if (dataset == null)
+                const TogetherCard(
+                  child: TogetherLoadingState(label: 'Loading public holidays'),
+                )
+              else ...[
+                _IranHolidayList(dataset: dataset, clock: widget.clock),
+                const SizedBox(height: TogetherSpacing.x16),
+                _HolidayDatesDisclosure(dataset: dataset),
+              ],
+            ],
+          );
+        },
       ),
     ),
   );
 }
 
 final class _HolidayDatesDisclosure extends StatelessWidget {
+  const _HolidayDatesDisclosure({required this.dataset});
+
+  final Map<String, dynamic> dataset;
+
   @override
   Widget build(BuildContext context) => TogetherCard(
     padding: EdgeInsets.zero,
-    child: ExpansionTile(
-      key: const ValueKey('holiday-about-dates'),
-      leading: Icon(
-        Icons.info_outline_rounded,
-        color: Theme.of(context).extension<TogetherPalette>()!.information,
+    child: Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('holiday-about-dates'),
+        leading: Icon(
+          Icons.info_outline_rounded,
+          color: Theme.of(context).extension<TogetherPalette>()!.information,
+        ),
+        title: const Text('About holiday dates'),
+        childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _HolidayDisclosureGroup(
+            label: 'Availability',
+            child: Text(
+              'Public holidays do not establish personal or partner availability. Nearby weekends are not automatically official holidays.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          _HolidayDisclosureGroup(
+            label: 'Data source',
+            child: Text(
+              '${dataset['source']}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          _HolidayDisclosureGroup(
+            label: 'Coverage',
+            child: Text(
+              '${context.formatCalendarDate(DateTime.parse(dataset['coverageStart'] as String), style: CalendarDateFormatStyle.long)} – ${context.formatCalendarDate(DateTime.parse(dataset['coverageEnd'] as String), style: CalendarDateFormatStyle.long)}. ${dataset['disclaimer']}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          Row(
+            children: [
+              Text(
+                'Data license',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const Spacer(),
+              Text(
+                '${dataset['license']}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ],
       ),
-      title: const Text('About holiday dates'),
-      childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
-          'Public holidays do not establish personal or partner availability. Nearby weekends are not automatically official holidays.',
-        ),
-        SizedBox(height: TogetherSpacing.x12),
-        Text(
-          'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage: 21 March 2026–20 March 2027. Unsupported years and later emergency closures are not included.',
-        ),
-      ],
     ),
   );
 }
 
-final class _IranHolidayList extends StatelessWidget {
-  const _IranHolidayList({this.clock});
+final class _HolidayDisclosureGroup extends StatelessWidget {
+  const _HolidayDisclosureGroup({required this.label, required this.child});
 
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: TogetherSpacing.x4),
+      child,
+    ],
+  );
+}
+
+final class _IranHolidayList extends StatelessWidget {
+  const _IranHolidayList({required this.dataset, this.clock});
+
+  final Map<String, dynamic> dataset;
   final AppClock? clock;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
-    future: DefaultAssetBundle.of(context)
-        .loadString('assets/data/calendars/iran_holidays_1405.json'),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return const TogetherEmptyState(
-          icon: Icons.event_busy_outlined,
-          title: 'Holiday dates are unavailable.',
-          description: 'The bundled calendar could not be read.',
-        );
-      }
-      if (!snapshot.hasData) {
-        return const TogetherCard(
-          child: TogetherLoadingState(label: 'Loading public holidays'),
-        );
-      }
-      final records =
-          (jsonDecode(snapshot.data!) as Map<String, dynamic>)['holidays']
-              as List<dynamic>;
-      final datedRecords = records.cast<Map<String, dynamic>>().toList()
-        ..sort(
-          (left, right) => (left['gregorianDate'] as String).compareTo(
-            right['gregorianDate'] as String,
-          ),
-        );
-      final system = context.calendarDateSystem;
-      final now = (clock ?? DateTime.now)();
-      final today = DateTime.utc(now.year, now.month, now.day);
-      // Each consecutive run is one period. It belongs to the calendar month
-      // containing its first date even when the complete range crosses a month.
-      final sourcePeriods = findPublicHolidayStreaks(
-        datedRecords.map(
-          (record) => DateTime.parse(record['gregorianDate'] as String),
+  Widget build(BuildContext context) {
+    final records = dataset['holidays'] as List<dynamic>;
+    final datedRecords = records.cast<Map<String, dynamic>>().toList()
+      ..sort(
+        (left, right) => (left['gregorianDate'] as String).compareTo(
+          right['gregorianDate'] as String,
         ),
-        minimumLength: 1,
       );
-      final visiblePeriods = <_VisibleHolidayPeriod>[];
-      for (final period in sourcePeriods) {
-        final sourceStart = DateTime.utc(
-          period.start.year,
-          period.start.month,
-          period.start.day,
-        );
-        final sourceEnd = DateTime.utc(
-          period.end.year,
-          period.end.month,
-          period.end.day,
-        );
-        if (sourceEnd.isBefore(today)) continue;
-        final remainingStart = sourceStart.isBefore(today)
-            ? today
-            : sourceStart;
-        visiblePeriods.add(
-          _VisibleHolidayPeriod(
-            sourceStart: sourceStart,
-            start: remainingStart,
-            end: sourceEnd,
-            originalDayCount: period.dayCount,
-            isOngoing: sourceStart.isBefore(today),
-          ),
+    final system = context.calendarDateSystem;
+    final now = (clock ?? DateTime.now)();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    // Each consecutive run is one period. It belongs to the calendar month
+    // containing its first date even when the complete range crosses a month.
+    final sourcePeriods = findPublicHolidayStreaks(
+      datedRecords.map(
+        (record) => DateTime.parse(record['gregorianDate'] as String),
+      ),
+      minimumLength: 1,
+    );
+    final visiblePeriods = <_VisibleHolidayPeriod>[];
+    for (final period in sourcePeriods) {
+      final sourceStart = DateTime.utc(
+        period.start.year,
+        period.start.month,
+        period.start.day,
+      );
+      final sourceEnd = DateTime.utc(
+        period.end.year,
+        period.end.month,
+        period.end.day,
+      );
+      if (sourceEnd.isBefore(today)) continue;
+      final remainingStart = sourceStart.isBefore(today) ? today : sourceStart;
+      visiblePeriods.add(
+        _VisibleHolidayPeriod(
+          sourceStart: sourceStart,
+          start: remainingStart,
+          end: sourceEnd,
+          originalDayCount: period.dayCount,
+          isOngoing: sourceStart.isBefore(today),
+        ),
+      );
+    }
+    final groups = <String, List<_VisibleHolidayPeriod>>{};
+    final groupLabels = <String, String>{};
+    for (final period in visiblePeriods) {
+      final year = system.yearOf(period.sourceStart);
+      final month = system.monthOf(period.sourceStart);
+      final key = '$year-$month';
+      groups.putIfAbsent(key, () => []).add(period);
+      groupLabels.putIfAbsent(
+        key,
+        () => formatDateInCalendar(
+          system.firstDayOfMonth(year, month),
+          system: system,
+          style: CalendarDateFormatStyle.monthYear,
+        ),
+      );
+    }
+    final titlesByDate = <String, Set<String>>{};
+    for (final record in datedRecords) {
+      final date = DateTime.parse(record['gregorianDate'] as String);
+      titlesByDate['${date.year}-${date.month}-${date.day}'] =
+          (record['titles'] as List<dynamic>).map((title) {
+            final english = '${title['english']}'.trim();
+            final persian = '${title['persian']}'.trim();
+            if (english.isEmpty) return persian;
+            if (persian.isEmpty) return english;
+            return '$english\n$persian';
+          }).toSet();
+    }
+    List<String> titlesFor(_VisibleHolidayPeriod period) {
+      final collected = <String>{};
+      for (
+        var date = period.start;
+        !date.isAfter(period.end);
+        date = DateTime(date.year, date.month, date.day + 1)
+      ) {
+        collected.addAll(
+          titlesByDate['${date.year}-${date.month}-${date.day}'] ??
+              const <String>{},
         );
       }
-      final groups = <String, List<_VisibleHolidayPeriod>>{};
-      final groupLabels = <String, String>{};
-      for (final period in visiblePeriods) {
-        final year = system.yearOf(period.sourceStart);
-        final month = system.monthOf(period.sourceStart);
-        final key = '$year-$month';
-        groups.putIfAbsent(key, () => []).add(period);
-        groupLabels.putIfAbsent(
-          key,
-          () => formatDateInCalendar(
-            system.firstDayOfMonth(year, month),
-            system: system,
-            style: CalendarDateFormatStyle.monthYear,
-          ),
-        );
-      }
-      final titlesByDate = <String, Set<String>>{};
-      for (final record in datedRecords) {
-        final date = DateTime.parse(record['gregorianDate'] as String);
-        titlesByDate['${date.year}-${date.month}-${date.day}'] =
-            (record['titles'] as List<dynamic>).map((title) {
-              final english = '${title['english']}'.trim();
-              final persian = '${title['persian']}'.trim();
-              if (english.isEmpty) return persian;
-              if (persian.isEmpty) return english;
-              return '$english\n$persian';
-            }).toSet();
-      }
-      List<String> titlesFor(_VisibleHolidayPeriod period) {
-        final collected = <String>{};
-        for (
-          var date = period.start;
-          !date.isAfter(period.end);
-          date = DateTime(date.year, date.month, date.day + 1)
-        ) {
-          collected.addAll(
-            titlesByDate['${date.year}-${date.month}-${date.day}'] ??
-                const <String>{},
-          );
-        }
-        return collected.toList()..sort();
-      }
+      return collected.toList()..sort();
+    }
 
-      final coverageStart = DateTime.utc(2026, 3, 21);
-      final coverageEnd = DateTime.utc(2027, 3, 20);
-      if (visiblePeriods.isEmpty) {
-        final covered =
-            !today.isBefore(coverageStart) && !today.isAfter(coverageEnd);
-        return TogetherEmptyState(
-          icon: covered
-              ? Icons.event_available_outlined
-              : Icons.event_busy_outlined,
-          title: covered
-              ? 'No remaining holidays in the supported dataset.'
-              : 'Holiday data is unavailable for this period.',
-          description: covered
-              ? 'There are no upcoming public holiday periods in the included 1405 calendar.'
-              : 'The bundled official holiday dataset covers Solar Hijri year 1405 only.',
-        );
-      }
+    final coverageStart = DateTime.parse(dataset['coverageStart'] as String);
+    final coverageEnd = DateTime.parse(dataset['coverageEnd'] as String);
+    if (visiblePeriods.isEmpty) {
+      final covered =
+          !today.isBefore(coverageStart) && !today.isAfter(coverageEnd);
+      return TogetherEmptyState(
+        icon: covered
+            ? Icons.event_available_outlined
+            : Icons.event_busy_outlined,
+        title: covered
+            ? 'No remaining holidays in the supported dataset.'
+            : 'Holiday data is unavailable for this period.',
+        description: covered
+            ? 'There are no upcoming public holiday periods in the included 1405 calendar.'
+            : 'The bundled official holiday dataset covers Solar Hijri year ${dataset['solarHijriYear']} only.',
+      );
+    }
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final entry in groups.entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
-              child: _HolidayMonthGroup(
-                key: ValueKey('holiday-month-${entry.key}'),
-                toggleKey: ValueKey('holiday-month-toggle-${entry.key}'),
-                title: groupLabels[entry.key]!,
-                periods: entry.value,
-                periodTitles: titlesFor,
-                formatDate: (date) => context.formatCalendarDate(date),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final entry in groups.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+            child: _HolidayMonthGroup(
+              key: ValueKey('holiday-month-${entry.key}'),
+              toggleKey: ValueKey('holiday-month-toggle-${entry.key}'),
+              title: groupLabels[entry.key]!,
+              periods: entry.value,
+              periodTitles: titlesFor,
+              formatDate: (date) => context.formatCalendarDate(date),
             ),
-        ],
-      );
-    },
-  );
+          ),
+      ],
+    );
+  }
 }
 
 final class _VisibleHolidayPeriod {
@@ -2096,13 +2235,31 @@ final class _HolidayPeriodRow extends StatelessWidget {
   }
 }
 
-String _weekdayLabel(Set<int> days) {
+String _weekdayLabel(Set<int> days, String locale) {
   final ordered = days.toList()..sort();
-  return ordered.map(_weekdayShort).join(', ');
+  if (ordered.isEmpty) return '';
+  final labels = [
+    for (var day = 1; day <= 7; day++)
+      DateFormat.E(locale).format(DateTime(2026, 1, day + 4)),
+  ];
+  final groups = <String>[];
+  var start = ordered.first;
+  var end = start;
+  for (final day in ordered.skip(1)) {
+    if (day == end + 1) {
+      end = day;
+    } else {
+      groups.add(_weekdayRange(labels, start, end));
+      start = end = day;
+    }
+  }
+  groups.add(_weekdayRange(labels, start, end));
+  return groups.join(', ');
 }
 
-String _weekdayShort(int day) =>
-    const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1];
+String _weekdayRange(List<String> labels, int start, int end) => start == end
+    ? labels[start - 1]
+    : '${labels[start - 1]}–${labels[end - 1]}';
 
 final class SettingsPage extends StatelessWidget {
   const SettingsPage({

@@ -125,15 +125,26 @@ final class _SimplePlanEditorSheetState
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(
                       TogetherSpacing.x24,
-                      TogetherSpacing.x16,
-                      TogetherSpacing.x24,
                       TogetherSpacing.x8,
+                      TogetherSpacing.x24,
+                      TogetherSpacing.x16,
                     ),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        widget.initialPlan == null ? 'New plan' : 'Edit plan',
-                        style: theme.textTheme.headlineLarge,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.initialPlan == null
+                                ? 'New plan'
+                                : 'Edit plan',
+                            style: theme.textTheme.headlineLarge,
+                          ),
+                          Text(
+                            'Simple plan',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -216,7 +227,9 @@ final class _SimplePlanEditorSheetState
                             placeholder: 'Not decided',
                             error: _dateError,
                             onPressed: _saving ? null : _chooseDate,
-                            onClear: () => _toggleDate(false),
+                            onClear: !_dateEnabled
+                                ? null
+                                : () => _toggleDate(false),
                           ),
                           if (_dateEnabled) ...[
                             SwitchListTile.adaptive(

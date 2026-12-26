@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -67,10 +68,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('Coverage: 21 March 2026–20 March 2027'),
-      findsOneWidget,
-    );
+    expect(find.text('Coverage'), findsOneWidget);
+    expect(find.textContaining('future years'), findsOneWidget);
+    expect(find.textContaining('1405'), findsWidgets);
+    expect(find.text('CC0-1.0'), findsOneWidget);
     final firstJalaliMonth = find.byKey(const ValueKey('holiday-month-1405-1'));
     expect(firstJalaliMonth, findsOneWidget);
     await tester.scrollUntilVisible(
@@ -149,7 +150,19 @@ void main() {
           theme: TogetherTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: AvailabilityPage(application: app, onBack: () {}),
+          home: AvailabilityPage(
+            application: app,
+            onBack: () {},
+            timezoneSearchIndex: TogetherTimezoneSearchIndex.parseFixtureJson(
+              jsonEncode({
+                'locations': const [],
+                'timezoneIds': const [
+                  ['UTC', 'UTC'],
+                  ['Asia/Tehran', 'Asia/Tehran'],
+                ],
+              }),
+            ),
+          ),
         ),
       ),
     );
@@ -159,9 +172,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Save hours'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('working-hours-timezone')),
+    await _chooseTimezone(
+      tester,
+      const ValueKey('working-hours-timezone'),
       'UTC',
+      const ValueKey('timezone-option-UTC-UTC'),
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(
@@ -177,13 +192,18 @@ void main() {
 
     var values = await app.scheduling.watchAvailability().first;
     final originalRule = values.rules.single;
-    await tester.ensureVisible(find.byTooltip('Edit my schedule'));
-    await tester.tap(find.byTooltip('Edit my schedule'));
+    final myScheduleMenu = find.byTooltip('More actions for my schedule');
+    await tester.ensureVisible(myScheduleMenu);
+    await tester.tap(myScheduleMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     expect(find.text('Update hours'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('working-hours-timezone')),
+    await _chooseTimezone(
+      tester,
+      const ValueKey('working-hours-timezone'),
       'Asia/Tehran',
+      const ValueKey('timezone-option-Asia/Tehran-Asia/Tehran'),
     );
     await tester.tap(find.byKey(const ValueKey('working-hours-save')));
     await tester.pumpAndSettle();
@@ -211,9 +231,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('working-hours-save')));
     await tester.pumpAndSettle();
     expect(find.text('Shared working hours'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('working-hours-timezone')),
+    await _chooseTimezone(
+      tester,
+      const ValueKey('working-hours-timezone'),
       'Asia/Tehran',
+      const ValueKey('timezone-option-Asia/Tehran-Asia/Tehran'),
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(
@@ -258,7 +280,7 @@ void main() {
     expect(values.exceptions.single.date.year, 2026);
     expect(values.exceptions.single.date.month, 12);
     expect(values.exceptions.single.date.day, 18);
-    expect(find.byTooltip('Unavailable day actions'), findsOneWidget);
+    expect(find.byTooltip('More actions for unavailable day'), findsOneWidget);
 
     values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(2));
@@ -277,7 +299,12 @@ void main() {
     await tester.tap(find.textContaining('2026').first);
     await tester.pumpAndSettle();
     expect(find.text('Edit commitment'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Asia/Tehran');
+    await _chooseTimezone(
+      tester,
+      const ValueKey('commitment-timezone'),
+      'Asia/Tehran',
+      const ValueKey('timezone-option-Asia/Tehran-Asia/Tehran'),
+    );
     await tester.ensureVisible(find.text('Save changes'));
     await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
@@ -295,9 +322,9 @@ void main() {
       find.byKey(const ValueKey('availability-known-commitments')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Commitment actions'));
+    await tester.tap(find.byTooltip('More actions for commitment'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Delete commitment'));
     await tester.pumpAndSettle();
     expect(find.text('Delete commitment?'), findsOneWidget);
     expect(values.commitments, hasLength(1));
@@ -306,4 +333,21 @@ void main() {
     values = await app.scheduling.watchAvailability().first;
     expect(values.commitments, isEmpty);
   });
+}
+
+Future<void> _chooseTimezone(
+  WidgetTester tester,
+  Key fieldKey,
+  String query,
+  Key resultKey,
+) async {
+  await tester.tap(find.byKey(fieldKey));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const ValueKey('together-timezone-search')),
+    query,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(resultKey));
+  await tester.pumpAndSettle();
 }

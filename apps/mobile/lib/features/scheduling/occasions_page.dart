@@ -145,8 +145,21 @@ final class OccasionsPage extends ConsumerWidget {
                                       ],
                                     ),
                                   ),
-                                  PopupMenuButton<String>(
-                                    tooltip: 'Occasion options',
+                                  TogetherOverflowMenu<String>(
+                                    label: 'More actions for this occasion',
+                                    actions: const [
+                                      TogetherMenuAction(
+                                        value: 'edit',
+                                        label: 'Edit occasion',
+                                        symbol: TogetherSymbol.pencil,
+                                      ),
+                                      TogetherMenuAction(
+                                        value: 'delete',
+                                        label: 'Delete occasion',
+                                        symbol: TogetherSymbol.trash,
+                                        destructive: true,
+                                      ),
+                                    ],
                                     onSelected: (value) => value == 'edit'
                                         ? unawaited(
                                             _edit(context, ref, occasion),
@@ -154,16 +167,6 @@ final class OccasionsPage extends ConsumerWidget {
                                         : unawaited(
                                             _delete(context, ref, occasion),
                                           ),
-                                    itemBuilder: (_) => const [
-                                      PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text('Edit occasion'),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text('Delete occasion'),
-                                      ),
-                                    ],
                                   ),
                                 ],
                               ),

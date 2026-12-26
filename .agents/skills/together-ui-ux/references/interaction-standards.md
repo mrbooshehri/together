@@ -30,7 +30,7 @@
 - The shared time picker has one authoritative draft across the 5 min wheel and Exact fields. Keep selected wheel values, numeric fields, AM/PM and returned result synchronized, and retain non-five-minute precision until the user deliberately changes it.
 - Direct action logging may save a one-time title/category/date/time/notes without a reusable Activity record. Library creation is explicit, unchecked by default; existing selected activity identity and correction provenance remain intact.
 - A known commitment is edited in one sheet; opening date, start-time, end-time or timezone controls never commits intermediate edits. Explicit destructive confirmation is required for commitments, unavailable days and working-hours rules.
-- Partner timezone is supplied only by the user. A future timezone search must work offline over a reviewed, licensed full location/alias index, rank exact/prefix matches ahead of typo-tolerant matches, and store canonical IANA IDs. Until that index is approved, do not infer a partner zone or replace the field with a partial list.
+- Partner timezone is supplied only by the user. Timezone search uses the bundled, checksum-pinned GeoNames location index mapped to supported IANA IDs/Links, ranks exact/prefix ahead of bounded fuzzy results, and stores canonical IANA IDs. It runs offline and adds no location permission. The filtered cities15000 records provide Persian city aliases; complete language-tagged country alias coverage is not claimed. Source provenance is in `tools/timezone_index/README.md`.
 
 
 ## Typography and Today interactions
@@ -42,3 +42,11 @@
 - Calendar event detail presents the complete localized active-calendar date and actual time range/all-day state in one grouped surface; external events remain read-only. Source, notes and actions retain each record's supported semantics.
 - A reminder's delivery-unavailable notice appears only while the conjunction of Together's current delivery gate and Android notification permission is not effective. A denied permission links to canonical Settings → Notifications only when the gate is open. A closed gate must not suggest permission changes can activate delivery.
 - The Reminders All filter omits an empty Message reminders section; Messages retains its explanatory empty state and canonical Message Treasury path. Upcoming groups use only derived, resolvable occurrences and stable definition identity. View all/Show less changes local presentation only; it creates no occurrence and no notification.
+
+## D10 global interaction contract — R19
+
+- Every interactive surface has one owner for pressed feedback. Use the existing theme-aware overlay token and clip it to the component's real stadium, rounded card/row, segmented selection, date cell or icon-button shape. A no-op card body does not own a ripple; trailing menus remain separate targets.
+- Pointer up/cancel, scroll gesture takeover, route removal and menu dismissal clear temporary pressed state. Keep keyboard focus visible, selected/disabled semantics truthful and long-press behavior available. Do not globally remove Material feedback.
+- Record menus use a 48 dp ellipsis target and accessible record-specific action label. Menu dismissal never mutates a record. Destructive operation selection opens the existing confirmation; outside/back dismissal cancels.
+- Page contextual actions align to the trailing edge in a separate row when needed; empty collections keep one in-card action. Ordinary enabled Save/Create actions use the sage primary style. Disabled validation state must remain disabled.
+- Confirmation actions are ordered Cancel then confirm. They share width/height in a horizontal pair and reflow together to stacked geometry under width or text-scale pressure.

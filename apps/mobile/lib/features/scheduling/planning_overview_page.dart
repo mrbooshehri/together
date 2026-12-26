@@ -711,47 +711,77 @@ final class _PlanCard extends StatelessWidget {
     return TogetherCard(
       onTap: onTap,
       padding: const EdgeInsets.all(TogetherSpacing.x16),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: typeColor.withValues(
-                alpha: theme.brightness == Brightness.dark ? 0.35 : 1,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: typeColor.withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.35 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                ),
+                child: Icon(_planCardIcon(plan), color: TogetherColors.ink),
               ),
-              borderRadius: BorderRadius.circular(TogetherRadius.medium),
-            ),
-            child: Icon(_planCardIcon(plan), color: TogetherColors.ink),
-          ),
-          const SizedBox(width: TogetherSpacing.x12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(plan.title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: TogetherSpacing.x4),
-                if (plan.title.trim().toLowerCase() !=
-                    _planTypeLabel(plan.planType).toLowerCase())
-                  Text(_planTypeLabel(plan.planType)),
-                if (plan.specialPlanCategory != null &&
-                    plan.title.trim().toLowerCase() !=
-                        _specialPlanCategoryLabel(plan.specialPlanCategory!)
-                            .toLowerCase()) ...[
-                  const SizedBox(height: TogetherSpacing.x4),
-                  Text(_specialPlanCategoryLabel(plan.specialPlanCategory!)),
-                ],
-                if (plan.description != null) ...[
-                  const SizedBox(height: TogetherSpacing.x4),
-                  Text(plan.description!),
-                ],
-                const SizedBox(height: TogetherSpacing.x8),
-                Wrap(
-                  spacing: TogetherSpacing.x8,
-                  runSpacing: TogetherSpacing.x8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    Text(plan.title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    if (plan.specialPlanCategory != null &&
+                        plan.title.trim().toLowerCase() !=
+                            _specialPlanCategoryLabel(plan.specialPlanCategory!)
+                                .toLowerCase())
+                      Text(
+                        _specialPlanCategoryLabel(plan.specialPlanCategory!),
+                        style: theme.textTheme.bodySmall,
+                      )
+                    else if (plan.planType == PlanType.simple &&
+                        plan.title.trim().toLowerCase() != 'simple plan')
+                      Text('Simple plan', style: theme.textTheme.bodySmall),
+                    if (plan.planType == null)
+                      Text(
+                        'Plan type not recorded',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    if (plan.description?.isNotEmpty == true) ...[
+                      const SizedBox(height: TogetherSpacing.x4),
+                      Text(plan.description!),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x8),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+          const SizedBox(height: TogetherSpacing.x12),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          const SizedBox(height: TogetherSpacing.x8),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: TogetherSpacing.x8,
+            runSpacing: TogetherSpacing.x8,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: TogetherSpacing.x4),
+                  Flexible(
+                    child: Text(
                       _planDateLabel(
                         context,
                         plan,
@@ -760,28 +790,20 @@ final class _PlanCard extends StatelessWidget {
                       ),
                       style: theme.textTheme.bodySmall,
                     ),
-                    TogetherPill(
-                      label: _planStatusLabel(plan.status),
-                      style: _planStatusStyle(plan.status),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+              TogetherPill(
+                label: _planStatusLabel(plan.status),
+                style: _planStatusStyle(plan.status),
+              ),
+            ],
           ),
-          const SizedBox(width: TogetherSpacing.x8),
-          const Icon(Icons.chevron_right_rounded),
         ],
       ),
     );
   }
 }
-
-String _planTypeLabel(PlanType? type) => switch (type) {
-  PlanType.simple => 'Simple plan',
-  PlanType.special => 'Special plan',
-  null => 'Plan type not recorded',
-};
 
 IconData _planCardIcon(MomentPlan plan) => switch (plan.specialPlanCategory) {
   SpecialPlanCategory.birthday => Icons.cake_outlined,

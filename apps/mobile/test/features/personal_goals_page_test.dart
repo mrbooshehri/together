@@ -129,7 +129,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey('goal-card-${goal.id}')));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 actions this week'), findsOneWidget);
+    expect(find.text('0 of 2'), findsOneWidget);
     expect(find.text('No recorded actions yet.'), findsOneWidget);
     expect(find.textContaining('history is not available'), findsNothing);
     expect(find.byKey(const ValueKey('goal-details-config')), findsOneWidget);
@@ -293,7 +293,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('goal-secondary-actions')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('goal-delete')));
+    await tester.tap(find.byKey(const ValueKey('together-overflow-delete-0')));
     await tester.pumpAndSettle();
     expect(application.goals.goals, hasLength(1));
     expect(find.text('Delete this goal?'), findsOneWidget);

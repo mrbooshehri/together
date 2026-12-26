@@ -404,19 +404,22 @@ class _RecordedActionCaptureSheetState
                       child: Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: TogetherButton(
                               key: const ValueKey('cancel-action'),
+                              label: 'Cancel',
+                              variant: TogetherButtonVariant.secondary,
                               onPressed: _saving ? null : _requestClose,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: const Text('Cancel'),
                             ),
                           ),
                           const SizedBox(width: TogetherSpacing.x12),
                           Expanded(
-                            child: FilledButton(
+                            child: TogetherButton(
                               key: const ValueKey('save-action'),
+                              label: _saving
+                                  ? 'Saving…'
+                                  : correction == null
+                                  ? 'Save action'
+                                  : 'Save correction',
                               onPressed: _saving || !canSave
                                   ? null
                                   : () => _save(
@@ -425,16 +428,7 @@ class _RecordedActionCaptureSheetState
                                       alsoSaveToLibrary: _alsoSaveToLibrary,
                                       currentZone: zone.asData?.value,
                                     ),
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: Text(
-                                _saving
-                                    ? 'Saving…'
-                                    : correction == null
-                                    ? 'Save action'
-                                    : 'Save correction',
-                              ),
+                              fullWidth: true,
                             ),
                           ),
                         ],
@@ -958,9 +952,11 @@ class _ActionHistoryCard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x8),
             child: Row(
               children: [
-                SizedBox(
-                  width: 64,
-                  height: 54,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 92,
+                    minHeight: 42,
+                  ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Theme.of(context)
@@ -970,15 +966,30 @@ class _ActionHistoryCard extends ConsumerWidget {
                         TogetherRadius.medium,
                       ),
                     ),
-                    child: Center(
-                      child: time.when(
-                        loading: () => const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Center(
+                        child: time.when(
+                          loading: () => const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          error: (_, _) => const Text('—'),
+                          data: (fields) => Text(
+                            _timeLabel(context, fields.time),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
                         ),
-                        error: (_, _) => const Text('—'),
-                        data: (fields) =>
-                            Text(_timeLabel(context, fields.time)),
                       ),
                     ),
                   ),
@@ -1119,29 +1130,27 @@ class _RecordedActionDetailsState
                     bottom: TogetherSpacing.x12,
                   ),
                   title: Text(
-                    'Correction history · ${versions.length} ${versions.length == 1 ? 'version' : 'versions'}',
+                    'Correction history',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
+                  subtitle: Text(
+                    '${versions.length} ${versions.length == 1 ? 'version' : 'versions'}',
+                  ),
                   children: [
-                    TogetherCard(
-                      padding: const EdgeInsets.all(TogetherSpacing.x16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var index = 0; index < versions.length; index++)
-                            Padding(
-                              padding: EdgeInsets.only(
-                                bottom: index == versions.length - 1 ? 0 : 8,
-                              ),
-                              child: Text(
-                                '${versions[index].snapshot.activityName}'
-                                '${versions[index].actionNotes?.isNotEmpty == true ? ' · ${versions[index].actionNotes}' : ''}'
-                                '${index == versions.length - 1 ? ' · Current' : ''}',
-                              ),
-                            ),
-                        ],
+                    for (var index = 0; index < versions.length; index++) ...[
+                      if (index > 0) const Divider(height: 16),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(versions[index].snapshot.activityName),
+                        subtitle: Text(
+                          '${context.formatCalendarDate(DateTime(versions[index].originalLocalDate.year, versions[index].originalLocalDate.month, versions[index].originalLocalDate.day), style: CalendarDateFormatStyle.long, locale: locale)}${versions[index].actionNotes?.isNotEmpty == true ? ' · ${versions[index].actionNotes}' : ''}',
+                        ),
+                        trailing: Text(
+                          index == versions.length - 1 ? 'Current' : 'Prior',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 );
               },
@@ -1155,11 +1164,12 @@ class _RecordedActionDetailsState
               fullWidth: true,
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
+            TogetherButton(
               key: const ValueKey('delete-action-chain'),
+              label: 'Delete action history',
+              leading: Icons.delete_outline,
+              variant: TogetherButtonVariant.text,
               onPressed: _confirmDelete,
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Delete action history'),
             ),
           ],
         ),

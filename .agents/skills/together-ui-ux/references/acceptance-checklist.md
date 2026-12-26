@@ -116,3 +116,16 @@
 - [ ] In All, an empty MessageReminder projection has no redundant Message section. Messages filter has a useful empty state and opens canonical Message Treasury. A fully empty reminder collection has one creation empty state and does not repeat the same absence again under Coming up.
 - [ ] Upcoming reminder preview groups by reminder ID even when titles match; unresolved targets are omitted; deterministic chronological ordering is asserted; one card shows the next date and recurrence; additional occurrence count is exact; a single occurrence has no disclosure. Initially show three groups, then View all/Show less updates in place and preserves occurrence data. Expanded rows remain within their card, expose expanded semantics and respect reduced motion. “Expected” is never presented as a delivered/scheduled notification while delivery is gated.
 - [ ] Test these feature paths with synthetic empty, populated, repeated-title, weekly and cross-year occurrences under light/dark, 320/360/393/430/600 dp and normal/increased text. Separate host geometry/visual evidence, runtime interaction evidence and owner visual acceptance; preserve `FLAG_SECURE` and all gates.
+
+## D10 residual acceptance — R01–R19
+
+- [ ] Inspect each actual routed implementation, not just a component demo. Record route → widget → shared component and identify theme/caller overrides before claiming correction.
+- [ ] Date picker Today is hidden only when both current-day conditions match; visible path changes draft/period only; Cancel/Back does not commit; bounds and active calendar remain correct.
+- [ ] Time wheel centered indices, selected typography, AM/PM and Exact inputs agree with the value returned, including after interrupted/rapid scrolling and mode changes. Preserve non-five-minute precision.
+- [ ] Timezone search is offline; use the pinned generated GeoNames/IANA index, canonical IDs, deterministic ranking, Persian city aliases and no unsupported UTC fallback. Record index size, source checksums and measured cold/warm search timing.
+- [ ] Contextual menus use rounded adaptive geometry, target/row minima, semantic ordering and correct caller eligibility. Dismissal leaves records unchanged; Delete invokes the shared confirmation.
+- [ ] Test actual primary form routes: enabled Save uses sage, disabled Save stays disabled; category controls and page actions match their approved geometry; both plan creation routes keep sticky keyboard-safe footers.
+- [ ] Unavailable-day and commitment cards preserve date/time/timezone hierarchy and current domain meaning. Working-hours rules remain distinct and weekday controls keep visible gaps and equal dimensions.
+- [ ] Holiday disclosure is collapsed by default, structured when open, and preserves actual source/license/coverage; holiday month contents remain individually readable.
+- [ ] Confirm R09 standalone and linked action paths, retry behavior, correction lineage and goal/Insights eligibility without changing production persistence.
+- [ ] Run host geometry tests at 320/360/393/430/600 dp, normal/increased text, light/dark, RTL where applicable and reduced motion. Then separately report actual installed-app interactions and owner pixel acceptance; tests/build/hot reload are not visual acceptance.

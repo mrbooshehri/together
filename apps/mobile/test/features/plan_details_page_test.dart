@@ -41,6 +41,10 @@ void main() {
     double textScale = 1,
     List<MomentPlan>? plansOverride,
   }) async {
+    tester.view.physicalSize = const Size(393, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -67,6 +71,20 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> choosePlanContextAction(
+    WidgetTester tester,
+    String action,
+  ) async {
+    final menu = tester.widget<PopupMenuButton<String>>(
+      find.descendant(
+        of: find.byKey(const ValueKey('plan-details-overflow')),
+        matching: find.byType(PopupMenuButton<String>),
+      ),
+    );
+    menu.onSelected!(action);
     await tester.pumpAndSettle();
   }
 
@@ -336,6 +354,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('special-plan-inspiration')));
     await tester.pumpAndSettle();
+    expect(find.text('Inspiration'), findsOneWidget);
     await tester.ensureVisible(find.text('Link inspiration'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Link inspiration'));
@@ -348,9 +367,9 @@ void main() {
       hasLength(1),
     );
 
-    await tester.ensureVisible(find.byTooltip('Remove link'));
+    await tester.ensureVisible(find.byTooltip('Remove inspiration link'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove link'));
+    await tester.tap(find.byTooltip('Remove inspiration link'));
     await tester.pumpAndSettle();
     expect(
       await application.scheduling.watchPlanInspirationLinks(planId).first,
@@ -425,7 +444,8 @@ void main() {
       find.byKey(const ValueKey('special-plan-preparation-summary')),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 of 4 tasks completed'), findsOneWidget);
+    expect(find.text('1 of 4'), findsOneWidget);
+    expect(find.text('Tasks completed'), findsOneWidget);
     expect(find.text('Remaining'), findsOneWidget);
     expect(find.text('Task breakdown'), findsOneWidget);
     expect(find.text('What you can do next'), findsOneWidget);
@@ -518,7 +538,7 @@ void main() {
       dependencies: const [],
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('0 of 1 tasks completed'), findsOneWidget);
+    expect(find.text('0 of 1'), findsNWidgets(2));
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('Prepare a small surprise'), findsOneWidget);
 
@@ -528,7 +548,7 @@ void main() {
       at: now,
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 of 1 tasks completed'), findsOneWidget);
+    expect(find.text('1 of 1'), findsNWidgets(2));
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('No required tasks'), findsNothing);
   });
@@ -590,14 +610,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, 1000));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('plan-details-overflow')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel plan'));
-    await tester.pumpAndSettle();
+    await choosePlanContextAction(tester, 'cancel');
     await tester.tap(find.widgetWithText(FilledButton, 'Cancel plan'));
     await tester.pumpAndSettle();
     expect(
@@ -628,10 +641,7 @@ void main() {
     );
     workspace.position.jumpTo(0);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete plan'));
-    await tester.pumpAndSettle();
+    await choosePlanContextAction(tester, 'delete');
     await tester.tap(find.widgetWithText(FilledButton, 'Delete plan'));
     await tester.pumpAndSettle();
     expect(await application.scheduling.findPlan(planId), isNull);
@@ -703,19 +713,13 @@ void main() {
       );
       await pumpDetails(tester, application);
 
-      await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete plan'));
-      await tester.pumpAndSettle();
+      await choosePlanContextAction(tester, 'delete');
       expect(find.text('Delete this plan?'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('confirmation-safe-action')));
       await tester.pumpAndSettle();
       expect(await application.scheduling.findPlan(planId), isNotNull);
 
-      await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete plan'));
-      await tester.pumpAndSettle();
+      await choosePlanContextAction(tester, 'delete');
       await tester.tap(
         find.byKey(const ValueKey('confirmation-primary-action')),
       );

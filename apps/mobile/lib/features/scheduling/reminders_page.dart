@@ -246,8 +246,36 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                                         ],
                                       ),
                                     ),
-                                    PopupMenuButton<String>(
-                                      tooltip: 'Reminder options',
+                                    TogetherOverflowMenu<String>(
+                                      label: 'More actions for this reminder',
+                                      actions: [
+                                        if (_canEditGeneralReminder(reminder) ||
+                                            _canEditOccasionReminder(reminder))
+                                          const TogetherMenuAction(
+                                            value: 'edit',
+                                            label: 'Edit reminder',
+                                            symbol: TogetherSymbol.pencil,
+                                          ),
+                                        if (reminder.enabled)
+                                          const TogetherMenuAction(
+                                            value: 'disable',
+                                            label: 'Disable reminder',
+                                            icon: Icons
+                                                .notifications_off_outlined,
+                                          ),
+                                        if (!reminder.enabled)
+                                          const TogetherMenuAction(
+                                            value: 'enable',
+                                            label: 'Enable reminder',
+                                            symbol: TogetherSymbol.bell,
+                                          ),
+                                        const TogetherMenuAction(
+                                          value: 'delete',
+                                          label: 'Delete reminder',
+                                          symbol: TogetherSymbol.trash,
+                                          destructive: true,
+                                        ),
+                                      ],
                                       onSelected: (value) async {
                                         if (value == 'edit') {
                                           if (_canEditGeneralReminder(
@@ -328,28 +356,6 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                                               );
                                         }
                                       },
-                                      itemBuilder: (_) => [
-                                        if (reminder.enabled)
-                                          const PopupMenuItem(
-                                            value: 'disable',
-                                            child: Text('Disable reminder'),
-                                          ),
-                                        if (!reminder.enabled)
-                                          const PopupMenuItem(
-                                            value: 'enable',
-                                            child: Text('Enable reminder'),
-                                          ),
-                                        if (_canEditGeneralReminder(reminder) ||
-                                            _canEditOccasionReminder(reminder))
-                                          const PopupMenuItem(
-                                            value: 'edit',
-                                            child: Text('Edit reminder'),
-                                          ),
-                                        const PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text('Delete reminder'),
-                                        ),
-                                      ],
                                     ),
                                   ],
                                 ),

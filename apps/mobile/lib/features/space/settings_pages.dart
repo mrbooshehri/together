@@ -303,6 +303,12 @@ final class AboutTogetherSettingsPage extends StatelessWidget {
           'Together is an offline-first, AI-free app for helping you be a more thoughtful partner. It organizes information you choose to save and leaves messages and other real-world actions to you.',
         ),
       ),
+      SizedBox(height: TogetherSpacing.x12),
+      TogetherCard(
+        child: Text(
+          'Timezone city search includes adapted and filtered GeoNames data from geonames.org. GeoNames data is licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/.',
+        ),
+      ),
     ],
   );
 }

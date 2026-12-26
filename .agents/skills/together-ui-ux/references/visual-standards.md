@@ -38,3 +38,11 @@ The standalone Calendar settings destination belongs only under Your Space → S
 Availability's “My schedule” and “Her shared schedule” cards use equivalent hierarchy, padding and action geometry, with muted sage versus cream identity. Information may differ only where the actual record/consent differs. Action history is a neutral date-grouped journal; its note/details belong on record detail, not duplicated in the list. Special plan details use the actual title and restrained grouped navigation; preserve the real task/progress information without a decorative hero or duplicate Preparation heading.
 - Calendar detail surfaces stay neutral and information-led: full active-calendar date/time grouping replaces large category pills and nested date tiles. Occasion lists are date-led with a restrained cream date tile.
 - Reminder status is a compact muted bell-off tone only when effective delivery is unavailable. Reminder definition cards use a shared tonal alarm-clock icon; repeat delivery state belongs in the status notice, not each record. Coming-up recurrence groups use one neutral record card per definition with a concise date tile and restrained in-card disclosure.
+
+## D10 residual visual contract
+
+- Stable page-title tokens do not change between empty/populated/filter states. A contextual action moves to a separate trailing-aligned row rather than shrinking the title.
+- At standard scale use 24 dp page gutters, 12 dp related card gaps, 16–20 dp card padding, 48–52 dp normal action height and 48 dp accessible targets. Let text and localized values grow naturally.
+- Neutral card presses use a restrained semantic overlay; sage actions darken subtly; dark surfaces use a light tonal overlay. Feedback stays within the actual visible shape. Focus remains distinct from selected and pressed.
+- The 200–240 dp contextual popup reference may adapt to content and viewport. Use a rounded elevated surface, consistent 18–20 dp semantic icons and 48–52 dp rows; long labels may wrap instead of truncating.
+- Both Light and Dark need inspected semantic foreground/background contrast. Do not hardcode a light-only overlay or report an uninspected state as accepted.

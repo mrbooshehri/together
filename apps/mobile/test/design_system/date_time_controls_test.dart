@@ -662,7 +662,7 @@ void main() {
             .widget<TextField>(find.byKey(const ValueKey('exact-time-hour')))
             .controller!
             .text,
-        '9',
+        '09',
       );
       expect(
         tester
@@ -1151,6 +1151,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(exactResult, const TimeOfDay(hour: 0, minute: 0));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AM/PM wheel change preserves the centered hour and minute', (
+    tester,
+  ) async {
+    TimeOfDay? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherTimePicker(
+                  context: context,
+                  initialTime: const TimeOfDay(hour: 9, minute: 25),
+                  formatPreference: TogetherTimeFormatPreference.twelveHour,
+                );
+              },
+              child: const Text('Open synchronized wheel'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open synchronized wheel'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.bySemanticsLabel('Hour'), const Offset(0, -110));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PM'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 23, minute: 25));
   });
 
   testWidgets('overnight interval requires the explicit enabled choice', (

@@ -223,9 +223,10 @@ void main() {
     expect(reminders.single.enabled, isTrue);
     final reminderId = reminders.single.id;
 
-    await tester.ensureVisible(find.byTooltip('Reminder options'));
+    final reminderMenu = find.byTooltip('More actions for this reminder');
+    await tester.ensureVisible(reminderMenu);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.tap(reminderMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit reminder'));
     await tester.pumpAndSettle();
@@ -336,9 +337,10 @@ void main() {
     );
     expect(find.text('DEC'), findsWidgets);
 
-    await tester.ensureVisible(find.byTooltip('Reminder options'));
+    final reminderMenu = find.byTooltip('More actions for this reminder');
+    await tester.ensureVisible(reminderMenu);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.tap(reminderMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit reminder'));
     await tester.pumpAndSettle();
@@ -362,14 +364,14 @@ void main() {
     );
     expect(find.text('24'), findsWidgets);
 
-    await tester.ensureVisible(find.byTooltip('Reminder options'));
+    await tester.ensureVisible(reminderMenu);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.tap(reminderMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Disable reminder'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Disabled'), findsOneWidget);
-    await tester.tap(find.byTooltip('Reminder options'));
+    await tester.tap(reminderMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Enable reminder'));
     await tester.pumpAndSettle();

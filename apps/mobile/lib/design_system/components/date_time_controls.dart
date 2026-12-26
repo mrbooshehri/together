@@ -12,6 +12,7 @@ import 'components.dart'
     show
         TogetherButton,
         TogetherButtonVariant,
+        TogetherInteractionFeedback,
         TogetherSegmentOption,
         TogetherSegmentedControl;
 import 'period_navigator.dart';
@@ -777,8 +778,12 @@ class _TogetherCalendarMonth extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
+          borderRadius: BorderRadius.circular(TogetherRadius.small),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: isEnabled ? () => onDateSelected(date) : null,
+            borderRadius: BorderRadius.circular(TogetherRadius.small),
+            overlayColor: TogetherInteractionFeedback.overlay(context),
             child: LayoutBuilder(
               builder: (context, constraints) => Stack(
                 alignment: Alignment.center,
@@ -1450,7 +1455,8 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
   void _syncInputs(TimeOfDay time) {
     _hourInput.text =
         (_use24 ? time.hour : (time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod))
-            .toString();
+            .toString()
+            .padLeft(2, '0');
     _minuteInput.text = time.minute.toString().padLeft(2, '0');
     _period = time.period;
   }
@@ -1465,11 +1471,13 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
 
   void _updateWheel({int? hourIndex, int? minuteIndex, int? periodIndex}) {
     final old = _selected;
-    final hour =
-        hourIndex ??
-        (_use24
-            ? old.hour
-            : (old.hourOfPeriod == 0 ? 11 : old.hourOfPeriod - 1));
+    final visibleHourIndex = _hourWheel.hasClients
+        ? _hourWheel.selectedItem
+        : _hourIndex(old);
+    final visibleMinuteIndex = _minuteWheel.hasClients
+        ? _minuteWheel.selectedItem
+        : old.minute ~/ 5;
+    final hour = hourIndex ?? visibleHourIndex;
     final hour24 = _use24
         ? hour
         : (hour % 12) +
@@ -1479,7 +1487,7 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
                       DayPeriod.pm
                   ? 12
                   : 0);
-    final minute = (minuteIndex ?? old.minute ~/ 5) * 5;
+    final minute = (minuteIndex ?? visibleMinuteIndex) * 5;
     _period = periodIndex == null
         ? _period
         : periodIndex == 1
@@ -1881,61 +1889,60 @@ class _ExactTimeFields extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final compact =
-          constraints.maxWidth < 360 ||
+          constraints.maxWidth < 350 ||
           MediaQuery.textScalerOf(context).scale(14) >= 19;
-      Widget field(
-        String label,
-        TextEditingController controller,
-        String key,
-      ) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 6),
-          TextField(
-            key: ValueKey(key),
-            controller: controller,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(2),
-            ],
-            onChanged: (_) => onChanged(),
-            decoration: InputDecoration(
-              hintText: label == 'Hour' ? (use24Hour ? '09' : '9') : '32',
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-              constraints: const BoxConstraints(minHeight: 72),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(TogetherRadius.medium),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(TogetherRadius.medium),
-                borderSide: BorderSide(
-                  color: TogetherColors.sage.withValues(alpha: .8),
-                  width: 2,
-                ),
-              ),
+      final theme = Theme.of(context);
+      Widget field(TextEditingController controller, String key) => SizedBox(
+        height: 76,
+        child: TextField(
+          key: ValueKey(key),
+          controller: controller,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(2),
+          ],
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            hintText: controller == hourController
+                ? (use24Hour ? '09' : '09')
+                : '00',
+            filled: true,
+            fillColor: theme.colorScheme.surfaceContainerLow,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              borderSide: BorderSide(color: TogetherColors.sage, width: 2),
             ),
           ),
-        ],
+        ),
+      );
+      final hourField = Expanded(
+        child: field(hourController, 'exact-time-hour'),
+      );
+      final minuteField = Expanded(
+        child: field(minuteController, 'exact-time-minute'),
       );
       final numericFields = Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: field('Hour', hourController, 'exact-time-hour')),
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 8),
-            child: Text(':', style: Theme.of(context).textTheme.headlineMedium),
+          hourField,
+          SizedBox(
+            width: 28,
+            child: Center(
+              child: Text(':', style: theme.textTheme.headlineMedium),
+            ),
           ),
-          Expanded(
-            child: field('Minute', minuteController, 'exact-time-minute'),
-          ),
+          minuteField,
         ],
       );
       final periodControl = TogetherSegmentedControl<DayPeriod>(
@@ -1950,18 +1957,105 @@ class _ExactTimeFields extends StatelessWidget {
         selectedColor: TogetherColors.sage,
         selectedForegroundColor: TogetherColors.ink,
       );
-      if (use24Hour) return numericFields;
-      if (compact) {
-        return Column(
-          children: [numericFields, const SizedBox(height: 8), periodControl],
+      Widget periodOption(DayPeriod value, String label) {
+        final selected = period == value;
+        return Semantics(
+          button: true,
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          label: label,
+          child: Material(
+            color: selected
+                ? TogetherColors.sage
+                : theme.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(TogetherRadius.small),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onPeriodChanged(value),
+              borderRadius: BorderRadius.circular(TogetherRadius.small),
+              overlayColor: TogetherInteractionFeedback.overlay(context),
+              child: SizedBox(
+                height: 48,
+                child: Center(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected
+                          ? TogetherColors.ink
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
       }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+
+      final verticalPeriod = Column(
         children: [
-          Expanded(child: numericFields),
-          const SizedBox(width: 12),
-          SizedBox(width: 80, child: periodControl),
+          periodOption(DayPeriod.am, 'AM'),
+          const SizedBox(height: 4),
+          periodOption(DayPeriod.pm, 'PM'),
+        ],
+      );
+      final labelStyle = theme.textTheme.labelLarge;
+      if (use24Hour) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('Hour', style: labelStyle)),
+                const SizedBox(width: 28),
+                Expanded(child: Text('Minute', style: labelStyle)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            numericFields,
+          ],
+        );
+      }
+      if (compact) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('Hour', style: labelStyle)),
+                const SizedBox(width: 28),
+                Expanded(child: Text('Minute', style: labelStyle)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            numericFields,
+            const SizedBox(height: 8),
+            periodControl,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Hour', style: labelStyle)),
+              const SizedBox(width: 28),
+              Expanded(child: Text('Minute', style: labelStyle)),
+              const SizedBox(width: 12),
+              const SizedBox(width: 96, child: Text('AM / PM')),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: numericFields),
+              const SizedBox(width: 12),
+              SizedBox(width: 56, child: verticalPeriod),
+            ],
+          ),
         ],
       );
     },
