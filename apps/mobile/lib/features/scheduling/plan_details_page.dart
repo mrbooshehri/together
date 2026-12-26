@@ -187,12 +187,9 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           plan: plan,
           steps: steps,
           idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
-          heading: 'Preparation checklist',
+          heading: 'Preparation',
           onProfile: widget.onProfile,
         ),
-        const SizedBox(height: TogetherSpacing.x24),
-        Text('Plan status', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
         _lifecycleControls(plan, steps.value ?? const []),
         if (_error != null) ...[
           const SizedBox(height: TogetherSpacing.x12),
@@ -273,9 +270,12 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           ],
         ),
         const SizedBox(height: TogetherSpacing.x12),
-        _infoLine(
-          Icons.calendar_today_outlined,
-          _scheduleLabel(plan, occasion),
+        TogetherCard(
+          key: const ValueKey('special-plan-date-card'),
+          child: _infoLine(
+            Icons.calendar_today_outlined,
+            _scheduleLabel(plan, occasion),
+          ),
         ),
         const SizedBox(height: TogetherSpacing.x24),
         Text(
@@ -309,9 +309,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
         _specialTasks(plan, steps),
         const SizedBox(height: TogetherSpacing.x24),
         _specialOverview(plan),
-        const SizedBox(height: TogetherSpacing.x24),
-        Text('Plan status', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
         _lifecycleControls(plan, steps.value ?? const []),
         if (_error != null) ...[
           const SizedBox(height: TogetherSpacing.x12),
@@ -741,51 +738,47 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           today: _today,
         );
         final theme = Theme.of(context);
+        if (progress.total == 0) {
+          return TogetherEmptyState(
+            key: const ValueKey('preparation-progress-empty'),
+            icon: TogetherIconography.of(TogetherSymbol.clipboardList),
+            title: 'No preparation tasks yet',
+            description: 'Add tasks when there is something to prepare.',
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TogetherGradientCard(
-              gradient: TogetherGradient.care,
+            TogetherCard(
+              key: const ValueKey('preparation-progress-summary'),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Preparation progress',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                  SizedBox.square(
-                    dimension: 112,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          value: progress.completionFraction ?? 0,
-                          strokeWidth: 9,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
-                          color: TogetherColors.sage,
-                          semanticsLabel: 'Completed preparation tasks',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${progress.completed} of ${progress.total} tasks completed',
+                          style: theme.textTheme.titleMedium,
                         ),
-                        Text(
-                          progress.total == 0 ? '—' : '${progress.completed}',
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                      ],
-                    ),
+                      ),
+                      Text(
+                        '${(progress.completionFraction! * 100).round()}%',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: TogetherSpacing.x12),
-                  Text(
-                    progress.total == 0
-                        ? 'No tasks to measure yet'
-                        : '${progress.completed} of ${progress.total} tasks completed · ${(progress.completionFraction! * 100).round()}%',
-                    style: theme.textTheme.bodyLarge,
-                    textAlign: TextAlign.center,
+                  LinearProgressIndicator(
+                    value: progress.completionFraction,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(TogetherRadius.pill),
+                    color: TogetherColors.sage,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    semanticsLabel: 'Completed preparation tasks',
                   ),
-                  const SizedBox(height: TogetherSpacing.x24),
-                  if (progress.total > 0) ...[
-                    _progressCount('Total tasks', progress.total),
-                    _progressCount('Remaining', progress.remaining),
-                  ],
+                  const SizedBox(height: TogetherSpacing.x12),
+                  _progressCount('Remaining', progress.remaining),
                   _progressCount(
                     'Required tasks completed',
                     progress.requiredTotal == 0
@@ -795,40 +788,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                         ? 'No required tasks'
                         : 'of ${progress.requiredTotal}',
                   ),
-                ],
-              ),
-            ),
-            if (progress.total > 0) ...[
-              const SizedBox(height: TogetherSpacing.x12),
-              TogetherCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Task breakdown', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: TogetherSpacing.x12),
-                    _statusBreakdownBar(progress),
-                    const SizedBox(height: TogetherSpacing.x12),
-                    _progressCount('Completed', progress.completed),
-                    _progressCount('Pending', progress.pending),
-                    _progressCount('In progress', progress.inProgress),
-                    _progressCount('Skipped', progress.skipped),
-                    _progressCount('Cancelled', progress.cancelled),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Needs your attention',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: TogetherSpacing.x8),
-                  _progressCount('Past deadline', progress.pastDeadline),
-                  _progressCount('Blocked', progress.blocked),
                 ],
               ),
             ),
@@ -848,6 +807,50 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                     ),
                   if (progress.nextTasks.isEmpty)
                     Text(_nextTaskEmptyMessage(progress)),
+                ],
+              ),
+            ),
+            if (progress.pastDeadline > 0 || progress.blocked > 0) ...[
+              const SizedBox(height: TogetherSpacing.x12),
+              TogetherCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Needs your attention',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: TogetherSpacing.x8),
+                    if (progress.pastDeadline > 0)
+                      _progressCount('Past deadline', progress.pastDeadline),
+                    if (progress.blocked > 0)
+                      _progressCount('Blocked', progress.blocked),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: TogetherSpacing.x12),
+            TogetherCard(
+              padding: EdgeInsets.zero,
+              child: ExpansionTile(
+                key: const ValueKey('preparation-task-breakdown'),
+                title: const Text('Task breakdown'),
+                subtitle: Text(
+                  '${progress.completed} completed · ${progress.pending} pending · ${progress.inProgress} in progress',
+                ),
+                childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+                  TogetherSpacing.x16,
+                  0,
+                  TogetherSpacing.x16,
+                  TogetherSpacing.x16,
+                ),
+                children: [
+                  _statusBreakdownBar(progress),
+                  _progressCount('Completed', progress.completed),
+                  _progressCount('Pending', progress.pending),
+                  _progressCount('In progress', progress.inProgress),
+                  _progressCount('Skipped', progress.skipped),
+                  _progressCount('Cancelled', progress.cancelled),
                 ],
               ),
             ),

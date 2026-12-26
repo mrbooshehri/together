@@ -332,7 +332,7 @@ void main() {
       dependencies: const [],
     );
     await pumpPage(tester, application);
-    expect(find.text('Preparation checklist'), findsOneWidget);
+    expect(find.text('Preparation'), findsOneWidget);
     final addButton = find.byKey(const ValueKey('add-plan-task'));
     await tester.ensureVisible(addButton);
     await tester.pumpAndSettle();

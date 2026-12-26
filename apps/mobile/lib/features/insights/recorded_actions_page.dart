@@ -13,7 +13,6 @@ import '../../domain/calendar_date_format.dart';
 import '../../domain/recorded_actions.dart';
 import '../../domain/value_types.dart';
 import '../care/care_activity_providers.dart';
-import '../care/care_activity_form.dart';
 import 'recorded_action_providers.dart';
 import 'recorded_action_time_zone.dart';
 
@@ -38,6 +37,16 @@ class _RecordedActionCaptureSheetState
   late final TextEditingController _notes = TextEditingController(
     text: widget.correction?.actionNotes ?? '',
   );
+  late final TextEditingController _title = TextEditingController(
+    text: widget.correction?.snapshot.activityName ?? '',
+  );
+  late ActivityGeneralCategory _category =
+      ActivityGeneralCategory.tryParse(
+        widget.correction?.categoryCode ??
+            ActivityGeneralCategory.care.categoryCode,
+      ) ??
+      ActivityGeneralCategory.care;
+  bool _alsoSaveToLibrary = false;
   late final DateTime _now = _asLocal(widget.application.clock());
   late LocalDate _date =
       widget.correction?.originalLocalDate ??
@@ -55,38 +64,17 @@ class _RecordedActionCaptureSheetState
   void initState() {
     super.initState();
     _notes.addListener(_markDirty);
+    _title.addListener(_markDirty);
   }
 
   void _markDirty() => _dirty = true;
-
-  Future<void> _createActivity(List<ActivityDefinition> activities) async {
-    final saved = await showTogetherModal<ActivityDefinition>(
-      context,
-      (_) => CareActivityForm(
-        generalLibrary: true,
-        initialGeneralCategory: ActivityGeneralCategory.care,
-        existingIds: activities.map((activity) => activity.id).toSet(),
-        onSave: (activity, {required isNew}) => ref
-            .read(
-              careActivityCommandsProvider(widget.application.care.activities),
-            )
-            .save(activity, isNew: isNew),
-      ),
-      isDismissible: false,
-      enableDrag: false,
-    );
-    if (!mounted || saved == null) return;
-    setState(() {
-      _activityId = saved.id;
-      _error = null;
-      _markDirty();
-    });
-  }
 
   @override
   void dispose() {
     _notes.removeListener(_markDirty);
     _notes.dispose();
+    _title.removeListener(_markDirty);
+    _title.dispose();
     super.dispose();
   }
 
@@ -117,24 +105,11 @@ class _RecordedActionCaptureSheetState
         .firstOrNull;
     final value = selected ?? originalDefinition;
     final loading =
-        definitions.isLoading ||
         (needsCurrentZone && zone.isLoading) ||
         (correctionFields?.isLoading ?? false);
 
     Widget? unavailable;
-    if (definitions.hasError) {
-      unavailable = _stateMessage(
-        context,
-        title: 'Activities could not be loaded',
-        description: 'Try again before recording an action.',
-        action: TogetherButton(
-          label: 'Retry',
-          onPressed: () => ref.invalidate(
-            careActivityDefinitionsProvider(widget.application.care.activities),
-          ),
-        ),
-      );
-    } else if (needsCurrentZone && zone.hasError) {
+    if (needsCurrentZone && zone.hasError) {
       unavailable = _stateMessage(
         context,
         title: 'Time zone unavailable',
@@ -159,22 +134,9 @@ class _RecordedActionCaptureSheetState
       unavailable = const TogetherLoadingState(
         label: 'Preparing the action form',
       );
-    } else if (activities.isEmpty && correction == null) {
-      unavailable = TogetherEmptyState(
-        icon: Icons.auto_awesome_outlined,
-        title: 'No activities available',
-        description: 'Create an activity to continue this recording.',
-        action: TogetherResponsiveEmptyAction(
-          key: const ValueKey('quick-log-create-activity'),
-          label: 'Create an activity',
-          leadingSymbol: TogetherSymbol.plus,
-          onPressed: () => _createActivity(activities),
-        ),
-      );
     }
 
-    final canSave =
-        unavailable == null && (correction != null || activities.isNotEmpty);
+    final canSave = unavailable == null && _title.text.trim().isNotEmpty;
     final theme = Theme.of(context);
     final inputSurface = theme.brightness == Brightness.dark
         ? TogetherColors.darkCanvas
@@ -213,22 +175,25 @@ class _RecordedActionCaptureSheetState
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (correction != null && originalDefinition == null) ...[
-              const TogetherCard(
-                child: Text(
-                  'The original activity is no longer available. Its saved historical snapshot will be preserved unless you select another activity.',
-                ),
+            field(
+              'What did you do?',
+              TextField(
+                key: const ValueKey('recorded-action-title'),
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(_markDirty),
+                decoration: decoration('Describe the action'),
               ),
-              const SizedBox(height: TogetherSpacing.x16),
-            ],
+            ),
             Padding(
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
               child: TogetherDropdownField<ActivityDefinition>(
                 key: const ValueKey('recorded-action-activity'),
-                label: 'Activity',
+                label: 'Choose from Activity Library (optional)',
                 value: value,
-                hint: 'Choose an activity',
-                required: correction == null,
+                hint: definitions.isLoading
+                    ? 'Loading activities'
+                    : 'No activity selected',
                 options: [
                   for (final activity in activities)
                     TogetherDropdownOption(
@@ -236,22 +201,64 @@ class _RecordedActionCaptureSheetState
                       label: activity.name,
                     ),
                 ],
-                onChanged: (activity) => setState(() {
-                  _activityId = activity?.id;
-                  _error = null;
+                onChanged: definitions.isLoading
+                    ? null
+                    : (activity) => setState(() {
+                        _activityId = activity?.id;
+                        if (activity != null) {
+                          _title.text = activity.name;
+                          _category = activity.generalCategory ?? _category;
+                        }
+                        _alsoSaveToLibrary = false;
+                        _error = null;
+                        _markDirty();
+                      }),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
+              child: DropdownButtonFormField<ActivityGeneralCategory>(
+                key: ValueKey('recorded-action-category-${_category.name}'),
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: [
+                  for (final category in ActivityGeneralCategory.values)
+                    DropdownMenuItem(
+                      value: category,
+                      child: Text(_categoryLabel(category)),
+                    ),
+                ],
+                onChanged: value == null
+                    ? (category) {
+                        if (category != null) {
+                          setState(() {
+                            _category = category;
+                            _markDirty();
+                          });
+                        }
+                      }
+                    : null,
+              ),
+            ),
+            if (definitions.hasError)
+              Padding(
+                padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+                child: Text(
+                  'Activity Library is unavailable. You can still record this action directly.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            if (value == null && correction == null)
+              CheckboxListTile(
+                key: const ValueKey('also-save-to-activity-library'),
+                contentPadding: EdgeInsets.zero,
+                value: _alsoSaveToLibrary,
+                title: const Text('Also save to Activity Library'),
+                onChanged: (selected) => setState(() {
+                  _alsoSaveToLibrary = selected ?? false;
                   _markDirty();
                 }),
               ),
-            ),
-            if (correction != null &&
-                value == null &&
-                activities.isNotEmpty) ...[
-              const SizedBox(height: TogetherSpacing.x8),
-              Text(
-                'Leave this blank to preserve the original activity snapshot.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
             Padding(
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
               child: TogetherDateField(
@@ -307,6 +314,7 @@ class _RecordedActionCaptureSheetState
               TextField(
                 key: const ValueKey('action-notes'),
                 controller: _notes,
+                onChanged: (_) => setState(_markDirty),
                 minLines: 2,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
@@ -412,8 +420,9 @@ class _RecordedActionCaptureSheetState
                               onPressed: _saving || !canSave
                                   ? null
                                   : () => _save(
-                                      activities: activities,
                                       selected: selected,
+                                      category: _category,
+                                      alsoSaveToLibrary: _alsoSaveToLibrary,
                                       currentZone: zone.asData?.value,
                                     ),
                               style: FilledButton.styleFrom(
@@ -529,29 +538,15 @@ class _RecordedActionCaptureSheetState
   }
 
   Future<void> _save({
-    required List<ActivityDefinition> activities,
     required ActivityDefinition? selected,
+    required ActivityGeneralCategory category,
+    required bool alsoSaveToLibrary,
     required TimeZoneId? currentZone,
   }) async {
     final correction = widget.correction;
-    final definition =
-        selected ??
-        (correction == null
-            ? null
-            : activities
-                  .where((value) => value.id == correction.activityDefinitionId)
-                  .firstOrNull);
-    if (correction == null && definition == null) {
-      setState(() => _error = 'Choose an activity before saving.');
-      return;
-    }
-    if (correction != null &&
-        definition == null &&
-        activities.isNotEmpty &&
-        _activityId != null) {
-      setState(
-        () => _error = 'Choose an available activity or clear the selection.',
-      );
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = 'Enter what you did before saving.');
       return;
     }
 
@@ -596,11 +591,37 @@ class _RecordedActionCaptureSheetState
       localDate = _date;
     }
 
-    final snapshot = correction != null && _activityId == null
+    ActivityDefinition? createdDefinition;
+    if (correction == null && selected == null && alsoSaveToLibrary) {
+      final instant = UtcInstant.fromDateTime(widget.application.clock());
+      createdDefinition = ActivityDefinition(
+        id: ref.read(recordedActionIdGeneratorProvider).next(),
+        name: title,
+        categoryCode: category.categoryCode,
+        contextCodes: {ActivityContextCode.anyTime},
+        estimatedDurationMinutes: null,
+        requiresPreparation: false,
+        planningAvailable: true,
+        createdAt: instant,
+        modifiedAt: instant,
+      );
+    }
+    final keepOriginalSnapshot =
+        correction != null &&
+        selected == null &&
+        title == correction.snapshot.activityName &&
+        category.categoryCode == correction.categoryCode;
+    final snapshot = keepOriginalSnapshot
         ? correction.snapshot
-        : definition == null
-        ? correction!.snapshot
-        : ActivitySnapshot.fromDefinition(definition);
+        : selected != null
+        ? ActivitySnapshot.fromDefinition(selected)
+        : ActivitySnapshot(
+            activityName: title,
+            categoryCode: category.categoryCode,
+            contextCodes: {ActivityContextCode.anyTime},
+            estimatedDurationMinutes: null,
+            requiresPreparation: false,
+          );
     final actionId = ref.read(recordedActionIdGeneratorProvider).next();
     final action = correction == null
         ? RecordedAction(
@@ -612,7 +633,7 @@ class _RecordedActionCaptureSheetState
             categoryCode: snapshot.categoryCode,
             origin: RecordedActionOrigin.selfInitiated,
             actionNotes: _notes.text,
-            activityDefinitionId: definition!.id,
+            activityDefinitionId: createdDefinition?.id ?? selected?.id,
           )
         : correction.corrected(
             id: actionId,
@@ -624,7 +645,7 @@ class _RecordedActionCaptureSheetState
             origin: correction.origin,
             actionNotes: _notes.text,
             activityDefinitionId:
-                definition?.id ?? correction.activityDefinitionId,
+                selected?.id ?? correction.activityDefinitionId,
             planStepId: correction.planStepId,
             reminderOccurrenceId: correction.reminderOccurrenceId,
           );
@@ -633,7 +654,16 @@ class _RecordedActionCaptureSheetState
       _saving = true;
       _error = null;
     });
+    var librarySaved = false;
     try {
+      if (createdDefinition != null) {
+        await ref
+            .read(
+              careActivityCommandsProvider(widget.application.care.activities),
+            )
+            .save(createdDefinition, isNew: true);
+        librarySaved = true;
+      }
       await ref
           .read(recordedActionCommandsProvider(widget.application))
           .append(action);
@@ -647,13 +677,43 @@ class _RecordedActionCaptureSheetState
       );
       await _closeSheet();
     } on Object {
+      if (librarySaved && createdDefinition != null) {
+        try {
+          await ref
+              .read(
+                careActivityCommandsProvider(
+                  widget.application.care.activities,
+                ),
+              )
+              .delete(createdDefinition.id);
+        } on Object {
+          // Keep the original error visible; a failed compensating removal is
+          // surfaced by the follow-up message so a partial save is not hidden.
+          if (mounted) {
+            setState(
+              () => _error = 'The action failed to save and the new Activity Library entry could not be removed.',
+            );
+          }
+        }
+      }
       if (!mounted) return;
-      setState(() => _error = 'The action could not be saved. Try again.');
+      if (_error == null) {
+        setState(() => _error = 'The action could not be saved. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 }
+
+String _categoryLabel(ActivityGeneralCategory category) => switch (category) {
+  ActivityGeneralCategory.communication => 'Communication',
+  ActivityGeneralCategory.romance => 'Romance',
+  ActivityGeneralCategory.qualityTime => 'Quality time',
+  ActivityGeneralCategory.care => 'Care',
+  ActivityGeneralCategory.surprises => 'Surprises',
+  ActivityGeneralCategory.occasionPreparation => 'Occasion preparation',
+};
 
 /// Displays effective action versions only. Correction history is available
 /// from each action's details and remains separate from the normal list.
@@ -779,15 +839,18 @@ final class RecordedActionsPage extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TogetherResponsiveActionHeader(
-                      title: 'Action history',
-                      actionLabel: 'Log an action',
-                      actionKey: const ValueKey('action-history-log'),
-                      onAction: onCapture,
+                    Text(
+                      'Action history',
+                      style: Theme.of(context).textTheme.displayLarge,
                     ),
-                    const SizedBox(height: TogetherSpacing.x8),
-                    const Text(
-                      'Only the latest version of each action appears here.',
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TogetherContextualAction(
+                        key: const ValueKey('action-history-log'),
+                        label: 'Log an action',
+                        icon: TogetherIconography.of(TogetherSymbol.plus),
+                        onPressed: onCapture,
+                      ),
                     ),
                     const SizedBox(height: TogetherSpacing.x16),
                     for (final entry in entries) ...[

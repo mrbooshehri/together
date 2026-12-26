@@ -200,32 +200,25 @@ final class _SimplePlanEditorSheetState
                             'The date is managed by its linked occasion.',
                           )
                         else ...[
-                          SwitchListTile.adaptive(
-                            key: const ValueKey('simple-plan-date-toggle'),
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Add a target date'),
-                            value: _dateEnabled,
-                            onChanged: _saving ? null : _toggleDate,
+                          TogetherDateField(
+                            key: const ValueKey('simple-plan-date'),
+                            label: 'Target date',
+                            value: !_dateEnabled || _date == null
+                                ? 'Not decided'
+                                : context.formatCalendarDate(
+                                    DateTime(
+                                      _date!.year,
+                                      _date!.month,
+                                      _date!.day,
+                                    ),
+                                    style: CalendarDateFormatStyle.long,
+                                  ),
+                            placeholder: 'Not decided',
+                            error: _dateError,
+                            onPressed: _saving ? null : _chooseDate,
+                            onClear: () => _toggleDate(false),
                           ),
                           if (_dateEnabled) ...[
-                            TogetherDateField(
-                              key: const ValueKey('simple-plan-date'),
-                              label: 'Target date',
-                              value: _date == null
-                                  ? null
-                                  : context.formatCalendarDate(
-                                      DateTime(
-                                        _date!.year,
-                                        _date!.month,
-                                        _date!.day,
-                                      ),
-                                      style: CalendarDateFormatStyle.long,
-                                    ),
-                              placeholder: 'Choose a date',
-                              error: _dateError,
-                              required: true,
-                              onPressed: _saving ? null : _chooseDate,
-                            ),
                             SwitchListTile.adaptive(
                               key: const ValueKey('simple-plan-time-toggle'),
                               contentPadding: EdgeInsets.zero,
@@ -451,6 +444,7 @@ final class _SimplePlanEditorSheetState
     );
     if (selected == null || !mounted) return;
     setState(() {
+      _dateEnabled = true;
       _date = LocalDate(selected.year, selected.month, selected.day);
       _dateError = null;
       _timeError = null;

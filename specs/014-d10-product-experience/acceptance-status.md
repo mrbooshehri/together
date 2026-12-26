@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5 Planning, Occasions, Calendar Detail and Reminder Refinement — implementation and verification complete; owner visual acceptance and D10.7 remain open
+**Active package:** D10 owner visual correction pass R01–R18 — implemented and host-verified except the explicitly blocked R03 fuzzy timezone index; current-source emulator route/hierarchy checks are partial; owner visual acceptance and D10.7 remain open
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -20,6 +20,34 @@
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
 **D10.6.I5 status:** A–F complete at focused/runtime boundaries; G1–G5 implementation and current-source automated/runtime checks are complete at their bounded scopes. Owner visual acceptance remains pending; D10.7 remains open.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## D10 owner visual correction pass R01–R18 — 2026-12-26
+
+| Correction | Result | Evidence / boundary |
+|---|---|---|
+| R01 — conditional picker Today | **Implemented, host verified** | Shared date picker visibility follows draft civil day plus displayed active-calendar month. Tests cover current/current hidden and away state visible; Today remains draft-only and respects bounds. Full caller runtime exercise remains part of D10.7. |
+| R02 — shared time picker | **Implemented, host verified** | Shared wheel/Exact mode reflects one draft value, removes redundant summary, retains non-five-minute exact precision until deliberate wheel input, and keeps the final returned selection current. Focused time-control tests pass; live wheel profiling was not done in this package. |
+| R03 — working hours and timezone search | **Partial; precise blocker recorded** | Equal weekday geometry, subject-aware editor semantics and verified personal-device-zone prefill are implemented. Partner timezone is never inferred and saved IDs are retained. The approved offline fuzzy city/country/region/alias index is not implemented because no reviewed full licensed dataset or offline dependency is available. Do not invent a partial list or use network lookup. |
+| R04 — Public holidays | **Implemented, host verified** | The page uses forward-looking local-civil projections, clips ongoing periods without mutating source records, groups by active-calendar start month, and keeps qualifications/source/coverage in a disclosure. |
+| R05 — unavailable-day cards | **Implemented, focused host verified** | Cards use rose date-led surfaces and the shared active-calendar short-month formatter; the redundant Unavailable label is removed and empty creation remains singular. |
+| R06 — known commitment editor | **Implemented, focused host verified** | Date, Start, End and timezone are editable in one draft sheet. Nested picker return preserves other values; Save is the only commit. Fuzzy timezone selection remains bounded by R03. |
+| R07 — known commitment cards | **Implemented, focused host verified** | Cream date-led records display the persisted date, actual time range and timezone without inventing a title or changing timezone interpretation. |
+| R08 — destructive confirmations | **Implemented, focused host verified** | Commitment, unavailable-day and personal/shared working-hours deletion use the shared centered confirmation. Cancel preserves records; only explicit confirmation dispatches deletion. |
+| R09 — direct action logging | **Implemented, focused host verified** | A one-time title/category action can be recorded without a reusable Activity entry; library saving is an explicit unchecked option; selecting an existing definition retains its identity. Existing action correction/history and aggregate owners remain. Production persistence stays gated; no production transaction claim is made for separate session repositories. |
+| R10 — Action history hierarchy | **Implemented, focused host verified** | Stable canonical page title, contextual populated action, single empty-state action and effective latest-version/date grouping are retained. The permanently repeated latest-version explanation was removed. |
+| R11 — action detail/correction | **Implemented, focused host verified** | Date/time/zone information and expandable correction history use existing canonical versions and destructive confirmation. Correction and deletion tests remain green. |
+| R12 — Planning list/cards | **Implemented, focused host verified** | Shared Plan record surfaces preserve actual title, category/type, date and lifecycle; empty/populated tabs, filtering and canonical navigation tests pass. |
+| R13 — plan creation | **Implemented, focused host verified** | Simple and Special remain dedicated pages with their shared field/footer structure and the accepted type-selection sheet. Existing optional preparation and special fields remain. |
+| R14 — plan detail | **Implemented, focused host verified** | Simple/Special dates use the shared neutral surface; Preparation is canonical; special destinations remain grouped and Inspiration stays reachable there. Duplicate “What you can do next” content found during regression was removed; link/unlink regression passes through the destination. |
+| R15 — preparation progress | **Implemented, focused host verified** | Zero-task state avoids 0/0 and percentage; meaningful progress is shown once, task breakdown expands to expose zero/nonzero statuses, and attention appears only for actual records. Existing progress calculation and plan lifecycle remain separate. |
+| R16 — Goals list | **Implemented, focused host verified** | Active/Completed remain compact filters distinct from Plans/Goals peer navigation; existing paused membership and progress calculations remain canonical. |
+| R17 — goal editor | **Implemented, focused host verified** | Creation/edit use the shared form and bounded increment/decrement plus numeric input. Existing period, category, validation and dirty-state behavior are retained. |
+| R18 — goal details | **Implemented, focused host verified** | Actual goal title/status, reporting-period progress, grouped configuration and state-valid actions remain under Planning. Progress never auto-completes a goal. |
+| Full automation | **Pass** | Full `flutter test --no-pub`: **1,058 passed / 0 failed**. `flutter analyze --no-pub`: no issues. Maintained-source format check: **277 files / 0 changed**. `git diff --check`: clean. Normal Together debug APK build succeeded; Gradle emitted a non-blocking Kotlin Gradle Plugin migration warning; the build verified/reused the already-pinned SQLCipher inputs. |
+| Current-source runtime | **Partial interaction/hierarchy evidence** | Managed hot reload succeeded and the app package stayed installed; Android reports its window `secure=true`. Accessibility hierarchy/taps confirmed Planning → Goals, Care Overview, Insights period, Calendar Year → Month, and return to Today. No records, preferences or permissions were intentionally changed. No installed-app screenshot/pixel evidence or full R01–R18 workflow run is claimed. Historical log output included pre-existing hot-reload constructor errors and IME frame warnings; no such failure followed the final successful reload. |
+| Owner visual acceptance / D10.7 | **Pending** | The owner has not accepted this correction pass. Cycle runtime states, TalkBack and integrated D10.7 acceptance remain open. `FLAG_SECURE` stays enabled; production persistence and normal notification delivery gates remain closed. |
+
+**R03 blocker:** finishing fuzzy timezone lookup requires an owner-reviewed offline, licensed location/alias source (or reviewed compatible dependency) for the full supported IANA set. This is the only identified scope blocker in R01–R18; do not infer partner timezone or use remote search as a substitute.
 
 ## D10.6.I5 — Today Dashboard Refinement and Typography Foundation
 

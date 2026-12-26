@@ -11,6 +11,7 @@ import 'package:together/domain/availability_models.dart';
 import 'package:together/domain/jalali_calendar.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/space/your_space_page.dart';
+import 'package:together/features/insights/recorded_action_time_zone.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -51,22 +52,37 @@ void main() {
     );
     await tester.tap(holidaysEntry);
     await tester.pumpAndSettle();
+    final holidayDisclosure = find.byKey(const ValueKey('holiday-about-dates'));
+    await tester.scrollUntilVisible(
+      holidayDisclosure,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(holidayDisclosure);
+    await tester.pumpAndSettle();
     expect(
       find.textContaining(
-        'Nearby weekends are not counted as official holidays',
+        'Nearby weekends are not automatically official holidays',
       ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Coverage: 21 March 2026–20 March 2027'),
       findsOneWidget,
     );
     final firstJalaliMonth = find.byKey(const ValueKey('holiday-month-1405-1'));
     expect(firstJalaliMonth, findsOneWidget);
+    await tester.scrollUntilVisible(
+      firstJalaliMonth,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(firstJalaliMonth);
     await tester.pumpAndSettle();
     expect(
       find.text('2 remaining of 4 consecutive official holidays'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)'),
       findsOneWidget,
     );
     expect(find.textContaining('3 Farvardin 1405'), findsWidgets);
@@ -102,12 +118,6 @@ void main() {
       Tristate.isTrue,
     );
     expect(find.textContaining('6 Khordad 1405'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('CC0-1.0'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('CC0-1.0'), findsWidgets);
   });
 
   testWidgets('availability page saves and removes working hours', (
@@ -129,7 +139,12 @@ void main() {
     app.scheduling.saveCommitment(commitment);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+        overrides: [
+          databasePersistenceGateProvider.overrideWithValue(false),
+          localTimeZoneIdProvider.overrideWith(
+            (_) async => TimeZoneId.parse('Asia/Tehran'),
+          ),
+        ],
         child: MaterialApp(
           theme: TogetherTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -225,12 +240,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    expect(find.text('Unavailable'), findsOneWidget);
     values = await app.scheduling.watchAvailability().first;
     expect(values.exceptions, hasLength(1));
     final originalException = values.exceptions.single;
-    await tester.ensureVisible(find.text('Unavailable'));
-    await tester.tap(find.text('Unavailable'));
+    final exceptionCard = find.byKey(
+      ValueKey('availability-exception-${originalException.id.value}'),
+    );
+    await tester.ensureVisible(exceptionCard);
+    await tester.tap(exceptionCard);
     await tester.pumpAndSettle();
     await tester.tap(find.text('18'));
     await tester.tap(find.text('Select'));
@@ -259,14 +276,10 @@ void main() {
     await tester.ensureVisible(find.textContaining('2026').first);
     await tester.tap(find.textContaining('2026').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select'));
-    await tester.pumpAndSettle();
+    expect(find.text('Edit commitment'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Asia/Tehran');
-    await tester.tap(find.text('Update commitment'));
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.commitments, hasLength(1));
@@ -285,6 +298,10 @@ void main() {
     await tester.tap(find.byTooltip('Commitment actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete commitment?'), findsOneWidget);
+    expect(values.commitments, hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('commitment-confirm-delete')));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.commitments, isEmpty);

@@ -1,7 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'dart:convert';
+import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
 import '../../app/calendar_date_system_scope.dart';
@@ -15,6 +17,7 @@ import '../../domain/value_types.dart';
 import '../scheduling/scheduling_data_providers.dart';
 import '../care/care_personal_data_providers.dart';
 import '../care/care_preferences.dart';
+import '../insights/recorded_action_time_zone.dart';
 import 'about_her_collection.dart';
 
 /// Retained secondary-context landing page for personal collections and settings.
@@ -401,9 +404,13 @@ final class AvailabilityPage extends ConsumerWidget {
               addLabel: 'Set my hours',
               onAdd: () => _addWorkingHours(context, ref),
               onEdit: (rule) => _addWorkingHours(context, ref, editing: rule),
-              onDelete: (rule) => ref
-                  .read(schedulingCommandsProvider(application))
-                  .deleteAvailabilityRule(rule.id),
+              onDelete: (rule) => _confirmDeleteAvailabilityRule(
+                context,
+                ref,
+                application,
+                rule,
+                title: 'Delete your working-hours rule?',
+              ),
             ),
             const SizedBox(height: TogetherSpacing.x12),
             _AvailabilityScheduleCard(
@@ -427,9 +434,13 @@ final class AvailabilityPage extends ConsumerWidget {
                 subject: AvailabilitySubject.partner,
               ),
               onEdit: (rule) => _addWorkingHours(context, ref, editing: rule),
-              onDelete: (rule) => ref
-                  .read(schedulingCommandsProvider(application))
-                  .deleteAvailabilityRule(rule.id),
+              onDelete: (rule) => _confirmDeleteAvailabilityRule(
+                context,
+                ref,
+                application,
+                rule,
+                title: 'Delete shared working-hours rule?',
+              ),
             ),
             const SizedBox(height: TogetherSpacing.x24),
             Text('Adjustments', style: Theme.of(context).textTheme.titleLarge),
@@ -516,12 +527,23 @@ final class AvailabilityPage extends ConsumerWidget {
     AvailabilityRule? editing,
   }) async {
     final selectedSubject = editing?.subject ?? subject;
+    String initialTimezone = editing?.timeZoneId.value ?? '';
+    if (editing == null && selectedSubject == AvailabilitySubject.user) {
+      try {
+        initialTimezone = (await ref.read(localTimeZoneIdProvider.future))
+            .value;
+      } on Object {
+        // Keep the field empty when Android cannot verify the device's IANA zone.
+      }
+    }
+    if (!context.mounted) return;
     final draft =
         await showTogetherModal<(Set<int>, TimeOfDay, TimeOfDay, String)>(
           context,
           (_) => _WorkingHoursEditor(
             subject: selectedSubject,
             initialRule: editing,
+            initialTimezone: initialTimezone,
           ),
         );
     if (draft == null || !context.mounted) return;
@@ -609,49 +631,39 @@ final class AvailabilityPage extends ConsumerWidget {
     WidgetRef ref, {
     KnownCommitment? editing,
   }) async {
-    final date = await showTogetherDatePicker(
-      context: context,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-      initialDate: editing == null
-          ? application.clock()
-          : DateTime(editing.date.year, editing.date.month, editing.date.day),
-      purposeLabel: 'Select commitment date',
-    );
-    if (date == null || !context.mounted) return;
-    final start = await showTogetherTimePicker(
-      context: context,
-      initialTime: editing == null
-          ? const TimeOfDay(hour: 9, minute: 0)
-          : TimeOfDay(
-              hour: editing.startTime.hour,
-              minute: editing.startTime.minute,
-            ),
-      title: 'Select start time',
-    );
-    if (start == null || !context.mounted) return;
-    final end = await showTogetherTimePicker(
-      context: context,
-      initialTime: editing == null
-          ? const TimeOfDay(hour: 10, minute: 0)
-          : TimeOfDay(
-              hour: editing.endTime.hour,
-              minute: editing.endTime.minute,
-            ),
-      title: 'Select end time',
-    );
-    if (end == null || !context.mounted) return;
-    final timezone = await showTogetherModal<String>(
+    String initialTimezone = editing?.timeZoneId.value ?? '';
+    if (editing == null) {
+      try {
+        initialTimezone = (await ref.read(localTimeZoneIdProvider.future))
+            .value;
+      } on Object {
+        // Require an explicit value if the device zone cannot be verified.
+      }
+    }
+    if (!context.mounted) return;
+    final draft = await showTogetherModal<_KnownCommitmentDraft>(
       context,
       (_) => _KnownCommitmentEditor(
-        date: date,
-        start: start,
-        end: end,
-        initialTimezone: editing?.timeZoneId.value ?? 'UTC',
+        initialDate: editing == null
+            ? application.clock()
+            : DateTime(editing.date.year, editing.date.month, editing.date.day),
+        initialStart: editing == null
+            ? const TimeOfDay(hour: 9, minute: 0)
+            : TimeOfDay(
+                hour: editing.startTime.hour,
+                minute: editing.startTime.minute,
+              ),
+        initialEnd: editing == null
+            ? const TimeOfDay(hour: 10, minute: 0)
+            : TimeOfDay(
+                hour: editing.endTime.hour,
+                minute: editing.endTime.minute,
+              ),
+        initialTimezone: initialTimezone,
         isEditing: editing != null,
       ),
     );
-    if (timezone == null || !context.mounted) return;
+    if (draft == null || !context.mounted) return;
     try {
       await ref
           .read(schedulingCommandsProvider(application))
@@ -661,10 +673,15 @@ final class AvailabilityPage extends ConsumerWidget {
               subject: editing?.subject ?? AvailabilitySubject.user,
               provenance:
                   editing?.provenance ?? AvailabilityProvenance.userEntered,
-              date: LocalDate(date.year, date.month, date.day),
-              startTime: LocalTime(start.hour, start.minute),
-              endTime: LocalTime(end.hour, end.minute),
-              timeZoneId: TimeZoneId.parse(timezone),
+              date: LocalDate(
+                draft.date.year,
+                draft.date.month,
+                draft.date.day,
+              ),
+              startTime: LocalTime(draft.start.hour, draft.start.minute),
+              endTime: LocalTime(draft.end.hour, draft.end.minute),
+              timeZoneId: TimeZoneId.parse(draft.timeZoneId),
+              endDate: editing?.endDate,
               expiresOn: editing?.expiresOn,
             ),
           );
@@ -679,6 +696,73 @@ final class AvailabilityPage extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+Future<void> _confirmDeleteAvailabilityRule(
+  BuildContext context,
+  WidgetRef ref,
+  ApplicationSessions application,
+  AvailabilityRule rule, {
+  required String title,
+}) async {
+  final confirmed = await showTogetherConfirmation(
+    context,
+    title: title,
+    description: 'This working-hours rule will be removed from the schedule.',
+    safeLabel: 'Keep rule',
+    confirmLabel: 'Delete',
+    destructive: true,
+    confirmActionKey: const ValueKey('availability-rule-confirm-delete'),
+  );
+  if (confirmed != true || !context.mounted) return;
+  await ref
+      .read(schedulingCommandsProvider(application))
+      .deleteAvailabilityRule(rule.id);
+}
+
+final class _AvailabilityDateTile extends StatelessWidget {
+  const _AvailabilityDateTile({required this.date, required this.tone});
+
+  final DateTime date;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final system = context.calendarDateSystem;
+    final jalali = JalaliDate.fromGregorian(date);
+    final month = formatDateInCalendar(
+      date,
+      system: system,
+      locale: Localizations.localeOf(context).toString(),
+      style: CalendarDateFormatStyle.shortMonth,
+    );
+    final day = system == CalendarDateSystem.jalali ? jalali.day : date.day;
+    return Semantics(
+      label: context.formatCalendarDate(
+        date,
+        style: CalendarDateFormatStyle.long,
+      ),
+      child: ExcludeSemantics(
+        child: Container(
+          width: 54,
+          height: 60,
+          decoration: BoxDecoration(
+            color: tone.withValues(
+              alpha: Theme.of(context).brightness == Brightness.dark ? .3 : .68,
+            ),
+            borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(month.toUpperCase(), maxLines: 1, softWrap: false),
+              Text('$day', style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -935,11 +1019,23 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                             bottom: TogetherSpacing.x12,
                           ),
                           child: TogetherCard(
+                            key: ValueKey(
+                              'availability-exception-${item.id.value}',
+                            ),
                             child: ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.event_busy_outlined),
+                              leading: _AvailabilityDateTile(
+                                date: DateTime(
+                                  item.date.year,
+                                  item.date.month,
+                                  item.date.day,
+                                ),
+                                tone: TogetherColors.rose,
+                              ),
                               title: Text(
-                                context.formatCalendarDate(
+                                DateFormat.EEEE(
+                                  Localizations.localeOf(context).toString(),
+                                ).format(
                                   DateTime(
                                     item.date.year,
                                     item.date.month,
@@ -947,20 +1043,43 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              subtitle: const Text('Unavailable'),
+                              subtitle: Text(
+                                context.formatCalendarDate(
+                                  DateTime(
+                                    item.date.year,
+                                    item.date.month,
+                                    item.date.day,
+                                  ),
+                                  style: CalendarDateFormatStyle.long,
+                                ),
+                              ),
                               onTap: () => onEditException(item),
                               trailing: PopupMenuButton<String>(
                                 tooltip: 'Unavailable day actions',
-                                onSelected: (value) {
+                                onSelected: (value) async {
                                   if (value == 'edit') onEditException(item);
                                   if (value == 'delete') {
-                                    ref
-                                        .read(
-                                          schedulingCommandsProvider(
-                                            application,
+                                    final confirmed =
+                                        await showTogetherConfirmation(
+                                          context,
+                                          title: 'Delete unavailable day?',
+                                          description: 'This date will be removed from your availability.',
+                                          safeLabel: 'Keep day',
+                                          confirmLabel: 'Delete',
+                                          destructive: true,
+                                          confirmActionKey: const ValueKey(
+                                            'unavailable-day-confirm-delete',
                                           ),
-                                        )
-                                        .deleteAvailabilityException(item.id);
+                                        );
+                                    if (confirmed == true && context.mounted) {
+                                      await ref
+                                          .read(
+                                            schedulingCommandsProvider(
+                                              application,
+                                            ),
+                                          )
+                                          .deleteAvailabilityException(item.id);
+                                    }
                                   }
                                 },
                                 itemBuilder: (_) => const [
@@ -986,32 +1105,47 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
                           child: TogetherCard(
                             child: ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.event_busy_outlined),
-                              title: Text(
-                                context.formatCalendarDate(
-                                  DateTime(
-                                    item.date.year,
-                                    item.date.month,
-                                    item.date.day,
-                                  ),
+                              leading: _AvailabilityDateTile(
+                                date: DateTime(
+                                  item.date.year,
+                                  item.date.month,
+                                  item.date.day,
                                 ),
+                                tone: TogetherColors.cream,
+                              ),
+                              title: Text(
+                                '${DateFormat.EEEE(Localizations.localeOf(context).toString()).format(DateTime(item.date.year, item.date.month, item.date.day))} · ${TimeOfDay(hour: item.startTime.hour, minute: item.startTime.minute).format(context)}–${TimeOfDay(hour: item.endTime.hour, minute: item.endTime.minute).format(context)}',
                               ),
                               subtitle: Text(
-                                '${item.startTime}–${item.endTime} · ${item.timeZoneId.value}',
+                                '${context.formatCalendarDate(DateTime(item.date.year, item.date.month, item.date.day), style: CalendarDateFormatStyle.long)}${item.effectiveEndDate.compareTo(item.date) > 0 ? ' – ${context.formatCalendarDate(DateTime(item.effectiveEndDate.year, item.effectiveEndDate.month, item.effectiveEndDate.day), style: CalendarDateFormatStyle.long)}' : ''} · ${item.timeZoneId.value}',
                               ),
                               onTap: () => onEditCommitment(item),
                               trailing: PopupMenuButton<String>(
                                 tooltip: 'Commitment actions',
-                                onSelected: (value) {
+                                onSelected: (value) async {
                                   if (value == 'edit') onEditCommitment(item);
                                   if (value == 'delete') {
-                                    ref
-                                        .read(
-                                          schedulingCommandsProvider(
-                                            application,
+                                    final confirmed =
+                                        await showTogetherConfirmation(
+                                          context,
+                                          title: 'Delete commitment?',
+                                          description: 'This commitment will be removed from your schedule.',
+                                          safeLabel: 'Keep commitment',
+                                          confirmLabel: 'Delete',
+                                          destructive: true,
+                                          confirmActionKey: const ValueKey(
+                                            'commitment-confirm-delete',
                                           ),
-                                        )
-                                        .deleteCommitment(item.id);
+                                        );
+                                    if (confirmed == true && context.mounted) {
+                                      await ref
+                                          .read(
+                                            schedulingCommandsProvider(
+                                              application,
+                                            ),
+                                          )
+                                          .deleteCommitment(item.id);
+                                    }
                                   }
                                 },
                                 itemBuilder: (_) => const [
@@ -1039,18 +1173,25 @@ final class _AvailabilityRecordsPage extends ConsumerWidget {
   }
 }
 
+typedef _KnownCommitmentDraft = ({
+  DateTime date,
+  TimeOfDay start,
+  TimeOfDay end,
+  String timeZoneId,
+});
+
 final class _KnownCommitmentEditor extends StatefulWidget {
   const _KnownCommitmentEditor({
-    required this.date,
-    required this.start,
-    required this.end,
+    required this.initialDate,
+    required this.initialStart,
+    required this.initialEnd,
     required this.initialTimezone,
     required this.isEditing,
   });
 
-  final DateTime date;
-  final TimeOfDay start;
-  final TimeOfDay end;
+  final DateTime initialDate;
+  final TimeOfDay initialStart;
+  final TimeOfDay initialEnd;
   final String initialTimezone;
   final bool isEditing;
 
@@ -1062,6 +1203,71 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
   late final TextEditingController _timezone = TextEditingController(
     text: widget.initialTimezone,
   );
+  late DateTime _date = widget.initialDate;
+  late TimeOfDay _start = widget.initialStart;
+  late TimeOfDay _end = widget.initialEnd;
+  bool _dirty = false;
+  bool _saving = false;
+
+  Future<void> _chooseDate() async {
+    final selected = await showTogetherDatePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      initialDate: _date,
+      purposeLabel: 'Commitment date',
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _date = selected;
+        _dirty = true;
+      });
+    }
+  }
+
+  Future<void> _chooseTime({required bool start}) async {
+    final selected = await showTogetherTimePicker(
+      context: context,
+      initialTime: start ? _start : _end,
+      title: start ? 'Commitment start' : 'Commitment end',
+      initialPrecision: TogetherTimePrecision.exact,
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        if (start) {
+          _start = selected;
+        } else {
+          _end = selected;
+        }
+        _dirty = true;
+      });
+    }
+  }
+
+  Future<void> _requestClose() async {
+    if (_saving) return;
+    if (_dirty) {
+      final discard = await showTogetherConfirmation(
+        context,
+        title: 'Discard changes?',
+        description: 'Unsaved changes will be lost.',
+        safeLabel: 'Keep editing',
+        confirmLabel: 'Discard',
+      );
+      if (discard != true) return;
+    }
+    if (mounted) Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  void _save() {
+    final zone = _timezone.text.trim();
+    if (zone.isEmpty || _start == _end) return;
+    setState(() => _saving = true);
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).pop((date: _date, start: _start, end: _end, timeZoneId: zone));
+  }
 
   @override
   void dispose() {
@@ -1070,41 +1276,153 @@ final class _KnownCommitmentEditorState extends State<_KnownCommitmentEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          widget.isEditing ? 'Edit commitment' : 'Known commitment',
-          style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final valid = _timezone.text.trim().isNotEmpty && _start != _end;
+    Widget pickerField(String label, String value, VoidCallback onTap) =>
+        TogetherDateField(
+          label: label,
+          value: value,
+          placeholder: 'Choose $label',
+          onPressed: onTap,
+          required: true,
+        );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestClose());
+      },
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: (media.size.height - media.viewInsets.bottom - 24)
+                  .clamp(240, media.size.height),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 16),
+                  child: Text(
+                    widget.isEditing ? 'Edit commitment' : 'Add commitment',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      24,
+                      0,
+                      24,
+                      16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        pickerField(
+                          'Date',
+                          context.formatCalendarDate(_date),
+                          _chooseDate,
+                        ),
+                        const SizedBox(height: 12),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final sideBySide =
+                                constraints.maxWidth >= 360 &&
+                                media.textScaler.scale(14) < 19;
+                            final startField = pickerField(
+                              'Starts',
+                              _start.format(context),
+                              () => _chooseTime(start: true),
+                            );
+                            final endField = pickerField(
+                              'Ends',
+                              _end.format(context),
+                              () => _chooseTime(start: false),
+                            );
+                            return sideBySide
+                                ? Row(
+                                    children: [
+                                      Expanded(child: startField),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: endField),
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      startField,
+                                      const SizedBox(height: 12),
+                                      endField,
+                                    ],
+                                  );
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _timezone,
+                          onChanged: (_) => setState(() => _dirty = true),
+                          decoration: const InputDecoration(
+                            labelText: 'Timezone',
+                            hintText: 'Enter the supplied timezone, such as Asia/Tehran',
+                          ),
+                        ),
+                        if (_start == _end)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text(
+                              'Start and end times must be different.',
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TogetherButton(
+                          label: 'Cancel',
+                          variant: TogetherButtonVariant.tertiary,
+                          onPressed: _requestClose,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TogetherButton(
+                          label: widget.isEditing
+                              ? 'Save changes'
+                              : 'Save commitment',
+                          onPressed: valid ? _save : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Confirm ${context.formatCalendarDate(widget.date)} · ${widget.start.format(context)}–${widget.end.format(context)}',
-        ),
-        TextField(
-          controller: _timezone,
-          decoration: const InputDecoration(labelText: 'Timezone identifier'),
-        ),
-        const SizedBox(height: 16),
-        TogetherButton(
-          label: widget.isEditing ? 'Update commitment' : 'Save commitment',
-          onPressed: () => Navigator.of(
-            context,
-            rootNavigator: true,
-          ).pop(_timezone.text.trim()),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 final class _WorkingHoursEditor extends StatefulWidget {
-  const _WorkingHoursEditor({required this.subject, this.initialRule});
+  const _WorkingHoursEditor({
+    required this.subject,
+    required this.initialTimezone,
+    this.initialRule,
+  });
 
   final AvailabilitySubject subject;
+  final String initialTimezone;
   final AvailabilityRule? initialRule;
 
   @override
@@ -1113,7 +1431,7 @@ final class _WorkingHoursEditor extends StatefulWidget {
 
 final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
   late final TextEditingController _timezone = TextEditingController(
-    text: widget.initialRule?.timeZoneId.value ?? '',
+    text: widget.initialRule?.timeZoneId.value ?? widget.initialTimezone,
   );
   late final Set<int> _days = widget.initialRule == null
       ? {
@@ -1152,7 +1470,11 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
         : 'Shared working hours';
     final hasValidTimezone = _timezone.text.trim().isNotEmpty;
     final canSave = _days.isNotEmpty && _start != _end && hasValidTimezone;
-    final weekdayLabels = MaterialLocalizations.of(context).narrowWeekdays;
+    final locale = Localizations.localeOf(context).toString();
+    final weekdayLabels = [
+      for (var day = 1; day <= 7; day++)
+        DateFormat.E(locale).format(DateTime(2026, 1, day + 4)),
+    ];
     final content = LayoutBuilder(
       builder: (context, constraints) {
         final sideBySide =
@@ -1195,20 +1517,73 @@ final class _WorkingHoursEditorState extends State<_WorkingHoursEditor> {
             const SizedBox(height: TogetherSpacing.x16),
             Text('Days', style: theme.textTheme.labelLarge),
             const SizedBox(height: TogetherSpacing.x8),
-            Wrap(
-              spacing: TogetherSpacing.x4,
-              runSpacing: TogetherSpacing.x4,
-              children: [
-                for (var day = 1; day <= 7; day++)
-                  FilterChip(
-                    key: ValueKey('working-hours-weekday-$day'),
-                    label: Text(weekdayLabels[day % 7]),
-                    selected: _days.contains(day),
-                    onSelected: (selected) => setState(() {
-                      selected ? _days.add(day) : _days.remove(day);
-                    }),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 336 ? 7 : 4;
+                return Wrap(
+                  spacing: columns == 7 ? 0 : TogetherSpacing.x4,
+                  runSpacing: TogetherSpacing.x4,
+                  children: [
+                    for (var day = 1; day <= 7; day++)
+                      Semantics(
+                        button: true,
+                        toggled: _days.contains(day),
+                        label: weekdayLabels[day - 1],
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            TogetherRadius.medium,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            key: ValueKey('working-hours-weekday-$day'),
+                            onTap: () => setState(() {
+                              _days.contains(day)
+                                  ? _days.remove(day)
+                                  : _days.add(day);
+                            }),
+                            borderRadius: BorderRadius.circular(
+                              TogetherRadius.medium,
+                            ),
+                            overlayColor: TogetherInteractionFeedback.overlay(
+                              context,
+                            ),
+                            child: Container(
+                              width: columns == 7
+                                  ? constraints.maxWidth / 7
+                                  : 48,
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _days.contains(day)
+                                    ? TogetherColors.sage
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(
+                                  TogetherRadius.medium,
+                                ),
+                              ),
+                              child: Text(
+                                weekdayLabels[day - 1],
+                                maxLines: 1,
+                                softWrap: false,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: _days.contains(day)
+                                          ? TogetherColors.ink
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: TogetherSpacing.x16),
             if (sideBySide)
@@ -1340,37 +1715,41 @@ final class PublicHolidaysPage extends StatelessWidget {
           ),
           const SizedBox(height: TogetherSpacing.x8),
           Text(
-            'Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)',
+            'Iran · Available through ${context.formatCalendarDate(DateTime.utc(2027, 3, 20), style: CalendarDateFormatStyle.long)}',
             style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: TogetherSpacing.x16),
-          TogetherCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: Theme.of(context)
-                      .extension<TogetherPalette>()!
-                      .information,
-                ),
-                const SizedBox(width: TogetherSpacing.x12),
-                const Expanded(
-                  child: Text(
-                    'Official holiday dates do not indicate personal or partner availability. Nearby weekends are not counted as official holidays.',
-                  ),
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: TogetherSpacing.x16),
           _IranHolidayList(clock: clock),
           const SizedBox(height: TogetherSpacing.x16),
-          const Text(
-            'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage is limited to 1405; later emergency closures and future years are not included.',
-          ),
+          _HolidayDatesDisclosure(),
         ],
       ),
+    ),
+  );
+}
+
+final class _HolidayDatesDisclosure extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => TogetherCard(
+    padding: EdgeInsets.zero,
+    child: ExpansionTile(
+      key: const ValueKey('holiday-about-dates'),
+      leading: Icon(
+        Icons.info_outline_rounded,
+        color: Theme.of(context).extension<TogetherPalette>()!.information,
+      ),
+      title: const Text('About holiday dates'),
+      childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        Text(
+          'Public holidays do not establish personal or partner availability. Nearby weekends are not automatically official holidays.',
+        ),
+        SizedBox(height: TogetherSpacing.x12),
+        Text(
+          'Source: University of Tehran Calendar Center 1405, transcribed under CC0-1.0 by persian-calendar/events. Coverage: 21 March 2026–20 March 2027. Unsupported years and later emergency closures are not included.',
+        ),
+      ],
     ),
   );
 }

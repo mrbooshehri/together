@@ -303,7 +303,13 @@ void main() {
     );
     await tester.tap(find.text('Open five-minute time'));
     await tester.pumpAndSettle();
-    expect(find.text('09:32'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+          .controller!
+          .text,
+      '32',
+    );
     expect(find.text('Exact'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -602,7 +608,20 @@ void main() {
     );
     await tester.tap(find.text('PM'));
     await tester.pumpAndSettle();
-    expect(find.text('9:32 PM'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-hour')))
+          .controller!
+          .text,
+      '9',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+          .controller!
+          .text,
+      '32',
+    );
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(result, const TimeOfDay(hour: 21, minute: 32));
@@ -638,11 +657,30 @@ void main() {
       expect(find.text('Exact'), findsOneWidget);
       expect(find.text('AM'), findsNothing);
       expect(find.text('PM'), findsNothing);
-      expect(find.text('09:32'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('exact-time-hour')))
+            .controller!
+            .text,
+        '9',
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+            .controller!
+            .text,
+        '32',
+      );
       await tester.tap(find.text('5 min'));
       await tester.pumpAndSettle();
       expect(find.textContaining('not on a 5-minute step'), findsOneWidget);
-      expect(find.text('09:32'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+            .controller!
+            .text,
+        '32',
+      );
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(result, isNull);
@@ -783,7 +821,7 @@ void main() {
   testWidgets('date-time fields share geometry and clear keeps width stable', (
     tester,
   ) async {
-    DateTime? value;
+    DateTime? value = DateTime.now();
     await tester.pumpWidget(
       MaterialApp(
         theme: TogetherTheme.light(),
@@ -807,18 +845,18 @@ void main() {
       ),
     );
     final field = find.byKey(const ValueKey('together-date-time-control-Date'));
-    final emptySize = tester.getSize(field);
-    expect(emptySize.height, greaterThanOrEqualTo(56));
-    await tester.tap(find.text('Choose date'));
+    final initialSize = tester.getSize(field);
+    expect(initialSize.height, greaterThanOrEqualTo(56));
+    await tester.tap(field);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Today'));
-    await tester.tap(find.text('Select'));
+    expect(find.byTooltip('Today'), findsNothing);
+    expect(tester.getSize(field).width, initialSize.width);
+    expect(tester.getSize(field).height, initialSize.height);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(field).width, emptySize.width);
-    expect(tester.getSize(field).height, emptySize.height);
     await tester.tap(find.byTooltip('Clear date'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(field).width, emptySize.width);
+    expect(tester.getSize(field).width, initialSize.width);
     expect(tester.takeException(), isNull);
   });
 
@@ -999,10 +1037,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('26').last, findsOneWidget);
+    expect(
+      today,
+      findsNothing,
+      reason: 'Today hides after draft synchronization',
+    );
     expect(selected, isNull, reason: 'Today changes only the picker draft');
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(selected, DateTime(2026, 12, 26));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker hides Today when the current day is selected', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showTogetherDatePicker(
+                context: context,
+                initialDate: DateTime(2026, 12, 26),
+                firstDate: DateTime(2026, 1, 1),
+                lastDate: DateTime(2027, 12, 31),
+                currentDate: DateTime(2026, 12, 26),
+              ),
+              child: const Text('Open current-day picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open current-day picker'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('date-picker-current-period-button')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('calendar-month-navigation-pill')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -1011,6 +1089,7 @@ void main() {
   ) async {
     TimeOfDay? wheelResult;
     TimeOfDay? exactResult;
+    var exactInitial = const TimeOfDay(hour: 0, minute: 0);
     await tester.pumpWidget(
       MaterialApp(
         theme: TogetherTheme.light(),
@@ -1033,7 +1112,7 @@ void main() {
                   onPressed: () async {
                     exactResult = await showTogetherTimePicker(
                       context: context,
-                      initialTime: exactResult ?? TimeOfDay(hour: 0, minute: 0),
+                      initialTime: exactInitial,
                       formatPreference: TogetherTimeFormatPreference.twelveHour,
                       initialPrecision: TogetherTimePrecision.exact,
                     );
@@ -1059,17 +1138,18 @@ void main() {
 
     await tester.tap(find.text('Open midnight and noon'));
     await tester.pumpAndSettle();
-    expect(find.text('12:00 AM'), findsOneWidget);
     await tester.tap(find.text('PM'));
     await tester.pumpAndSettle();
-    expect(find.text('12:00 PM'), findsOneWidget);
-    await tester.tap(find.text('AM'));
-    await tester.pumpAndSettle();
-    expect(find.text('12:00 AM'), findsOneWidget);
-    await tester.tap(find.text('PM'));
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(exactResult, const TimeOfDay(hour: 12, minute: 0));
+
+    exactInitial = const TimeOfDay(hour: 0, minute: 0);
+    await tester.tap(find.text('Open midnight and noon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(exactResult, const TimeOfDay(hour: 0, minute: 0));
     expect(tester.takeException(), isNull);
   });
 

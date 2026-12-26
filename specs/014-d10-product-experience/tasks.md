@@ -299,14 +299,23 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 
 ## D10 integrated UI/UX refinement — 2026-12-26
 
-- [x] T219 [D10] Standardize all calendar-date and time-selection entry points on the shared picker components; keep Today visible in date sheets, update draft only, retain civil-date bounds, and preserve non-five-minute time precision across mode switching.
+- [x] T219 [D10] Standardize all calendar-date and time-selection entry points on the shared picker components; show picker Today only when draft date differs from today or displayed period differs, update draft only, retain civil-date bounds, and preserve non-five-minute time precision across mode switching. This supersedes the earlier always-visible Today instruction.
 - [x] T220 [D10] Project Public holidays as current/upcoming local-civil periods only; keep dataset/coverage qualifications once, group distinct holiday names within independent monthly disclosures, and preserve original source records.
 - [x] T221 [D10] Align Availability overview cards and adjustments; use one subject-aware working-hours editor with explicit timezone ownership, keyboard-safe controls and shared time fields; retain consent, validation, and schedule owners.
 - [x] T222 [D10] Present effective latest Recorded Actions as a local-date journal with grouped date/time details, expandable correction history and preserved correction/deletion contracts.
 - [x] T223 [D10] Refine Planning and Personal Goals hierarchy, Plan/Goal records and details, simple-plan dedicated-page creation, and Special Plan grouped destinations without changing lifecycle, progress, task, budget or canonical ownership rules.
 - [x] T224 [D10] Remove the duplicate Schedule Calendar-settings destination while retaining Occasions, Reminders and Availability; preserve Settings as the canonical standalone Calendar-settings entry.
-- [x] T225 [D10] Run focused regression suites and complete host regression (**1,057 passed / 0 failed**), Flutter analysis (clean), maintained-source formatting (**277 files / 0 changes**) and `git diff --check` (clean); build normal Together debug APK successfully.
+- [x] T225 [D10] Complete current-source focused and full regressions (**1,058 passed / 0 failed**), Flutter analysis (clean), maintained-source formatting (**277 files / 0 changes**), `git diff --check` (clean), normal Together debug build (success) and safe partial installed-app route/hierarchy checks. R03 fuzzy timezone search remains blocked until its offline data/license dependency is resolved.
 - [ ] T226 [D10.7] Complete safe installed-app route interaction, Cycle sensitive runtime-state and TalkBack acceptance. Current package was hot-restarted; route-by-route emulator interaction and installed pixel acceptance were not established in this batch. Keep owner visual acceptance pending; preserve `FLAG_SECURE`.
+
+## D10 owner visual correction pass R01–R18
+
+- [x] T227 [D10] Implement conditional picker Today behavior and the shared time-picker presentation while preserving draft-only confirmation, bounds, exact precision and call-site semantics (R01–R02).
+- [x] T228 [D10] Align localized equal-width weekday controls, schedule subject ownership, and one-sheet known-commitment drafts; retain existing timezone IDs and verified device-zone prefill. Record offline fuzzy timezone search as a precise R03 blocker; no partial location index or network lookup (R03, R06).
+- [x] T229 [D10] Refine forward-looking holiday disclosure/projection, date-led unavailable/commitment records, and explicit delete confirmations across the affected schedule owners (R04–R08).
+- [x] T230 [D10] Add direct one-time action logging with optional explicit Activity Library save; preserve canonical action/history/Insights/goal semantics and production persistence gates (R09).
+- [x] T231 [D10] Stabilize action history/detail/correction hierarchy and align Plan/Goal collections, dedicated Plan creation, shared Plan details, preparation progress, goal editor and goal detail with existing domain owners (R10–R18).
+- [x] T232 [D10] Finish current full regression, analysis, formatting, debug build and safe partial runtime evidence; keep owner visual acceptance and D10.7 integrated/Cycle/TalkBack requirements open; keep production persistence and normal notification delivery gates closed. R03 fuzzy timezone search remains explicitly blocked.
 
 
 ## D10.6.I5 — Today Dashboard and Typography Foundation

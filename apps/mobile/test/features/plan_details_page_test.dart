@@ -325,6 +325,17 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('special-plan-inspiration')),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('special-plan-inspiration')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('special-plan-inspiration')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Link inspiration'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Link inspiration'));
@@ -414,14 +425,16 @@ void main() {
       find.byKey(const ValueKey('special-plan-preparation-summary')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Total tasks'), findsOneWidget);
-    expect(find.text('Remaining'), findsOneWidget);
     expect(find.textContaining('1 of 4 tasks completed'), findsOneWidget);
+    expect(find.text('Remaining'), findsOneWidget);
+    expect(find.text('Task breakdown'), findsOneWidget);
+    expect(find.text('What you can do next'), findsOneWidget);
+    expect(find.text('Needs your attention'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('preparation-task-breakdown')));
+    await tester.pumpAndSettle();
     expect(find.text('Skipped'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
     expect(find.textContaining('25%'), findsOneWidget);
-    expect(find.text('What you can do next'), findsOneWidget);
-    expect(find.text('Needs your attention'), findsOneWidget);
     await tester.dragFrom(const Offset(400, 550), const Offset(0, -800));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Pack a blanket'));
@@ -461,8 +474,7 @@ void main() {
       find.byKey(const ValueKey('special-plan-preparation-summary')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No tasks to measure yet'), findsOneWidget);
-    expect(find.text('No required tasks'), findsOneWidget);
+    expect(find.text('No preparation tasks yet'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
   });
 
@@ -490,7 +502,7 @@ void main() {
       find.byKey(const ValueKey('special-plan-preparation-summary')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No tasks to measure yet'), findsOneWidget);
+    expect(find.text('No preparation tasks yet'), findsOneWidget);
 
     final taskId = UuidV4.parse('00000000-0000-4000-8000-000000000157');
     await application.scheduling.savePlanAggregate(
@@ -506,7 +518,8 @@ void main() {
       dependencies: const [],
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('0 of 1 tasks completed · 0%'), findsOneWidget);
+    expect(find.textContaining('0 of 1 tasks completed'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     expect(find.text('Prepare a small surprise'), findsOneWidget);
 
     await application.scheduling.completePlanStep(
@@ -515,10 +528,8 @@ void main() {
       at: now,
     );
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('1 of 1 tasks completed · 100%'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('1 of 1 tasks completed'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
     expect(find.text('No required tasks'), findsNothing);
   });
 

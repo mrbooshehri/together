@@ -14,6 +14,7 @@ import 'package:together/domain/value_types.dart';
 import 'package:together/features/insights/recorded_actions_page.dart';
 import 'package:together/features/insights/recorded_action_providers.dart';
 import 'package:together/features/insights/recorded_action_time_zone.dart';
+import 'package:together/features/care/care_activity_providers.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -66,6 +67,9 @@ void main() {
     overrides: [
       databasePersistenceGateProvider.overrideWithValue(false),
       demoSettingsProvider.overrideWithValue(const DemoSettings()),
+      careActivityDefinitionsProvider(application.care.activities).overrideWith(
+        (_) => Stream.value(application.care.activities.activities),
+      ),
       localTimeZoneIdProvider.overrideWith(
         (_) async => TimeZoneId.parse('Asia/Tehran'),
       ),
@@ -132,69 +136,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'Quick Log creates an activity in its canonical editor before recording',
-    (tester) async {
-      final application = ApplicationSessions.create(
-        clock: () => now,
-        demoSettings: const DemoSettings(),
-      );
-      await openCapture(tester, application);
-      expect(find.text('No activities available'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('quick-log-create-activity')));
-      await tester.pumpAndSettle();
-      final name = find.byKey(const ValueKey('activity-name-field'));
-      await tester.enterText(name, 'A calm walk together');
-      await tester.tap(find.text('Save activity'));
-      await tester.pumpAndSettle();
-
-      expect(application.care.activities.activities, hasLength(1));
-      expect(find.text('A calm walk together'), findsOneWidget);
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(application.recordedActions.history, isNull);
-
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('action-notes')),
-        240,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('action-notes')),
-        'We chose this ourselves.',
-      );
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('save-action')),
-        240,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byKey(const ValueKey('save-action')));
-      await tester.pumpAndSettle();
-
-      expect(application.recordedActions.history, isNotNull);
-      expect(
-        application
-            .recordedActions
-            .history!
-            .effectiveActions
-            .single
-            .snapshot
-            .activityName,
-        'A calm walk together',
-      );
-      expect(
-        application
-            .recordedActions
-            .history!
-            .effectiveActions
-            .single
-            .actionNotes,
-        'We chose this ourselves.',
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('cancelling Quick Log activity creation returns to recording', (
+  testWidgets('one-time action records without creating a library activity', (
     tester,
   ) async {
     final application = ApplicationSessions.create(
@@ -202,13 +144,73 @@ void main() {
       demoSettings: const DemoSettings(),
     );
     await openCapture(tester, application);
-    await tester.tap(find.byKey(const ValueKey('quick-log-create-activity')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel').last);
+    await tester.enterText(
+      find.byKey(const ValueKey('recorded-action-title')),
+      'A calm walk together',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('action-notes')),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('action-notes')),
+      'We chose this ourselves.',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('save-action')),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('save-action')));
     await tester.pumpAndSettle();
 
-    expect(find.text('No activities available'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(application.recordedActions.history, isNotNull);
+    expect(
+      application
+          .recordedActions
+          .history!
+          .effectiveActions
+          .single
+          .snapshot
+          .activityName,
+      'A calm walk together',
+    );
+    expect(
+      application
+          .recordedActions
+          .history!
+          .effectiveActions
+          .single
+          .activityDefinitionId,
+      isNull,
+    );
+    expect(application.care.activities.activities, isEmpty);
+    expect(
+      application.recordedActions.history!.effectiveActions.single.actionNotes,
+      'We chose this ourselves.',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling a direct action leaves library and history empty', (
+    tester,
+  ) async {
+    final application = ApplicationSessions.create(
+      clock: () => now,
+      demoSettings: const DemoSettings(),
+    );
+    await openCapture(tester, application);
+    await tester.enterText(
+      find.byKey(const ValueKey('recorded-action-title')),
+      'Draft action',
+    );
+    await tester.tap(find.byKey(const ValueKey('cancel-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('discard-action')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     expect(application.care.activities.activities, isEmpty);
     expect(application.recordedActions.history, isNull);
     expect(tester.takeException(), isNull);
@@ -260,7 +262,7 @@ void main() {
         repository: () => throw StateError('synthetic repository failure'),
       ),
     );
-    await tester.tap(find.text('Choose an activity'));
+    await tester.tap(find.byKey(const ValueKey('recorded-action-activity')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Prepare a warm drink').last);
     await tester.pumpAndSettle();
@@ -305,7 +307,7 @@ void main() {
 
       expect(find.text('Log an action'), findsOneWidget);
       expect(find.text('No activities available'), findsNothing);
-      await tester.tap(find.text('Choose an activity'));
+      await tester.tap(find.byKey(const ValueKey('recorded-action-activity')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Prepare a warm drink').last);
       await tester.pumpAndSettle();

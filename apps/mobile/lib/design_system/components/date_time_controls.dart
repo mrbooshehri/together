@@ -454,6 +454,13 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final maxHeight = MediaQuery.sizeOf(context).height * .94;
+    final today = _today();
+    final todayIsSelected = _sameDay(_selected, today);
+    final todayIsDisplayed =
+        widget.dateSystem.yearOf(_month) == widget.dateSystem.yearOf(today) &&
+        widget.dateSystem.monthOf(_month) == widget.dateSystem.monthOf(today);
+    final showToday = !todayIsSelected || !todayIsDisplayed;
+    final canGoToToday = _canSelect(today);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
@@ -480,9 +487,11 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
-                      showTodayShortcut: true,
-                      todayLabel: widget.todayLabel,
-                      onToday: _canSelect(_today()) ? _goToToday : null,
+                      showTodayShortcut: showToday,
+                      todayLabel: canGoToToday
+                          ? widget.todayLabel
+                          : 'Today is outside the permitted date range',
+                      onToday: canGoToToday ? _goToToday : null,
                       dateSystem: widget.dateSystem,
                       selectedDate: _selected,
                       selectableDayPredicate: widget.selectableDayPredicate,
@@ -657,7 +666,7 @@ class _TogetherCalendarMonth extends StatelessWidget {
                 nextLabel: localizations.nextMonthTooltip,
                 showCurrentPeriodShortcut: showTodayShortcut,
                 currentPeriodLabel: todayLabel,
-                onCurrentPeriod: onToday,
+                onCurrentPeriod: showTodayShortcut ? onToday : null,
                 shortcutKeyPrefix: 'date-picker',
                 onPrevious: previous.isBefore(firstMonth)
                     ? null
@@ -1035,6 +1044,17 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
     final theme = Theme.of(context);
     final first = _day(widget.firstDate);
     final last = _day(widget.lastDate);
+    final today = _day(widget.currentDate ?? DateTime.now());
+    final draftDate = _choosingEnd ? _end : _start;
+    final todayIsDisplayed =
+        widget.dateSystem.yearOf(_month) == widget.dateSystem.yearOf(today) &&
+        widget.dateSystem.monthOf(_month) == widget.dateSystem.monthOf(today);
+    final showToday =
+        draftDate == null || !_sameDay(draftDate, today) || !todayIsDisplayed;
+    final todayIsSelectable =
+        !today.isBefore(first) &&
+        !today.isAfter(last) &&
+        (!_choosingEnd || _start == null || !today.isBefore(_start!));
     final validRange =
         _start != null &&
         _end != null &&
@@ -1083,17 +1103,11 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
-                      showTodayShortcut: true,
-                      todayLabel: 'Today',
-                      onToday: (() {
-                        final today = _day(
-                          widget.currentDate ?? DateTime.now(),
-                        );
-                        return today.isBefore(widget.firstDate) ||
-                                today.isAfter(widget.lastDate)
-                            ? null
-                            : _goToToday;
-                      })(),
+                      showTodayShortcut: showToday,
+                      todayLabel: todayIsSelectable
+                          ? 'Today'
+                          : 'Today is outside the permitted date range',
+                      onToday: todayIsSelectable ? _goToToday : null,
                       selectableDayPredicate: (date) =>
                           !_choosingEnd ||
                           _start == null ||
@@ -1636,15 +1650,6 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
                             ),
                         ],
                         const SizedBox(height: 8),
-                        Text(
-                          formatTogetherTime(
-                            context,
-                            _selected,
-                            widget.formatPreference,
-                          ),
-                          key: const ValueKey('time-selection-summary'),
-                          style: theme.textTheme.titleMedium,
-                        ),
                       ],
                     ),
                   ),
@@ -1744,11 +1749,14 @@ class _TogetherTimeWheel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textStyle = theme.textTheme.titleMedium;
+    final hourSelected = _wheelIndex(value.hour, use24Hour);
+    final minuteSelected = value.minute ~/ 5;
+    final periodSelected = value.period == DayPeriod.pm ? 1 : 0;
     Widget picker({
       required String label,
       required FixedExtentScrollController controller,
       required int count,
+      required int selectedIndex,
       required String Function(int) text,
       required ValueChanged<int> onSelected,
     }) => Semantics(
@@ -1761,14 +1769,30 @@ class _TogetherTimeWheel extends StatelessWidget {
         onSelectedItemChanged: onSelected,
         children: [
           for (var index = 0; index < count; index++)
-            Center(child: Text(text(index), style: textStyle)),
+            Center(
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 100),
+                curve: Curves.easeOut,
+                style: theme.textTheme.titleMedium!.copyWith(
+                  fontSize: index == selectedIndex ? 26 : 20,
+                  fontWeight: index == selectedIndex
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  color: theme.colorScheme.onSurface.withValues(
+                    alpha: index == selectedIndex ? 1 : 0.72,
+                  ),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                child: Text(text(index)),
+              ),
+            ),
         ],
       ),
     );
     final direction = Directionality.of(context);
     return SizedBox(
       key: const ValueKey('together-time-wheel'),
-      height: 190,
+      height: 220,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -1794,6 +1818,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                     label: 'Hour',
                     controller: hourController,
                     count: use24Hour ? 24 : 12,
+                    selectedIndex: hourSelected,
                     text: (i) => use24Hour
                         ? i.toString().padLeft(2, '0')
                         : (i + 1).toString(),
@@ -1806,6 +1831,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                     label: 'Minute',
                     controller: minuteController,
                     count: 12,
+                    selectedIndex: minuteSelected,
                     text: (i) => (i * 5).toString().padLeft(2, '0'),
                     onSelected: (i) => onChanged(minuteIndex: i),
                   ),
@@ -1816,6 +1842,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                       label: 'AM/PM',
                       controller: periodController,
                       count: 2,
+                      selectedIndex: periodSelected,
                       text: (i) => i == 0 ? 'AM' : 'PM',
                       onSelected: (i) => onChanged(periodIndex: i),
                     ),
@@ -1828,6 +1855,9 @@ class _TogetherTimeWheel extends StatelessWidget {
     );
   }
 }
+
+int _wheelIndex(int hour, bool use24Hour) =>
+    use24Hour ? hour : (hour % 12 == 0 ? 11 : (hour % 12) - 1);
 
 class _ExactTimeFields extends StatelessWidget {
   const _ExactTimeFields({
@@ -1850,63 +1880,88 @@ class _ExactTimeFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final width = (constraints.maxWidth - 12) / 2;
+      final compact =
+          constraints.maxWidth < 360 ||
+          MediaQuery.textScalerOf(context).scale(14) >= 19;
       Widget field(
         String label,
         TextEditingController controller,
         String key,
-      ) => SizedBox(
-        width: width,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
-            TextField(
-              key: ValueKey(key),
-              controller: controller,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.next,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(2),
-              ],
-              onChanged: (_) => onChanged(),
-              decoration: InputDecoration(
-                hintText: label == 'Hour' ? (use24Hour ? '09' : '9') : '32',
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+      ) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          TextField(
+            key: ValueKey(key),
+            controller: controller,
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(2),
+            ],
+            onChanged: (_) => onChanged(),
+            decoration: InputDecoration(
+              hintText: label == 'Hour' ? (use24Hour ? '09' : '9') : '32',
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+              constraints: const BoxConstraints(minHeight: 72),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                borderSide: BorderSide(
+                  color: TogetherColors.sage.withValues(alpha: .8),
+                  width: 2,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.end,
+      final numericFields = Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          field('Hour', hourController, 'exact-time-hour'),
-          field('Minute', minuteController, 'exact-time-minute'),
-          if (!use24Hour)
-            SizedBox(
-              width: constraints.maxWidth,
-              child: TogetherSegmentedControl<DayPeriod>(
-                semanticLabel: 'AM or PM',
-                segments: const [
-                  TogetherSegmentOption(value: DayPeriod.am, label: 'AM'),
-                  TogetherSegmentOption(value: DayPeriod.pm, label: 'PM'),
-                ],
-                selected: period,
-                onSelected: onPeriodChanged,
-                trackColor: const Color(0x33C5DECB),
-                selectedColor: TogetherColors.sage,
-                selectedForegroundColor: TogetherColors.ink,
-              ),
-            ),
+          Expanded(child: field('Hour', hourController, 'exact-time-hour')),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 8),
+            child: Text(':', style: Theme.of(context).textTheme.headlineMedium),
+          ),
+          Expanded(
+            child: field('Minute', minuteController, 'exact-time-minute'),
+          ),
+        ],
+      );
+      final periodControl = TogetherSegmentedControl<DayPeriod>(
+        semanticLabel: 'AM or PM',
+        segments: const [
+          TogetherSegmentOption(value: DayPeriod.am, label: 'AM'),
+          TogetherSegmentOption(value: DayPeriod.pm, label: 'PM'),
+        ],
+        selected: period,
+        onSelected: onPeriodChanged,
+        trackColor: const Color(0x33C5DECB),
+        selectedColor: TogetherColors.sage,
+        selectedForegroundColor: TogetherColors.ink,
+      );
+      if (use24Hour) return numericFields;
+      if (compact) {
+        return Column(
+          children: [numericFields, const SizedBox(height: 8), periodControl],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: numericFields),
+          const SizedBox(width: 12),
+          SizedBox(width: 80, child: periodControl),
         ],
       );
     },

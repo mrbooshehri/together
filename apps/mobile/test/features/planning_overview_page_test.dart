@@ -266,7 +266,7 @@ void main() {
       const Offset(0, -2000),
     );
     await tester.pumpAndSettle();
-    expect(find.text('One thing at a time.'), findsOneWidget);
+    expect(find.text('One thing at a time.'), findsNothing);
     expect(find.byKey(const ValueKey('special-plan-save')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -346,8 +346,6 @@ void main() {
       find.byKey(const PageStorageKey<String>('special-plan-editor')),
       const Offset(0, -500),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('special-plan-date-toggle')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('special-plan-date')));
     await tester.pumpAndSettle();
@@ -482,7 +480,7 @@ void main() {
     await tester.tap(find.text('A little walk'));
     await tester.pumpAndSettle();
     expect(find.text('A little walk'), findsOneWidget);
-    expect(find.text('Preparation checklist'), findsOneWidget);
+    expect(find.text('Preparation'), findsOneWidget);
     expect(find.text('Synthetic planning step'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -937,8 +935,6 @@ void main() {
     );
     tester.testTextInput.hide();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('simple-plan-date-toggle')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('simple-plan-date')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('12').last);
@@ -980,8 +976,6 @@ void main() {
       'A timed plan',
     );
     tester.testTextInput.hide();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('simple-plan-date-toggle')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('simple-plan-date')));
     await tester.pumpAndSettle();

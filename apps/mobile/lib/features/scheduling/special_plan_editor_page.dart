@@ -168,69 +168,26 @@ final class _SpecialPlanEditorPageState
                           'The date is managed by its linked occasion.',
                         )
                       else ...[
-                        SwitchListTile.adaptive(
-                          key: const ValueKey('special-plan-date-toggle'),
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Add a target date'),
-                          value: _dateEnabled,
-                          onChanged: _saving ? null : _toggleDate,
-                        ),
-                        if (_dateEnabled) ...[
-                          TogetherDateField(
-                            key: const ValueKey('special-plan-date'),
-                            label: 'Target date',
-                            value: _date == null
-                                ? null
-                                : context.formatCalendarDate(
-                                    DateTime(
-                                      _date!.year,
-                                      _date!.month,
-                                      _date!.day,
-                                    ),
-                                    style: CalendarDateFormatStyle.long,
+                        TogetherDateField(
+                          key: const ValueKey('special-plan-date'),
+                          label: 'Target date',
+                          value: !_dateEnabled || _date == null
+                              ? 'Not decided'
+                              : context.formatCalendarDate(
+                                  DateTime(
+                                    _date!.year,
+                                    _date!.month,
+                                    _date!.day,
                                   ),
-                            placeholder: 'Choose a date',
-                            error: _dateError,
-                            onPressed: _saving ? null : _chooseDate,
-                          ),
-                          const SizedBox(height: TogetherSpacing.x16),
-                        ],
+                                  style: CalendarDateFormatStyle.long,
+                                ),
+                          placeholder: 'Not decided',
+                          error: _dateError,
+                          onPressed: _saving ? null : _chooseDate,
+                          onClear: () => _toggleDate(false),
+                        ),
+                        const SizedBox(height: TogetherSpacing.x16),
                       ],
-                      Container(
-                        padding: const EdgeInsets.all(TogetherSpacing.card),
-                        decoration: BoxDecoration(
-                          color: TogetherColors.cream.withValues(
-                            alpha: theme.brightness == Brightness.dark
-                                ? 0.22
-                                : 0.5,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            TogetherRadius.large,
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.spa_outlined),
-                            const SizedBox(width: TogetherSpacing.x12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'One thing at a time.',
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: TogetherSpacing.x4),
-                                  const Text(
-                                    'Start with the moment. You can add preparation details when you are ready.',
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       if (_saveError != null) ...[
                         const SizedBox(height: TogetherSpacing.x16),
                         Semantics(
@@ -382,6 +339,7 @@ final class _SpecialPlanEditorPageState
     );
     if (selected == null || !mounted) return;
     setState(() {
+      _dateEnabled = true;
       _date = LocalDate(selected.year, selected.month, selected.day);
       _dateError = null;
       _dirty = true;

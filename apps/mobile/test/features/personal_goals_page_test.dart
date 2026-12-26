@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Target actions per week'), findsOneWidget);
     expect(
       find.text('How many actions would you like to record each week?'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       tester.getTopLeft(find.text('Reporting period')).dy,
@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Target actions per month'), findsOneWidget);
     expect(
       find.text('How many actions would you like to record each month?'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       tester
@@ -285,9 +285,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('goal-mark-complete')));
     await tester.pumpAndSettle();
     expect(application.goals.goals.single.completionMetadata, isNotNull);
-    await _scrollTo(
-      tester,
+    await tester.drag(find.byType(ListView).last, const Offset(0, 1200));
+    await tester.pumpAndSettle();
+    expect(
       find.byKey(const ValueKey('goal-secondary-actions')),
+      findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('goal-secondary-actions')));
     await tester.pumpAndSettle();
@@ -335,7 +337,7 @@ void main() {
     application.recordedActions.append(original);
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 2 actions'), findsOneWidget);
+    expect(find.textContaining('1 of 2 actions'), findsOneWidget);
 
     final correction = original.corrected(
       id: _id(8),
@@ -354,11 +356,11 @@ void main() {
     );
     application.recordedActions.append(correction);
     await tester.pumpAndSettle();
-    expect(find.text('0 of 2 actions'), findsOneWidget);
+    expect(find.textContaining('0 of 2 actions'), findsOneWidget);
 
     application.recordedActions.deleteCorrectionChain(original.id);
     await tester.pumpAndSettle();
-    expect(find.text('0 of 2 actions'), findsOneWidget);
+    expect(find.textContaining('0 of 2 actions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

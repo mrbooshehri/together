@@ -1,5 +1,12 @@
 # Together development progress
 
+## Current checkpoint — D10 owner visual correction pass R01–R18 — 2026-12-26
+
+Implemented the approved shared date/time, Availability, Public holidays, action history, Planning and Goals corrections. R01–R02 and R04–R18 have focused feature-path host coverage; R03 implements equal weekday geometry and safe timezone ownership/device-zone prefill, but fuzzy offline timezone search remains blocked on a reviewed full licensed location/alias source or dependency. One duplicate “What you can do next” section found by the full suite was removed; tests now enter inspiration through its Plan details destination.
+
+**Verification:** full Flutter suite **1,058 passed / 0 failed**; `flutter analyze --no-pub` clean; maintained-source `dart format --output=none --set-exit-if-changed lib test` checked **277 files / 0 changed**; `git diff --check` clean; normal together debug APK built. Managed hot reload succeeded. Safe ADB taps and accessibility hierarchy checked Calendar Year → Month, Planning → Goals, Care Overview, Insights period and return to Today; the package remains installed and its Android window is still secure. This is partial route/hierarchy evidence, not full R01–R18 integrated runtime or installed pixel evidence. No owner records, preferences or permissions were intentionally changed. `FLAG_SECURE` remains enabled. R03 fuzzy lookup, D10.7 Cycle states/TalkBack/integrated acceptance and owner visual acceptance remain open; production gates stayed closed; D11 was not started.
+
+## Previous checkpoint — D10 integrated UI/UX refinement — 2026-12-26
 ## Current checkpoint — D10 integrated UI/UX refinement — 2026-12-26
 
 This batch extends the accepted D10 design system across date/time sheets, Public holidays, Availability, action history, Planning and Personal Goals. Date picker callers use the shared active-calendar picker with persistent Today navigation and draft-only selection. Public holiday months show only current/future portions of the existing licensed periods; Availability uses matching subject-aware schedule cards and one shared working-hours editor; partner timezone remains explicitly supplied. Action history presents effective latest versions by local date. Plans and Goals retain canonical ownership; plan create/detail and goal detail surfaces use the approved hierarchy, while special-plan destinations remain available in one grouped section. Calendar settings has one standalone Settings route; Schedule keeps Occasions, Reminders and Availability.

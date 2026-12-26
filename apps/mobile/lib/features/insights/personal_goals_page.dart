@@ -309,7 +309,7 @@ class _GoalCard extends StatelessWidget {
           const SizedBox(height: TogetherSpacing.x8),
           const SizedBox(height: TogetherSpacing.x4),
           Text(
-            '${_categoryLabel(goal.category)} · $period · ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}${isPaused
+            '${_categoryLabel(goal.category)} · $period${isPaused
                 ? ' · Paused'
                 : isComplete
                 ? ' · Completed'
@@ -355,8 +355,8 @@ class _GoalCard extends StatelessWidget {
               const SizedBox(height: TogetherSpacing.x8),
               Text(
                 count >= goal.targetCount
-                    ? '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · Target reached'
-                    : '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}',
+                    ? '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · ${((progress.ratio ?? 0) * 100).round()}%'
+                    : '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · ${((progress.ratio ?? 0) * 100).round()}%',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -412,7 +412,40 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
             bottomPadding,
           ),
           children: [
-            TogetherSecondaryPageHeader(onBack: onBack, onProfile: onProfile),
+            TogetherSecondaryPageHeader(
+              onBack: onBack,
+              trailing: goal == null
+                  ? null
+                  : PopupMenuButton<String>(
+                      key: const ValueKey('goal-secondary-actions'),
+                      tooltip: 'Goal options',
+                      onSelected: (value) {
+                        if (value == 'pause') {
+                          _togglePaused(context, ref, goal);
+                        }
+                        if (value == 'delete') {
+                          _confirmDelete(context, ref, goal);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (goal.completionMetadata == null)
+                          PopupMenuItem(
+                            key: const ValueKey('goal-toggle-paused'),
+                            value: 'pause',
+                            child: Text(
+                              goal.status == PersonalGoalStatus.paused
+                                  ? 'Resume goal'
+                                  : 'Pause goal',
+                            ),
+                          ),
+                        const PopupMenuItem(
+                          key: ValueKey('goal-delete'),
+                          value: 'delete',
+                          child: Text('Delete goal'),
+                        ),
+                      ],
+                    ),
+            ),
             const SizedBox(height: TogetherSpacing.x24),
             if (state.isLoading && goal == null)
               const TogetherLoadingState(label: 'Loading goal')
@@ -445,13 +478,6 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
               ),
               const SizedBox(height: TogetherSpacing.x16),
               TogetherButton(
-                key: const ValueKey('goal-edit'),
-                label: 'Edit goal',
-                leading: Icons.edit_outlined,
-                variant: TogetherButtonVariant.text,
-                onPressed: () => onEdit(goal),
-              ),
-              TogetherButton(
                 key: ValueKey(
                   goal.completionMetadata == null
                       ? 'goal-mark-complete'
@@ -466,35 +492,12 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 variant: TogetherButtonVariant.primary,
                 onPressed: () => _setCompletion(context, ref, goal),
               ),
-              PopupMenuButton<String>(
-                key: const ValueKey('goal-secondary-actions'),
-                tooltip: 'Goal options',
-                onSelected: (value) {
-                  if (value == 'pause') _togglePaused(context, ref, goal);
-                  if (value == 'delete') _confirmDelete(context, ref, goal);
-                },
-                itemBuilder: (context) => [
-                  if (goal.completionMetadata == null)
-                    PopupMenuItem(
-                      key: const ValueKey('goal-toggle-paused'),
-                      value: 'pause',
-                      child: Text(
-                        goal.status == PersonalGoalStatus.paused
-                            ? 'Resume goal'
-                            : 'Pause goal',
-                      ),
-                    ),
-                  const PopupMenuItem(
-                    key: ValueKey('goal-delete'),
-                    value: 'delete',
-                    child: Text('Delete goal'),
-                  ),
-                ],
-                child: const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.more_horiz_rounded),
-                  title: Text('More goal actions'),
-                ),
+              TogetherButton(
+                key: const ValueKey('goal-edit'),
+                label: 'Edit goal',
+                leading: Icons.edit_outlined,
+                variant: TogetherButtonVariant.text,
+                onPressed: () => onEdit(goal),
               ),
             ],
           ],
@@ -532,7 +535,12 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Progress', style: theme.textTheme.titleLarge),
+              Text(
+                goal.frequency == InsightsGoalFrequency.weekly
+                    ? 'This week'
+                    : 'This month',
+                style: theme.textTheme.titleLarge,
+              ),
               const SizedBox(height: TogetherSpacing.x12),
               if (goal.status == PersonalGoalStatus.paused)
                 const Text('Progress is paused.')
@@ -551,6 +559,18 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
               else if (historyFailed || actionCount == null)
                 const Text('Progress cannot currently be measured.')
               else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$actionCount of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    Text('${((progress.ratio ?? 0) * 100).round()}%'),
+                  ],
+                ),
+                const SizedBox(height: TogetherSpacing.x8),
                 Semantics(
                   label: 'Goal progress',
                   value: '$actionCount of ${goal.targetCount} recorded actions',
@@ -832,6 +852,16 @@ class _PersonalGoalFormSheetState
 
   void _markDirty() => _dirty = true;
 
+  void _adjustTarget(int delta) {
+    final current = int.tryParse(_target.text.trim());
+    if (current == null) return;
+    final next = current + delta;
+    if (next < 1) return;
+    _target.text = '$next';
+    _markDirty();
+    setState(() {});
+  }
+
   @override
   void dispose() {
     _title.removeListener(_markDirty);
@@ -995,34 +1025,46 @@ class _PersonalGoalFormSheetState
                               _frequency == InsightsGoalFrequency.weekly
                                   ? 'Target actions per week'
                                   : 'Target actions per month',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                              Row(
                                 children: [
-                                  TextFormField(
-                                    key: const ValueKey('goal-target-field'),
-                                    controller: _target,
-                                    keyboardType: TextInputType.number,
-                                    textInputAction: TextInputAction.done,
-                                    decoration: decoration('For example, 2'),
-                                    validator: (value) {
-                                      final target = int.tryParse(
-                                        value?.trim() ?? '',
-                                      );
-                                      return target != null && target > 0
-                                          ? null
-                                          : 'Enter a number greater than zero.';
-                                    },
-                                  ),
-                                  const SizedBox(height: TogetherSpacing.x4),
-                                  Text(
-                                    _frequency == InsightsGoalFrequency.weekly
-                                        ? 'How many actions would you like to record each week?'
-                                        : 'How many actions would you like to record each month?',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme
-                                          .extension<TogetherPalette>()!
-                                          .secondaryText,
+                                  IconButton.filledTonal(
+                                    key: const ValueKey(
+                                      'goal-target-decrement',
                                     ),
+                                    tooltip: 'Decrease target',
+                                    onPressed:
+                                        (int.tryParse(_target.text) ?? 1) > 1
+                                        ? () => _adjustTarget(-1)
+                                        : null,
+                                    icon: const Icon(Icons.remove_rounded),
+                                  ),
+                                  const SizedBox(width: TogetherSpacing.x8),
+                                  Expanded(
+                                    child: TextFormField(
+                                      key: const ValueKey('goal-target-field'),
+                                      controller: _target,
+                                      textAlign: TextAlign.center,
+                                      keyboardType: TextInputType.number,
+                                      textInputAction: TextInputAction.done,
+                                      decoration: decoration('For example, 2'),
+                                      validator: (value) {
+                                        final target = int.tryParse(
+                                          value?.trim() ?? '',
+                                        );
+                                        return target != null && target > 0
+                                            ? null
+                                            : 'Enter a number greater than zero.';
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: TogetherSpacing.x8),
+                                  IconButton.filledTonal(
+                                    key: const ValueKey(
+                                      'goal-target-increment',
+                                    ),
+                                    tooltip: 'Increase target',
+                                    onPressed: () => _adjustTarget(1),
+                                    icon: const Icon(Icons.add_rounded),
                                   ),
                                 ],
                               ),

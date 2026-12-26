@@ -221,12 +221,14 @@ final class PlanningOverviewPageState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (plans.isNotEmpty)
-          TogetherResponsiveActionHeader(
-            title: 'Plans',
-            actionLabel: 'New plan',
-            actionSymbol: TogetherSymbol.plus,
-            actionKey: const ValueKey('planning-new-plan'),
-            onAction: _openPlanTypeSelection,
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TogetherContextualAction(
+              key: const ValueKey('planning-new-plan'),
+              label: 'New plan',
+              icon: TogetherIconography.of(TogetherSymbol.plus),
+              onPressed: _openPlanTypeSelection,
+            ),
           ),
         if (plans.isNotEmpty) ...[
           const SizedBox(height: TogetherSpacing.x8),
@@ -720,12 +722,7 @@ final class _PlanCard extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(TogetherRadius.medium),
             ),
-            child: Icon(
-              plan.planType == PlanType.special
-                  ? Icons.celebration_outlined
-                  : Icons.favorite_outline_rounded,
-              color: TogetherColors.ink,
-            ),
+            child: Icon(_planCardIcon(plan), color: TogetherColors.ink),
           ),
           const SizedBox(width: TogetherSpacing.x12),
           Expanded(
@@ -784,6 +781,19 @@ String _planTypeLabel(PlanType? type) => switch (type) {
   PlanType.simple => 'Simple plan',
   PlanType.special => 'Special plan',
   null => 'Plan type not recorded',
+};
+
+IconData _planCardIcon(MomentPlan plan) => switch (plan.specialPlanCategory) {
+  SpecialPlanCategory.birthday => Icons.cake_outlined,
+  SpecialPlanCategory.trip => Icons.luggage_outlined,
+  SpecialPlanCategory.anniversary => Icons.favorite_outline_rounded,
+  SpecialPlanCategory.celebration => Icons.celebration_outlined,
+  SpecialPlanCategory.surprise => Icons.redeem_outlined,
+  SpecialPlanCategory.other => Icons.auto_awesome_outlined,
+  null =>
+    plan.planType == PlanType.special
+        ? Icons.celebration_outlined
+        : Icons.favorite_outline_rounded,
 };
 
 String _specialPlanCategoryLabel(SpecialPlanCategory category) =>

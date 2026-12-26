@@ -116,11 +116,38 @@ Implementation status: H3 uses a shared root confirmation component/helper, the 
 | ID | Normative decision |
 |---|---|
 | D10-IR-01 | Supersedes G5's dual-entry Calendar settings navigation: Your Space → Settings → Calendar settings is the sole standalone entry. Schedule retains Occasions, Reminders and Availability; contextual Calendar source links remain only where needed and converge on the canonical configuration. |
-| D10-IR-02 | All calendar date-picker sheets show the shared recessed period navigator and visible Today shortcut, even in the current month. Today updates the draft date and period without committing; bounds may disable the shortcut accessibly. Picker weekdays use the shared Monday-first convention. Main Calendar's conditional Today behavior is unchanged. |
+| D10-IR-02 | **Superseded by owner correction R01 below.** The recessed period navigator and Monday-first picker grid remain; Today is conditional on draft date and displayed active-calendar period, and remains draft-only. Main Calendar behavior is unchanged. |
 | D10-IR-03 | Public holidays are forward-looking. Omit elapsed periods, project only the remaining civil dates from an ongoing period without rewriting its source record, group each period once by its original start month and distinguish dataset-unavailable from no remaining supported periods. |
 | D10-IR-04 | Availability keeps user schedules separate from explicitly shared partner schedules. A partner timezone must be supplied, not inferred. Equivalent schedule edits use one subject-aware keyboard-safe form and existing validation/domain rules. |
 | D10-IR-05 | Action history shows effective latest versions by recorded local date; correction versions remain accessible through expandable record detail. Existing corrections and destructive confirmation semantics remain canonical. |
 | D10-IR-06 | Special Plan details use the actual plan title, one Preparation context with existing progress/task behavior, grouped Milestones/Timeline/Budget/Inspiration entry points and one valid primary lifecycle action. Plan cancellation remains a confirmed contextual-menu action. Goals remain exclusively managed in Planning → Goals. |
+
+## D10 owner visual correction decisions R01–R18 — 2026-12-26
+
+These owner-approved corrections refine existing D10 screens and shared components. They do not reopen navigation, data ownership, security, or production-gate decisions.
+
+| ID | Superseding decision |
+|---|---|
+| R01 | A date sheet hides Today only when its draft date is today and its displayed active-calendar month contains today. Otherwise show it, disabled with an explanation when today is outside the permitted range. It updates the draft only. |
+| R02 | Every time-sheet caller uses one authoritative draft in the shared 5 min/Exact picker. Keep numeric wheel and exact fields synchronized, retain exact non-five-minute values until deliberate change, and remove redundant time summaries. |
+| R03 | Weekday controls have stable equal geometry and localized meaning. New My-schedule rules may use a verified device zone; partner zones are never inferred; existing zones are retained. User-facing timezone selection must ultimately use offline fuzzy city/country/region/identifier search and persist canonical IANA IDs. **That searchable index is blocked**: the repository contains neither an approved bundled location/alias dataset nor a reviewed offline dependency/source/license. Current work only implements explicit safe timezone values and verified device prefill. |
+| R04 | Public holidays remain forward-looking local-civil projections over the licensed dataset. Keep qualifications, attribution, exact coverage and limitations in one collapsed disclosure; do not extend coverage or alter source records. |
+| R05 | Unavailable-day records use rose date-led cards, retain the actual full date and actions, and omit a redundant status label. Empty collections retain one in-card action. |
+| R06 | Known commitments use one editor sheet with draft date, start, end and timezone fields. Nested pickers return to the same draft; only the final Save commits. Existing restrictions and record identity remain. |
+| R07 | Commitment cards use cream date tiles and actual local date/time plus stored timezone; they do not invent titles or convert stored zones. |
+| R08 | Deleting a commitment, unavailable day, or working-hours rule uses the shared centered destructive confirmation. Back, barrier dismissal and cancellation do not delete; only explicit confirmation dispatches one deletion. |
+| R09 | Logging supports a standalone action title/category/date/time/notes without creating a reusable Activity. Optional Activity Library saving is explicit and off by default. Existing activity links remain when selected; all entry points use the same editor. Keep persistence gates closed. |
+| R10 | Action history keeps one title hierarchy in empty and populated states, groups effective latest versions by recorded local date, and shows the contextual Log action only for populated lists. |
+| R11 | Action detail presents actual date/time/timezone, expandable real correction history, correction action and quiet confirmed deletion. Immutable version semantics stay unchanged. |
+| R12 | Planning keeps Plans/Goals as peers, uses compact secondary filters and a shared plan record with actual title, meaningful category, date and lifecycle status. |
+| R13 | Both Simple and Special plan creation remain dedicated pages with one responsive target-date field and identical safe keyboard-aware footer. Existing type selection, fields, validation and draft semantics remain. |
+| R14 | Simple and Special plan details share title/date/preparation hierarchy. Special destinations remain grouped and Inspiration owns its link management. Existing plan capabilities and lifecycle rules remain. |
+| R15 | Preparation progress uses actual derived counts, meaningful next actions and an expandable complete breakdown. Do not show empty attention cards or 0/0 ratios, and do not infer lifecycle changes. |
+| R16 | Goals remain under Planning. Compact Active/Completed filters, existing paused membership, actual current/target values and derived percentage are retained. |
+| R17 | Goal editing remains a sheet; target count has bounded decrement/increment plus direct numeric input, and shared sage form actions preserve validation/draft contracts. |
+| R18 | Goal detail uses actual title/status, one derived period progress surface, grouped configuration, contextual lifecycle actions and existing manual completion/history/delete rules. |
+
+R03's dataset decision is the only identified scope blocker. Do not substitute a handcrafted partial location list, inferred partner timezone, remote service, fixed offset, or unreviewed dependency. The other R decisions may proceed and be verified independently.
 # D10.6.I5.G5 — Secondary pages and shared components
 
 The following owner-approved refinements are normative for this bounded package and supersede conflicting local presentation details without reopening G1–G4 architecture:
