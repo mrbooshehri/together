@@ -321,3 +321,7 @@ This is a candidate policy to review, not final selection. It follows model 3 (c
 ## Tradeoffs and recommendation for discussion
 
 The best discussion candidate is context-dependent visibility with a stable, explicit context/back indicator, while retaining the four permanent roots at top level. It can reduce persistent chrome in focused tasks without making root navigation disappear from ordinary browsing. Its risk is rule complexity: if users cannot predict when the dock appears or a global action changes meaning, discoverability and accessibility worsen. A simpler roots-only model may be more coherent than many exceptions. Owner review should compare both against the seven journeys before choosing; this is a recommendation for concept exploration, not a selected product design.
+
+## Current normative refinement — December 26, 2026
+
+The D10-IR decisions supersede candidate copy above. The five-root architecture and approved secondary workspaces remain authoritative. Personal Goal management is exclusively Planning → Goals. Calendar settings has one standalone Settings entry under Your Space; Schedule continues to own navigation to Occasions, Reminders and Availability. Date-picker Today is always visible in picker sheets and changes only the draft; this does not change main Calendar's conditional Today rule. Public holidays are a forward-looking Availability adjustment, and Action history is a retrospective Insights destination.

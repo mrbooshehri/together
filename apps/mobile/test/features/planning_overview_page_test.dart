@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('continue-simple-plan')));
     await tester.pumpAndSettle();
-    expect(find.text('Plan a little moment'), findsOneWidget);
+    expect(find.text('New plan'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('simple-plan-cancel')));
     await tester.pumpAndSettle();
     expect(
@@ -172,7 +172,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SpecialPlanEditorPage), findsOneWidget);
-    expect(find.text('Make it memorable.'), findsOneWidget);
+    expect(find.text('New plan'), findsOneWidget);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
@@ -244,10 +244,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Make it memorable.'), findsOneWidget);
+    expect(find.text('New plan'), findsOneWidget);
     expect(find.byKey(const ValueKey('special-plan-save')), findsOneWidget);
     expect(
-      Theme.of(tester.element(find.text('Make it memorable.'))).brightness,
+      Theme.of(tester.element(find.text('New plan'))).brightness,
       Brightness.dark,
     );
     expect(tester.takeException(), isNull);
@@ -692,7 +692,7 @@ void main() {
     expect(find.text('Written later'), findsOneWidget);
     expect(find.text('In progress plan'), findsOneWidget);
     expect(find.text('Finished plan'), findsOneWidget);
-    expect(find.text('Showing 3 of 3 plans'), findsOneWidget);
+    expect(find.text('Showing 3 of 3 plans'), findsNothing);
   });
 
   testWidgets('sort options are deterministic and keep undated plans', (
@@ -914,7 +914,7 @@ void main() {
     expect(steps.single.title, 'Choose a nearby trail');
     expect(steps.single.isRequired, isFalse);
     expect(find.text('A quiet walk together'), findsOneWidget);
-    expect(find.text('Showing 2 of 2 plans'), findsOneWidget);
+    expect(find.text('Showing 2 of 2 plans'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

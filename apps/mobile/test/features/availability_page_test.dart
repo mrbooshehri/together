@@ -19,7 +19,7 @@ void main() {
     tester,
   ) async {
     final app = ApplicationSessions.create(
-      clock: () => DateTime.utc(2026, 12, 17),
+      clock: () => DateTime(2026, 3, 23, 12),
       demoSettings: const DemoSettings(),
     );
     await tester.pumpWidget(
@@ -36,8 +36,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    final holidaysEntry = find.text('Public holidays');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final holidaysEntry = find.byKey(
+      const ValueKey('availability-public-holidays'),
+    );
     await tester.scrollUntilVisible(
       holidaysEntry,
       240,
@@ -55,13 +61,17 @@ void main() {
     expect(firstJalaliMonth, findsOneWidget);
     await tester.tap(firstJalaliMonth);
     await tester.pumpAndSettle();
-    expect(find.text('4 consecutive official holidays'), findsOneWidget);
+    expect(
+      find.text('2 remaining of 4 consecutive official holidays'),
+      findsOneWidget,
+    );
     expect(
       find.text('Iran · Solar Hijri year 1405 (21 Mar 2026–20 Mar 2027)'),
       findsOneWidget,
     );
-    expect(find.textContaining('1 Farvardin 1405'), findsOneWidget);
-    expect(find.textContaining('عید سعید فطر'), findsWidgets);
+    expect(find.textContaining('3 Farvardin 1405'), findsWidgets);
+    expect(find.textContaining('عید سعید فطر'), findsNothing);
+    expect(find.textContaining('عید نوروز - روز سوم'), findsOneWidget);
     final thirdJalaliMonth = find.byKey(const ValueKey('holiday-month-1405-3'));
     await tester.scrollUntilVisible(
       thirdJalaliMonth,
@@ -130,22 +140,37 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey('availability-add-personal-hours')),
+      find.byKey(const ValueKey('availability-create-my-schedule')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save working hours'));
+    expect(find.text('Save hours'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('working-hours-timezone')),
+      'UTC',
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('09:00–17:00'), findsOneWidget);
-    expect(find.textContaining('Timezone: UTC'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('working-hours-save')),
+    );
+    await tester.tap(find.byKey(const ValueKey('working-hours-save')));
+    await tester.pumpAndSettle();
+    final savedRule =
+        (await app.scheduling.watchAvailability().first).rules.single;
+    expect(savedRule.startTime, LocalTime(9, 0));
+    expect(savedRule.endTime, LocalTime(17, 0));
+    expect(find.text('UTC'), findsOneWidget);
 
     var values = await app.scheduling.watchAvailability().first;
     final originalRule = values.rules.single;
-    await tester.ensureVisible(find.byTooltip('Edit working hours'));
-    await tester.tap(find.byTooltip('Edit working hours'));
+    await tester.ensureVisible(find.byTooltip('Edit my schedule'));
+    await tester.tap(find.byTooltip('Edit my schedule'));
     await tester.pumpAndSettle();
-    expect(find.text('Update working hours'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Asia/Tehran');
-    await tester.tap(find.text('Update working hours'));
+    expect(find.text('Update hours'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('working-hours-timezone')),
+      'Asia/Tehran',
+    );
+    await tester.tap(find.byKey(const ValueKey('working-hours-save')));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(1));
@@ -153,17 +178,33 @@ void main() {
     expect(values.rules.single.timeZoneId.value, 'Asia/Tehran');
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('availability-add-shared-hours')),
+      find.byKey(const ValueKey('availability-create-her-shared-schedule')),
       250,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey('availability-add-shared-hours')),
+      find.byKey(const ValueKey('availability-create-her-shared-schedule')),
     );
     await tester.pumpAndSettle();
     expect(find.text('Shared working hours'), findsOneWidget);
-    await tester.tap(find.text('Save working hours'));
+    expect(
+      find.textContaining('Her timezone must be supplied, not inferred.'),
+      findsOneWidget,
+    );
+    expect(find.text('Save hours'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('working-hours-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Shared working hours'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('working-hours-timezone')),
+      'Asia/Tehran',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('working-hours-save')),
+    );
+    await tester.tap(find.byKey(const ValueKey('working-hours-save')));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(2));
@@ -173,16 +214,23 @@ void main() {
       AvailabilityProvenance.partnerSharedManually,
     );
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('availability-unavailable-days')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('availability-unavailable-days')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add unavailable day'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Unavailable'), findsOneWidget);
+    expect(find.text('Unavailable'), findsOneWidget);
     values = await app.scheduling.watchAvailability().first;
     expect(values.exceptions, hasLength(1));
     final originalException = values.exceptions.single;
-    await tester.ensureVisible(find.byTooltip('Edit exception'));
-    await tester.tap(find.byTooltip('Edit exception'));
+    await tester.ensureVisible(find.text('Unavailable'));
+    await tester.tap(find.text('Unavailable'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('18'));
     await tester.tap(find.text('Select'));
@@ -193,14 +241,23 @@ void main() {
     expect(values.exceptions.single.date.year, 2026);
     expect(values.exceptions.single.date.month, 12);
     expect(values.exceptions.single.date.day, 18);
-    expect(find.byTooltip('Delete exception'), findsOneWidget);
+    expect(find.byTooltip('Unavailable day actions'), findsOneWidget);
 
     values = await app.scheduling.watchAvailability().first;
     expect(values.rules, hasLength(2));
     expect(values.exceptions, hasLength(1));
 
-    await tester.ensureVisible(find.byTooltip('Edit commitment'));
-    await tester.tap(find.byTooltip('Edit commitment'));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('availability-known-commitments')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('availability-known-commitments')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('2026').first);
+    await tester.tap(find.textContaining('2026').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
@@ -216,8 +273,18 @@ void main() {
     expect(values.commitments.single.id, commitment.id);
     expect(values.commitments.single.timeZoneId.value, 'Asia/Tehran');
 
-    await tester.ensureVisible(find.byTooltip('Delete commitment'));
-    await tester.tap(find.byTooltip('Delete commitment'));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('availability-known-commitments')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('availability-known-commitments')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Commitment actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     values = await app.scheduling.watchAvailability().first;
     expect(values.commitments, isEmpty);

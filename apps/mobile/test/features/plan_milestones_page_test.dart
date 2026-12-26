@@ -76,16 +76,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('special-plan-milestones-summary')),
+        find.byKey(const ValueKey('special-plan-milestones')),
         findsOneWidget,
       );
-      final summary = find.byKey(
-        const ValueKey('special-plan-milestones-summary'),
-      );
+      final summary = find.byKey(const ValueKey('special-plan-milestones'));
       final summaryTitle = tester.widget<Text>(
         find.descendant(of: summary, matching: find.text('Milestones')),
       );
-      expect(summaryTitle.style?.color, TogetherColors.ink);
+      expect(
+        summaryTitle.style?.color,
+        TogetherTheme.dark().textTheme.titleMedium?.color,
+      );
 
       await tester.ensureVisible(summary);
       await tester.tap(summary);

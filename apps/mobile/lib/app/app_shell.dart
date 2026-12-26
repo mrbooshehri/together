@@ -20,7 +20,6 @@ import "../features/agenda/agenda_data.dart";
 import "../features/insights/insights_page.dart";
 import "../features/insights/insights_reports_page.dart";
 import "../features/insights/recorded_actions_page.dart";
-import "../features/insights/personal_goals_page.dart";
 import "../domain/recorded_actions.dart";
 import "../features/ideas/saved_ideas_page.dart";
 import "../features/messages/message_treasury_page.dart";
@@ -266,7 +265,6 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       onOccasions: (date) => openOccasions(date),
       onReminders: openReminders,
       onAvailability: openAvailability,
-      onCalendarSources: () => openCalendarSettings(),
     ),
   );
 
@@ -339,7 +337,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
 
   void openPublicHolidays() => _pushContextPage(
     name: '/availability/public-holidays',
-    builder: (_) => PublicHolidaysPage(onBack: back),
+    builder: (_) => PublicHolidaysPage(onBack: back, clock: sessions.clock),
   );
 
   void openSettings() => _pushSpace(
@@ -500,20 +498,10 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
   }
 
   void openPersonalGoals() {
-    final navigator = navigators[selected]!.currentState!;
-    final safe = MediaQuery.paddingOf(context);
-    navigator.push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/goals'),
-        builder: (_) => PersonalGoalsPage(
-          application: sessions,
-          onBack: back,
-          onProfile: showProfile,
-          bottomPadding: safe.bottom + 24,
-        ),
-      ),
-    );
-    setState(() => nested = true);
+    select(AppDestination.plans);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) planningOverviewKey.currentState?.openGoalsWorkspace();
+    });
   }
 
   void openInsightsReports() {

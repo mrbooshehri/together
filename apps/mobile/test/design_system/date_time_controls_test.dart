@@ -454,8 +454,11 @@ void main() {
       final sameWeekInterior = tester.getRect(
         find.byKey(const ValueKey('together-range-band-2026-12-5')),
       );
-      final nextWeekInterior = tester.getRect(
+      final weekEnd = tester.getRect(
         find.byKey(const ValueKey('together-range-band-2026-12-6')),
+      );
+      final nextWeekStart = tester.getRect(
+        find.byKey(const ValueKey('together-range-band-2026-12-7')),
       );
       final endBand = tester.getRect(
         find.byKey(const ValueKey('together-range-band-2026-12-8')),
@@ -468,14 +471,10 @@ void main() {
         find.byKey(const ValueKey('together-calendar-week-1')),
       );
       expect(startBand.left, lessThan(firstWeek.right));
-      expect(sameWeekInterior.right, closeTo(firstWeek.right, 0.1));
-      expect(sameWeekInterior.right, closeTo(firstWeek.right, 0.1));
-      expect(nextWeekInterior.left, closeTo(secondWeek.left, 0.1));
-      final nextWeekNeighbor = tester.getRect(
-        find.byKey(const ValueKey('together-range-band-2026-12-7')),
-      );
-      expect(nextWeekInterior.right, closeTo(nextWeekNeighbor.left, 0.1));
-      expect(nextWeekNeighbor.right, closeTo(endBand.left, 0.1));
+      expect(sameWeekInterior.right, closeTo(weekEnd.left, 0.1));
+      expect(weekEnd.right, closeTo(firstWeek.right, 0.1));
+      expect(nextWeekStart.left, closeTo(secondWeek.left, 0.1));
+      expect(nextWeekStart.right, closeTo(endBand.left, 0.1));
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
     },
@@ -516,6 +515,12 @@ void main() {
     final sameWeekInterior = tester.getRect(
       find.byKey(const ValueKey('together-range-band-2026-12-5')),
     );
+    final weekEnd = tester.getRect(
+      find.byKey(const ValueKey('together-range-band-2026-12-6')),
+    );
+    final nextWeekStart = tester.getRect(
+      find.byKey(const ValueKey('together-range-band-2026-12-7')),
+    );
     final firstWeek = tester.getRect(
       find.byKey(const ValueKey('together-calendar-week-0')),
     );
@@ -523,11 +528,8 @@ void main() {
       find.byKey(const ValueKey('together-calendar-week-1')),
     );
     expect(startBand.left, closeTo(sameWeekInterior.right, 0.1));
-    expect(sameWeekInterior.left, closeTo(firstWeek.left, 0.1));
-    final nextWeekInterior = tester.getRect(
-      find.byKey(const ValueKey('together-range-band-2026-12-6')),
-    );
-    expect(nextWeekInterior.right, closeTo(secondWeek.right, 0.1));
+    expect(weekEnd.left, closeTo(firstWeek.left, 0.1));
+    expect(nextWeekStart.right, closeTo(secondWeek.right, 0.1));
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -809,7 +811,7 @@ void main() {
     expect(emptySize.height, greaterThanOrEqualTo(56));
     await tester.tap(find.text('Choose date'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.byTooltip('Today'));
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(tester.getSize(field).width, emptySize.width);
@@ -958,6 +960,49 @@ void main() {
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
     expect(selected, DateTime(2026, 12, 20));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('date picker Today stays visible and updates only its draft', (
+    tester,
+  ) async {
+    DateTime? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                selected = await showTogetherDatePicker(
+                  context: context,
+                  initialDate: DateTime(2026, 11, 12),
+                  firstDate: DateTime(2026, 1, 1),
+                  lastDate: DateTime(2027, 12, 31),
+                  currentDate: DateTime(2026, 12, 26),
+                );
+              },
+              child: const Text('Open date picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open date picker'));
+    await tester.pumpAndSettle();
+    final today = find.byKey(
+      const ValueKey('date-picker-current-period-button'),
+    );
+    expect(today, findsOneWidget);
+    await tester.tap(today);
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('26').last, findsOneWidget);
+    expect(selected, isNull, reason: 'Today changes only the picker draft');
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(selected, DateTime(2026, 12, 26));
     expect(tester.takeException(), isNull);
   });
 

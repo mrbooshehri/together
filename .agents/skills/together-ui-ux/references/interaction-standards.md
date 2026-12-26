@@ -22,7 +22,11 @@
 - Responsive section actions preserve their role while reflowing: compact intrinsic on a fitting header row; comfortable normal full-width action when stacked. Never place a stretched compact-height pill on its own row.
 - Public holiday month disclosure groups expand independently, expose expanded state, do not persist a preference, and may remain open together. Keep the start-month grouping stable for a period crossing a boundary and retain the whole period once.
 - Reminder creation uses one Add reminder action and an option sheet. A missing occasion disables only Occasion reminder with an explanation. Delivery status distinguishes Android permission from Together's gate; the permission/settings route is Settings → Notifications.
-- Schedule and global Settings both open the same Calendar settings page. Calendar source selection remains staged according to the existing modal contract; opening it never requests access.
+- The sole standalone Calendar settings entry is Your Space → Settings → Calendar settings; Schedule must not expose a duplicate. Contextual Calendar source access may remain and converges on canonical settings. Source discovery/selection never requests access merely because the sheet opened.
+- Date-picker sheets always show Today, previous and next in the shared recessed navigator. Today changes the draft and period but does not commit; Select commits, while Cancel/system Back preserve the parent editor. Disable Today accessibly when it violates selection bounds. Picker weekdays use the shared Monday-first convention.
+- Public holiday browsing excludes elapsed periods, uses local civil dates, clips ongoing periods only in the projection, and clearly distinguishes remaining dates from the original official period. Never infer holidays or availability outside the dataset.
+- A working-hours editor requires explicitly entered partner timezone and explicit shared-hours consent language; cancel/back do not save. Existing validation and domain semantics own the result.
+- Action history shows only existing effective versions, grouped by recorded local date; correction history is expandable in detail. Plan cancellation stays a confirmed secondary menu action beside one primary valid lifecycle action.
 
 
 ## Typography and Today interactions

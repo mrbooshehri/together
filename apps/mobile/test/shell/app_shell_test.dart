@@ -289,7 +289,7 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-occasions')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Schedule exposes Availability and shared Calendar settings', (
+  testWidgets('Schedule exposes Availability without a settings duplicate', (
     tester,
   ) async {
     await tester.pumpWidget(_returningUserApp());
@@ -309,22 +309,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Schedule'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('schedule-calendar-sources')));
-    await tester.pumpAndSettle();
-    expect(find.byType(CalendarSettingsPage), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('calendar-date-system-selector')),
-      findsOneWidget,
+      find.byKey(const ValueKey('schedule-calendar-sources')),
+      findsNothing,
     );
-    await tester.tap(find.byKey(const ValueKey('settings-calendar-sources')));
-    await tester.pumpAndSettle();
-    expect(find.text('Calendar sources'), findsNWidgets(2));
-    expect(find.byTooltip('Quick actions'), findsNothing);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CalendarSettingsPage), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    expect(find.text('Calendar settings'), findsNothing);
     expect(find.text('Schedule'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

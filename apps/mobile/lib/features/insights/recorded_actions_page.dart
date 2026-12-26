@@ -691,26 +691,38 @@ final class RecordedActionsPage extends ConsumerWidget {
           children: [
             TogetherSecondaryPageHeader(onBack: onBack, onProfile: onProfile),
             const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Action history',
-              style: Theme.of(context).textTheme.displayLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
-            const Text('Only the latest version of each action appears here.'),
-            const SizedBox(height: TogetherSpacing.card),
             state.when(
-              loading: () =>
-                  const TogetherLoadingState(label: 'Loading action history'),
-              error: (_, _) => TogetherEmptyState(
-                icon: Icons.error_outline,
-                title: 'History could not be loaded',
-                description: 'Your action records have not been changed.',
-                action: TogetherButton(
-                  label: 'Retry',
-                  onPressed: () => ref.invalidate(
-                    recordedActionHistoryProvider(application),
+              loading: () => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Action history',
+                    style: Theme.of(context).textTheme.displayLarge,
                   ),
-                ),
+                  const SizedBox(height: TogetherSpacing.card),
+                  const TogetherLoadingState(label: 'Loading action history'),
+                ],
+              ),
+              error: (_, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Action history',
+                    style: Theme.of(context).textTheme.displayLarge,
+                  ),
+                  const SizedBox(height: TogetherSpacing.card),
+                  TogetherEmptyState(
+                    icon: Icons.error_outline,
+                    title: 'History could not be loaded',
+                    description: 'Your action records have not been changed.',
+                    action: TogetherButton(
+                      label: 'Retry',
+                      onPressed: () => ref.invalidate(
+                        recordedActionHistoryProvider(application),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               data: (snapshot) {
                 final history = snapshot.history;
@@ -722,35 +734,106 @@ final class RecordedActionsPage extends ConsumerWidget {
                         : left.id.value.compareTo(right.id.value);
                   });
                 if (actions.isEmpty) {
-                  return TogetherEmptyState(
-                    icon: Icons.auto_awesome_outlined,
-                    title: 'No actions recorded yet',
-                    description: 'Actions you choose to log will appear in this history.',
-                    action: TogetherResponsiveEmptyAction(
-                      label: 'Log an action',
-                      leadingSymbol: TogetherSymbol.plus,
-                      onPressed: onCapture,
-                    ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final action in actions)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: TogetherSpacing.x12,
-                        ),
-                        child: _ActionHistoryCard(
-                          action: action,
-                          onTap: () => _showDetails(context, action),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Action history',
+                        style: Theme.of(context).textTheme.displayLarge,
+                      ),
+                      const SizedBox(height: TogetherSpacing.card),
+                      TogetherEmptyState(
+                        icon: Icons.auto_awesome_outlined,
+                        title: 'No actions recorded yet',
+                        description: 'Actions you choose to log will appear in this history.',
+                        action: TogetherResponsiveEmptyAction(
+                          label: 'Log an action',
+                          leadingSymbol: TogetherSymbol.plus,
+                          onPressed: onCapture,
                         ),
                       ),
-                    TogetherButton(
-                      label: 'Log another action',
-                      leading: Icons.add,
-                      onPressed: onCapture,
-                      fullWidth: true,
+                    ],
+                  );
+                }
+                final groups = <String, List<RecordedAction>>{};
+                for (final action in actions) {
+                  final date = action.originalLocalDate;
+                  final key = '${date.year}-${date.month}-${date.day}';
+                  groups.putIfAbsent(key, () => []).add(action);
+                }
+                final entries = groups.entries.toList()
+                  ..sort((left, right) {
+                    final leftAction = left.value.first;
+                    final rightAction = right.value.first;
+                    final dateOrder = rightAction.originalLocalDate.compareTo(
+                      leftAction.originalLocalDate,
+                    );
+                    return dateOrder != 0
+                        ? dateOrder
+                        : rightAction.occurredAt.compareTo(
+                            leftAction.occurredAt,
+                          );
+                  });
+                final now = _asLocal(application.clock());
+                final today = LocalDate(now.year, now.month, now.day);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TogetherResponsiveActionHeader(
+                      title: 'Action history',
+                      actionLabel: 'Log an action',
+                      actionKey: const ValueKey('action-history-log'),
+                      onAction: onCapture,
                     ),
+                    const SizedBox(height: TogetherSpacing.x8),
+                    const Text(
+                      'Only the latest version of each action appears here.',
+                    ),
+                    const SizedBox(height: TogetherSpacing.x16),
+                    for (final entry in entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: TogetherSpacing.x8,
+                        ),
+                        child: Text(
+                          entry.value.first.originalLocalDate == today
+                              ? 'Today · ${context.formatCalendarDate(DateTime(today.year, today.month, today.day), style: CalendarDateFormatStyle.long)}'
+                              : context.formatCalendarDate(
+                                  DateTime(
+                                    entry.value.first.originalLocalDate.year,
+                                    entry.value.first.originalLocalDate.month,
+                                    entry.value.first.originalLocalDate.day,
+                                  ),
+                                  style: CalendarDateFormatStyle.long,
+                                ),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TogetherCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TogetherSpacing.x16,
+                          vertical: TogetherSpacing.x8,
+                        ),
+                        child: Column(
+                          children: [
+                            for (
+                              var index = 0;
+                              index < entry.value.length;
+                              index++
+                            ) ...[
+                              if (index > 0)
+                                const Divider(height: TogetherSpacing.x16),
+                              _ActionHistoryCard(
+                                action: entry.value[index],
+                                onTap: () =>
+                                    _showDetails(context, entry.value[index]),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: TogetherSpacing.x16),
+                    ],
                   ],
                 );
               },
@@ -798,21 +881,66 @@ class _ActionHistoryCard extends ConsumerWidget {
       style: CalendarDateFormatStyle.long,
       locale: locale,
     );
-    return TogetherCard(
-      child: Semantics(
-        button: true,
-        label: '${action.snapshot.activityName}, $date',
-        child: ListTile(
+    final time = ref.watch(recordedActionLocalTimeFieldsProvider(action));
+    return Semantics(
+      button: true,
+      label: '${action.snapshot.activityName}, $date',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           key: ValueKey('recorded-action-${action.id.value}'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(action.snapshot.activityName),
-          subtitle: Text(
-            action.actionNotes?.isNotEmpty == true
-                ? '$date · ${action.actionNotes}'
-                : date,
-          ),
-          trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
+          borderRadius: BorderRadius.circular(TogetherRadius.small),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: TogetherSpacing.x8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 54,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(
+                        TogetherRadius.medium,
+                      ),
+                    ),
+                    child: Center(
+                      child: time.when(
+                        loading: () => const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        error: (_, _) => const Text('—'),
+                        data: (fields) =>
+                            Text(_timeLabel(context, fields.time)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: TogetherSpacing.x12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        action.snapshot.activityName,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: TogetherSpacing.x8),
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -866,26 +994,39 @@ class _RecordedActionDetailsState
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 12),
-            Text(
-              context.formatCalendarDate(
-                DateTime(
-                  action.originalLocalDate.year,
-                  action.originalLocalDate.month,
-                  action.originalLocalDate.day,
-                ),
-                style: CalendarDateFormatStyle.long,
-                locale: locale,
-              ),
-            ),
-            localFields.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: TogetherLoadingState(label: 'Resolving original time'),
-              ),
-              error: (_, _) =>
-                  Text('Time unavailable · ${action.timeZoneId.value}'),
-              data: (fields) => Text(
-                '${_timeLabel(context, fields.time)} · ${action.timeZoneId.value}',
+            TogetherCard(
+              padding: const EdgeInsets.all(TogetherSpacing.x16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ActionDetailLine(
+                    icon: Icons.calendar_today_outlined,
+                    text: context.formatCalendarDate(
+                      DateTime(
+                        action.originalLocalDate.year,
+                        action.originalLocalDate.month,
+                        action.originalLocalDate.day,
+                      ),
+                      style: CalendarDateFormatStyle.long,
+                      locale: locale,
+                    ),
+                  ),
+                  const SizedBox(height: TogetherSpacing.x8),
+                  localFields.when(
+                    loading: () => const TogetherLoadingState(
+                      label: 'Resolving original time',
+                    ),
+                    error: (_, _) => _ActionDetailLine(
+                      icon: Icons.schedule_outlined,
+                      text: 'Time unavailable · ${action.timeZoneId.value}',
+                    ),
+                    data: (fields) => _ActionDetailLine(
+                      icon: Icons.schedule_outlined,
+                      text:
+                          '${_timeLabel(context, fields.time)} · ${action.timeZoneId.value}',
+                    ),
+                  ),
+                ],
               ),
             ),
             if (action.actionNotes?.isNotEmpty == true) ...[
@@ -897,11 +1038,6 @@ class _RecordedActionDetailsState
               Text(action.actionNotes!),
             ],
             const SizedBox(height: 20),
-            Text(
-              'Correction history',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
             FutureBuilder<RecordedActionHistory?>(
               future: _history,
               builder: (context, state) {
@@ -913,18 +1049,36 @@ class _RecordedActionDetailsState
                 }
                 final versions =
                     state.data?.actions ?? const <RecordedAction>[];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                return ExpansionTile(
+                  key: const ValueKey('action-correction-history'),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(
+                    bottom: TogetherSpacing.x12,
+                  ),
+                  title: Text(
+                    'Correction history · ${versions.length} ${versions.length == 1 ? 'version' : 'versions'}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                   children: [
-                    for (var index = 0; index < versions.length; index++)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          '${index + 1}. ${versions[index].snapshot.activityName}'
-                          '${versions[index].actionNotes?.isNotEmpty == true ? ' · ${versions[index].actionNotes}' : ''}'
-                          '${index == versions.length - 1 ? ' · Current' : ''}',
-                        ),
+                    TogetherCard(
+                      padding: const EdgeInsets.all(TogetherSpacing.x16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var index = 0; index < versions.length; index++)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                bottom: index == versions.length - 1 ? 0 : 8,
+                              ),
+                              child: Text(
+                                '${versions[index].snapshot.activityName}'
+                                '${versions[index].actionNotes?.isNotEmpty == true ? ' · ${versions[index].actionNotes}' : ''}'
+                                '${index == versions.length - 1 ? ' · Current' : ''}',
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 );
               },
@@ -982,6 +1136,27 @@ class _RecordedActionDetailsState
       );
     }
   }
+}
+
+final class _ActionDetailLine extends StatelessWidget {
+  const _ActionDetailLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(
+        icon,
+        size: 18,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      const SizedBox(width: TogetherSpacing.x8),
+      Expanded(child: Text(text)),
+    ],
+  );
 }
 
 DateTime _asLocal(DateTime value) => value.isUtc ? value.toLocal() : value;

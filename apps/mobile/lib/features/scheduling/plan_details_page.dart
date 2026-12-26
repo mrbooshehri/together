@@ -12,10 +12,6 @@ import '../../domain/calendar_date_format.dart';
 import '../../domain/plan_inspiration_link.dart';
 import '../../domain/saved_idea.dart';
 import '../../domain/personal_message.dart';
-import '../../domain/planning_timeline.dart';
-import '../../domain/planning_budget.dart';
-import '../../domain/currency_catalog.dart';
-import '../../domain/budget_money.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
 import 'scheduling_data_providers.dart';
@@ -49,6 +45,7 @@ final class PlanDetailsPage extends ConsumerStatefulWidget {
 final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
   bool _mutating = false;
   String? _error;
+  final GlobalKey _inspirationAnchor = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -124,24 +121,25 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
               if (value == 'delete') {
                 unawaited(_delete(plan));
               }
+              if (value == 'cancel') {
+                unawaited(_transition(plan, steps.value ?? const [], 'cancel'));
+              }
             },
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text('Edit plan')),
+              if (plan.status != MomentPlanStatus.completed &&
+                  plan.status != MomentPlanStatus.cancelled)
+                const PopupMenuItem(
+                  value: 'cancel',
+                  child: Text('Cancel plan'),
+                ),
               const PopupMenuItem(value: 'delete', child: Text('Delete plan')),
             ],
           ),
         ),
         const SizedBox(height: TogetherSpacing.x24),
-        if (isSpecial || isSimple)
-          TogetherGradientCard(
-            gradient: isSpecial
-                ? TogetherGradient.moments
-                : TogetherGradient.connection,
-            child: _introductoryLabel(isSpecial),
-          )
-        else
-          TogetherCard(child: _introductoryLabel(null)),
-        const SizedBox(height: TogetherSpacing.x24),
+        Text(plan.title, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: TogetherSpacing.x8),
         Wrap(
           spacing: TogetherSpacing.x8,
           runSpacing: TogetherSpacing.x8,
@@ -165,8 +163,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
               ),
           ],
         ),
-        const SizedBox(height: TogetherSpacing.x12),
-        Text(plan.title, style: theme.textTheme.headlineMedium),
         const SizedBox(height: TogetherSpacing.x24),
         TogetherCard(
           child: Column(
@@ -238,19 +234,25 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
                 unawaited(_edit(plan, steps.value ?? const []));
               }
               if (value == 'delete') unawaited(_delete(plan));
+              if (value == 'cancel') {
+                unawaited(_transition(plan, steps.value ?? const [], 'cancel'));
+              }
             },
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text('Edit plan')),
+              if (plan.status != MomentPlanStatus.completed &&
+                  plan.status != MomentPlanStatus.cancelled)
+                const PopupMenuItem(
+                  value: 'cancel',
+                  child: Text('Cancel plan'),
+                ),
               const PopupMenuItem(value: 'delete', child: Text('Delete plan')),
             ],
           ),
         ),
         const SizedBox(height: TogetherSpacing.x24),
-        TogetherGradientCard(
-          gradient: TogetherGradient.moments,
-          child: _introductoryLabel(true),
-        ),
-        const SizedBox(height: TogetherSpacing.x24),
+        Text(plan.title, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: TogetherSpacing.x8),
         Wrap(
           spacing: TogetherSpacing.x8,
           runSpacing: TogetherSpacing.x8,
@@ -271,57 +273,16 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           ],
         ),
         const SizedBox(height: TogetherSpacing.x12),
-        Text(plan.title, style: theme.textTheme.headlineMedium),
-        const SizedBox(height: TogetherSpacing.x8),
         _infoLine(
           Icons.calendar_today_outlined,
           _scheduleLabel(plan, occasion),
         ),
         const SizedBox(height: TogetherSpacing.x24),
-        _specialOverview(plan, steps, dependencies, occasion),
-        const SizedBox(height: TogetherSpacing.x24),
         Text(
-          'Preparation tasks',
+          'Preparation',
           key: const ValueKey('special-plan-preparation-heading'),
           style: theme.textTheme.titleLarge,
         ),
-        const SizedBox(height: TogetherSpacing.x8),
-        _specialTasks(plan, steps),
-        const SizedBox(height: TogetherSpacing.x24),
-        Text('Plan status', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
-        _lifecycleControls(plan, steps.value ?? const []),
-        if (_error != null) ...[
-          const SizedBox(height: TogetherSpacing.x12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _specialOverview(
-    MomentPlan plan,
-    AsyncValue<List<PlanStep>> steps,
-    AsyncValue<List<PlanStepDependency>> dependencies,
-    Occasion? occasion,
-  ) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (plan.description != null) ...[
-          Text('The intention', style: theme.textTheme.titleLarge),
-          const SizedBox(height: TogetherSpacing.x8),
-          TogetherCard(child: Text(plan.description!)),
-          const SizedBox(height: TogetherSpacing.x24),
-        ],
-        Text('Preparation', style: theme.textTheme.titleLarge),
         const SizedBox(height: TogetherSpacing.x8),
         steps.when(
           loading: () => const TogetherCard(
@@ -344,37 +305,189 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
             ),
           ),
         ),
-        const SizedBox(height: TogetherSpacing.x24),
-        Text('Milestones', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
-        ref
-            .watch(
-              planningMilestonesProvider((widget.application, widget.planId)),
-            )
-            .when(
-              loading: () => const TogetherCard(
-                child: TogetherLoadingState(label: 'Loading milestones'),
-              ),
-              error: (_, _) => const TogetherEmptyState(
-                icon: Icons.flag_outlined,
-                title: 'Milestones are unavailable.',
-                description: 'You can still review the plan preparation.',
-              ),
-              data: (items) => _specialMilestoneSummary(plan, items),
-            ),
         const SizedBox(height: TogetherSpacing.x12),
-        Text('Timeline', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
-        _timelineSummary(plan, occasion?.date),
+        _specialTasks(plan, steps),
         const SizedBox(height: TogetherSpacing.x24),
-        Text('Budget', style: theme.textTheme.titleLarge),
-        const SizedBox(height: TogetherSpacing.x8),
-        _budgetSummary(plan),
+        _specialOverview(plan),
         const SizedBox(height: TogetherSpacing.x24),
-        Text('Inspiration', style: theme.textTheme.titleLarge),
+        Text('Plan status', style: theme.textTheme.titleLarge),
         const SizedBox(height: TogetherSpacing.x8),
-        _inspirationSection(plan),
+        _lifecycleControls(plan, steps.value ?? const []),
+        if (_error != null) ...[
+          const SizedBox(height: TogetherSpacing.x12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _error!,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _specialOverview(MomentPlan plan) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (plan.description != null) ...[
+          Text('The intention', style: theme.textTheme.titleLarge),
+          const SizedBox(height: TogetherSpacing.x8),
+          TogetherCard(child: Text(plan.description!)),
+          const SizedBox(height: TogetherSpacing.x24),
+        ],
+        Text('Plan details', style: theme.textTheme.titleLarge),
+        const SizedBox(height: TogetherSpacing.x8),
+        TogetherGroupedListCard(
+          children: [
+            TogetherGroupedRow.destination(
+              key: const ValueKey('special-plan-milestones'),
+              title: 'Milestones',
+              subtitle: 'Meaningful moments along the way',
+              leading: const TogetherSymbolIcon(TogetherSymbol.flag),
+              onTap: () => unawaited(_openMilestones(plan)),
+            ),
+            TogetherGroupedRow.destination(
+              key: const ValueKey('special-plan-timeline'),
+              title: 'Timeline',
+              subtitle: 'Tasks, milestones and dates',
+              leading: const TogetherSymbolIcon(TogetherSymbol.calendarRange),
+              onTap: () => unawaited(_openTimeline(plan)),
+            ),
+            TogetherGroupedRow.destination(
+              key: const ValueKey('special-plan-budget'),
+              title: 'Budget',
+              subtitle: 'Plan spending and expenses',
+              leading: const TogetherSymbolIcon(TogetherSymbol.database),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => PlanBudgetPage(
+                    application: widget.application,
+                    plan: plan,
+                    onProfile: widget.onProfile,
+                    idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
+                  ),
+                ),
+              ),
+            ),
+            TogetherGroupedRow.destination(
+              key: const ValueKey('special-plan-inspiration'),
+              title: 'Inspiration',
+              subtitle: 'Saved ideas and messages linked to this plan',
+              leading: const TogetherSymbolIcon(TogetherSymbol.lightbulb),
+              onTap: () {
+                final target = _inspirationAnchor.currentContext;
+                if (target != null) {
+                  unawaited(
+                    Scrollable.ensureVisible(
+                      target,
+                      duration: TogetherMotion.shouldReduce(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: TogetherSpacing.x16),
+        KeyedSubtree(key: _inspirationAnchor, child: _inspirationSection(plan)),
+      ],
+    );
+  }
+
+  Widget _specialPreparationSummary(
+    MomentPlan plan,
+    List<PlanStep> items,
+    List<PlanStepDependency> dependencies,
+  ) {
+    final progress = PlanPreparationProgress.calculate(
+      planId: widget.planId,
+      tasks: items,
+      dependencies: dependencies,
+      today: _today,
+    );
+    return Semantics(
+      key: const ValueKey('special-plan-preparation-summary'),
+      button: true,
+      label:
+          'Open preparation progress. ${progress.ready} ready, ${progress.blocked} blocked, ${progress.completed} completed.',
+      child: InkWell(
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(
+              name: '/planning/preparation-progress',
+            ),
+            builder: (_) => Scaffold(
+              body: SafeArea(
+                child: Consumer(
+                  builder: (context, progressRef, _) => ListView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      24,
+                      12,
+                      24,
+                      MediaQuery.paddingOf(context).bottom + 24,
+                    ),
+                    children: [
+                      TogetherSecondaryPageHeader(
+                        onBack: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(height: TogetherSpacing.x24),
+                      Text(
+                        'Preparation progress',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                      const SizedBox(height: TogetherSpacing.x24),
+                      _specialProgress(
+                        plan,
+                        progressRef.watch(
+                          planningStepsProvider((
+                            widget.application,
+                            widget.planId,
+                          )),
+                        ),
+                        progressRef.watch(
+                          planningDependenciesProvider((
+                            widget.application,
+                            widget.planId,
+                          )),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        child: TogetherCard(
+          child: Row(
+            children: [
+              const TogetherSymbolIcon(TogetherSymbol.clipboardList),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Preparation progress',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Text(
+                      '${progress.completed} of ${progress.total} completed · ${progress.ready} ready · ${progress.blocked} blocked',
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -561,154 +674,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     }
   }
 
-  Widget _budgetSummary(MomentPlan plan) {
-    final theme = Theme.of(context);
-    final budget = ref.watch(
-      planningBudgetProvider((widget.application, widget.planId)),
-    );
-    final expenses = ref.watch(
-      planningExpensesProvider((widget.application, widget.planId)),
-    );
-    if (budget.isLoading || expenses.isLoading) {
-      return const TogetherCard(
-        child: TogetherLoadingState(label: 'Loading budget'),
-      );
-    }
-    if (budget.hasError || expenses.hasError) {
-      return const TogetherEmptyState(
-        icon: Icons.account_balance_wallet_outlined,
-        title: 'The budget is unavailable.',
-        description: 'You can still review the rest of this plan.',
-      );
-    }
-    final configuration = budget.requireValue;
-    final items = expenses.requireValue;
-    final metadata = configuration == null
-        ? null
-        : CurrencyCatalog.find(configuration.currencyCode)!;
-    final summary = configuration == null
-        ? null
-        : PlanBudgetSummary.calculate(configuration, items);
-    final actual = summary == null
-        ? 'Set a currency to track this plan’s spending.'
-        : '${formatMinorUnits(summary.actualSpendingMinorUnits, metadata!, Localizations.localeOf(context).toString())} recorded';
-    final limit = configuration?.spendingLimitMinorUnits;
-    return TogetherGradientCard(
-      key: const ValueKey('special-plan-budget-summary'),
-      gradient: TogetherGradient.budget,
-      onTap: () => Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => PlanBudgetPage(
-            application: widget.application,
-            plan: plan,
-            onProfile: widget.onProfile,
-            idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Text(metadata?.symbol ?? '¤', style: theme.textTheme.headlineSmall),
-          const SizedBox(width: TogetherSpacing.x12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Budget', style: theme.textTheme.labelMedium),
-                const SizedBox(height: TogetherSpacing.x4),
-                Text(actual, style: theme.textTheme.titleMedium),
-                if (limit != null && summary != null) ...[
-                  const SizedBox(height: TogetherSpacing.x4),
-                  Text(
-                    'of ${formatMinorUnits(limit, metadata!, Localizations.localeOf(context).toString())} limit',
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (limit != null && summary != null) ...[
-            TogetherCompletionProgress(
-              value: limit == 0
-                  ? (summary.actualSpendingMinorUnits > 0 ? 1 : 0)
-                  : (summary.actualSpendingMinorUnits / limit).clamp(0, 1),
-              backgroundColor: TogetherColors.ink.withValues(alpha: .14),
-            ),
-            const SizedBox(width: TogetherSpacing.x8),
-          ],
-          const Icon(Icons.chevron_right_rounded),
-        ],
-      ),
-    );
-  }
-
-  Widget _timelineSummary(MomentPlan plan, LocalDate? occasionTargetDate) {
-    final tasks = ref.watch(
-      planningStepsProvider((widget.application, widget.planId)),
-    );
-    final dependencies = ref.watch(
-      planningDependenciesProvider((widget.application, widget.planId)),
-    );
-    final milestones = ref.watch(
-      planningMilestonesProvider((widget.application, widget.planId)),
-    );
-    if (tasks.isLoading || dependencies.isLoading || milestones.isLoading) {
-      return const TogetherCard(
-        child: TogetherLoadingState(label: 'Loading plan timeline'),
-      );
-    }
-    if (tasks.hasError || dependencies.hasError || milestones.hasError) {
-      return const TogetherEmptyState(
-        icon: Icons.timeline_rounded,
-        title: 'The timeline is unavailable.',
-        description: 'You can still review the plan and its milestones.',
-      );
-    }
-    final projection = PlanTimelineProjection.calculate(
-      plan: plan,
-      tasks: tasks.requireValue,
-      dependencies: dependencies.requireValue,
-      milestones: milestones.requireValue,
-      today: _today,
-      occasionTargetDate: occasionTargetDate,
-    );
-    final next = projection.nextUpcoming;
-    final dateText = next == null
-        ? 'No upcoming dated steps yet.'
-        : '${context.formatCalendarDate(DateTime(next.date!.year, next.date!.month, next.date!.day))} · ${next.title}';
-    return TogetherGradientCard(
-      key: const ValueKey('special-plan-timeline-summary'),
-      gradient: TogetherGradient.connection,
-      onTap: () => unawaited(_openTimeline(plan)),
-      child: Row(
-        children: [
-          const Icon(Icons.date_range_rounded, color: TogetherColors.ink),
-          const SizedBox(width: TogetherSpacing.x12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Timeline',
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: TogetherColors.ink),
-                ),
-                const SizedBox(height: TogetherSpacing.x4),
-                Text(
-                  'See what’s ahead',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: TogetherColors.ink),
-                ),
-                const SizedBox(height: TogetherSpacing.x4),
-                Text(next == null ? 'No upcoming dated entry yet.' : dateText),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded),
-        ],
-      ),
-    );
-  }
-
   Future<void> _openTimeline(MomentPlan plan) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -719,53 +684,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
           ),
         ),
       );
-
-  Widget _specialMilestoneSummary(
-    MomentPlan plan,
-    List<PlanMilestone> milestones,
-  ) {
-    final reached = milestones
-        .where((item) => item.status == PlanMilestoneStatus.reached)
-        .length;
-    return TogetherGradientCard(
-      key: const ValueKey('special-plan-milestones-summary'),
-      gradient: TogetherGradient.moments,
-      onTap: () => unawaited(_openMilestones(plan)),
-      child: Row(
-        children: [
-          const Icon(Icons.flag_rounded),
-          const SizedBox(width: TogetherSpacing.x12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Milestones',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: TogetherColors.ink),
-                ),
-                const SizedBox(height: TogetherSpacing.x4),
-                Text(
-                  milestones.isEmpty
-                      ? 'Mark meaningful moments along the way.'
-                      : '$reached of ${milestones.length} reached',
-                ),
-              ],
-            ),
-          ),
-          if (milestones.isNotEmpty) ...[
-            TogetherCompletionProgress(
-              value: reached / milestones.length,
-              indicatorKey: const ValueKey('milestone-overview-progress'),
-              backgroundColor: TogetherColors.ink.withValues(alpha: 0.14),
-            ),
-            const SizedBox(width: TogetherSpacing.x8),
-          ],
-          const Icon(Icons.chevron_right_rounded),
-        ],
-      ),
-    );
-  }
 
   Future<void> _openMilestones(
     MomentPlan plan, {
@@ -784,109 +702,13 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     );
   }
 
-  Widget _specialPreparationSummary(
-    MomentPlan plan,
-    List<PlanStep> items,
-    List<PlanStepDependency> dependencies,
-  ) {
-    final progress = PlanPreparationProgress.calculate(
-      planId: widget.planId,
-      tasks: items,
-      dependencies: dependencies,
-      today: _today,
-    );
-    return Semantics(
-      key: const ValueKey('special-plan-preparation-summary'),
-      button: true,
-      label:
-          'Open Tasks. ${progress.ready} ready, ${progress.blocked} blocked, ${progress.completed} completed.',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(
-              name: '/planning/preparation-progress',
-            ),
-            builder: (_) => Scaffold(
-              body: SafeArea(
-                child: Consumer(
-                  builder: (context, progressRef, _) => ListView(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      24,
-                      12,
-                      24,
-                      MediaQuery.paddingOf(context).bottom + 24,
-                    ),
-                    children: [
-                      TogetherSecondaryPageHeader(
-                        onBack: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(height: TogetherSpacing.x24),
-                      Text(
-                        'Preparation progress',
-                        style: Theme.of(context).textTheme.headlineLarge,
-                      ),
-                      const SizedBox(height: TogetherSpacing.x24),
-                      _specialProgress(
-                        plan,
-                        progressRef.watch(
-                          planningStepsProvider((
-                            widget.application,
-                            widget.planId,
-                          )),
-                        ),
-                        progressRef.watch(
-                          planningDependenciesProvider((
-                            widget.application,
-                            widget.planId,
-                          )),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        child: TogetherGradientCard(
-          gradient: TogetherGradient.care,
-          child: Row(
-            children: [
-              const Icon(Icons.checklist_rounded),
-              const SizedBox(width: TogetherSpacing.x12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      items.isEmpty
-                          ? 'No preparation tasks yet'
-                          : 'A little preparation at a time',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: TogetherSpacing.x4),
-                    Text(
-                      '${progress.completed} of ${progress.total} completed · ${progress.ready} ready · ${progress.blocked} blocked',
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _specialTasks(MomentPlan plan, AsyncValue<List<PlanStep>> steps) =>
       PlanTaskManagementSection(
         application: widget.application,
         plan: plan,
         steps: steps,
         idGenerator: widget.idGenerator ?? SecureUuidV4Generator(),
-        heading: 'Preparation tasks',
+        heading: 'Tasks',
         onProfile: widget.onProfile,
       );
 
@@ -1207,36 +1029,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
     ),
   );
 
-  Widget _introductoryLabel(bool? isSpecial) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(
-          isSpecial == true
-              ? Icons.celebration_outlined
-              : isSpecial == false
-              ? Icons.favorite_outline_rounded
-              : Icons.event_note_outlined,
-          size: 28,
-          color: TogetherColors.ink,
-        ),
-        const SizedBox(width: TogetherSpacing.x12),
-        Expanded(
-          child: Text(
-            isSpecial == true
-                ? 'A moment to remember'
-                : isSpecial == false
-                ? 'A little moment together'
-                : 'Plan details',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: TogetherColors.ink,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _lifecycleControls(MomentPlan plan, List<PlanStep> steps) {
     final actions = <Widget>[];
     switch (plan.status) {
@@ -1276,16 +1068,6 @@ final class _PlanDetailsPageState extends ConsumerState<PlanDetailsPage> {
             () => _transition(plan, steps, 'reopen'),
           ),
         );
-    }
-    if (plan.status != MomentPlanStatus.completed &&
-        plan.status != MomentPlanStatus.cancelled) {
-      actions.add(
-        _actionButton(
-          'Cancel plan',
-          () => _transition(plan, steps, 'cancel'),
-          outlined: true,
-        ),
-      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

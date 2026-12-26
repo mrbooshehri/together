@@ -110,6 +110,17 @@ Implementation status: H3 uses a shared root confirmation component/helper, the 
 | G4-DD-04 | Calendar filter dot and complete label are one centered intrinsic group inside each equal-width pill. Keep the approved balanced three-column/two-row layout where labels fit and adapt responsively otherwise. |
 | G4-DD-05 | Today compact month labels use the active calendar's localized short-month symbol, not arbitrary substring truncation, and expose the full date accessibly. |
 | G4-DD-06 | Actual Today, Calendar and navigation feature paths must be covered by geometry tests. Synthetic host comparison boards are supporting component evidence only and cannot be called installed-app pixel or owner visual acceptance. |
+
+## D10 integrated refinement — superseding decisions
+
+| ID | Normative decision |
+|---|---|
+| D10-IR-01 | Supersedes G5's dual-entry Calendar settings navigation: Your Space → Settings → Calendar settings is the sole standalone entry. Schedule retains Occasions, Reminders and Availability; contextual Calendar source links remain only where needed and converge on the canonical configuration. |
+| D10-IR-02 | All calendar date-picker sheets show the shared recessed period navigator and visible Today shortcut, even in the current month. Today updates the draft date and period without committing; bounds may disable the shortcut accessibly. Picker weekdays use the shared Monday-first convention. Main Calendar's conditional Today behavior is unchanged. |
+| D10-IR-03 | Public holidays are forward-looking. Omit elapsed periods, project only the remaining civil dates from an ongoing period without rewriting its source record, group each period once by its original start month and distinguish dataset-unavailable from no remaining supported periods. |
+| D10-IR-04 | Availability keeps user schedules separate from explicitly shared partner schedules. A partner timezone must be supplied, not inferred. Equivalent schedule edits use one subject-aware keyboard-safe form and existing validation/domain rules. |
+| D10-IR-05 | Action history shows effective latest versions by recorded local date; correction versions remain accessible through expandable record detail. Existing corrections and destructive confirmation semantics remain canonical. |
+| D10-IR-06 | Special Plan details use the actual plan title, one Preparation context with existing progress/task behavior, grouped Milestones/Timeline/Budget/Inspiration entry points and one valid primary lifecycle action. Plan cancellation remains a confirmed contextual-menu action. Goals remain exclusively managed in Planning → Goals. |
 # D10.6.I5.G5 — Secondary pages and shared components
 
 The following owner-approved refinements are normative for this bounded package and supersede conflicting local presentation details without reopening G1–G4 architecture:

@@ -285,7 +285,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('goal-mark-complete')));
     await tester.pumpAndSettle();
     expect(application.goals.goals.single.completionMetadata, isNotNull);
-    await _scrollTo(tester, find.byKey(const ValueKey('goal-delete')));
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('goal-secondary-actions')),
+    );
+    await tester.tap(find.byKey(const ValueKey('goal-secondary-actions')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('goal-delete')));
     await tester.pumpAndSettle();
     expect(application.goals.goals, hasLength(1));
@@ -313,7 +318,7 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('goals-tab-completed')));
+    await tester.tap(find.byKey(const ValueKey('goals-filter-completed')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('goal-card-${goal.id}')), findsOneWidget);
     expect(find.text('No completed goals'), findsNothing);

@@ -82,6 +82,10 @@ final class PlanningOverviewPageState
     });
   }
 
+  /// Opens the canonical goal-management workspace without creating a second
+  /// Goals route under Insights.
+  void openGoalsWorkspace() => _selectWorkspaceTab(1);
+
   @override
   void dispose() {
     _workspaceScrollController
@@ -218,7 +222,7 @@ final class PlanningOverviewPageState
       children: [
         if (plans.isNotEmpty)
           TogetherResponsiveActionHeader(
-            title: 'Your plans',
+            title: 'Plans',
             actionLabel: 'New plan',
             actionSymbol: TogetherSymbol.plus,
             actionKey: const ValueKey('planning-new-plan'),
@@ -296,7 +300,10 @@ final class PlanningOverviewPageState
             onSelected: (filter) => setState(() => _typeFilter = filter),
           ),
           const SizedBox(height: TogetherSpacing.x16),
-          if (plans.isNotEmpty) ...[
+          if (plans.isNotEmpty &&
+              (query.isNotEmpty ||
+                  hasActiveFilters ||
+                  _sortOption != _PlanSortOption.upcomingFirst)) ...[
             Semantics(
               key: const ValueKey('planning-match-count'),
               liveRegion: true,
@@ -427,6 +434,7 @@ final class PlanningOverviewPageState
         context,
         widget.application,
         idGenerator: widget.idGenerator,
+        onProfile: widget.onProfile,
         onSpecialPlanSelected: () => Navigator.of(context).push<MomentPlan>(
           MaterialPageRoute<MomentPlan>(
             settings: const RouteSettings(name: '/planning/special/new'),
@@ -506,26 +514,23 @@ final class _PlanFilters extends StatelessWidget {
   final ValueChanged<_PlanTypeFilter> onSelected;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (final filter in _PlanTypeFilter.values) ...[
-          if (filter != _PlanTypeFilter.all)
-            const SizedBox(width: TogetherSpacing.x8),
-          TogetherFilterPill(
-            key: ValueKey('planning-filter-${filter.name}'),
-            label: switch (filter) {
-              _PlanTypeFilter.all => 'All',
-              _PlanTypeFilter.simple => 'Simple',
-              _PlanTypeFilter.special => 'Special',
-            },
-            selected: selected == filter,
-            onPressed: () => onSelected(filter),
-          ),
-        ],
+  Widget build(BuildContext context) => Wrap(
+    spacing: TogetherSpacing.x8,
+    runSpacing: TogetherSpacing.x8,
+    children: [
+      for (final filter in _PlanTypeFilter.values) ...[
+        TogetherFilterPill(
+          key: ValueKey('planning-filter-${filter.name}'),
+          label: switch (filter) {
+            _PlanTypeFilter.all => 'All',
+            _PlanTypeFilter.simple => 'Simple',
+            _PlanTypeFilter.special => 'Special',
+          },
+          selected: selected == filter,
+          onPressed: () => onSelected(filter),
+        ),
       ],
-    ),
+    ],
   );
 }
 
@@ -729,8 +734,13 @@ final class _PlanCard extends StatelessWidget {
               children: [
                 Text(plan.title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: TogetherSpacing.x4),
-                Text(_planTypeLabel(plan.planType)),
-                if (plan.specialPlanCategory != null) ...[
+                if (plan.title.trim().toLowerCase() !=
+                    _planTypeLabel(plan.planType).toLowerCase())
+                  Text(_planTypeLabel(plan.planType)),
+                if (plan.specialPlanCategory != null &&
+                    plan.title.trim().toLowerCase() !=
+                        _specialPlanCategoryLabel(plan.specialPlanCategory!)
+                            .toLowerCase()) ...[
                   const SizedBox(height: TogetherSpacing.x4),
                   Text(_specialPlanCategoryLabel(plan.specialPlanCategory!)),
                 ],
@@ -847,12 +857,13 @@ final class _PlanningErrorState extends StatelessWidget {
   );
 }
 
-/// Runs the shared type-selection and editor sheets sequentially on the root
-/// overlay. Special Plan editing remains outside this milestone.
+/// Keeps the type chooser as a short selection sheet, then sends both plan
+/// types to their focused creation pages.
 Future<MomentPlan?> showPlanCreationFlow(
   BuildContext context,
   ApplicationSessions application, {
   UuidV4Generator? idGenerator,
+  VoidCallback? onProfile,
   required Future<MomentPlan?> Function() onSpecialPlanSelected,
 }) async {
   final type = await showTogetherModal<PlanType>(
@@ -861,14 +872,16 @@ Future<MomentPlan?> showPlanCreationFlow(
   );
   if (!context.mounted || type == null) return null;
   if (type == PlanType.special) return onSpecialPlanSelected();
-  return showTogetherModal<MomentPlan>(
-    context,
-    (_) => SimplePlanEditorSheet(
-      application: application,
-      idGenerator: idGenerator,
+  return Navigator.of(context).push<MomentPlan>(
+    MaterialPageRoute<MomentPlan>(
+      settings: const RouteSettings(name: '/planning/simple/new'),
+      builder: (_) => SimplePlanEditorSheet(
+        application: application,
+        idGenerator: idGenerator,
+        pageMode: true,
+        onProfile: onProfile,
+      ),
     ),
-    isDismissible: false,
-    enableDrag: false,
   );
 }
 

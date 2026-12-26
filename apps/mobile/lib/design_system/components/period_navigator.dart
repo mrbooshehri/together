@@ -90,7 +90,6 @@ class TogetherPeriodNavigator extends StatelessWidget {
   }
 
   Widget _withCurrentShortcut(BuildContext context) {
-    assert(onCurrentPeriod != null);
     final theme = Theme.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final capsuleWidth = showCurrentPeriodShortcut ? 144.0 : 96.0;
@@ -165,7 +164,8 @@ class TogetherPeriodNavigator extends StatelessWidget {
                           ? currentPeriodLabel
                           : null,
                       button: true,
-                      enabled: showCurrentPeriodShortcut,
+                      enabled:
+                          showCurrentPeriodShortcut && onCurrentPeriod != null,
                       child: IconButton(
                         key: ValueKey(
                           '$shortcutKeyPrefix-current-period-button',

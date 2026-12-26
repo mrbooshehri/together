@@ -441,6 +441,15 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
     if (_canSelect(day)) setState(() => _selected = day);
   }
 
+  void _goToToday() {
+    final today = _today();
+    if (!_canSelect(today)) return;
+    setState(() {
+      _selected = today;
+      _month = _monthStart(today);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -471,6 +480,9 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
+                      showTodayShortcut: true,
+                      todayLabel: widget.todayLabel,
+                      onToday: _canSelect(_today()) ? _goToToday : null,
                       dateSystem: widget.dateSystem,
                       selectedDate: _selected,
                       selectableDayPredicate: widget.selectableDayPredicate,
@@ -500,7 +512,6 @@ class _TogetherDatePickerSheetState extends State<_TogetherDatePickerSheet> {
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            _shortcutChip(context, widget.todayLabel, _today()),
                             _shortcutChip(
                               context,
                               widget.tomorrowLabel,
@@ -571,6 +582,9 @@ class _TogetherCalendarMonth extends StatelessWidget {
     required this.currentDate,
     required this.onMonthChanged,
     required this.onDateSelected,
+    this.showTodayShortcut = false,
+    this.todayLabel = 'Today',
+    this.onToday,
     this.selectedDate,
     this.rangeStart,
     this.rangeEnd,
@@ -582,6 +596,9 @@ class _TogetherCalendarMonth extends StatelessWidget {
   final DateTime month, firstDate, lastDate;
   final CalendarDateSystem dateSystem;
   final DateTime? currentDate, selectedDate, rangeStart, rangeEnd;
+  final bool showTodayShortcut;
+  final String todayLabel;
+  final VoidCallback? onToday;
   final SelectableDayPredicate? selectableDayPredicate;
   final ValueChanged<DateTime> onMonthChanged, onDateSelected;
   final GestureDragUpdateCallback? onHorizontalDragUpdate;
@@ -594,9 +611,11 @@ class _TogetherCalendarMonth extends StatelessWidget {
     final monthNumber = dateSystem.monthOf(month);
     final firstOfMonth = dateSystem.firstDayOfMonth(year, monthNumber);
     final daysInMonth = dateSystem.daysInMonth(year, monthNumber);
+    // Together calendars share a Monday-first week across Calendar, Agenda,
+    // Cycle, and every date-selection sheet, independent of locale defaults.
+    const firstDayOfWeekIndex = DateTime.monday % 7;
     final firstWeekday = firstOfMonth.weekday % 7;
-    final leadingDays =
-        (firstWeekday - localizations.firstDayOfWeekIndex + 7) % 7;
+    final leadingDays = (firstWeekday - firstDayOfWeekIndex + 7) % 7;
     final weekCount = ((leadingDays + daysInMonth + 6) ~/ 7);
     final weekdayNames = localizations.narrowWeekdays;
     final previous = monthNumber == 1
@@ -636,6 +655,10 @@ class _TogetherCalendarMonth extends StatelessWidget {
                 variant: TogetherPeriodSurface.month,
                 previousLabel: localizations.previousMonthTooltip,
                 nextLabel: localizations.nextMonthTooltip,
+                showCurrentPeriodShortcut: showTodayShortcut,
+                currentPeriodLabel: todayLabel,
+                onCurrentPeriod: onToday,
+                shortcutKeyPrefix: 'date-picker',
                 onPrevious: previous.isBefore(firstMonth)
                     ? null
                     : () => onMonthChanged(previous),
@@ -662,9 +685,7 @@ class _TogetherCalendarMonth extends StatelessWidget {
                           height: 32,
                           child: Center(
                             child: Text(
-                              weekdayNames[(localizations.firstDayOfWeekIndex +
-                                      index) %
-                                  7],
+                              weekdayNames[(firstDayOfWeekIndex + index) % 7],
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           ),
@@ -992,6 +1013,23 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
     widget.dateSystem.monthOf(date),
   );
 
+  void _goToToday() {
+    final today = _day(widget.currentDate ?? DateTime.now());
+    if (today.isBefore(widget.firstDate) || today.isAfter(widget.lastDate)) {
+      return;
+    }
+    setState(() {
+      if (_choosingEnd && _start != null && !today.isBefore(_start!)) {
+        _end = today;
+      } else {
+        _start = today;
+        if (_end != null && _end!.isBefore(today)) _end = null;
+        _choosingEnd = true;
+      }
+      _month = _monthStart(today);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1045,6 +1083,17 @@ class _TogetherDateRangeSheetState extends State<_TogetherDateRangeSheet> {
                       firstDate: widget.firstDate,
                       lastDate: widget.lastDate,
                       currentDate: widget.currentDate,
+                      showTodayShortcut: true,
+                      todayLabel: 'Today',
+                      onToday: (() {
+                        final today = _day(
+                          widget.currentDate ?? DateTime.now(),
+                        );
+                        return today.isBefore(widget.firstDate) ||
+                                today.isAfter(widget.lastDate)
+                            ? null
+                            : _goToToday;
+                      })(),
                       selectableDayPredicate: (date) =>
                           !_choosingEnd ||
                           _start == null ||
@@ -1496,6 +1545,21 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
       _precision = value;
       _precisionError = null;
     });
+    if (value == TogetherTimePrecision.fiveMinutes) {
+      // The exact editor may have changed the authoritative draft while the
+      // wheel subtree was detached. Reposition all wheels from that draft
+      // after the wheel has reattached; never retain stale visual selections.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_controllersInitialized) return;
+        if (_hourWheel.hasClients) _hourWheel.jumpToItem(_hourIndex(_selected));
+        if (_minuteWheel.hasClients) {
+          _minuteWheel.jumpToItem(_selected.minute ~/ 5);
+        }
+        if (!_use24 && _periodWheel.hasClients) {
+          _periodWheel.jumpToItem(_selected.period == DayPeriod.pm ? 1 : 0);
+        }
+      });
+    }
   }
 
   @override

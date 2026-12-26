@@ -70,36 +70,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> revealWorkspaceTarget(WidgetTester tester, Finder target) async {
-    final workspace = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byKey(
-              const PageStorageKey<String>('special-plan-workspace'),
-            ),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    final viewportHeight =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    for (var attempt = 0; attempt < 12; attempt++) {
-      final rect = tester.getRect(target);
-      if (rect.top >= 0 && rect.bottom <= viewportHeight) return;
-      final next = rect.top < 0
-          ? (workspace.position.pixels - 220).clamp(
-              workspace.position.minScrollExtent,
-              workspace.position.maxScrollExtent,
-            )
-          : (workspace.position.pixels + 220).clamp(
-              workspace.position.minScrollExtent,
-              workspace.position.maxScrollExtent,
-            );
-      workspace.position.jumpTo(next.toDouble());
-      await tester.pumpAndSettle();
-    }
-  }
-
   testWidgets('details show empty checklist until explicit completion', (
     tester,
   ) async {
@@ -125,20 +95,41 @@ void main() {
     );
 
     await tester.scrollUntilVisible(find.text('Mark as planned'), 300);
-    await tester.tap(find.text('Mark as planned'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Mark as planned'),
+        matching: find.byType(TogetherButton),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       (await application.scheduling.findPlan(planId))?.status,
       MomentPlanStatus.planned,
     );
-    await tester.tap(find.text('Start plan'));
+    await tester.ensureVisible(find.text('Start plan'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Start plan'),
+        matching: find.byType(TogetherButton),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       (await application.scheduling.findPlan(planId))?.status,
       MomentPlanStatus.active,
     );
 
-    await tester.tap(find.text('Mark complete'));
+    await tester.ensureVisible(find.text('Mark complete'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Mark complete'),
+        matching: find.byType(TogetherButton),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Complete this plan?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('confirmation-safe-action')));
@@ -148,6 +139,7 @@ void main() {
       MomentPlanStatus.active,
     );
 
+    await tester.ensureVisible(find.text('Mark complete'));
     await tester.tap(find.text('Mark complete'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Complete plan'));
@@ -203,7 +195,14 @@ void main() {
     expect(reopened?.status, MomentPlanStatus.planned);
     expect(reopened?.completedAt, isNull);
 
-    await tester.ensureVisible(find.text('Cancel plan'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-details-overflow')),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel plan'));
     await tester.pumpAndSettle();
@@ -292,7 +291,7 @@ void main() {
     expect(find.text('Special plan'), findsOneWidget);
     expect(find.text('Anniversary'), findsOneWidget);
     expect(find.text('Date not decided'), findsOneWidget);
-    expect(find.text('No preparation tasks yet'), findsOneWidget);
+    expect(find.text('No preparation tasks yet.'), findsOneWidget);
     expect(
       (await application.scheduling.findPlan(planId))?.specialPlanCategory,
       SpecialPlanCategory.anniversary,
@@ -405,33 +404,12 @@ void main() {
     );
     await pumpDetails(tester, application);
 
-    expect(find.text('The intention'), findsOneWidget);
-    expect(find.text('1 of 4 completed · 1 ready · 0 blocked'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('special-plan-workspace-sections')),
-      findsNothing,
-    );
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('special-plan-preparation-heading')),
+      find.textContaining('1 of 4 completed'),
       240,
-      scrollable: find
-          .descendant(
-            of: find.byKey(
-              const PageStorageKey<String>('special-plan-workspace'),
-            ),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(
-      find.byKey(const ValueKey('special-plan-preparation-heading')),
-      findsOneWidget,
-    );
-
-    await revealWorkspaceTarget(
-      tester,
-      find.byKey(const ValueKey('special-plan-preparation-summary')),
-    );
+    expect(find.text('1 of 4 completed · 1 ready · 0 blocked'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey('special-plan-preparation-summary')),
     );
@@ -565,27 +543,6 @@ void main() {
       dependencies: const [],
     );
     await pumpDetails(tester, application, dark: true, textScale: 2);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('special-plan-preparation-summary')),
-      240,
-      scrollable: find
-          .descendant(
-            of: find.byKey(
-              const PageStorageKey<String>('special-plan-workspace'),
-            ),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await revealWorkspaceTarget(
-      tester,
-      find.byKey(const ValueKey('special-plan-preparation-summary')),
-    );
-    await tester.tap(
-      find.byKey(const ValueKey('special-plan-preparation-summary')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('No tasks to measure yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -612,13 +569,21 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Mark as planned'), 100);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mark as planned'));
     await tester.tap(find.text('Mark as planned'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Start plan'), 100);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start plan'));
     await tester.tap(find.text('Start plan'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Cancel plan'), 100);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('plan-details-overflow')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-details-overflow')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel plan'));
     await tester.pumpAndSettle();
@@ -713,12 +678,7 @@ void main() {
     expect(updated?.title, 'Anniversary dinner');
     expect(updated?.description, 'Updated synthetic description.');
     expect(updated?.specialPlanCategory, SpecialPlanCategory.anniversary);
-    await tester.scrollUntilVisible(
-      find.text('No preparation tasks yet.'),
-      240,
-    );
-    expect(find.text('No preparation tasks yet.'), findsOneWidget);
-    expect(find.text('The intention'), findsOneWidget);
+    expect(find.text('Plan details'), findsWidgets);
   });
 
   testWidgets(

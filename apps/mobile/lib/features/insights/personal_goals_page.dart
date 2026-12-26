@@ -142,30 +142,33 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (goals.isNotEmpty) ...[
-          TogetherResponsiveActionHeader(
-            title: 'Goals',
-            actionLabel: 'Create goal',
-            actionKey: const ValueKey('goals-create'),
-            onAction: () => _openForm(context),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TogetherContextualAction(
+              key: const ValueKey('goals-create'),
+              label: 'Create goal',
+              icon: TogetherIconography.of(TogetherSymbol.plus),
+              onPressed: () => _openForm(context),
+            ),
           ),
-          const SizedBox(height: TogetherSpacing.x12),
-          TogetherSegmentedControl<bool>(
-            semanticLabel: 'Goal status',
-            selected: _showCompleted,
-            segments: const [
-              TogetherSegmentOption(
-                value: false,
+          const SizedBox(height: TogetherSpacing.x8),
+          Wrap(
+            spacing: TogetherSpacing.x8,
+            runSpacing: TogetherSpacing.x8,
+            children: [
+              TogetherFilterPill(
+                key: const ValueKey('goals-filter-active'),
                 label: 'Active',
-                key: ValueKey('goals-tab-active'),
+                selected: !_showCompleted,
+                onPressed: () => setState(() => _showCompleted = false),
               ),
-              TogetherSegmentOption(
-                value: true,
+              TogetherFilterPill(
+                key: const ValueKey('goals-filter-completed'),
                 label: 'Completed',
-                key: ValueKey('goals-tab-completed'),
+                selected: _showCompleted,
+                onPressed: () => setState(() => _showCompleted = true),
               ),
             ],
-            onSelected: (completed) =>
-                setState(() => _showCompleted = completed),
           ),
           const SizedBox(height: TogetherSpacing.x16),
         ],
@@ -304,15 +307,16 @@ class _GoalCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: TogetherSpacing.x8),
-          Wrap(
-            spacing: TogetherSpacing.x8,
-            runSpacing: TogetherSpacing.x8,
-            children: [
-              _GoalTag(_categoryLabel(goal.category)),
-              _GoalTag('$period · ${goal.targetCount} actions'),
-              if (isPaused) const _GoalTag('Paused'),
-              if (isComplete) const _GoalTag('Completed'),
-            ],
+          const SizedBox(height: TogetherSpacing.x4),
+          Text(
+            '${_categoryLabel(goal.category)} · $period · ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}${isPaused
+                ? ' · Paused'
+                : isComplete
+                ? ' · Completed'
+                : ''}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           if (!isComplete) ...[
             const SizedBox(height: TogetherSpacing.x16),
@@ -351,8 +355,8 @@ class _GoalCard extends StatelessWidget {
               const SizedBox(height: TogetherSpacing.x8),
               Text(
                 count >= goal.targetCount
-                    ? '$count of ${goal.targetCount} actions · Target reached'
-                    : '$count of ${goal.targetCount} actions',
+                    ? '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} · Target reached'
+                    : '$count of ${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -366,34 +370,6 @@ class _GoalCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _GoalTag extends StatelessWidget {
-  const _GoalTag(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Theme.of(context).extension<TogetherPalette>()!;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 28),
-      padding: const EdgeInsets.symmetric(
-        horizontal: TogetherSpacing.x8,
-        vertical: TogetherSpacing.x4,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? TogetherColors.darkBorder
-            : TogetherColors.canvas,
-        borderRadius: BorderRadius.circular(TogetherRadius.pill),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: palette.secondaryText),
       ),
     );
   }
@@ -438,11 +414,6 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
           children: [
             TogetherSecondaryPageHeader(onBack: onBack, onProfile: onProfile),
             const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Goal details',
-              style: Theme.of(context).textTheme.displayLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x24),
             if (state.isLoading && goal == null)
               const TogetherLoadingState(label: 'Loading goal')
             else if (goal == null)
@@ -451,6 +422,19 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 message: 'This goal may have been deleted.',
               )
             else ...[
+              Text(goal.title, style: Theme.of(context).textTheme.displayLarge),
+              const SizedBox(height: TogetherSpacing.x8),
+              Text(
+                '${_categoryLabel(goal.category)} · ${goal.completionMetadata != null
+                    ? 'Completed'
+                    : goal.status == PersonalGoalStatus.paused
+                    ? 'Paused'
+                    : 'Active'}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: TogetherSpacing.x16),
               _detailsCard(
                 context,
                 goal,
@@ -464,11 +448,9 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 key: const ValueKey('goal-edit'),
                 label: 'Edit goal',
                 leading: Icons.edit_outlined,
-                variant: TogetherButtonVariant.secondary,
+                variant: TogetherButtonVariant.text,
                 onPressed: () => onEdit(goal),
-                fullWidth: true,
               ),
-              const SizedBox(height: TogetherSpacing.x8),
               TogetherButton(
                 key: ValueKey(
                   goal.completionMetadata == null
@@ -481,33 +463,38 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
                 leading: goal.completionMetadata == null
                     ? Icons.check_circle_outline_rounded
                     : Icons.refresh_rounded,
-                variant: TogetherButtonVariant.outlined,
+                variant: TogetherButtonVariant.primary,
                 onPressed: () => _setCompletion(context, ref, goal),
-                fullWidth: true,
               ),
-              if (goal.completionMetadata == null) ...[
-                const SizedBox(height: TogetherSpacing.x8),
-                TogetherButton(
-                  key: const ValueKey('goal-toggle-paused'),
-                  label: goal.status == PersonalGoalStatus.paused
-                      ? 'Resume goal'
-                      : 'Pause goal',
-                  leading: goal.status == PersonalGoalStatus.paused
-                      ? Icons.play_arrow_rounded
-                      : Icons.pause_rounded,
-                  variant: TogetherButtonVariant.text,
-                  onPressed: () => _togglePaused(context, ref, goal),
-                  fullWidth: true,
+              PopupMenuButton<String>(
+                key: const ValueKey('goal-secondary-actions'),
+                tooltip: 'Goal options',
+                onSelected: (value) {
+                  if (value == 'pause') _togglePaused(context, ref, goal);
+                  if (value == 'delete') _confirmDelete(context, ref, goal);
+                },
+                itemBuilder: (context) => [
+                  if (goal.completionMetadata == null)
+                    PopupMenuItem(
+                      key: const ValueKey('goal-toggle-paused'),
+                      value: 'pause',
+                      child: Text(
+                        goal.status == PersonalGoalStatus.paused
+                            ? 'Resume goal'
+                            : 'Pause goal',
+                      ),
+                    ),
+                  const PopupMenuItem(
+                    key: ValueKey('goal-delete'),
+                    value: 'delete',
+                    child: Text('Delete goal'),
+                  ),
+                ],
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.more_horiz_rounded),
+                  title: Text('More goal actions'),
                 ),
-              ],
-              const SizedBox(height: TogetherSpacing.x8),
-              TogetherButton(
-                key: const ValueKey('goal-delete'),
-                label: 'Delete goal',
-                leading: Icons.delete_outline_rounded,
-                variant: TogetherButtonVariant.text,
-                onPressed: () => _confirmDelete(context, ref, goal),
-                fullWidth: true,
               ),
             ],
           ],
@@ -540,25 +527,8 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TogetherCard(
-          key: const ValueKey('goal-details-card'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(goal.title, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: TogetherSpacing.x8),
-              _GoalTag(
-                goal.completionMetadata != null
-                    ? 'Completed'
-                    : goal.status == PersonalGoalStatus.paused
-                    ? 'Paused'
-                    : 'Active',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TogetherSpacing.x12),
-        TogetherCard(
           key: const ValueKey('goal-details-progress'),
+          variant: TogetherCardVariant.featured,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -618,25 +588,6 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: TogetherSpacing.x12),
-        TogetherCard(
-          key: const ValueKey('goal-details-target'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Reporting period', style: theme.textTheme.labelLarge),
-              const SizedBox(height: TogetherSpacing.x4),
-              Text(
-                goal.frequency == InsightsGoalFrequency.weekly
-                    ? 'Weekly'
-                    : 'Monthly',
-              ),
-              const SizedBox(height: TogetherSpacing.x12),
-              Text('Target', style: theme.textTheme.labelLarge),
-              const SizedBox(height: TogetherSpacing.x4),
-              Text('${goal.targetCount} recorded actions per $frequency'),
-            ],
-          ),
-        ),
         if (history != null && recentActions.isNotEmpty) ...[
           const SizedBox(height: TogetherSpacing.x24),
           const TogetherSectionHeader(title: 'Recent recorded actions'),
@@ -689,10 +640,21 @@ class PersonalGoalDetailsPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Goal configuration', style: theme.textTheme.titleLarge),
+              Text('Goal details', style: theme.textTheme.titleMedium),
               const SizedBox(height: TogetherSpacing.x12),
+              Text('Reporting period', style: theme.textTheme.labelLarge),
+              Text(
+                goal.frequency == InsightsGoalFrequency.weekly
+                    ? 'Weekly'
+                    : 'Monthly',
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
+              Text('Target', style: theme.textTheme.labelLarge),
+              Text(
+                '${goal.targetCount} ${goal.targetCount == 1 ? 'action' : 'actions'} per $frequency',
+              ),
+              const SizedBox(height: TogetherSpacing.x8),
               Text('Category', style: theme.textTheme.labelLarge),
-              const SizedBox(height: TogetherSpacing.x4),
               Text(_categoryLabel(goal.category)),
               if (goal.description != null) ...[
                 const SizedBox(height: TogetherSpacing.x12),

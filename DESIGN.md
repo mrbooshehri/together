@@ -223,6 +223,18 @@ The G4 geometry contract is normative for the actual feature widgets and supplem
 - **Filter chips:** all shared category-filter chips use semantic sage selection with high-contrast ink in light and dark themes, neutral unselected surfaces and restrained color transition. Preserve each filter's existing single/multi-select behavior and category dots only where meaningful. Filters do not use traveling selection motion.
 - **Reminders:** the compact status reports Android permission separately from Together's delivery gate; granted permission never implies delivery activation. Permission management routes to Settings → Notifications. Use one Add reminder entry point to choose General or Occasion and then enter the canonical existing owner editor. Keep MessageReminder authored-message ownership and privacy-safe projections intact.
 - **Calendar settings:** Schedule and Settings converge on the same Calendar settings page. Its date-system choice and Calendar sources entry preserve the existing owners and staged source lifecycle. Opening the source sheet never requests permission by itself.
+
+## D10 integrated refinement — picker, availability, history and planning
+
+The latest owner-approved navigation rule supersedes the earlier dual-entry Calendar settings direction: **Your Space → Settings → Calendar settings is the sole standalone Calendar settings entry.** Schedule retains Occasions, Reminders and Availability. Calendar feature contexts retain only necessary source-management access; those links converge on the one canonical configuration surface.
+
+Every bottom-sheet date picker keeps the shared recessed period navigator with a visible Today shortcut, previous/next controls and displayed active-calendar month/year. Today changes only the draft date and displayed month, then still requires Select. It is disabled with an accessible explanation when bounds forbid it. Picker grids follow Together's Monday-first convention, preserve the draft on cancel/back and do not alter the surrounding editor draft. Main Calendar's conditional Today behavior is unchanged.
+
+Public holidays are a forward-looking view over the existing licensed dataset. Omit elapsed periods, clip an ongoing period to its remaining civil dates without rewriting source data, and group once under the original start month. Keep supported-empty distinct from unsupported-period states; retain region, coverage and attribution once. Availability separates the user's own schedule from explicitly shared partner information, requires supplied partner timezone, and uses one symmetric editor. Adjustments are focused destinations and must not change availability calculation semantics.
+
+Action history groups the existing effective/latest action versions by their recorded local dates. Keep corrections in an expandable detail section and use existing detail, correction and confirmed deletion behavior. Special Plan details use the actual plan title, one Preparation context with existing derived progress and task controls, grouped Milestones/Timeline/Budget/Inspiration navigation and one valid state-dependent lifecycle action; cancellation is discoverable in the contextual menu. Goals remain managed exclusively under Planning → Goals.
+
+These are component and interaction contracts, not permission to change domain ownership, event inclusion, date storage, recurrence semantics, timezone interpretation or production gates.
 - **Event records:** compact date tiles use the active calendar's localized short-month formatter on one line. Keep title primary; category and actual timing/date range form secondary metadata. Preserve full-date accessibility semantics and source ordering/visibility.
 
 ## Typography foundation — DM Sans and Vazirmatn

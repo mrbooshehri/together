@@ -803,6 +803,7 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const ValueKey('plan-task-filter-ready')),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('plan-task-filter-ready')));
       await tester.pumpAndSettle();
       expect(

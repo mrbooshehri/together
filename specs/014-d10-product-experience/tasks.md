@@ -297,6 +297,17 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T195 [G5] Diagnose Jalali/Gregorian selection latency from source and runtime measurement where available; no unsafe ordering or persistence delay was introduced. Source confirms the UI selection updates immediately while preference writes remain serialized. Profile-mode frame timings could not be collected from the managed debug session, so release-quality smoothness is not claimed.
 - [x] T196 [G5] Full Flutter suite passed (**1,031 passed / 0 failed**); analysis clean; formatter checked **274 files / 0 changed**; `git diff --check` clean; normal together debug APK built. ADB runtime taps/hierarchy verified Agenda week navigation/Today, Availability/holiday expansion, Reminders filtering/choice, Calendar settings and sources. Owner visual acceptance remains pending.
 
+## D10 integrated UI/UX refinement — 2026-12-26
+
+- [x] T219 [D10] Standardize all calendar-date and time-selection entry points on the shared picker components; keep Today visible in date sheets, update draft only, retain civil-date bounds, and preserve non-five-minute time precision across mode switching.
+- [x] T220 [D10] Project Public holidays as current/upcoming local-civil periods only; keep dataset/coverage qualifications once, group distinct holiday names within independent monthly disclosures, and preserve original source records.
+- [x] T221 [D10] Align Availability overview cards and adjustments; use one subject-aware working-hours editor with explicit timezone ownership, keyboard-safe controls and shared time fields; retain consent, validation, and schedule owners.
+- [x] T222 [D10] Present effective latest Recorded Actions as a local-date journal with grouped date/time details, expandable correction history and preserved correction/deletion contracts.
+- [x] T223 [D10] Refine Planning and Personal Goals hierarchy, Plan/Goal records and details, simple-plan dedicated-page creation, and Special Plan grouped destinations without changing lifecycle, progress, task, budget or canonical ownership rules.
+- [x] T224 [D10] Remove the duplicate Schedule Calendar-settings destination while retaining Occasions, Reminders and Availability; preserve Settings as the canonical standalone Calendar-settings entry.
+- [x] T225 [D10] Run focused regression suites and complete host regression (**1,057 passed / 0 failed**), Flutter analysis (clean), maintained-source formatting (**277 files / 0 changes**) and `git diff --check` (clean); build normal Together debug APK successfully.
+- [ ] T226 [D10.7] Complete safe installed-app route interaction, Cycle sensitive runtime-state and TalkBack acceptance. Current package was hot-restarted; route-by-route emulator interaction and installed pixel acceptance were not established in this batch. Keep owner visual acceptance pending; preserve `FLAG_SECURE`.
+
 
 ## D10.6.I5 — Today Dashboard and Typography Foundation
 

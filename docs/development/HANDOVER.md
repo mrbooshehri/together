@@ -1,4 +1,10 @@
-# Current checkpoint — D10.6.I5 Today dashboard and typography foundation — 2026-12-26
+# Current checkpoint — D10 Integrated UI/UX refinement — 2026-12-26
+
+Implemented the latest bounded refinement across shared date/time pickers, Schedule routing, Public holidays, Availability and its shared working-hours sheet, chronological Action history, Planning and Personal Goals. The date-picker caller search found only `showTogetherDatePicker`; time selection routes through `showTogetherTimePicker`. Picker Today changes draft state and keeps a visible recessed navigator. Holiday periods are projected against local civil dates without modifying source records; elapsed periods are hidden and ongoing periods expose only the remaining dates. Availability preserves separate self/shared owners and does not infer a partner timezone. History uses effective latest action versions grouped by the original local date. Plans/Goals stay under Planning, and Special Plan destinations now share a grouped details section. Calendar settings is a single standalone Settings destination; Schedule retains Occasions, Reminders and Availability.
+
+**Verification:** full Flutter suite **1,057 passed / 0 failed**; `flutter analyze` clean; maintained-source formatting **277 files / 0 changes**; `git diff --check` clean; normal `together` debug APK built. Focused picker, Availability, history, Plans/Goals and Plan Details suites pass. Managed hot reload encountered a changed-constructor `NoSuchMethodError`; the previously authorized hot restart completed in 1.232 s, leaving `dev.together.together` foreground. Android `dumpsys window` still reports `SECURE`, and the package remains installed. This turn did not verify the listed workflows through actual emulator taps; the Flutter content is absent from the Android hierarchy, and no screen capture was taken. Do not claim installed visual or route acceptance from host tests/restart. Owner data/preferences/permissions were not intentionally changed. D10.7 remains open for Cycle runtime, TalkBack, route-level integration and owner visual acceptance; production persistence and normal notification delivery remain gated; D11 remains out of scope.
+
+## Previous checkpoint — D10.6.I5 Today dashboard and typography foundation — 2026-12-26
 
 ## D10.6.I5 — Today Dashboard Refinement and Typography Foundation (2026-12-26)
 

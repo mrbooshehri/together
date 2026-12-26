@@ -80,7 +80,10 @@ void main() {
             key: const ValueKey('g5-holidays-gallery'),
             child: CalendarDateSystemScope(
               system: CalendarDateSystem.jalali,
-              child: const PublicHolidaysPage(onBack: _ignore),
+              child: PublicHolidaysPage(
+                onBack: _ignore,
+                clock: () => DateTime(2026, 3, 20, 12),
+              ),
             ),
           ),
         ),

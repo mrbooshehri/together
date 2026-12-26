@@ -457,9 +457,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('Corrected note'), findsOneWidget);
+      expect(find.textContaining('Corrected note'), findsNothing);
       await tester.tap(find.text('Prepare a warm drink'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Corrected note'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('delete-action-chain')));
       await tester.pumpAndSettle();
       await tester.tap(

@@ -21,7 +21,6 @@ void main() {
             onOccasions: (date) => openedDate = date,
             onReminders: () {},
             onAvailability: () {},
-            onCalendarSources: () {},
           ),
         ),
       );
@@ -39,10 +38,7 @@ void main() {
         find.byKey(const ValueKey('schedule-availability')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('schedule-calendar-sources')),
-        findsOneWidget,
-      );
+      expect(find.text('Calendar settings'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

@@ -23,6 +23,8 @@ final class SimplePlanEditorSheet extends ConsumerStatefulWidget {
     this.initialPlan,
     this.initialSteps = const [],
     this.initialDependencies = const [],
+    this.pageMode = false,
+    this.onProfile,
   });
 
   final ApplicationSessions application;
@@ -30,6 +32,8 @@ final class SimplePlanEditorSheet extends ConsumerStatefulWidget {
   final MomentPlan? initialPlan;
   final List<PlanStep> initialSteps;
   final List<PlanStepDependency> initialDependencies;
+  final bool pageMode;
+  final VoidCallback? onProfile;
 
   @override
   ConsumerState<SimplePlanEditorSheet> createState() =>
@@ -84,40 +88,69 @@ final class _SimplePlanEditorSheetState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final insets = MediaQuery.viewInsetsOf(context).bottom;
-    return PopScope<MomentPlan>(
-      canPop: _allowPop,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_requestClose());
-      },
-      child: AnimatedPadding(
-        duration: const Duration(milliseconds: 150),
-        padding: EdgeInsets.only(bottom: insets),
-        child: LayoutBuilder(
-          builder: (context, constraints) => ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: (constraints.maxHeight - insets).clamp(
-                0,
-                double.infinity,
-              ),
+    final insets = widget.pageMode
+        ? 0.0
+        : MediaQuery.viewInsetsOf(context).bottom;
+    final editorBody = AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.only(bottom: insets),
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: (constraints.maxHeight - insets).clamp(
+              0,
+              double.infinity,
             ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: SingleChildScrollView(
-                      key: const ValueKey('simple-plan-editor-scroll'),
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        TogetherSpacing.x24,
-                        0,
-                        TogetherSpacing.x24,
-                        TogetherSpacing.x12,
+          ),
+          child: SafeArea(
+            top: widget.pageMode,
+            child: Column(
+              mainAxisSize: widget.pageMode
+                  ? MainAxisSize.max
+                  : MainAxisSize.min,
+              children: [
+                if (widget.pageMode) ...[
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      TogetherSpacing.x24,
+                      TogetherSpacing.x12,
+                      TogetherSpacing.x24,
+                      0,
+                    ),
+                    child: TogetherSecondaryPageHeader(
+                      onBack: _requestClose,
+                      onProfile: widget.onProfile,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      TogetherSpacing.x24,
+                      TogetherSpacing.x16,
+                      TogetherSpacing.x24,
+                      TogetherSpacing.x8,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        widget.initialPlan == null ? 'New plan' : 'Edit plan',
+                        style: theme.textTheme.headlineLarge,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+                    ),
+                  ),
+                ],
+                Flexible(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('simple-plan-editor-scroll'),
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      TogetherSpacing.x24,
+                      0,
+                      TogetherSpacing.x24,
+                      TogetherSpacing.x12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!widget.pageMode) ...[
                           Text(
                             widget.initialPlan == null
                                 ? 'Plan a little moment'
@@ -130,207 +163,214 @@ final class _SimplePlanEditorSheetState
                             style: theme.textTheme.bodyMedium,
                           ),
                           const SizedBox(height: TogetherSpacing.x24),
-                          _fieldLabel(context, 'Plan name', required: true),
-                          const SizedBox(height: TogetherSpacing.x8),
-                          TextField(
-                            key: const ValueKey('simple-plan-name'),
-                            controller: _nameController,
-                            enabled: !_saving,
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: TextInputAction.next,
-                            onChanged: (_) => _markDirty(clearNameError: true),
-                            decoration: InputDecoration(
-                              hintText: 'e.g. Take a walk together',
-                              errorText: _nameError,
-                            ),
+                        ],
+                        _fieldLabel(context, 'Plan name', required: true),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        TextField(
+                          key: const ValueKey('simple-plan-name'),
+                          controller: _nameController,
+                          enabled: !_saving,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => _markDirty(clearNameError: true),
+                          decoration: InputDecoration(
+                            hintText: 'e.g. Take a walk together',
+                            errorText: _nameError,
                           ),
-                          const SizedBox(height: TogetherSpacing.x16),
-                          _fieldLabel(context, 'Description'),
-                          const SizedBox(height: TogetherSpacing.x8),
-                          TextField(
-                            key: const ValueKey('simple-plan-description'),
-                            controller: _descriptionController,
-                            enabled: !_saving,
-                            minLines: 2,
-                            maxLines: 5,
-                            textCapitalization: TextCapitalization.sentences,
-                            onChanged: (_) => _markDirty(),
-                            decoration: const InputDecoration(
-                              hintText: 'Add a little more detail (optional)',
-                            ),
+                        ),
+                        const SizedBox(height: TogetherSpacing.x16),
+                        _fieldLabel(context, 'Description'),
+                        const SizedBox(height: TogetherSpacing.x8),
+                        TextField(
+                          key: const ValueKey('simple-plan-description'),
+                          controller: _descriptionController,
+                          enabled: !_saving,
+                          minLines: 2,
+                          maxLines: 5,
+                          textCapitalization: TextCapitalization.sentences,
+                          onChanged: (_) => _markDirty(),
+                          decoration: const InputDecoration(
+                            hintText: 'Add a little more detail (optional)',
                           ),
-                          const SizedBox(height: TogetherSpacing.x16),
-                          if (widget.initialPlan?.scheduleAnchor.kind ==
-                              PlanAnchorKind.occasion)
-                            const Text(
-                              'The date is managed by its linked occasion.',
-                            )
-                          else ...[
-                            SwitchListTile.adaptive(
-                              key: const ValueKey('simple-plan-date-toggle'),
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text('Add a target date'),
-                              value: _dateEnabled,
-                              onChanged: _saving ? null : _toggleDate,
-                            ),
-                            if (_dateEnabled) ...[
-                              TogetherDateField(
-                                key: const ValueKey('simple-plan-date'),
-                                label: 'Target date',
-                                value: _date == null
-                                    ? null
-                                    : context.formatCalendarDate(
-                                        DateTime(
-                                          _date!.year,
-                                          _date!.month,
-                                          _date!.day,
-                                        ),
-                                        style: CalendarDateFormatStyle.long,
+                        ),
+                        const SizedBox(height: TogetherSpacing.x16),
+                        if (widget.initialPlan?.scheduleAnchor.kind ==
+                            PlanAnchorKind.occasion)
+                          const Text(
+                            'The date is managed by its linked occasion.',
+                          )
+                        else ...[
+                          SwitchListTile.adaptive(
+                            key: const ValueKey('simple-plan-date-toggle'),
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Add a target date'),
+                            value: _dateEnabled,
+                            onChanged: _saving ? null : _toggleDate,
+                          ),
+                          if (_dateEnabled) ...[
+                            TogetherDateField(
+                              key: const ValueKey('simple-plan-date'),
+                              label: 'Target date',
+                              value: _date == null
+                                  ? null
+                                  : context.formatCalendarDate(
+                                      DateTime(
+                                        _date!.year,
+                                        _date!.month,
+                                        _date!.day,
                                       ),
-                                placeholder: 'Choose a date',
-                                error: _dateError,
-                                required: true,
-                                onPressed: _saving ? null : _chooseDate,
-                              ),
-                              SwitchListTile.adaptive(
-                                key: const ValueKey('simple-plan-time-toggle'),
-                                contentPadding: EdgeInsets.zero,
-                                title: const Text('Add a specific time'),
-                                value: _timeEnabled,
-                                onChanged: _date == null || _saving
-                                    ? null
-                                    : _toggleTime,
-                              ),
-                              if (_timeEnabled) _timeField(context),
-                            ],
+                                      style: CalendarDateFormatStyle.long,
+                                    ),
+                              placeholder: 'Choose a date',
+                              error: _dateError,
+                              required: true,
+                              onPressed: _saving ? null : _chooseDate,
+                            ),
+                            SwitchListTile.adaptive(
+                              key: const ValueKey('simple-plan-time-toggle'),
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Add a specific time'),
+                              value: _timeEnabled,
+                              onChanged: _date == null || _saving
+                                  ? null
+                                  : _toggleTime,
+                            ),
+                            if (_timeEnabled) _timeField(context),
                           ],
-                          const SizedBox(height: TogetherSpacing.x16),
-                          if (widget.initialPlan == null) ...[
+                        ],
+                        const SizedBox(height: TogetherSpacing.x16),
+                        if (widget.initialPlan == null) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Preparation checklist',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              TextButton.icon(
+                                key: const ValueKey('simple-plan-add-task'),
+                                onPressed: _saving ? null : _addTask,
+                                icon: const Icon(Icons.add_rounded),
+                                label: const Text('Add task'),
+                              ),
+                            ],
+                          ),
+                          if (_taskControllers.isEmpty)
+                            Text(
+                              'Add optional tasks to help you prepare.',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          for (
+                            var index = 0;
+                            index < _taskControllers.length;
+                            index++
+                          ) ...[
+                            const SizedBox(height: TogetherSpacing.x8),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    'Preparation checklist',
-                                    style: theme.textTheme.titleMedium,
+                                  child: TextField(
+                                    key: ValueKey('simple-plan-task-$index'),
+                                    controller: _taskControllers[index],
+                                    enabled: !_saving,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    onChanged: (_) => setState(() {
+                                      _dirty = true;
+                                      _taskErrors.remove(index);
+                                    }),
+                                    decoration: InputDecoration(
+                                      labelText:
+                                          'Preparation task ${index + 1}',
+                                      hintText: 'e.g. Choose a nearby trail',
+                                      errorText: _taskErrors[index],
+                                    ),
                                   ),
                                 ),
-                                TextButton.icon(
-                                  key: const ValueKey('simple-plan-add-task'),
-                                  onPressed: _saving ? null : _addTask,
-                                  icon: const Icon(Icons.add_rounded),
-                                  label: const Text('Add task'),
+                                IconButton(
+                                  key: ValueKey(
+                                    'simple-plan-remove-task-$index',
+                                  ),
+                                  tooltip: 'Remove task ${index + 1}',
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _removeTask(index),
+                                  icon: const Icon(Icons.delete_outline),
                                 ),
                               ],
                             ),
-                            if (_taskControllers.isEmpty)
-                              Text(
-                                'Add optional tasks to help you prepare.',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            for (
-                              var index = 0;
-                              index < _taskControllers.length;
-                              index++
-                            ) ...[
-                              const SizedBox(height: TogetherSpacing.x8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      key: ValueKey('simple-plan-task-$index'),
-                                      controller: _taskControllers[index],
-                                      enabled: !_saving,
-                                      textCapitalization:
-                                          TextCapitalization.sentences,
-                                      onChanged: (_) => setState(() {
-                                        _dirty = true;
-                                        _taskErrors.remove(index);
-                                      }),
-                                      decoration: InputDecoration(
-                                        labelText:
-                                            'Preparation task ${index + 1}',
-                                        hintText: 'e.g. Choose a nearby trail',
-                                        errorText: _taskErrors[index],
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    key: ValueKey(
-                                      'simple-plan-remove-task-$index',
-                                    ),
-                                    tooltip: 'Remove task ${index + 1}',
-                                    onPressed: _saving
-                                        ? null
-                                        : () => _removeTask(index),
-                                    icon: const Icon(Icons.delete_outline),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ] else ...[
+                          ],
+                        ] else ...[
+                          Text(
+                            'Preparation checklist',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: TogetherSpacing.x8),
+                          if (widget.initialSteps.isEmpty)
                             Text(
-                              'Preparation checklist',
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: TogetherSpacing.x8),
-                            if (widget.initialSteps.isEmpty)
-                              Text(
-                                'No preparation tasks yet.',
-                                style: theme.textTheme.bodySmall,
-                              )
-                            else
-                              for (final step in widget.initialSteps)
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.radio_button_unchecked_rounded,
-                                  ),
-                                  title: Text(step.title),
+                              'No preparation tasks yet.',
+                              style: theme.textTheme.bodySmall,
+                            )
+                          else
+                            for (final step in widget.initialSteps)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(
+                                  Icons.radio_button_unchecked_rounded,
                                 ),
-                          ],
-                          if (_error != null) ...[
-                            const SizedBox(height: TogetherSpacing.x16),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                _error!,
-                                style: TextStyle(
-                                  color: theme.colorScheme.error,
-                                ),
+                                title: Text(step.title),
                               ),
-                            ),
-                          ],
                         ],
-                      ),
+                        if (_error != null) ...[
+                          const SizedBox(height: TogetherSpacing.x16),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _error!,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  Padding(
-                    key: const ValueKey('simple-plan-editor-footer'),
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      TogetherSpacing.x24,
-                      TogetherSpacing.x12,
-                      TogetherSpacing.x24,
-                      TogetherSpacing.x16,
-                    ),
-                    child: TogetherEditorActionFooter(
-                      secondaryKey: const ValueKey('simple-plan-cancel'),
-                      secondaryLabel: 'Cancel',
-                      onSecondary: _requestClose,
-                      primaryKey: const ValueKey('simple-plan-save'),
-                      primaryLabel: widget.initialPlan == null
-                          ? 'Save plan'
-                          : 'Save changes',
-                      onPrimary: _save,
-                      saving: _saving,
-                    ),
+                ),
+                Padding(
+                  key: const ValueKey('simple-plan-editor-footer'),
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    TogetherSpacing.x24,
+                    TogetherSpacing.x12,
+                    TogetherSpacing.x24,
+                    TogetherSpacing.x16,
                   ),
-                ],
-              ),
+                  child: TogetherEditorActionFooter(
+                    secondaryKey: const ValueKey('simple-plan-cancel'),
+                    secondaryLabel: 'Cancel',
+                    onSecondary: _requestClose,
+                    primaryKey: const ValueKey('simple-plan-save'),
+                    primaryLabel: widget.initialPlan == null
+                        ? 'Save plan'
+                        : 'Save changes',
+                    onPrimary: _save,
+                    saving: _saving,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+    return PopScope<MomentPlan>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestClose());
+      },
+      child: widget.pageMode
+          ? Scaffold(resizeToAvoidBottomInset: true, body: editorBody)
+          : editorBody,
     );
   }
 

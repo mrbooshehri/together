@@ -11,7 +11,6 @@ final class SchedulePage extends StatelessWidget {
     required this.onOccasions,
     required this.onReminders,
     required this.onAvailability,
-    required this.onCalendarSources,
     this.selectedDate,
   });
 
@@ -19,7 +18,6 @@ final class SchedulePage extends StatelessWidget {
   final ValueChanged<DateTime?> onOccasions;
   final VoidCallback onReminders;
   final VoidCallback onAvailability;
-  final VoidCallback onCalendarSources;
   final DateTime? selectedDate;
 
   @override
@@ -65,12 +63,6 @@ final class SchedulePage extends StatelessWidget {
                 title: 'Availability',
                 leading: const TogetherSymbolIcon(TogetherSymbol.clock4),
                 onTap: onAvailability,
-              ),
-              TogetherGroupedRow.destination(
-                key: const ValueKey('schedule-calendar-sources'),
-                title: 'Calendar settings',
-                leading: const TogetherSymbolIcon(TogetherSymbol.calendarCog),
-                onTap: onCalendarSources,
               ),
             ],
           ),

@@ -670,3 +670,19 @@ D10.7 remains open. Production persistence and normal notification delivery rema
 | Owner visual acceptance | **Pending** | Host goldens and runtime hierarchy/taps are not owner visual approval. D10.7 remains open for its existing Cycle runtime, TalkBack and integrated owner visual requirements. |
 
 **Boundary:** this is one scoped D10.6.I5 refinement package. It does not activate production persistence or notification delivery, reopen modal consolidation, start D11, or close D10.7.
+
+## D10 integrated UI/UX refinement — 2026-12-26
+
+| Criterion | Result | Evidence / boundary |
+|---|---|---|
+| Shared date and time entry points | **Implemented; host verified** | `rg` inventory finds date selection through `showTogetherDatePicker` only, and time selection through `showTogetherTimePicker`. Today remains visible in date sheets, updates only the draft and respects bounds; exact time precision survives selection-mode changes. Focused `date_time_controls_test.dart` passes. |
+| Public holidays | **Implemented; host verified** | Existing periods are projected against local civil dates, elapsed periods disappear, ongoing ranges show only remaining dates, start-month grouping avoids duplication, distinct names remain individual rows, and unsupported coverage is distinguished from no remaining periods. Source dataset is not mutated. Availability host suite and actual-widget synthetic light/dark gallery pass. |
+| Availability schedules/editor | **Implemented; host verified** | Self and partner cards share hierarchy; adjustment entries navigate to existing managers. The keyboard-safe shared editor preserves explicit timezone ownership, consent wording, day selections and schedule validation. Focused Availability suite passes. |
+| Action history | **Implemented; host verified** | The list groups effective latest versions by persisted original local date. Detail groups date/time/timezone, and correction history is an expandable version-count section. Existing correction/delete safeguards remain. Focused recorded-action tests pass. |
+| Planning and Goals | **Implemented; host verified** | Plans and Goals stay peer tabs and canonical management home. Empty states share structure; Plan list avoids duplicate titles; plan details group special destinations while preserving task/transition routes; goal details use actual progress and existing lifecycle commands. Planning, milestone, task and goal suites pass. |
+| Calendar settings ownership | **Implemented; host verified** | Settings remains the only standalone Calendar-settings entry. Schedule keeps Occasions, Reminders and Availability; contextual device-source access and read-only semantics remain. Schedule and shell tests pass. |
+| Full regression and build | **Pass** | Full `flutter test --no-pub`: **1,057 passed / 0 failed**. `flutter analyze --no-pub`: no issues. Maintained-source format verification: **277 files / 0 changes**. `git diff --check`: clean. `flutter build apk --debug --flavor together`: success. |
+| Managed current-source runtime | **Loaded; route acceptance pending** | Managed hot reload produced a changed-constructor `NoSuchMethodError`; authorized hot restart completed in **1.232 s**. `dev.together.together` remains installed and `dumpsys window` reports `SECURE`. This batch did not establish actual route-by-route interaction or pixel verification. Android's current hierarchy exposes no Flutter child text and no screenshot was taken. |
+| Owner visual / integrated acceptance | **Pending** | Host regression and restart are not owner visual approval or runtime flow evidence. D10.7 remains open for integrated navigation, Cycle runtime states, TalkBack and owner visual review. |
+
+Owner data, persistent preferences, permissions, installation and production gates were preserved. `FLAG_SECURE` was not changed. Production persistence and normal notification delivery remain gated; D11 was not started.

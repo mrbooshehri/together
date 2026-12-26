@@ -105,32 +105,17 @@ final class _SpecialPlanEditorPageState
                     key: const PageStorageKey<String>('special-plan-editor'),
                     padding: const EdgeInsets.only(bottom: TogetherSpacing.x16),
                     children: [
-                      TogetherGradientCard(
-                        gradient: TogetherGradient.moments,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.celebration_outlined, size: 28),
-                            const SizedBox(height: TogetherSpacing.x12),
-                            Text(
-                              widget.initialPlan == null
-                                  ? 'Make it memorable.'
-                                  : 'Edit special plan.',
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: TogetherSpacing.x8),
-                            Text(
-                              'Some moments deserve a little more thought.',
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: TogetherSpacing.x24),
                       Text(
-                        'What are you planning?',
-                        style: theme.textTheme.titleLarge,
+                        widget.initialPlan == null ? 'New plan' : 'Edit plan',
+                        style: theme.textTheme.headlineLarge,
                       ),
+                      const SizedBox(height: TogetherSpacing.x8),
+                      Text(
+                        'Add the details you want to prepare for.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: TogetherSpacing.x16),
+                      Text('Category', style: theme.textTheme.titleLarge),
                       const SizedBox(height: TogetherSpacing.x12),
                       _categoryTiles(context),
                       const SizedBox(height: TogetherSpacing.x24),
