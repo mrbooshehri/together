@@ -49,3 +49,7 @@ Passing widget or unit tests alone does not establish visual quality. For change
 ### Typography and Today dashboard
 
 Use Together's bundled DM Sans/Vazirmatn semantic typography system and keep the fonts offline with their licenses. Preserve Persian/Arabic glyph fallback, mixed-script bidi and accessibility scaling. For Today, use the shared time-led agenda and upcoming-event record components, and a date-grouped journal over canonical Recorded Actions. Preserve existing query/order/visibility and action semantics. Dock press feedback must be clipped and distinct from traveling selection. See the visual, component, interaction, motion and acceptance references for measurable checks.
+
+### Calendar detail and reminder refinement
+
+For Calendar details, use one full localized date/time group, keep source secondary, and retain only supported notes/actions; external events stay read-only. Occasion cards are date-led and must not invent recurrence. Reminder status is conditional on both the existing delivery gate and Android permission. Keep MessageReminder under Message Treasury. Build Coming up only from derived, resolvable occurrences grouped by stable reminder-definition ID; use deterministic order, exact in-card expansion and no language that implies delivery while the gate is closed. Consult the current feature-014 acceptance rows and this skill's component, interaction, motion and acceptance references.

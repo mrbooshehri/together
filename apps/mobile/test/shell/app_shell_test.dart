@@ -60,7 +60,7 @@ void main() {
 
     await tester.tap(find.text('Plans').last);
     await tester.pumpAndSettle();
-    expect(find.text('Your plans'), findsOneWidget);
+    expect(find.text('No plans yet.'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -129,7 +129,7 @@ void main() {
     final todayOffset = todayScroll.pixels;
     await tester.tap(find.byKey(const ValueKey('today-your-plans')));
     await tester.pumpAndSettle();
-    expect(find.text('Your plans'), findsOneWidget);
+    expect(find.text('No plans yet.'), findsOneWidget);
     expect(find.byType(TogetherNavigationDock), findsOneWidget);
 
     final application = ProviderScope.containerOf(

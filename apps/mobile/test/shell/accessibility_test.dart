@@ -110,8 +110,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Plans').last);
       await tester.pumpAndSettle();
-      expect(find.text('Your plans'), findsOneWidget);
-      expect(find.text('Your goals'), findsNothing);
+      expect(find.text('No plans yet.'), findsOneWidget);
+      expect(find.text('No goals yet.'), findsNothing);
       await tester.tap(find.text('Today').last);
       await tester.pumpAndSettle();
       expect(find.text('Today.'), findsOneWidget);

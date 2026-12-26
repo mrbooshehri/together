@@ -55,6 +55,22 @@ final class DeviceCalendarEvent {
   final bool isAllDay;
   final String timeZoneId;
 
+  /// Final displayed civil date for an event. Calendar Provider represents
+  /// all-day DTEND as the exclusive following date, so normalize that boundary
+  /// before projecting the event into Together's inclusive date model.
+  DateTime? get inclusiveEndDate {
+    final startDate = DateTime(start.year, start.month, start.day);
+    final endDate = isAllDay
+        ? DateTime(end.year, end.month, end.day - 1)
+        : DateTime(end.year, end.month, end.day);
+    if (startDate.year == endDate.year &&
+        startDate.month == endDate.month &&
+        startDate.day == endDate.day) {
+      return null;
+    }
+    return endDate;
+  }
+
   factory DeviceCalendarEvent.fromMap(Map<Object?, Object?> map) {
     final title = map['title'] as String?;
     final startMillis = map['startMillis'] as int?;

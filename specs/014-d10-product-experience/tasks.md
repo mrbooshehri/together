@@ -307,3 +307,15 @@ The owner approved Concept C (Today, Calendar, Plans, Care, Insights), the compl
 - [x] T207 [I5] Add font-manifest/weight/glyph-fallback, width/text-scale, real Today agenda/timeline, upcoming-card and dock press-cancellation tests; inspect actual route widgets rather than only typography samples.
 - [x] T208 [I5] Complete the full Flutter suite (**1,047 passed, 0 failed**), Flutter analysis (clean), maintained-source formatting (**276 files, 0 changed**), diff check (clean), normal Together debug build (success), managed-app hot restart and representative actual navigation/accessibility-hierarchy checks. Installed-app pixel and owner visual acceptance remain separate and pending.
 - [x] T209 [I5] Record font provenance and package evidence; preserve D10.7 as open and stop without beginning D11 or production activation.
+
+## D10.6.I5 — Planning, Occasions, Calendar Detail and Reminder Refinement
+
+- [x] T210 [I5] Use the accepted short Calendar record-detail sheet with full active-calendar dates/ranges, actual times/all-day state, category dot/label, secondary source, and supported notes while preserving external read-only boundaries.
+- [x] T211 [I5] Normalize Android Calendar Provider's exclusive all-day end into the final included civil date; a one-day event must not render as a same-date range.
+- [x] T212 [I5] Align empty Plans and Goals around the same text-only full-width peer selector and shared empty-state structure/spacing, retaining each canonical creation workflow and populated management.
+- [x] T213 [I5] Refine occasion cards as date-led records using the shared active-calendar short-month tile, without inventing recurrence or changing stored-date meaning.
+- [x] T214 [I5] Make reminder delivery status conditional on both the existing internal gate and current Android permission; preserve canonical Settings → Notifications, and remove redundant empty Message section states.
+- [x] T215 [I5] Group existing resolvable upcoming occurrences by stable reminder-definition ID, with deterministic chronological ordering, three initial groups, exact in-card expansion and reduced-motion/expanded semantics.
+- [x] T216 [I5] Add focused feature-path tests and safe synthetic visual fixtures for Calendar details, Plans/Goals, Occasions, permission/gate combinations, Message filter, and recurring/cross-year preview; inspect host renderings without describing them as installed pixels.
+- [x] T217 [I5] Run the complete Flutter suite (**1,056 passed / 0 failed**), analysis, maintained-source formatting (**277 files / 0 changed**), diff check and normal Together debug build; verify representative installed-app routes through the managed session.
+- [x] T218 [I5] Record evidence, limitations and D10.7 boundary in Spec Kit/development records without changing owner settings, records, permissions, FLAG_SECURE or production gates.

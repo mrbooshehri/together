@@ -732,6 +732,7 @@ final class _LookingAhead extends StatelessWidget {
           CalendarEventCard(
             title: events[index].title,
             date: events[index].date,
+            eventEndDate: events[index].endDate,
             time: events[index].timeRangeLabel(context),
             category: events[index].category.label,
             onTap: onOpenCalendar,

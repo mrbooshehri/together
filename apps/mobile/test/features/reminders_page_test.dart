@@ -10,6 +10,7 @@ import 'package:together/domain/message_reminder.dart';
 import 'package:together/domain/personal_message.dart';
 import 'package:together/domain/value_types.dart';
 import 'package:together/features/scheduling/reminders_page.dart';
+import 'package:together/features/calendar/calendar_event_card.dart';
 import 'package:together/l10n/app_localizations.dart';
 import 'package:together/storage/database_providers.dart';
 
@@ -113,6 +114,47 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Messages filter gives an empty state and canonical Message Treasury access',
+    (tester) async {
+      final app = ApplicationSessions.create(
+        clock: () => DateTime.utc(2026, 12, 17),
+        demoSettings: const DemoSettings(),
+      );
+      var openedTreasury = false;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RemindersPage(
+              application: app,
+              onBack: () {},
+              onOpenMessageTreasury: () => openedTreasury = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final filter = find.byKey(const ValueKey('reminder-filter-messages'));
+      await tester.ensureVisible(filter);
+      await tester.pumpAndSettle();
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No message reminders yet.'), findsOneWidget);
+      expect(find.text('Open Message Treasury'), findsOneWidget);
+      expect(find.text('Coming up'), findsNothing);
+      await tester.ensureVisible(find.text('Open Message Treasury'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Message Treasury'));
+      expect(openedTreasury, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('general reminder saves a deterministic interval definition', (
     tester,
   ) async {
@@ -133,6 +175,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('reminder-delivery-unavailable-notice')),
+      findsOneWidget,
+    );
+    expect(find.text('No reminders yet.'), findsOneWidget);
+    expect(find.text('Message reminders'), findsNothing);
+    expect(find.text('Coming up'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('No reminders yet.'),
       240,
@@ -154,13 +203,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Plan a small surprise'), findsWidgets);
-    expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    expect(find.textContaining('Delivery not scheduled'), findsNothing);
     await tester.scrollUntilVisible(
-      find.textContaining('Dec 17, 2026'),
+      find.text('Coming up'),
       240,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('Dec 17, 2026'), findsOneWidget);
+    expect(find.byType(CalendarCompactDateTile), findsWidgets);
     final reminders = await app.scheduling.watchReminderDefinitions().first;
     expect(reminders, hasLength(1));
     final trigger = reminders.single.trigger as SpontaneousReminderTrigger;
@@ -273,19 +322,19 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Synthetic reminder');
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
-    expect(find.text('Occasion reminder'), findsNothing);
+    expect(find.text('Save reminder'), findsNothing);
     expect(
       (await app.scheduling.watchReminderDefinitions().first).single.title,
       'Synthetic reminder',
     );
     expect(find.text('Synthetic reminder'), findsWidgets);
-    expect(find.textContaining('Delivery not scheduled'), findsWidgets);
+    expect(find.textContaining('Delivery not scheduled'), findsNothing);
     await tester.scrollUntilVisible(
-      find.textContaining('Dec 23, 2026'),
+      find.text('23'),
       240,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('Dec 23, 2026'), findsOneWidget);
+    expect(find.text('DEC'), findsWidgets);
 
     await tester.ensureVisible(find.byTooltip('Reminder options'));
     await tester.pumpAndSettle();
@@ -311,7 +360,7 @@ void main() {
       (updated.trigger as EventReminderTrigger).stages.single.offsetMinutes,
       0,
     );
-    expect(find.textContaining('Dec 24, 2026'), findsOneWidget);
+    expect(find.text('24'), findsWidgets);
 
     await tester.ensureVisible(find.byTooltip('Reminder options'));
     await tester.pumpAndSettle();
@@ -388,8 +437,201 @@ void main() {
     );
     await tester.ensureVisible(find.text('Coming up'));
     await tester.pumpAndSettle();
-    final earlier = tester.getTopLeft(find.textContaining('Dec 18, 2026'));
-    final later = tester.getTopLeft(find.textContaining('Dec 20, 2026'));
+    final earlier = tester.getTopLeft(
+      find.byKey(
+        const ValueKey('reminder-preview-12345678-1234-4234-8234-000000000052'),
+      ),
+    );
+    final later = tester.getTopLeft(
+      find.byKey(
+        const ValueKey('reminder-preview-12345678-1234-4234-8234-000000000051'),
+      ),
+    );
     expect(earlier.dy, lessThan(later.dy));
   });
+
+  testWidgets(
+    'Coming up groups by definition identity and expands exact additional occurrences',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final now = DateTime(2026, 12, 17, 9);
+      final app = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      final recurringId = UuidV4.parse('12345678-1234-4234-8234-000000000061');
+      final onceId = UuidV4.parse('12345678-1234-4234-8234-000000000062');
+      for (final (id, recurrence) in [
+        (
+          recurringId,
+          ReminderRecurrenceRule.weekly(anchorDate: LocalDate(2026, 12, 18)),
+        ),
+        (onceId, ReminderRecurrenceRule.once(date: LocalDate(2026, 12, 19))),
+        (
+          UuidV4.parse('12345678-1234-4234-8234-000000000063'),
+          ReminderRecurrenceRule.once(date: LocalDate(2026, 12, 20)),
+        ),
+        (
+          UuidV4.parse('12345678-1234-4234-8234-000000000064'),
+          ReminderRecurrenceRule.once(date: LocalDate(2026, 12, 21)),
+        ),
+      ]) {
+        await app.scheduling.saveReminder(
+          ReminderDefinition(
+            id: id,
+            title: 'Same title, separate record',
+            trigger: HabitReminderTrigger(
+              minimumIntervalDays: 1,
+              maximumIntervalDays: 1,
+            ),
+            recurrence: recurrence,
+            createdAt: UtcInstant.fromDateTime(now),
+            modifiedAt: UtcInstant.fromDateTime(now),
+          ),
+        );
+      }
+      final reconciliation = app.scheduling.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 17),
+        endInclusive: LocalDate(2027, 1, 15),
+        cycleConsentGranted: false,
+      );
+      expect(reconciliation.created, hasLength(8));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RemindersPage(application: app, onBack: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Coming up'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final recurringCard = find.byKey(
+        const ValueKey('reminder-preview-12345678-1234-4234-8234-000000000061'),
+      );
+      final onceCard = find.byKey(
+        const ValueKey('reminder-preview-12345678-1234-4234-8234-000000000062'),
+      );
+      expect(recurringCard, findsOneWidget);
+      expect(onceCard, findsOneWidget);
+      expect(
+        find.descendant(
+          of: recurringCard,
+          matching: find.text('Same title, separate record'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: onceCard,
+          matching: find.text('Same title, separate record'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('4 more occurrences'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: onceCard,
+          matching: find.textContaining('occurrence'),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.text('4 more occurrences'));
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.pumpAndSettle();
+      expect(find.text('Show less'), findsOneWidget);
+      expect(find.textContaining('Dec 25, 2026'), findsOneWidget);
+      expect(find.textContaining('Jan 1, 2027'), findsOneWidget);
+      expect(find.text('View all 4 reminders'), findsOneWidget);
+      await tester.ensureVisible(find.text('View all 4 reminders'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('View all 4 reminders'));
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(
+          const ValueKey(
+            'reminder-preview-12345678-1234-4234-8234-000000000064',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'unresolved occasion occurrences are not shown as expected dates',
+    (tester) async {
+      final now = DateTime(2026, 12, 17, 9);
+      final app = ApplicationSessions.create(
+        clock: () => now,
+        demoSettings: const DemoSettings(),
+      );
+      final id = UuidV4.parse('12345678-1234-4234-8234-000000000075');
+      await app.scheduling.saveReminder(
+        ReminderDefinition(
+          id: id,
+          title: 'Unresolved synthetic reminder',
+          trigger: EventReminderTrigger(
+            occasionId: UuidV4.parse('12345678-1234-4234-8234-000000000076'),
+            stages: [
+              ReminderTriggerStage(id: 'occasion_lead', offsetMinutes: 0),
+            ],
+          ),
+          recurrence: ReminderRecurrenceRule.once(
+            date: LocalDate(2026, 12, 20),
+          ),
+          createdAt: UtcInstant.fromDateTime(now),
+          modifiedAt: UtcInstant.fromDateTime(now),
+        ),
+      );
+      app.scheduling.reconcileOccurrenceWindow(
+        startInclusive: LocalDate(2026, 12, 17),
+        endInclusive: LocalDate(2027, 1, 15),
+        cycleConsentGranted: false,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RemindersPage(application: app, onBack: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Coming up'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('reminder-preview-${id.value}')),
+        findsNothing,
+      );
+      expect(
+        find.text('Nothing coming up in the next 30 days.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

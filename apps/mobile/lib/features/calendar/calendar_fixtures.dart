@@ -10,6 +10,7 @@ class CalendarEvent {
     required this.category,
     required this.source,
     this.id,
+    this.endDate,
     this.time,
     this.endTime,
     this.location,
@@ -23,6 +24,9 @@ class CalendarEvent {
   /// Stable identifier when supplied by a source or a shared demo fixture.
   final String? id;
   final DateTime date;
+
+  /// Inclusive final civil date for an event spanning more than one day.
+  final DateTime? endDate;
   final CalendarCategory category;
   final String source;
   final TimeOfDay? time;

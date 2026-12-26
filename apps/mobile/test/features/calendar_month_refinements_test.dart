@@ -176,6 +176,34 @@ void main() {
     expect(find.text('Edit'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('event detail preserves an inclusive multiday date range', (
+    tester,
+  ) async {
+    final event = CalendarEvent(
+      title: 'Synthetic trip',
+      date: DateTime(2026, 12, 26),
+      endDate: DateTime(2026, 12, 28),
+      category: CalendarCategory.plan,
+      source: 'Together activities',
+      time: const TimeOfDay(hour: 10, minute: 0),
+      endTime: const TimeOfDay(hour: 11, minute: 0),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: TogetherTheme.light(),
+        home: Scaffold(body: CalendarEventDetails(event: event)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await enterTestApplication(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('December 26, 2026 – December 28, 2026'), findsOneWidget);
+    expect(find.text('10:00 AM – 11:00 AM'), findsOneWidget);
+    expect(find.text('Together activities'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final dark in [false, true]) {
     testWidgets(
       'compact accessible event date and neutral close, dark: $dark',
@@ -209,10 +237,10 @@ void main() {
         await tester.pumpAndSettle();
         await enterTestApplication(tester);
         await tester.pumpAndSettle();
-        expect(find.text('Monday · 2026'), findsOneWidget);
-        expect(find.text('Monday, November 30, 2026'), findsNothing);
+        expect(find.text('November 30, 2026'), findsOneWidget);
+        expect(find.text('Monday · 2026'), findsNothing);
         expect(
-          find.bySemanticsLabel('Monday, November 30, 2026, 7:00 PM'),
+          find.bySemanticsLabel('November 30, 2026, 7:00 PM'),
           findsOneWidget,
         );
         expect(find.byIcon(Icons.access_time_outlined), findsOneWidget);

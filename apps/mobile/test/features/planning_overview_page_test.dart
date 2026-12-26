@@ -27,13 +27,20 @@ void main() {
     expect(find.text('Plans'), findsOneWidget);
     expect(find.text('Goals'), findsOneWidget);
     expect(
-      find.byIcon(TogetherIconography.of(TogetherSymbol.flag)),
-      findsOneWidget,
-    );
-    expect(
       find.byKey(const ValueKey('planning-create-first-plan')),
       findsOneWidget,
     );
+    final selectorRect = tester.getRect(
+      find.byKey(const ValueKey('together-segmented-track')),
+    );
+    final plansEmptyCard = find
+        .ancestor(
+          of: find.byKey(const ValueKey('planning-create-first-plan')),
+          matching: find.byType(TogetherCard),
+        )
+        .first;
+    final plansCardTop = tester.getTopLeft(plansEmptyCard).dy;
+    final selectorToPlans = plansCardTop - selectorRect.bottom;
     final selection = find.byKey(
       const ValueKey('together-segmented-selection-position'),
     );
@@ -54,6 +61,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('goals-create')), findsOneWidget);
+    expect(
+      find.byIcon(TogetherIconography.of(TogetherSymbol.flag)),
+      findsOneWidget,
+    );
+    final goalsEmptyCard = find
+        .ancestor(
+          of: find.text('No goals yet.'),
+          matching: find.byType(TogetherCard),
+        )
+        .first;
+    final selectorToGoals =
+        tester.getTopLeft(goalsEmptyCard).dy -
+        tester
+            .getRect(find.byKey(const ValueKey('together-segmented-track')))
+            .bottom;
+    expect(selectorToGoals, closeTo(selectorToPlans, .5));
     expect(
       find.byKey(const ValueKey('planning-create-first-plan')),
       findsNothing,
@@ -79,9 +102,16 @@ void main() {
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
 
-    expect(find.text('Every moment starts somewhere.'), findsOneWidget);
+    expect(find.text('No plans yet.'), findsOneWidget);
     expect(find.text('New plan'), findsOneWidget);
     expect(find.text('No plans match this filter.'), findsNothing);
+    final workspaceSelector = tester.widget<TogetherSegmentedControl<int>>(
+      find.byKey(const ValueKey('planning-workspace-selector')),
+    );
+    expect(
+      workspaceSelector.segments.map((segment) => segment.icon),
+      everyElement(isNull),
+    );
     final action = find.byKey(const ValueKey('planning-create-first-plan'));
     final card = find
         .ancestor(of: action, matching: find.byType(TogetherCard))

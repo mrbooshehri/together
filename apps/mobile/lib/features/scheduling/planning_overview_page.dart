@@ -145,6 +145,7 @@ final class PlanningOverviewPageState
               child: TogetherStickyWorkspaceHeader(
                 title: 'Planning',
                 tabs: TogetherSegmentedControl<int>(
+                  key: const ValueKey('planning-workspace-selector'),
                   semanticLabel: 'Planning workspace',
                   selected: _workspaceTab,
                   segments: [
@@ -156,7 +157,6 @@ final class PlanningOverviewPageState
                     TogetherSegmentOption(
                       value: 1,
                       label: 'Goals',
-                      icon: TogetherIconography.of(TogetherSymbol.flag),
                       key: ValueKey('planning-workspace-goals'),
                     ),
                   ],
@@ -216,9 +216,7 @@ final class PlanningOverviewPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (plans.isEmpty)
-          const TogetherSectionHeader(title: 'Your plans')
-        else
+        if (plans.isNotEmpty)
           TogetherResponsiveActionHeader(
             title: 'Your plans',
             actionLabel: 'New plan',
@@ -313,8 +311,8 @@ final class PlanningOverviewPageState
         ],
         if (plans.isEmpty)
           TogetherEmptyState(
-            icon: Icons.calendar_month_outlined,
-            title: 'Every moment starts somewhere.',
+            icon: TogetherIconography.of(TogetherSymbol.notebookPen),
+            title: 'No plans yet.',
             description: 'Plan something small for this week, or something special for months from now.',
             action: TogetherResponsiveEmptyAction(
               key: const ValueKey('planning-create-first-plan'),

@@ -708,18 +708,16 @@ class CalendarPageState extends State<CalendarPage>
     CalendarSourceConfiguration source,
   ) {
     final start = event.start;
-    final sameDay =
-        start.year == event.end.year &&
-        start.month == event.end.month &&
-        start.day == event.end.day;
+    final endDate = event.inclusiveEndDate;
     return CalendarEvent(
       id: 'android:${source.id.value}:${event.eventId}:${event.occurrenceKey}',
       title: event.title,
       date: DateTime(start.year, start.month, start.day),
+      endDate: endDate,
       time: event.isAllDay
           ? null
           : TimeOfDay(hour: start.hour, minute: start.minute),
-      endTime: event.isAllDay || !sameDay
+      endTime: event.isAllDay
           ? null
           : TimeOfDay(hour: event.end.hour, minute: event.end.minute),
       category: CalendarCategory.calendar,

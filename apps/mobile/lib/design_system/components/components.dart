@@ -56,6 +56,7 @@ enum TogetherSymbol {
   arrowLeft,
   arrowRight,
   bell,
+  bellOff,
   calendar,
   calendarHeart,
   calendarDays,
@@ -115,6 +116,7 @@ abstract final class TogetherIconography {
     TogetherSymbol.arrowLeft => LucideIcons.arrowLeft,
     TogetherSymbol.arrowRight => LucideIcons.arrowRight,
     TogetherSymbol.bell => LucideIcons.bell,
+    TogetherSymbol.bellOff => LucideIcons.bellOff,
     TogetherSymbol.calendar => LucideIcons.calendar,
     TogetherSymbol.calendarHeart => LucideIcons.calendarHeart,
     TogetherSymbol.calendarDays => LucideIcons.calendarDays,
@@ -2519,6 +2521,71 @@ class TogetherSectionAction extends StatelessWidget {
                         : Icons.arrow_forward_rounded,
                     size: TogetherIcons.inline,
                     color: onPressed == null ? theme.disabledColor : foreground,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A compact in-place disclosure action with explicit expanded semantics.
+class TogetherDisclosureAction extends StatelessWidget {
+  const TogetherDisclosureAction({
+    super.key,
+    required this.label,
+    required this.expanded,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = theme.brightness == Brightness.dark
+        ? TogetherColors.sectionActionDark
+        : TogetherColors.sectionActionLight;
+    final reduce = TogetherMotion.shouldReduce(context);
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      label: label,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 48,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(TogetherRadius.small),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: TogetherSpacing.x4),
+                  AnimatedRotation(
+                    turns: expanded ? .5 : 0,
+                    duration: reduce ? Duration.zero : TogetherMotion.standard,
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: TogetherIcons.inline,
+                      color: foreground,
+                    ),
                   ),
                 ],
               ),

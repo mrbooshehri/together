@@ -8,8 +8,10 @@ import '../../app/calendar_date_system_scope.dart';
 import '../../app/shell_widgets.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
+import '../../domain/jalali_calendar.dart';
 import '../../domain/calendar_date_format.dart';
 import '../../domain/value_types.dart';
+import '../calendar/calendar_event_card.dart';
 import 'scheduling_data_providers.dart';
 
 final class OccasionsPage extends ConsumerWidget {
@@ -86,9 +88,39 @@ final class OccasionsPage extends ConsumerWidget {
                               bottom: TogetherSpacing.x12,
                             ),
                             child: TogetherCard(
+                              padding: const EdgeInsets.all(16),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.event_outlined),
+                                  CalendarCompactDateTile(
+                                    date: DateTime(
+                                      occasion.date.year,
+                                      occasion.date.month,
+                                      occasion.date.day,
+                                    ),
+                                    monthLabel: context.formatCalendarDate(
+                                      DateTime(
+                                        occasion.date.year,
+                                        occasion.date.month,
+                                        occasion.date.day,
+                                      ),
+                                      style: CalendarDateFormatStyle.shortMonth,
+                                    ),
+                                    semanticsDate: context.formatCalendarDate(
+                                      DateTime(
+                                        occasion.date.year,
+                                        occasion.date.month,
+                                        occasion.date.day,
+                                      ),
+                                      style: CalendarDateFormatStyle.long,
+                                    ),
+                                    width: 54,
+                                    height: 60,
+                                    backgroundColor:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? TogetherColors.todayReminderDark
+                                        : TogetherColors.todayReminderLight,
+                                  ),
                                   const SizedBox(width: TogetherSpacing.x12),
                                   Expanded(
                                     child: Column(
@@ -105,14 +137,10 @@ final class OccasionsPage extends ConsumerWidget {
                                           height: TogetherSpacing.x4,
                                         ),
                                         Text(
-                                          context.formatCalendarDate(
-                                            DateTime(
-                                              occasion.date.year,
-                                              occasion.date.month,
-                                              occasion.date.day,
-                                            ),
-                                            style: CalendarDateFormatStyle.long,
-                                          ),
+                                          '${context.calendarDateSystem.yearOf(DateTime(occasion.date.year, occasion.date.month, occasion.date.day))}${occasion.origin == OccasionOrigin.externalCalendar ? ' · Device calendar' : ''}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                     ),

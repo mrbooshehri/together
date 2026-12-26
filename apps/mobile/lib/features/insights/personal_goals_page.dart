@@ -180,8 +180,8 @@ class _PersonalGoalsPageState extends ConsumerState<PersonalGoalsPage> {
             ),
             icon: _showCompleted
                 ? Icons.check_circle_outline_rounded
-                : Icons.track_changes_outlined,
-            title: _showCompleted ? 'No completed goals' : 'No goals yet',
+                : TogetherIconography.of(TogetherSymbol.flag),
+            title: _showCompleted ? 'No completed goals' : 'No goals yet.',
             description: _showCompleted
                 ? 'Goals you complete will be kept here.'
                 : 'Choose a thoughtful habit you would like to make more room for.',

@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.text('Plans').last);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.text('Your plans'), findsOneWidget);
+    expect(find.text('No plans yet.'), findsOneWidget);
     await tester.tapAt(tester.getCenter(find.text('Care').last));
     await tester.pump(const Duration(milliseconds: 500));
     expect(

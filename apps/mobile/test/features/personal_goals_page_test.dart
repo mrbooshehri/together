@@ -29,7 +29,7 @@ void main() {
     await tester.pumpWidget(_app(application));
     await tester.pumpAndSettle();
 
-    expect(find.text('No goals yet'), findsOneWidget);
+    expect(find.text('No goals yet.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('goals-create')));
     await tester.pumpAndSettle();
     await tester.enterText(

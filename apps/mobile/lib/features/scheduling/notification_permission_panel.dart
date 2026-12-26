@@ -11,11 +11,15 @@ final class NotificationPermissionPanel extends ConsumerStatefulWidget {
     super.key,
     this.showTitle = true,
     this.compact = false,
+    this.hideWhenDeliveryAvailable = false,
+    this.deliveryGateOpen = false,
     this.onOpenSettings,
   });
 
   final bool showTitle;
   final bool compact;
+  final bool hideWhenDeliveryAvailable;
+  final bool deliveryGateOpen;
   final VoidCallback? onOpenSettings;
 
   @override
@@ -92,6 +96,111 @@ final class _NotificationPermissionPanelState
   Widget build(BuildContext context) {
     final state = _state;
     if (widget.compact) {
+      if (widget.hideWhenDeliveryAvailable) {
+        if (widget.deliveryGateOpen &&
+            state == NotificationPermissionState.granted) {
+          return const SizedBox.shrink();
+        }
+        final permissionNeedsSettings =
+            widget.deliveryGateOpen &&
+            state != null &&
+            state != NotificationPermissionState.granted &&
+            state != NotificationPermissionState.unavailable;
+        final heading = widget.deliveryGateOpen
+            ? 'Reminder delivery is unavailable'
+            : 'Reminder delivery is not active';
+        final explanation = switch (state) {
+          NotificationPermissionState.granted => 'Android permission is granted, but Together reminder delivery remains behind its security gate.',
+          NotificationPermissionState.notRequested =>
+            widget.deliveryGateOpen
+                ? 'Android notification permission is needed before reminders can be delivered.'
+                : 'Together delivery remains behind its security gate. Android permission has not been requested.',
+          NotificationPermissionState.denied =>
+            widget.deliveryGateOpen
+                ? 'Android notification permission is off. Open Notifications settings to review it.'
+                : 'Android permission is off, and Together delivery remains behind its security gate.',
+          NotificationPermissionState.dismissed =>
+            widget.deliveryGateOpen
+                ? 'The Android permission prompt was dismissed. You can review it in Notifications settings.'
+                : 'The Android permission prompt was dismissed. Together delivery also remains behind its security gate.',
+          NotificationPermissionState.revoked ||
+          NotificationPermissionState.disabled =>
+            widget.deliveryGateOpen
+                ? 'Android notification permission is off. Open Notifications settings to review it.'
+                : 'Android permission is off, and Together delivery remains behind its security gate.',
+          NotificationPermissionState.unavailable =>
+            widget.deliveryGateOpen
+                ? 'Android notification permission could not be checked.'
+                : 'Together delivery remains behind its security gate. Android permission could not be checked.',
+          null =>
+            widget.deliveryGateOpen
+                ? 'Android notification permission is still being checked.'
+                : 'Together delivery remains behind its security gate. Android permission status is still being checked.',
+        };
+        final theme = Theme.of(context);
+        final canOpenSettings =
+            permissionNeedsSettings && widget.onOpenSettings != null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              key: const ValueKey('reminder-delivery-unavailable-notice'),
+              padding: const EdgeInsets.all(TogetherSpacing.x16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stackAction =
+                      constraints.maxWidth < 420 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18;
+                  final copy = Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TogetherSymbolIcon(
+                        TogetherSymbol.bellOff,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: TogetherSpacing.x12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(heading, style: theme.textTheme.titleSmall),
+                            const SizedBox(height: TogetherSpacing.x4),
+                            Text(explanation, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      if (canOpenSettings && !stackAction)
+                        TextButton(
+                          onPressed: widget.onOpenSettings,
+                          child: const Text('Settings'),
+                        ),
+                    ],
+                  );
+                  if (!canOpenSettings || !stackAction) return copy;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      copy,
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: widget.onOpenSettings,
+                          child: const Text('Settings'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: TogetherSpacing.x16),
+          ],
+        );
+      }
       final granted = state == NotificationPermissionState.granted;
       final explanation = switch (state) {
         null => 'Checking Android notification permission…',

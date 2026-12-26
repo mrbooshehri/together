@@ -1,32 +1,46 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/calendar_date_system_scope.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/calendar_date_format.dart';
-import '../../domain/jalali_calendar.dart';
 import '../../l10n/app_localizations.dart';
 import 'calendar_fixtures.dart';
 
+/// Short read-only detail sheet for one Calendar event occurrence.
 class CalendarEventDetails extends StatelessWidget {
   const CalendarEventDetails({
     super.key,
     required this.event,
     this.timeLabelOverride,
   });
+
   final CalendarEvent event;
   final String? timeLabelOverride;
 
   @override
   Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
     final muted = theme.extension<TogetherPalette>()!.secondaryText;
-    final time = timeLabelOverride ?? event.timeLabel(context);
+    final startDate = context.formatCalendarDate(
+      event.date,
+      style: CalendarDateFormatStyle.long,
+      locale: locale,
+    );
+    final endDate = event.endDate == null
+        ? null
+        : context.formatCalendarDate(
+            event.endDate!,
+            style: CalendarDateFormatStyle.long,
+            locale: locale,
+          );
+    final fullDate = endDate == null ? startDate : '$startDate – $endDate';
+    final start = timeLabelOverride ?? event.timeLabel(context);
     final end = event.isAllDay || event.endTime == null
         ? null
         : MaterialLocalizations.of(context).formatTimeOfDay(event.endTime!);
+    final time = end == null ? start : '$start – $end';
+
     return SizedBox(
       width: double.infinity,
       child: ConstrainedBox(
@@ -42,37 +56,18 @@ class CalendarEventDetails extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: event.category.color.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(
-                          TogetherRadius.pill,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: event.category.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(event.category.label),
-                        ],
+                    Expanded(
+                      child: Text(
+                        event.title,
+                        style: theme.textTheme.headlineSmall,
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: TogetherSpacing.x8),
                     IconButton.filledTonal(
-                      tooltip: s.close,
+                      tooltip: MaterialLocalizations.of(context)
+                          .closeButtonTooltip,
                       style: IconButton.styleFrom(
                         backgroundColor:
                             theme.colorScheme.surfaceContainerHighest,
@@ -83,123 +78,96 @@ class CalendarEventDetails extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: TogetherSpacing.x8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: event.category.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: TogetherSpacing.x8),
+                    Flexible(
+                      child: Text(
+                        event.category.label,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: TogetherSpacing.x16),
                 Flexible(
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(event.title, style: theme.textTheme.headlineLarge),
-                        const SizedBox(height: 20),
                         Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(TogetherSpacing.x16),
                           decoration: BoxDecoration(
-                            color: event.category.color.withValues(alpha: .14),
-                            borderRadius: BorderRadius.circular(20),
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(
+                              TogetherRadius.medium,
+                            ),
                           ),
                           child: Semantics(
-                            label:
-                                '${context.formatCalendarWeekdayDate(event.date, locale: locale)}, ${end == null ? time : '$time – $end'}',
+                            label: '$fullDate, $time',
                             excludeSemantics: true,
-                            child: Row(
+                            child: Column(
                               children: [
-                                Container(
-                                  width: 56,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
+                                _InfoRow(
+                                  icon: TogetherIconography.of(
+                                    TogetherSymbol.calendarDays,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surface,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        context
-                                            .formatCalendarDate(
-                                              event.date,
-                                              style: CalendarDateFormatStyle
-                                                  .monthYear,
-                                              locale: locale,
-                                            )
-                                            .split(' ')
-                                            .first
-                                            .toUpperCase(),
-                                        style: theme.textTheme.labelSmall,
-                                      ),
-                                      Text(
-                                        '${context.calendarDateSystem.dayOf(event.date)}',
-                                        style: theme.textTheme.titleLarge,
-                                      ),
-                                    ],
-                                  ),
+                                  value: fullDate,
                                 ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${DateFormat.EEEE(locale).format(event.date)} · ${context.calendarDateSystem.yearOf(event.date)}',
-                                        style: theme.textTheme.titleMedium,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.access_time_outlined,
-                                            size: 16,
-                                            color: muted,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              end == null
-                                                  ? time
-                                                  : '$time – $end',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
+                                const SizedBox(height: TogetherSpacing.x12),
+                                _InfoRow(
+                                  icon: Icons.access_time_outlined,
+                                  value: time,
                                 ),
+                                if (event.location case final location?
+                                    when location.isNotEmpty) ...[
+                                  const SizedBox(height: TogetherSpacing.x12),
+                                  _InfoRow(
+                                    icon: Icons.location_on_outlined,
+                                    value: location,
+                                  ),
+                                ],
+                                if (event.reminder case final reminder?
+                                    when reminder.isNotEmpty) ...[
+                                  const SizedBox(height: TogetherSpacing.x12),
+                                  _InfoRow(
+                                    icon: TogetherIconography.of(
+                                      TogetherSymbol.alarmClock,
+                                    ),
+                                    value: reminder,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
-                        if (event.location != null &&
-                            event.location!.isNotEmpty)
-                          _InfoRow(
-                            icon: Icons.location_on_outlined,
-                            label: s.calendarLocation,
-                            value: event.location!,
-                            muted: muted,
-                          ),
-                        if (event.reminder != null &&
-                            event.reminder!.isNotEmpty)
-                          _InfoRow(
-                            icon: Icons.notifications_outlined,
-                            label: s.calendarReminder,
-                            value: event.reminder!,
-                            muted: muted,
-                          ),
+                        const SizedBox(height: TogetherSpacing.x16),
                         _InfoRow(
-                          icon: Icons.calendar_today_outlined,
-                          label: s.calendarSource,
+                          icon: TogetherIconography.of(TogetherSymbol.calendar),
                           value: event.source,
-                          muted: muted,
+                          color: muted,
                         ),
-                        if (event.notes != null && event.notes!.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                        if (event.notes case final notes?
+                            when notes.isNotEmpty) ...[
+                          const SizedBox(height: TogetherSpacing.x16),
                           Text(
-                            s.calendarNotes,
-                            style: theme.textTheme.titleMedium,
+                            AppLocalizations.of(context)!.calendarNotes,
+                            style: theme.textTheme.titleSmall,
                           ),
-                          const SizedBox(height: 8),
-                          Text(event.notes!),
+                          const SizedBox(height: TogetherSpacing.x4),
+                          Text(notes),
                         ],
                       ],
                     ),
@@ -215,38 +183,23 @@ class CalendarEventDetails extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.muted,
-  });
+  const _InfoRow({required this.icon, required this.value, this.color});
+
   final IconData icon;
-  final String label;
   final String value;
-  final Color muted;
+  final Color? color;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: muted),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: muted),
-              ),
-              Text(value),
-            ],
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(
+        icon,
+        size: TogetherIcons.button,
+        color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      const SizedBox(width: TogetherSpacing.x12),
+      Expanded(child: Text(value)),
+    ],
   );
 }

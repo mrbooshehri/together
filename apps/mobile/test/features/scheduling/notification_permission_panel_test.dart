@@ -113,6 +113,183 @@ void main() {
       expect(settingsOpens, 0);
     },
   );
+
+  testWidgets('conditional compact notice disappears when both gates allow', (
+    tester,
+  ) async {
+    final controller = _FakePermissionController(
+      initialState: NotificationPermissionState.granted,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          notificationPermissionControllerProvider.overrideWithValue(
+            controller,
+          ),
+        ],
+        child: MaterialApp(
+          theme: TogetherTheme.light(),
+          home: const Scaffold(
+            body: NotificationPermissionPanel(
+              compact: true,
+              hideWhenDeliveryAvailable: true,
+              deliveryGateOpen: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('reminder-delivery-unavailable-notice')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'available delivery leaves no reserved notice spacing and narrow gated notice reflows',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final granted = _FakePermissionController(
+        initialState: NotificationPermissionState.granted,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationPermissionControllerProvider.overrideWithValue(granted),
+          ],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  NotificationPermissionPanel(
+                    compact: true,
+                    hideWhenDeliveryAvailable: true,
+                    deliveryGateOpen: true,
+                  ),
+                  SizedBox(key: ValueKey('after-delivery-notice'), height: 8),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('after-delivery-notice')))
+            .dy,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+
+      final denied = _FakePermissionController(
+        initialState: NotificationPermissionState.denied,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationPermissionControllerProvider.overrideWithValue(denied),
+          ],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: NotificationPermissionPanel(
+                compact: true,
+                hideWhenDeliveryAvailable: true,
+                deliveryGateOpen: true,
+                onOpenSettings: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('conditional notice routes denied permission to settings', (
+    tester,
+  ) async {
+    final controller = _FakePermissionController(
+      initialState: NotificationPermissionState.denied,
+    );
+    var settingsOpens = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          notificationPermissionControllerProvider.overrideWithValue(
+            controller,
+          ),
+        ],
+        child: MaterialApp(
+          theme: TogetherTheme.light(),
+          home: Scaffold(
+            body: NotificationPermissionPanel(
+              compact: true,
+              hideWhenDeliveryAvailable: true,
+              deliveryGateOpen: true,
+              onOpenSettings: () => settingsOpens++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reminder delivery is unavailable'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    expect(settingsOpens, 1);
+  });
+
+  testWidgets(
+    'closed Together gate does not present permission settings as a bypass',
+    (tester) async {
+      final controller = _FakePermissionController(
+        initialState: NotificationPermissionState.denied,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationPermissionControllerProvider.overrideWithValue(
+              controller,
+            ),
+          ],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            home: const Scaffold(
+              body: NotificationPermissionPanel(
+                compact: true,
+                hideWhenDeliveryAvailable: true,
+                deliveryGateOpen: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reminder delivery is not active'), findsOneWidget);
+      expect(find.textContaining('security gate'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+    },
+  );
 }
 
 Widget _app(_FakePermissionController controller) => ProviderScope(

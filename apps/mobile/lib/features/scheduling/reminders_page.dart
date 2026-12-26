@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/application_state.dart';
 import '../../app/calendar_date_system_scope.dart';
@@ -11,14 +10,18 @@ import '../../design_system/design_system.dart';
 import '../../domain/planning_models.dart';
 import '../../domain/reminder_models.dart';
 import '../../domain/message_reminder.dart';
+import '../../domain/personal_message.dart';
 import '../../domain/reminder_reconciliation.dart';
 import '../../domain/repository_contracts.dart';
 import '../../domain/value_types.dart';
+import '../../domain/calendar_date_format.dart';
 import '../messages/message_treasury_providers.dart';
 import '../calendar/calendar_scheduled_records.dart';
+import '../calendar/calendar_event_card.dart';
 import 'scheduling_data_providers.dart';
 import 'reminder_notification_scheduler.dart';
 import 'notification_permission_panel.dart';
+import '../../storage/database_providers.dart';
 
 enum ReminderIndexFilter { all, general, messages }
 
@@ -30,11 +33,13 @@ final class RemindersPage extends ConsumerStatefulWidget {
     required this.application,
     required this.onBack,
     this.onOpenMessage,
+    this.onOpenMessageTreasury,
     this.onOpenNotificationSettings,
   });
   final ApplicationSessions application;
   final VoidCallback onBack;
   final ValueChanged<UuidV4>? onOpenMessage;
+  final VoidCallback? onOpenMessageTreasury;
   final VoidCallback? onOpenNotificationSettings;
 
   @override
@@ -43,10 +48,13 @@ final class RemindersPage extends ConsumerStatefulWidget {
 
 final class _RemindersPageState extends ConsumerState<RemindersPage> {
   ReminderIndexFilter _filter = ReminderIndexFilter.all;
+  bool _showAllUpcomingGroups = false;
+  final Set<UuidV4> _expandedOccurrenceGroups = <UuidV4>{};
 
   ApplicationSessions get application => widget.application;
   VoidCallback get onBack => widget.onBack;
   ValueChanged<UuidV4>? get onOpenMessage => widget.onOpenMessage;
+  VoidCallback? get onOpenMessageTreasury => widget.onOpenMessageTreasury;
   VoidCallback? get onOpenNotificationSettings =>
       widget.onOpenNotificationSettings;
 
@@ -59,6 +67,7 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
     final messages = ref.watch(messagesProvider(application));
     final occasions = ref.watch(planningOccasionsProvider(application));
     final currentDate = application.clock();
+    final deliveryGateOpen = ref.watch(databasePersistenceGateProvider);
     final start = LocalDate(
       currentDate.year,
       currentDate.month,
@@ -95,9 +104,10 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
             const SizedBox(height: TogetherSpacing.x16),
             NotificationPermissionPanel(
               compact: true,
+              hideWhenDeliveryAvailable: true,
+              deliveryGateOpen: deliveryGateOpen,
               onOpenSettings: onOpenNotificationSettings,
             ),
-            const SizedBox(height: TogetherSpacing.x16),
             Wrap(
               spacing: TogetherSpacing.x8,
               children: [
@@ -175,7 +185,9 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                               child: TogetherCard(
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.notifications_outlined),
+                                    const _ReminderIconContainer(
+                                      symbol: TogetherSymbol.alarmClock,
+                                    ),
                                     const SizedBox(width: TogetherSpacing.x12),
                                     Expanded(
                                       child: Column(
@@ -188,8 +200,48 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                                                 .textTheme
                                                 .titleMedium,
                                           ),
-                                          Text(
-                                            '${reminder.trigger.strategyCode} · ${reminder.enabled ? 'Enabled' : 'Disabled'} · Delivery not scheduled',
+                                          const SizedBox(
+                                            height: TogetherSpacing.x4,
+                                          ),
+                                          Wrap(
+                                            spacing: TogetherSpacing.x8,
+                                            runSpacing: TogetherSpacing.x4,
+                                            children: [
+                                              Text(
+                                                _reminderTypeLabel(reminder),
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall,
+                                              ),
+                                              Text(
+                                                _reminderRecurrenceLabel(
+                                                  context,
+                                                  reminder,
+                                                  occasion:
+                                                      _occasionForReminder(
+                                                        reminder,
+                                                        occasions.value ??
+                                                            const [],
+                                                      ),
+                                                ),
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall,
+                                              ),
+                                              Text(
+                                                reminder.enabled
+                                                    ? 'Enabled'
+                                                    : 'Disabled',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -308,127 +360,34 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
               ),
             ],
             if (_filter != ReminderIndexFilter.general) ...[
-              const SizedBox(height: TogetherSpacing.x12),
-              Text(
-                'Message reminders',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: TogetherSpacing.x8),
-              const Text(
-                'Managed with their authored message in Message Treasury.',
-              ),
-              const SizedBox(height: TogetherSpacing.x12),
               messageReminders.when(
-                loading: () => const TogetherLoadingState(
-                  label: 'Loading message reminders',
+                loading: () => _messageSectionFrame(
+                  context,
+                  const TogetherLoadingState(
+                    label: 'Loading message reminders',
+                  ),
                 ),
-                error: (_, _) => const TogetherEmptyState(
-                  icon: Icons.notifications_off_outlined,
-                  title: 'Message reminders are unavailable.',
-                  description: 'Authored messages remain in Message Treasury.',
+                error: (_, _) => _messageSectionFrame(
+                  context,
+                  const TogetherEmptyState(
+                    icon: Icons.notifications_off_outlined,
+                    title: 'Message reminders are unavailable.',
+                    description:
+                        'Authored messages remain in Message Treasury.',
+                  ),
                 ),
-                data: (items) {
-                  final messageById = {
-                    for (final message in messages.value ?? const [])
-                      message.id: message,
-                  };
-                  final occasionsById = {
-                    for (final occasion
-                        in occasions.value ?? const <Occasion>[])
-                      occasion.id: occasion,
-                  };
-                  final ordered =
-                      items
-                          .where(
-                            (item) => messageById.containsKey(item.messageId),
-                          )
-                          .toList()
-                        ..sort((left, right) {
-                          final leftDate = _messageReminderDate(
-                            left,
-                            occasionsById,
-                          );
-                          final rightDate = _messageReminderDate(
-                            right,
-                            occasionsById,
-                          );
-                          if (leftDate != null && rightDate != null) {
-                            final byDate = leftDate.compareTo(rightDate);
-                            if (byDate != 0) return byDate;
-                          } else if (leftDate != null) {
-                            return -1;
-                          } else if (rightDate != null) {
-                            return 1;
-                          }
-                          return left.id.value.compareTo(right.id.value);
-                        });
-                  if (ordered.isEmpty && _filter == ReminderIndexFilter.all) {
-                    return reminders.value?.isNotEmpty ?? false
-                        ? const Text('No message reminders yet.')
-                        : const SizedBox.shrink();
-                  }
-                  if (ordered.isEmpty) {
-                    return const TogetherEmptyState(
-                      icon: Icons.mark_email_unread_outlined,
-                      title: 'No message reminders yet.',
-                      description: 'Message-linked reminders stay with their authored messages.',
-                    );
-                  }
-                  final locale = Localizations.localeOf(context).toString();
-                  return Column(
-                    children: [
-                      for (final reminder in ordered)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: TogetherSpacing.x12,
-                          ),
-                          child: TogetherCard(
-                            child: Semantics(
-                              button: onOpenMessage != null,
-                              label:
-                                  'Message reminder, ${_messageReminderStatus(reminder.status)}',
-                              child: InkWell(
-                                onTap: onOpenMessage == null
-                                    ? null
-                                    : () => onOpenMessage!(reminder.messageId),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.mark_email_unread_outlined,
-                                    ),
-                                    const SizedBox(width: TogetherSpacing.x12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Message reminder',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleMedium,
-                                          ),
-                                          Text(
-                                            '${_messageReminderTiming(context, reminder, occasionsById, locale)} · ${_messageReminderStatus(reminder.status)} · Delivery not scheduled',
-                                          ),
-                                          const Text('Message Treasury'),
-                                        ],
-                                      ),
-                                    ),
-                                    if (onOpenMessage != null)
-                                      const Icon(Icons.chevron_right_rounded),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                data: (items) => _buildMessageReminderSection(
+                  context,
+                  items: items,
+                  messages: messages.value ?? const [],
+                  occasions: occasions.value ?? const [],
+                ),
               ),
             ],
-            if (_filter != ReminderIndexFilter.messages) ...[
+            if (_filter != ReminderIndexFilter.messages &&
+                (reminders.isLoading ||
+                    reminders.hasError ||
+                    (reminders.value?.isNotEmpty ?? false))) ...[
               const SizedBox(height: TogetherSpacing.x24),
               Text(
                 'Coming up',
@@ -457,112 +416,219 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                     title: 'Upcoming reminders are unavailable.',
                     description: 'Your reminder definitions are still here.',
                   ),
-                  data: (items) {
-                    final upcoming = items
-                        .where(
-                          (item) =>
-                              item.deliveryState ==
-                                  ReminderDeliveryState.pending ||
-                              item.deliveryState ==
-                                  ReminderDeliveryState.scheduled,
-                        )
-                        .toList();
-                    final definitions = {
-                      for (final value
-                          in reminders.value ?? <ReminderDefinition>[])
-                        value.id: value,
-                    };
-                    final occasionIndex = {
-                      for (final value in occasions.value ?? <Occasion>[])
-                        value.id: value,
-                    };
-                    final locale = Localizations.localeOf(context).toString();
-                    (DateTime, TimeOfDay?)? targetFor(
-                      ReminderOccurrence occurrence,
-                    ) {
-                      final reminder = definitions[occurrence.reminderId];
-                      return reminder == null
-                          ? null
-                          : reminderOccurrenceTarget(
-                              occurrence,
-                              reminder,
-                              occasionIndex,
-                            );
-                    }
-
-                    DateTime displayDate(ReminderOccurrence occurrence) =>
-                        targetFor(occurrence)?.$1 ??
-                        DateTime(
-                          occurrence.recurrenceDate.year,
-                          occurrence.recurrenceDate.month,
-                          occurrence.recurrenceDate.day,
-                        );
-
-                    upcoming.sort((left, right) {
-                      final byTarget = displayDate(left)
-                          .compareTo(displayDate(right));
-                      return byTarget != 0
-                          ? byTarget
-                          : left.logicalIdentity.compareTo(
-                              right.logicalIdentity,
-                            );
-                    });
-
-                    Widget occurrenceTile(ReminderOccurrence occurrence) {
-                      final reminder = definitions[occurrence.reminderId];
-                      final target = targetFor(occurrence);
-                      final timing = target == null
-                          ? 'Schedule unavailable'
-                          : '${context.formatCalendarDate(target.$1, locale: locale)}${target.$2 == null ? '' : ' · ${DateFormat.jm(locale).format(target.$1)}'}';
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: TogetherSpacing.x12,
-                        ),
-                        child: TogetherCard(
-                          child: Row(
-                            children: [
-                              const Icon(Icons.notifications_none_rounded),
-                              const SizedBox(width: TogetherSpacing.x12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      reminder?.title ?? 'Reminder',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                    Text('$timing · Delivery not scheduled'),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    if (upcoming.isEmpty) {
-                      return const TogetherEmptyState(
-                        icon: Icons.event_available_outlined,
-                        title: 'Nothing coming up in the next 30 days.',
-                        description:
-                            'Your reminder definitions remain available above.',
-                      );
-                    }
-                    return Column(
-                      children: [
-                        for (final occurrence in upcoming)
-                          occurrenceTile(occurrence),
-                      ],
-                    );
-                  },
+                  data: (items) => _buildUpcomingReminderPreview(
+                    context,
+                    items: items,
+                    reminders: reminders.value ?? const [],
+                    occasions: occasions.value ?? const [],
+                    deliveryGateOpen: deliveryGateOpen,
+                  ),
                 ),
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildUpcomingReminderPreview(
+    BuildContext context, {
+    required List<ReminderOccurrence> items,
+    required List<ReminderDefinition> reminders,
+    required List<Occasion> occasions,
+    required bool deliveryGateOpen,
+  }) {
+    final definitions = {for (final item in reminders) item.id: item};
+    final occasionIndex = {for (final item in occasions) item.id: item};
+    final groups = _groupReminderPreviewOccurrences(
+      occurrences: items,
+      definitions: definitions,
+      targetFor: (occurrence) {
+        final reminder = definitions[occurrence.reminderId];
+        if (reminder == null) return null;
+        final target = reminderOccurrenceTarget(
+          occurrence,
+          reminder,
+          occasionIndex,
+        );
+        return target == null ? null : (date: target.$1, time: target.$2);
+      },
+    );
+    if (groups.isEmpty) {
+      return const TogetherEmptyState(
+        icon: Icons.event_available_outlined,
+        title: 'Nothing coming up in the next 30 days.',
+        description: 'Your reminder definitions remain available above.',
+      );
+    }
+    final visible = _showAllUpcomingGroups ? groups : groups.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!deliveryGateOpen) ...[
+          Text(
+            'These are expected dates, not confirmed notifications.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: TogetherSpacing.x8),
+        ],
+        for (final group in visible) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+            child: _ReminderOccurrenceGroupCard(
+              key: ValueKey('reminder-preview-${group.reminder.id.value}'),
+              group: group,
+              expanded: _expandedOccurrenceGroups.contains(group.reminder.id),
+              onToggle: () => setState(() {
+                if (!_expandedOccurrenceGroups.add(group.reminder.id)) {
+                  _expandedOccurrenceGroups.remove(group.reminder.id);
+                }
+              }),
+            ),
+          ),
+        ],
+        if (groups.length > 3)
+          TogetherDisclosureAction(
+            label: _showAllUpcomingGroups
+                ? 'Show less'
+                : 'View all ${groups.length} reminders',
+            expanded: _showAllUpcomingGroups,
+            onPressed: () => setState(
+              () => _showAllUpcomingGroups = !_showAllUpcomingGroups,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _messageSectionFrame(BuildContext context, Widget child) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: TogetherSpacing.x12),
+      Text(
+        'Message reminders',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      const SizedBox(height: TogetherSpacing.x8),
+      const Text('Managed with their authored message in Message Treasury.'),
+      const SizedBox(height: TogetherSpacing.x12),
+      child,
+    ],
+  );
+
+  Occasion? _occasionForReminder(
+    ReminderDefinition reminder,
+    List<Occasion> occasions,
+  ) {
+    final trigger = reminder.trigger;
+    if (trigger is! EventReminderTrigger) return null;
+    return occasions.where((item) => item.id == trigger.occasionId).firstOrNull;
+  }
+
+  Widget _buildMessageReminderSection(
+    BuildContext context, {
+    required List<MessageReminder> items,
+    required List<PersonalMessage> messages,
+    required List<Occasion> occasions,
+  }) {
+    final messageById = {for (final message in messages) message.id: message};
+    final occasionsById = {
+      for (final occasion in occasions) occasion.id: occasion,
+    };
+    final ordered =
+        items.where((item) => messageById.containsKey(item.messageId)).toList()
+          ..sort((left, right) {
+            final leftDate = _messageReminderDate(left, occasionsById);
+            final rightDate = _messageReminderDate(right, occasionsById);
+            if (leftDate != null && rightDate != null) {
+              final byDate = leftDate.compareTo(rightDate);
+              if (byDate != 0) return byDate;
+            } else if (leftDate != null) {
+              return -1;
+            } else if (rightDate != null) {
+              return 1;
+            }
+            return left.id.value.compareTo(right.id.value);
+          });
+    if (ordered.isEmpty && _filter == ReminderIndexFilter.all) {
+      return const SizedBox.shrink();
+    }
+    if (ordered.isEmpty) {
+      return _messageSectionFrame(
+        context,
+        TogetherEmptyState(
+          icon: TogetherIconography.of(TogetherSymbol.mails),
+          title: 'No message reminders yet.',
+          description:
+              'Message-linked reminders stay with their authored messages.',
+          action: onOpenMessageTreasury == null
+              ? null
+              : TogetherButton(
+                  label: 'Open Message Treasury',
+                  leadingSymbol: TogetherSymbol.mails,
+                  onPressed: onOpenMessageTreasury,
+                ),
+        ),
+      );
+    }
+
+    final locale = Localizations.localeOf(context).toString();
+    return _messageSectionFrame(
+      context,
+      Column(
+        children: [
+          for (final reminder in ordered)
+            Padding(
+              padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
+              child: TogetherCard(
+                child: Semantics(
+                  button: onOpenMessage != null,
+                  label:
+                      'Message reminder, ${_messageReminderStatus(reminder.status)}',
+                  child: InkWell(
+                    onTap: onOpenMessage == null
+                        ? null
+                        : () => onOpenMessage!(reminder.messageId),
+                    child: Row(
+                      children: [
+                        _ReminderIconContainer(symbol: TogetherSymbol.mails),
+                        const SizedBox(width: TogetherSpacing.x12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Message reminder',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              Text(
+                                '${_messageReminderTiming(context, reminder, occasionsById, locale)} · ${_messageReminderStatus(reminder.status)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              Text(
+                                'Message Treasury',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (onOpenMessage != null)
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -755,6 +821,269 @@ final class _ReminderCreationSheet extends StatelessWidget {
       ),
     ),
   );
+}
+
+final class _ReminderIconContainer extends StatelessWidget {
+  const _ReminderIconContainer({required this.symbol});
+
+  final TogetherSymbol symbol;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(TogetherRadius.medium),
+    ),
+    child: TogetherSymbolIcon(
+      symbol,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? TogetherColors.groupedIconDark
+          : TogetherColors.groupedIconLight,
+    ),
+  );
+}
+
+String _reminderTypeLabel(ReminderDefinition reminder) =>
+    switch (reminder.trigger) {
+      EventReminderTrigger() => 'Occasion reminder',
+      SpontaneousReminderTrigger() => 'General reminder',
+      HabitReminderTrigger() => 'Reminder',
+      ContextReminderTrigger() => 'Reminder',
+    };
+
+String _reminderRecurrenceLabel(
+  BuildContext context,
+  ReminderDefinition reminder, {
+  Occasion? occasion,
+}) {
+  final trigger = reminder.trigger;
+  if (trigger is EventReminderTrigger) {
+    final stage = trigger.stages.singleOrNull;
+    final offset = stage?.offsetMinutes;
+    final timing = switch (offset) {
+      null => null,
+      0 => 'On the day',
+      -60 => '1 hour before',
+      final minutes when minutes < 0 && minutes % 1440 == 0 =>
+        '${minutes.abs() ~/ 1440} days before',
+      final minutes when minutes > 0 && minutes % 1440 == 0 =>
+        '${minutes ~/ 1440} days after',
+      final minutes when minutes < 0 => '${minutes.abs()} minutes before',
+      final minutes => '$minutes minutes after',
+    };
+    final occasionTime = occasion?.time;
+    return [
+      occasion?.title,
+      timing,
+      if (occasionTime != null)
+        MaterialLocalizations.of(context).formatTimeOfDay(
+          TimeOfDay(hour: occasionTime.hour, minute: occasionTime.minute),
+        ),
+    ].whereType<String>().join(' · ');
+  }
+  final rule = reminder.recurrence;
+  return switch (rule.frequency) {
+    ReminderRecurrenceFrequency.once => 'One time',
+    ReminderRecurrenceFrequency.daily =>
+      rule.interval == 1 ? 'Every day' : 'Every ${rule.interval} days',
+    ReminderRecurrenceFrequency.weekly =>
+      rule.interval == 1 ? 'Every week' : 'Every ${rule.interval} weeks',
+    ReminderRecurrenceFrequency.monthly =>
+      rule.interval == 1 ? 'Every month' : 'Every ${rule.interval} months',
+  };
+}
+
+typedef _ReminderTarget = ({DateTime date, TimeOfDay? time});
+
+final class _ReminderPreviewEntry {
+  const _ReminderPreviewEntry({required this.occurrence, required this.target});
+
+  final ReminderOccurrence occurrence;
+  final _ReminderTarget target;
+
+  DateTime get orderDate => target.date;
+
+  int compareTo(_ReminderPreviewEntry other) {
+    final date = orderDate.compareTo(other.orderDate);
+    if (date != 0) return date;
+    final a = target.time;
+    final b = other.target.time;
+    if (a != null && b != null) {
+      final time = (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute);
+      if (time != 0) return time;
+    } else if (a != null) {
+      return -1;
+    } else if (b != null) {
+      return 1;
+    }
+    return occurrence.logicalIdentity.compareTo(
+      other.occurrence.logicalIdentity,
+    );
+  }
+}
+
+final class _ReminderPreviewGroup {
+  const _ReminderPreviewGroup({required this.reminder, required this.entries});
+
+  final ReminderDefinition reminder;
+  final List<_ReminderPreviewEntry> entries;
+
+  _ReminderPreviewEntry get next => entries.first;
+}
+
+List<_ReminderPreviewGroup> _groupReminderPreviewOccurrences({
+  required Iterable<ReminderOccurrence> occurrences,
+  required Map<UuidV4, ReminderDefinition> definitions,
+  required _ReminderTarget? Function(ReminderOccurrence) targetFor,
+}) {
+  final grouped = <UuidV4, List<_ReminderPreviewEntry>>{};
+  for (final occurrence in occurrences) {
+    if (occurrence.deliveryState != ReminderDeliveryState.pending &&
+        occurrence.deliveryState != ReminderDeliveryState.scheduled) {
+      continue;
+    }
+    if (!definitions.containsKey(occurrence.reminderId)) continue;
+    final target = targetFor(occurrence);
+    // An unresolved occasion or trigger stage has no meaningful projected
+    // date. Do not substitute its recurrence anchor and present that as an
+    // expected upcoming occurrence.
+    if (target == null) continue;
+    (grouped[occurrence.reminderId] ??= <_ReminderPreviewEntry>[]).add(
+      _ReminderPreviewEntry(occurrence: occurrence, target: target),
+    );
+  }
+  final groups = <_ReminderPreviewGroup>[];
+  for (final entry in grouped.entries) {
+    final reminder = definitions[entry.key]!;
+    final entries = entry.value..sort((a, b) => a.compareTo(b));
+    groups.add(_ReminderPreviewGroup(reminder: reminder, entries: entries));
+  }
+  groups.sort((left, right) {
+    final byDate = left.next.compareTo(right.next);
+    return byDate != 0
+        ? byDate
+        : left.reminder.id.value.compareTo(right.reminder.id.value);
+  });
+  return List.unmodifiable(groups);
+}
+
+final class _ReminderOccurrenceGroupCard extends StatelessWidget {
+  const _ReminderOccurrenceGroupCard({
+    super.key,
+    required this.group,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final _ReminderPreviewGroup group;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final next = group.next;
+    final nextDate = next.orderDate;
+    final month = context.formatCalendarDate(
+      nextDate,
+      style: CalendarDateFormatStyle.shortMonth,
+      locale: locale,
+    );
+    final fullDate = context.formatCalendarDate(nextDate, locale: locale);
+    final recurrence = _reminderRecurrenceLabel(context, group.reminder);
+    final time = next.target.time;
+    final timeLabel = time == null
+        ? null
+        : MaterialLocalizations.of(context).formatTimeOfDay(time);
+    final additionalCount = group.entries.length - 1;
+
+    return TogetherCard(
+      padding: const EdgeInsets.all(TogetherSpacing.x16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CalendarCompactDateTile(
+                date: nextDate,
+                monthLabel: month,
+                semanticsDate: fullDate,
+                width: 52,
+                height: 58,
+              ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.reminder.title,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Text(
+                      timeLabel == null
+                          ? recurrence
+                          : '$recurrence · $timeLabel',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (additionalCount > 0) ...[
+            const SizedBox(height: TogetherSpacing.x8),
+            TogetherDisclosureAction(
+              label: expanded
+                  ? 'Show less'
+                  : '$additionalCount more ${additionalCount == 1 ? 'occurrence' : 'occurrences'}',
+              expanded: expanded,
+              onPressed: onToggle,
+            ),
+            AnimatedSize(
+              duration: TogetherMotion.shouldReduce(context)
+                  ? Duration.zero
+                  : TogetherMotion.standard,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: expanded
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final entry in group.entries.skip(1))
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: TogetherSpacing.x8,
+                            ),
+                            child: Text(
+                              _occurrenceLabel(context, entry),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _occurrenceLabel(BuildContext context, _ReminderPreviewEntry entry) {
+    final locale = Localizations.localeOf(context).toString();
+    final date = context.formatCalendarDate(entry.orderDate, locale: locale);
+    final time = entry.target.time;
+    return time == null
+        ? date
+        : '$date · ${MaterialLocalizations.of(context).formatTimeOfDay(time)}';
+  }
 }
 
 final class _ReminderCreationOption extends StatelessWidget {

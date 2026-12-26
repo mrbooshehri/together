@@ -26,3 +26,4 @@ Keep one persistent traveling dock indicator beneath its five targets. It must r
 ## Dock press feedback
 
 The currently selected full-slot stadium remains visible while a different slot is pressed. Clip the press overlay to that destination's stadium shape, use subtle theme-aware semantic color, and let cancellation restore the unchanged selection. A completed tap alone retargets the existing persistent traveling indicator. Preserve keyboard focus, semantics and accessibility feedback; never remove all interaction feedback to hide a splash defect.
+- Reminder occurrence disclosures use native `AnimatedSize` and chevron rotation with the established restrained ease-out duration; reduced-motion mode switches immediately. Expansion stays local to the reminder definition card, exposes expanded state, and does not change the derived occurrence set or push a new route.

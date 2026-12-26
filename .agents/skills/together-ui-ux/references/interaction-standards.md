@@ -30,3 +30,7 @@
 - A Today agenda record's time tile is read-only timing context. Keep any existing explicit completion action separate and preserve its session semantics; completion must not imply a Recorded Action was created.
 - The shared Looking ahead card remains a real navigation affordance only where its callback navigates. Preserve the existing query, order, inclusion rules and visibility limits.
 - Font fallback must preserve RTL and mixed-script bidi behavior; use semantic direction and accessibility labels rather than manually reversing strings. Date tile visible short labels do not replace full accessible dates.
+
+- Calendar event detail presents the complete localized active-calendar date and actual time range/all-day state in one grouped surface; external events remain read-only. Source, notes and actions retain each record's supported semantics.
+- A reminder's delivery-unavailable notice appears only while the conjunction of Together's current delivery gate and Android notification permission is not effective. A denied permission links to canonical Settings → Notifications only when the gate is open. A closed gate must not suggest permission changes can activate delivery.
+- The Reminders All filter omits an empty Message reminders section; Messages retains its explanatory empty state and canonical Message Treasury path. Upcoming groups use only derived, resolvable occurrences and stable definition identity. View all/Show less changes local presentation only; it creates no occurrence and no notification.
