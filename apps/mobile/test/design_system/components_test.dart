@@ -47,6 +47,39 @@ void main() {
     expect(count, 1);
   });
 
+  testWidgets('selected category filters use semantic sage in both themes', (
+    tester,
+  ) async {
+    for (final theme in [TogetherTheme.light(), TogetherTheme.dark()]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(
+            body: Center(
+              child: TogetherFilterPill(
+                label: 'Synthetic category',
+                selected: true,
+                visualKey: ValueKey('selected-filter'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final surface = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('selected-filter')),
+      );
+      expect(
+        (surface.decoration as BoxDecoration).color,
+        TogetherColors.filterSelectedBackground,
+      );
+      expect(
+        tester.widget<Text>(find.text('Synthetic category')).style?.color,
+        TogetherColors.filterSelectedForeground,
+      );
+    }
+  });
+
   testWidgets('responsive action header uses inline and full-width layouts', (
     tester,
   ) async {
@@ -99,10 +132,16 @@ void main() {
         ),
       ),
     );
-    final stackedAction = tester.widget<TogetherContextualAction>(
+    final stackedAction = tester.widget<TogetherButton>(
       find.byKey(const ValueKey('responsive-action-stacked')),
     );
     expect(stackedAction.fullWidth, isTrue);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('responsive-action-stacked')))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
     expect(find.text('A naturally long page heading'), findsOneWidget);
     expect(find.text('Create a synthetic record'), findsOneWidget);
     expect(
@@ -297,6 +336,7 @@ void main() {
                           title: 'Calendar',
                           actionLabel: 'Schedule',
                           actionSymbol: TogetherSymbol.calendarRange,
+                          actionKey: const ValueKey('dock-test-action'),
                           onAction: () {},
                         ),
                       ),
@@ -326,17 +366,16 @@ void main() {
         for (final targetWidth in widths.skip(1)) {
           expect((targetWidth - widths.first).abs(), lessThan(1.0));
         }
-        final action = tester.widget<TogetherContextualAction>(
-          find.byType(TogetherContextualAction).first,
-        );
-        final actionRect = tester.getRect(
-          find.byType(TogetherContextualAction),
-        );
+        final actionFinder = find.byKey(const ValueKey('dock-test-action'));
+        final actionWidget = tester.widget(actionFinder);
+        final actionRect = tester.getRect(actionFinder);
         final headingRect = tester.getRect(find.text('Calendar').last);
-        if (action.fullWidth) {
+        if (actionWidget is TogetherButton) {
           expect(actionRect.top, greaterThan(headingRect.top));
           expect(actionRect.width, closeTo(width - 48, 1));
+          expect(actionRect.height, greaterThanOrEqualTo(48));
         } else {
+          expect(actionWidget, isA<TogetherContextualAction>());
           expect((actionRect.top - headingRect.top).abs(), lessThan(24));
         }
         expect(tester.takeException(), isNull);

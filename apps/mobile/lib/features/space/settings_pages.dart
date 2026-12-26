@@ -215,7 +215,7 @@ final class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
 
   @override
   Widget build(BuildContext context) => _SettingsPageFrame(
-    title: 'Calendar',
+    title: 'Calendar settings',
     onBack: widget.onBack,
     children: [
       Text('Date system', style: Theme.of(context).textTheme.titleLarge),
@@ -225,9 +225,20 @@ final class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Display dates as',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                Icon(
+                  TogetherIconography.of(TogetherSymbol.calendarCog),
+                  color: Theme.of(context).extension<TogetherPalette>()!.accent,
+                ),
+                const SizedBox(width: TogetherSpacing.x12),
+                Expanded(
+                  child: Text(
+                    'Display dates as',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: TogetherSpacing.x12),
             TogetherSegmentedControl<CalendarDateSystem>(
@@ -256,18 +267,22 @@ final class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
       TogetherGroupedSection(
         title: 'Device calendars',
         rows: [
-          TogetherGroupedRow.status(
-            title: 'Calendar access is optional and read-only.',
-            leading: const Icon(Icons.info_outline_rounded),
-            status: 'Optional',
-          ),
           TogetherGroupedRow.destination(
             key: const ValueKey('settings-calendar-sources'),
-            title: 'Manage calendar sources',
-            leading: const Icon(Icons.calendar_view_month_outlined),
+            title: 'Calendar sources',
+            subtitle: 'Choose which calendars appear.',
+            leading: const TogetherSymbolIcon(TogetherSymbol.calendarCog),
             onTap: widget.onCalendarSources,
           ),
         ],
+      ),
+      const SizedBox(height: TogetherSpacing.x8),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(start: TogetherSpacing.x16),
+        child: Text(
+          'Device calendar access is optional and read-only.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
     ],
   );

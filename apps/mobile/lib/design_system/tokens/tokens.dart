@@ -64,7 +64,9 @@ abstract final class TogetherColors {
       sectionActionLight = Color(0xFF527359),
       sectionActionDark = Color(0xFFB5CDB8),
       rowChevronLight = Color(0xFF626860),
-      rowChevronDark = Color(0xFFB3BCB3);
+      rowChevronDark = Color(0xFFB3BCB3),
+      filterSelectedBackground = Color(0xFFC5DECB),
+      filterSelectedForeground = Color(0xFF202320);
   static const todayReminderLight = cream,
       todayReminderDark = Color(0xFF403B2C),
       todayReminderDarkForeground = Color(0xFFF4F4ED);

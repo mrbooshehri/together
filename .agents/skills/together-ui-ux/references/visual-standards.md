@@ -16,6 +16,9 @@ Use root `DESIGN.md` as the concise normative system and `apps/mobile/lib/design
 - Calendar category filters use equal columns in a balanced 3×2 grid when measured labels fit, switching to two columns for compact width/localization/accessibility text. Pills are about 42 dp visually and at least 48 dp interactively, with 8 dp gaps. Selected uses sage and dark ink, never black. Keep semantic dots and labels visible. The prior intrinsic irregular wrapping layout is superseded.
 - Group utility/navigation rows; avoid unnecessary card-per-row layouts and harsh ordinary dividers.
 - Distinguish accepted patterns from owner-pending visual review. Consult feature 014 before claiming a correction is accepted.
+- In a section-heading row, the compact action is 32–36 dp high. When the measured title/action do not fit, the full-width fallback is a comfortable sage action at least 48 dp high—not a stretched compact pill. In-card empty actions are normal-size and align to card text.
+- Use one shared semantic sage selected surface for category filters in light and dark modes; retain a neutral unselected surface, legible foregrounds and category dots only when they explain data. Do not use black selected pills.
+- Public holiday months use one rounded group each with aligned icon/title/count/chevron; one contextual information surface carries the qualifications. Event date tiles show the localized short month on one line and keep title/category/time hierarchy clear.
 
 ## G4 measurable geometry
 

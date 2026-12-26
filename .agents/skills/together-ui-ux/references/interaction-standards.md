@@ -18,3 +18,8 @@
 - Planning and Care tab changes preserve the mounted workspace and use stable per-workspace storage identity. Restore each tab's prior scroll offset after switching; do not key the parent scroll view by the selected tab.
 - No automatic interpersonal messages. No user data or production persistence/notification behavior outside approved gates.
 - Do not consolidate all modals as incidental UI work; D10.6.H2–H3 is the established modal review/approval boundary.
+- Weekly Agenda keeps its flexible localized week range beside the intrinsic recessed navigator at normal widths, allowing two lines and naming both years across a year boundary. Stack only after measured width/text-scale pressure; accessibility semantics retain both full endpoint dates.
+- Responsive section actions preserve their role while reflowing: compact intrinsic on a fitting header row; comfortable normal full-width action when stacked. Never place a stretched compact-height pill on its own row.
+- Public holiday month disclosure groups expand independently, expose expanded state, do not persist a preference, and may remain open together. Keep the start-month grouping stable for a period crossing a boundary and retain the whole period once.
+- Reminder creation uses one Add reminder action and an option sheet. A missing occasion disables only Occasion reminder with an explanation. Delivery status distinguishes Android permission from Together's gate; the permission/settings route is Settings → Notifications.
+- Schedule and global Settings both open the same Calendar settings page. Calendar source selection remains staged according to the existing modal contract; opening it never requests access.

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **D10 milestone:** Established; in progress  
-**Active package:** D10.6.I5.G3 final Calendar, navigation and component polish — source, automated regression and safe installed-app interaction verification complete; owner visual review pending
+**Active package:** D10.6.I5.G5 secondary pages and shared component refinement — implementation and verification complete; owner visual review pending
 **D10.1 status:** Accepted foundation at source/document and read-only emulator evidence boundary
 **D10.2 status:** Owner accepted at checkpoint 7d1926a
 **D10.3 status:** Owner accepted at checkpoint 7d1926a; no model selected
@@ -18,8 +18,25 @@
 **D10.6.H status:** H1 inventory accepted. H2 six modal families and H-M15 root confirmation dialog approved by owner. H3 implementation and focused verification complete; owner accepts the H3 modal visual experience. Installed-app runtime interaction evidence remains distinct and outstanding under D10.7.
 **D10.6.I1 status:** Owner accepted at documentation/source-review boundary, checkpoint `549e87b`
 **D10.6.I2–I4 status:** Owner-approved architecture, shared visual/interaction and global calendar/date decisions; implementation authorized through I5.A–G
-**D10.6.I5 status:** A–F complete at their focused/runtime boundaries; G3 source, automated and safe installed-app interaction verification is complete at this bounded correction scope. Owner visual acceptance remains pending; D10.7 remains open.
+**D10.6.I5 status:** A–F complete at focused/runtime boundaries; G1–G5 implementation and current-source automated/runtime checks are complete at their bounded scopes. Owner visual acceptance remains pending; D10.7 remains open.
 **Baseline:** accepted D0–D9 checkpoint `6a9d69b`
+
+## D10.6.I5.G5 — Secondary pages and shared component refinement — 2026-12-26
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Weekly Agenda keeps localized complete date range beside the intrinsic recessed navigator at normal widths and stacks only when constrained | **Pass (host/runtime)** | Shared active-calendar formatter covers cross-month/year ranges and locale patterns. Agenda tests cover 320/360/393/430/600 dp at 1×/2× text, selected-weekday navigation and full accessibility range. Runtime hierarchy showed `Dec 28, 2026 – Jan 3, 2027`, Next week, Previous week and conditional Go to today. |
+| Shared compact/normal/full-width action geometry and Availability heading consistency | **Pass (host/runtime)** | Action tests assert compact and minimum 48 dp full-width geometry and responsive promotion. Availability tests and runtime hierarchy show one Her shared schedule heading and reachable actions. |
+| Public holiday groups reflect existing periods, active calendar, independent expansion and a single qualification surface | **Pass (host/runtime)** | Synthetic tests cover monthly grouping, no boundary duplication, independent multiple expansion and expanded semantics. Runtime expanded March 2026 and observed the existing four-consecutive-day range and one disclaimer. No holiday data or coverage was changed. |
+| Shared category filter styling and reminder ownership, creation and permission/delivery distinction | **Pass (host/runtime)** | Shared filter tests check sage selected surface, theme-aware text and semantics. Reminder tests cover All/General/Messages, one Add reminder entry, general/occasion options and unavailable prerequisites. Notification status tests distinguish granted Android permission from inactive gated delivery. Runtime selected Messages/General and opened/dismissed the creation choice without creating records. |
+| Calendar settings convergence and source-sheet lifecycle | **Pass (host/runtime)** | Tests retain canonical route, staged selection, read-only disclosure, discovery permission boundary and Done behavior. Runtime opened settings through Schedule and opened/dismissed Calendar sources without requesting permission or changing selections. |
+| Date-system selector latency investigation | **Source-reviewed; runtime profiling unverified** | Selection state updates synchronously and preference writes remain serialized; no artificial delay was added. The managed target is a debug session without profile-mode frame timing. Managed logs include missed frames during IME inset animations, not a measured date-system switch, so no release-quality smoothness claim is made. |
+| Compact date tiles and Calendar indicators | **Pass (host tests)** | Event-card tests assert one-line active-calendar month abbreviation, centered date tile and full-date semantics. Calendar marker test retains internal clearance. |
+| Deterministic host visual evidence | **Pass with limitation** | Actual feature-widget synthetic gallery goldens cover Agenda, expanded holidays, Reminders and Calendar settings in light/dark. Older D10 I5 and G4 goldens were updated only after comparison showed their source renders intentionally changed. Flutter test-font fallback makes glyphs unsuitable for typography acceptance. No installed-app screenshot was captured. |
+| Full Flutter regression | **Pass** | `flutter test`: **1,031 passed / 0 failed**. |
+| Flutter analysis, maintained-source formatting and diff check | **Pass** | `flutter analyze`: no issues; `dart format --output=none --set-exit-if-changed lib test`: **274 files, 0 changed**; `git diff --check`: clean. |
+| Debug APK build | **Pass** | `flutter build apk --debug --flavor together` succeeded at `apps/mobile/build/app/outputs/flutter-apk/app-together-debug.apk`. Gradle emitted non-blocking Kotlin Gradle Plugin migration and SDK XML version warnings; pinned SQLCipher source signatures and generated-library manifest were verified before reuse. |
+| Owner visual acceptance | **Pending** | No installed-app pixel acceptance is claimed. D10.7 remains open for Cycle sensitive runtime states, TalkBack and integrated acceptance. Production gates remain closed. |
 
 ## D10.6 — Calendar, Agenda, Cycle and interaction refinements — current package
 

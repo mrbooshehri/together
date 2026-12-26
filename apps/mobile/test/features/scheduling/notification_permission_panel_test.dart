@@ -75,6 +75,44 @@ void main() {
     expect(controller.settingsCalls, 1);
     expect(controller.requestCalls, 0);
   });
+
+  testWidgets(
+    'compact reminder status separates permission and delivery gate',
+    (tester) async {
+      final controller = _FakePermissionController(
+        initialState: NotificationPermissionState.granted,
+      );
+      var settingsOpens = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationPermissionControllerProvider.overrideWithValue(
+              controller,
+            ),
+          ],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            home: Scaffold(
+              body: NotificationPermissionPanel(
+                compact: true,
+                onOpenSettings: () => settingsOpens++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reminder delivery'), findsOneWidget);
+      expect(
+        find.textContaining('Android permission is granted'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('delivery is not active'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+      expect(controller.requestCalls, 0);
+      expect(settingsOpens, 0);
+    },
+  );
 }
 
 Widget _app(_FakePermissionController controller) => ProviderScope(

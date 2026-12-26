@@ -377,21 +377,16 @@ class CalendarSourcesSheet extends StatelessWidget {
                   ),
                   if (!isDemo && onDiscoverDeviceCalendars != null) ...[
                     const SizedBox(height: 12),
-                    OutlinedButton.icon(
+                    TogetherButton(
                       onPressed: isDiscoveringCalendars
                           ? null
                           : onDiscoverDeviceCalendars,
-                      icon: isDiscoveringCalendars
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh_rounded),
-                      label: Text(
-                        isDiscoveringCalendars
-                            ? 'Checking device calendars…'
-                            : 'Discover device calendars',
-                      ),
+                      variant: TogetherButtonVariant.tertiary,
+                      leadingSymbol: TogetherSymbol.refreshCw,
+                      loading: isDiscoveringCalendars,
+                      label: isDiscoveringCalendars
+                          ? 'Checking device calendars…'
+                          : 'Discover device calendars',
                     ),
                     if (discoveryMessage != null) ...[
                       const SizedBox(height: 8),
@@ -405,7 +400,14 @@ class CalendarSourcesSheet extends StatelessWidget {
                       for (var i = 0; i < sources.length; i++) ...[
                         if (i > 0) const SizedBox(height: 10),
                         Material(
-                          color: theme.colorScheme.surfaceContainerHighest,
+                          color: selected.contains(sources[i])
+                              ? TogetherColors.filterSelectedBackground
+                                    .withValues(
+                                      alpha: theme.brightness == Brightness.dark
+                                          ? .22
+                                          : .5,
+                                    )
+                              : theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(16),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
@@ -421,15 +423,19 @@ class CalendarSourcesSheet extends StatelessWidget {
                                     width: 40,
                                     height: 40,
                                     decoration: BoxDecoration(
-                                      color:
-                                          theme.colorScheme.secondaryContainer,
+                                      color: theme.colorScheme.surface,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Icon(
-                                      i == 0
-                                          ? Icons.favorite_border
-                                          : Icons.calendar_today_outlined,
-                                      size: 20,
+                                      TogetherIconography.of(
+                                        i == 0
+                                            ? TogetherSymbol.handHeart
+                                            : TogetherSymbol.calendarCog,
+                                      ),
+                                      size: TogetherIcons.button,
+                                      color: theme
+                                          .extension<TogetherPalette>()!
+                                          .accent,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -466,9 +472,10 @@ class CalendarSourcesSheet extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
+                  TogetherButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Done'),
+                    label: 'Done',
+                    fullWidth: true,
                   ),
                 ],
               ),

@@ -144,20 +144,12 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
       weekStart.month,
       weekStart.day + 6,
     );
-    final samePeriod =
-        system.yearOf(weekStart) == system.yearOf(weekEnd) &&
-        system.monthOf(weekStart) == system.monthOf(weekEnd);
-    if (samePeriod) {
-      final monthYear = formatDateInCalendar(
-        weekStart,
-        system: system,
-        locale: locale,
-        style: CalendarDateFormatStyle.monthYear,
-      );
-      return '${system.dayOf(weekStart)}–${system.dayOf(weekEnd)} $monthYear';
-    }
-    return '${formatDateInCalendar(weekStart, system: system, locale: locale)} – '
-        '${formatDateInCalendar(weekEnd, system: system, locale: locale)}';
+    return formatCalendarWeekRange(
+      weekStart,
+      weekEnd,
+      system: system,
+      locale: locale,
+    );
   }
 
   @override
@@ -207,14 +199,11 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final label = _weekLabel(weekStart, dateSystem, locale);
-                      final painter = TextPainter(
-                        text: TextSpan(
-                          text: label,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        textDirection: Directionality.of(context),
-                        textScaler: MediaQuery.textScalerOf(context),
-                      )..layout();
+                      final minimumRangeWidth = MediaQuery.textScalerOf(context)
+                          .scale(112);
+                      final fullRange =
+                          '${formatDateInCalendar(weekStart, system: dateSystem, locale: locale, style: CalendarDateFormatStyle.long)} – '
+                          '${formatDateInCalendar(DateTime(weekStart.year, weekStart.month, weekStart.day + 6), system: dateSystem, locale: locale, style: CalendarDateFormatStyle.long)}';
                       final navigator = TogetherPeriodNavigator(
                         variant: TogetherPeriodSurface.week,
                         previousLabel: 'Previous week',
@@ -226,15 +215,31 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
                         onNext: () => _moveWeek(1),
                         onCurrentPeriod: _goToToday,
                       );
-                      if (painter.width + 12 + 144 <= constraints.maxWidth) {
+                      if (constraints.maxWidth >=
+                          144 + TogetherSpacing.x8 + minimumRangeWidth) {
                         return Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
-                              child: Text(
-                                label,
-                                style: theme.textTheme.titleSmall,
+                              child: Semantics(
+                                key: const ValueKey(
+                                  'agenda-week-range-semantics',
+                                ),
+                                label: fullRange,
+                                child: ExcludeSemantics(
+                                  child: Text(
+                                    key: const ValueKey(
+                                      'agenda-week-range-label',
+                                    ),
+                                    label,
+                                    maxLines: 2,
+                                    softWrap: true,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                ),
                               ),
                             ),
+                            const SizedBox(width: TogetherSpacing.x8),
                             navigator,
                           ],
                         );
@@ -242,7 +247,17 @@ class _AgendaPageState extends State<AgendaPage> with WidgetsBindingObserver {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(label, style: theme.textTheme.titleSmall),
+                          Semantics(
+                            key: const ValueKey('agenda-week-range-semantics'),
+                            label: fullRange,
+                            child: ExcludeSemantics(
+                              child: Text(
+                                key: const ValueKey('agenda-week-range-label'),
+                                label,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: TogetherSpacing.x8),
                           Align(
                             alignment: AlignmentDirectional.centerEnd,

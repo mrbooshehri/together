@@ -258,8 +258,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Friday'), findsOneWidget);
     expect(find.text('January 1, 2027'), findsOneWidget);
-    expect(find.textContaining('Dec 28, 2026'), findsOneWidget);
-    expect(find.textContaining('Jan 3, 2027'), findsOneWidget);
+    expect(find.text('Dec 28 – Jan 3\n2026–2027'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsOneWidget);
     expect(
       tester.getSize(
@@ -273,6 +272,110 @@ void main() {
     expect(find.text('December 25, 2026'), findsOneWidget);
     expect(find.byTooltip('Go to today'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cross-year week keeps range and navigator on one header row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final day = DateTime(2026, 12, 31);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AgendaPage(
+          initialDate: day,
+          clock: () => day,
+          items: const [],
+          onBack: () {},
+          onProfile: () {},
+          bottomPadding: 24,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = find.byKey(const ValueKey('agenda-week-range-label'));
+    final navigator = find.byKey(
+      const ValueKey('agenda-period-navigation-slot'),
+    );
+    expect(find.text('Dec 28 – Jan 3\n2026–2027'), findsOneWidget);
+    expect(
+      tester.getTopLeft(label).dy,
+      lessThan(tester.getTopLeft(navigator).dy + 8),
+    );
+    expect(
+      tester.getBottomLeft(label).dy,
+      greaterThan(tester.getTopLeft(navigator).dy),
+    );
+    final semantics = tester.getSemantics(
+      find.byKey(const ValueKey('agenda-week-range-semantics')),
+    );
+    expect(semantics.label, contains('December 28, 2026'));
+    expect(semantics.label, contains('January 3, 2027'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cross-year range reflows only for width and text constraints', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const sizes = [320.0, 360.0, 393.0, 430.0, 600.0];
+    for (final (width, scale) in [
+      for (final width in sizes) (width, 1.0),
+      for (final width in sizes) (width, 2.0),
+    ]) {
+      tester.view.physicalSize = Size(width, 900);
+      final day = DateTime(2026, 12, 31);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: AgendaPage(
+            initialDate: day,
+            clock: () => day,
+            items: const [],
+            onBack: () {},
+            onProfile: () {},
+            bottomPadding: 24,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final label = find.byKey(const ValueKey('agenda-week-range-label'));
+      final navigator = find.byKey(
+        const ValueKey('agenda-period-navigation-slot'),
+      );
+      final labelRect = tester.getRect(label);
+      final navigatorRect = tester.getRect(navigator);
+      final availableCardWidth = width - 80;
+      final staysInline = availableCardWidth >= 144 + 8 + (112 * scale);
+      if (staysInline) {
+        expect(
+          (labelRect.center.dy - navigatorRect.center.dy).abs(),
+          lessThanOrEqualTo(24),
+          reason: '$width dp at ${scale}x keeps the date range beside nav.',
+        );
+      } else {
+        expect(
+          navigatorRect.top,
+          greaterThanOrEqualTo(labelRect.bottom),
+          reason: '$width dp at ${scale}x stacks only under real pressure.',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('Jalali weekly range and selected day use the same local week', (
@@ -299,7 +402,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(DateTime(2026, 12, 25).weekday, DateTime.friday);
-    expect(find.textContaining('30 Azar 1405 – 6 Dey 1405'), findsOneWidget);
+    expect(find.text('30 Azar – 6 Dey\n1405'), findsOneWidget);
     expect(find.textContaining('4 Dey 1405'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('agenda-date-2026-12-25')),

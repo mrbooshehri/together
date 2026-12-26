@@ -468,11 +468,6 @@ final class AvailabilityPage extends ConsumerWidget {
                     ),
             ),
             const SizedBox(height: TogetherSpacing.x24),
-            Text(
-              'Her shared schedule',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: TogetherSpacing.x8),
             TogetherResponsiveActionHeader(
               title: 'Her shared schedule',
               actionLabel: 'Add shared hours',
@@ -1076,9 +1071,23 @@ final class PublicHolidaysPage extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: TogetherSpacing.x16),
-          const TogetherCard(
-            child: Text(
-              'Official holiday dates do not indicate personal or partner availability. Nearby weekends are not counted as official holidays.',
+          TogetherCard(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: Theme.of(context)
+                      .extension<TogetherPalette>()!
+                      .information,
+                ),
+                const SizedBox(width: TogetherSpacing.x12),
+                const Expanded(
+                  child: Text(
+                    'Official holiday dates do not indicate personal or partner availability. Nearby weekends are not counted as official holidays.',
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: TogetherSpacing.x16),
@@ -1123,14 +1132,21 @@ final class _IranHolidayList extends StatelessWidget {
           ),
         );
       final system = context.calendarDateSystem;
-      final groups = <String, List<Map<String, dynamic>>>{};
+      // Each consecutive run is one period. It belongs to the calendar month
+      // containing its first date even when the complete range crosses a month.
+      final periods = findPublicHolidayStreaks(
+        datedRecords.map(
+          (record) => DateTime.parse(record['gregorianDate'] as String),
+        ),
+        minimumLength: 1,
+      );
+      final groups = <String, List<PublicHolidayStreak>>{};
       final groupLabels = <String, String>{};
-      for (final record in datedRecords) {
-        final date = DateTime.parse(record['gregorianDate'] as String);
-        final year = system.yearOf(date);
-        final month = system.monthOf(date);
+      for (final period in periods) {
+        final year = system.yearOf(period.start);
+        final month = system.monthOf(period.start);
         final key = '$year-$month';
-        groups.putIfAbsent(key, () => []).add(record);
+        groups.putIfAbsent(key, () => []).add(period);
         groupLabels.putIfAbsent(
           key,
           () => formatDateInCalendar(
@@ -1140,91 +1156,210 @@ final class _IranHolidayList extends StatelessWidget {
           ),
         );
       }
-      final streaks = findPublicHolidayStreaks(
-        datedRecords.map(
-          (record) => DateTime.parse(record['gregorianDate'] as String),
-        ),
-      );
+      final titlesByDate = <String, Set<String>>{};
+      for (final record in datedRecords) {
+        final date = DateTime.parse(record['gregorianDate'] as String);
+        titlesByDate['${date.year}-${date.month}-${date.day}'] =
+            (record['titles'] as List<dynamic>)
+                .map((title) => '${title['english']} · ${title['persian']}')
+                .toSet();
+      }
+      String titlesFor(PublicHolidayStreak period) {
+        final collected = <String>{};
+        for (
+          var date = period.start;
+          !date.isAfter(period.end);
+          date = DateTime(date.year, date.month, date.day + 1)
+        ) {
+          collected.addAll(
+            titlesByDate['${date.year}-${date.month}-${date.day}'] ??
+                const <String>{},
+          );
+        }
+        return collected.join(' · ');
+      }
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final streak in streaks)
-            Padding(
-              padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
-              child: TogetherCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${streak.dayCount} consecutive official holidays',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: TogetherSpacing.x4),
-                    Text(
-                      '${context.formatCalendarDate(streak.start)}–${context.formatCalendarDate(streak.end)}',
-                    ),
-                  ],
-                ),
-              ),
-            ),
           for (final entry in groups.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: TogetherSpacing.x12),
-              child: TogetherCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TogetherSpacing.card,
-                  vertical: TogetherSpacing.x8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: TogetherSpacing.x8,
-                      ),
-                      child: Text(
-                        groupLabels[entry.key]!,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    for (
-                      var index = 0;
-                      index < entry.value.length;
-                      index++
-                    ) ...[
-                      if (index > 0)
-                        Divider(
-                          height: 1,
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          context.formatCalendarDate(
-                            DateTime.parse(
-                              entry.value[index]['gregorianDate'] as String,
-                            ),
-                          ),
-                        ),
-                        subtitle: Text(
-                          (entry.value[index]['titles'] as List<dynamic>)
-                              .map(
-                                (title) =>
-                                    '${title['english']} · ${title['persian']}',
-                              )
-                              .join('\n'),
-                        ),
-                        isThreeLine: true,
-                      ),
-                    ],
-                  ],
-                ),
+              child: _HolidayMonthGroup(
+                key: ValueKey('holiday-month-${entry.key}'),
+                toggleKey: ValueKey('holiday-month-toggle-${entry.key}'),
+                title: groupLabels[entry.key]!,
+                periods: entry.value,
+                periodTitles: titlesFor,
+                formatDate: (date) => context.formatCalendarDate(date),
               ),
             ),
         ],
       );
     },
   );
+}
+
+final class _HolidayMonthGroup extends StatefulWidget {
+  const _HolidayMonthGroup({
+    super.key,
+    required this.toggleKey,
+    required this.title,
+    required this.periods,
+    required this.periodTitles,
+    required this.formatDate,
+  });
+
+  final String title;
+  final Key toggleKey;
+  final List<PublicHolidayStreak> periods;
+  final String Function(PublicHolidayStreak) periodTitles;
+  final String Function(DateTime) formatDate;
+
+  @override
+  State<_HolidayMonthGroup> createState() => _HolidayMonthGroupState();
+}
+
+final class _HolidayMonthGroupState extends State<_HolidayMonthGroup> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final duration = TogetherMotion.shouldReduce(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    final count = widget.periods.length;
+    final periodCount =
+        '$count ${count == 1 ? 'holiday period' : 'holiday periods'}';
+    return TogetherCard(
+      padding: const EdgeInsets.all(TogetherSpacing.x16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            key: widget.toggleKey,
+            button: true,
+            expanded: _expanded,
+            label: '${widget.title}, $periodCount',
+            child: ExcludeSemantics(
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                  overlayColor: TogetherInteractionFeedback.overlay(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: TogetherSpacing.x8,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          TogetherIconography.of(TogetherSymbol.calendarDays),
+                          color: theme.extension<TogetherPalette>()!.accent,
+                        ),
+                        const SizedBox(width: TogetherSpacing.x12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              Text(
+                                periodCount,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        AnimatedRotation(
+                          turns: _expanded ? .5 : 0,
+                          duration: duration,
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            alignment: AlignmentDirectional.topCenter,
+            duration: duration,
+            curve: Curves.easeInOutCubic,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(top: TogetherSpacing.x8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (
+                          var index = 0;
+                          index < widget.periods.length;
+                          index++
+                        ) ...[
+                          if (index > 0)
+                            const SizedBox(height: TogetherSpacing.x12),
+                          _HolidayPeriodRow(
+                            period: widget.periods[index],
+                            titles: widget.periodTitles(widget.periods[index]),
+                            formatDate: widget.formatDate,
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _HolidayPeriodRow extends StatelessWidget {
+  const _HolidayPeriodRow({
+    required this.period,
+    required this.titles,
+    required this.formatDate,
+  });
+
+  final PublicHolidayStreak period;
+  final String titles;
+  final String Function(DateTime) formatDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = period.dayCount == 1
+        ? formatDate(period.start)
+        : '${formatDate(period.start)} – ${formatDate(period.end)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(range, style: Theme.of(context).textTheme.titleSmall),
+        if (period.dayCount > 1) ...[
+          const SizedBox(height: TogetherSpacing.x4),
+          Text(
+            '${period.dayCount} consecutive official holidays',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        if (titles.isNotEmpty) ...[
+          const SizedBox(height: TogetherSpacing.x4),
+          Text(titles, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ],
+    );
+  }
 }
 
 String _weekdayLabel(Set<int> days) {

@@ -280,7 +280,7 @@ void main() {
     expect(find.byTooltip('Quick actions'), findsNothing);
     expect(find.text('Reminders'), findsOneWidget);
     expect(
-      find.textContaining('Delivery is not scheduled yet.'),
+      find.text('Manage general and message-linked reminders in one place.'),
       findsOneWidget,
     );
     await tester.binding.handlePopRoute();
@@ -318,7 +318,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('settings-calendar-sources')));
     await tester.pumpAndSettle();
-    expect(find.text('Calendar sources'), findsOneWidget);
+    expect(find.text('Calendar sources'), findsNWidgets(2));
     expect(find.byTooltip('Quick actions'), findsNothing);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
@@ -438,7 +438,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('schedule-reminders')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add a general reminder'));
+    await tester.tap(find.text('Add reminder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('General reminder'));
     await tester.pumpAndSettle();
     expect(find.text('General reminder'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Synthetic local reminder');
@@ -722,7 +724,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('settings-calendar-sources')));
     await tester.pumpAndSettle();
-    expect(find.text('Calendar sources'), findsOneWidget);
+    expect(find.text('Calendar sources'), findsNWidgets(2));
     expect(find.byTooltip('Quick actions'), findsNothing);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
@@ -1013,7 +1015,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Reminders'), findsOneWidget);
       expect(
-        find.textContaining('Delivery is not scheduled yet.'),
+        find.text('Manage general and message-linked reminders in one place.'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(

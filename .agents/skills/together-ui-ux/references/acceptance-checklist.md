@@ -61,3 +61,15 @@
 - [ ] Assert all six Calendar pills share equal width and target height; dot+label group center matches pill center within 0.5 dp and all labels are visible. Verify responsive two-column fallback at compact/localized/large-text constraints.
 - [ ] Verify actual Today feature path at 393 dp in Gregorian and Jalali states: December renders `DEC`, Dey renders `DEY`, each one line, while semantics provide the full date.
 - [ ] Inspect synthetic light/dark host comparison boards before accepting goldens. State their font and device limitations. Do not describe host boards as installed-app screenshots or pixel verification.
+
+## G5 secondary-page geometry and behavior
+
+- [ ] At 320, 360, 393, 430 and 600 dp, an inline contextual action measures 32–36 dp visible height; its reflowed full-width counterpart and an in-card creation action measure at least 48 dp and center icon+label as one group. No thin compact pill is expanded across a standalone row.
+- [ ] Agenda's week range and navigator stay side-by-side at normal mobile widths; the label uses at most two lines, navigator remains intrinsic, and endpoint year semantics are complete for a cross-year week. Locale date order is exercised with at least one day-first locale.
+- [ ] Public holiday streaks group exactly once by their start month under Gregorian and Jalali systems. Expanded month state is independent, multiple groups stay open, rows remain in one surface without nested cards, and disclosure semantics expose expanded state.
+- [ ] Shared category filters have readable neutral unselected and sage selected states in both themes, preserve category dots only where meaningful, expose selected semantics, and retain their original selection behavior without traveling motion.
+- [ ] Reminder tests assert one creation action, General/Occasion choices, disabled Occasion explanation with no eligible occasion, message-owner route/privacy, compact delivery-vs-permission wording, and canonical Settings → Notifications route. Granted permission does not claim delivery is active.
+- [ ] Schedule and Settings calendar entries resolve to the one Calendar settings surface; its full-width two-choice selector preserves preference behavior and its sources row uses the existing staged sheet/permission lifecycle.
+- [ ] Calendar markers keep at least 6 dp bottom clearance inside date surfaces. Coming-up month labels remain one-line localized short names and full dates remain in semantics.
+- [ ] Inspect current-source synthetic host gallery images for Agenda, Public Holidays, Reminders and Calendar settings in light/dark. State test-font limitations; do not infer Android typography/pixels. Preserve `FLAG_SECURE` and do not capture the installed app.
+- [ ] Record profiling device/mode and frame timing for date-system switching if profile-capable runtime evidence is available. If emulator/profile limitations prevent measurement, explicitly report that limitation and do not claim release-quality smoothness from a debug/widget test.

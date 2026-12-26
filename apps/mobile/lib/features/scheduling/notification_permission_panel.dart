@@ -7,9 +7,16 @@ import '../../design_system/design_system.dart';
 import 'reminder_notification_scheduler.dart';
 
 final class NotificationPermissionPanel extends ConsumerStatefulWidget {
-  const NotificationPermissionPanel({super.key, this.showTitle = true});
+  const NotificationPermissionPanel({
+    super.key,
+    this.showTitle = true,
+    this.compact = false,
+    this.onOpenSettings,
+  });
 
   final bool showTitle;
+  final bool compact;
+  final VoidCallback? onOpenSettings;
 
   @override
   ConsumerState<NotificationPermissionPanel> createState() =>
@@ -84,6 +91,55 @@ final class _NotificationPermissionPanelState
   @override
   Widget build(BuildContext context) {
     final state = _state;
+    if (widget.compact) {
+      final granted = state == NotificationPermissionState.granted;
+      final explanation = switch (state) {
+        null => 'Checking Android notification permission…',
+        NotificationPermissionState.granted =>
+          'Android permission is granted; reminder delivery is not active.',
+        NotificationPermissionState.notRequested => 'Android permission has not been requested. Reminder delivery is not active.',
+        NotificationPermissionState.denied => 'Android notification permission was denied. Reminder delivery is not active.',
+        NotificationPermissionState.dismissed => 'The Android permission prompt was dismissed. Reminder delivery is not active.',
+        NotificationPermissionState.revoked ||
+        NotificationPermissionState.disabled => 'Android notification permission is off. Reminder delivery is not active.',
+        NotificationPermissionState.unavailable => 'Android notification permission is unavailable. Reminder delivery is not active.',
+      };
+      return TogetherCard(
+        key: const ValueKey('notification-permission-compact-status'),
+        padding: const EdgeInsets.all(TogetherSpacing.x16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              TogetherIconography.of(TogetherSymbol.alarmClock),
+              color: Theme.of(context).extension<TogetherPalette>()!.accent,
+            ),
+            const SizedBox(width: TogetherSpacing.x12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Reminder delivery',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: TogetherSpacing.x4),
+                  Text(
+                    explanation,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            if (!granted && state != null && widget.onOpenSettings != null)
+              TextButton(
+                onPressed: widget.onOpenSettings,
+                child: const Text('Settings'),
+              ),
+          ],
+        ),
+      );
+    }
     final details = switch (state) {
       null => ('Checking Android notification permission…', 'Checking…'),
       NotificationPermissionState.notRequested => (

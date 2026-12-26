@@ -1113,21 +1113,22 @@ class TogetherFilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final foreground = selected
-        ? (selectedForegroundColor ??
-              (dark ? TogetherColors.darkCanvas : TogetherColors.surface))
+        ? (selectedForegroundColor ?? TogetherColors.filterSelectedForeground)
         : theme.colorScheme.onSurface;
     final background = selected
-        ? (selectedBackgroundColor ??
-              (dark ? TogetherColors.darkInk : TogetherColors.ink))
+        ? (selectedBackgroundColor ?? TogetherColors.filterSelectedBackground)
         : theme.colorScheme.surface;
 
     Widget pillContent() => AnimatedContainer(
       key: visualKey,
       width: fullWidth ? maxWidth : null,
-      duration: TogetherMotion.fast,
-      constraints: BoxConstraints(minHeight: visualHeight ?? 32),
+      duration: TogetherMotion.shouldReduce(context)
+          ? Duration.zero
+          : TogetherMotion.fast,
+      constraints: BoxConstraints(
+        minHeight: visualHeight ?? (fullWidth ? 48 : 32),
+      ),
       padding: EdgeInsetsDirectional.symmetric(
         horizontal: fullWidth
             ? 8
@@ -1810,7 +1811,7 @@ class TogetherContextualAction extends StatelessWidget {
                 child: Container(
                   width: fullWidth ? double.infinity : null,
                   constraints: BoxConstraints(
-                    minHeight: 32,
+                    minHeight: fullWidth ? 48 : 32,
                     maxWidth: fullWidth ? double.infinity : 240,
                   ),
                   padding: const EdgeInsetsDirectional.symmetric(
@@ -1992,15 +1993,27 @@ class TogetherResponsiveActionHeader extends StatelessWidget {
 
       final heading = Semantics(header: true, child: Text(title, style: style));
       final action = switch (actionVariant) {
+        TogetherButtonVariant.primary || TogetherButtonVariant.contextualPrimary
+            when fitsInline =>
+          TogetherContextualAction(
+            key: actionKey,
+            label: actionLabel,
+            icon: actionSymbol == null
+                ? actionIcon ?? Icons.add_rounded
+                : TogetherIconography.of(actionSymbol!),
+            onPressed: onAction,
+          ),
         TogetherButtonVariant.primary ||
-        TogetherButtonVariant.contextualPrimary => TogetherContextualAction(
+        TogetherButtonVariant.contextualPrimary => TogetherButton(
           key: actionKey,
           label: actionLabel,
-          icon: actionSymbol == null
-              ? actionIcon ?? Icons.add_rounded
-              : TogetherIconography.of(actionSymbol!),
           onPressed: onAction,
-          fullWidth: !fitsInline,
+          variant: TogetherButtonVariant.primary,
+          leadingSymbol: actionSymbol,
+          leading: actionSymbol == null
+              ? actionIcon ?? Icons.add_rounded
+              : null,
+          fullWidth: true,
         ),
         _ => TogetherButton(
           key: actionKey,

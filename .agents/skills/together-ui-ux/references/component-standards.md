@@ -23,6 +23,15 @@ Reuse components from `apps/mobile/lib/design_system/components/` and tokens fro
 - Form field state, validation, Save/Cancel, dirty confirmation and origin restoration follow the owning workflow.
 - Current owner review items are not implicit component requirements until resolved by the owner.
 
+## G5 secondary-page components
+
+- Action geometry has three roles: compact contextual header (32–36 dp visible, intrinsic), comfortable normal in-card (minimum 48 dp, intrinsic), and full-width standalone (minimum 48 dp, normal icon/type, centered content group). `TogetherResponsiveActionHeader` chooses the compact inline role only when measured content fits; stacked fallback uses normal full-width geometry.
+- `TogetherFilterPill` is the shared category-filter surface. Selected state is semantic sage + accessible dark foreground in either theme; unselected stays neutral. Preserve category dots only where their meaning is part of the filter. Keep touch targets at least 48 dp and clip feedback to the pill.
+- Public holidays use one information card and one surface per calendar month; period rows are plain grouped rows, not nested cards. Periods are grouped once by their start month and use complete existing dates/counts.
+- Reminders keep a compact permission/delivery status and route settings requests through the canonical Notifications settings. One Add reminder choice sheet dispatches only to existing General/Occasion editors. Message-linked reminder records stay in Message Treasury ownership.
+- Calendar settings is a single destination shared by Schedule and global Settings. Its Calendar sources row opens the existing staged source sheet; no permission request occurs merely on open.
+- `CalendarEventCard` owns compact date tile, title, category/timing metadata and optional navigation affordance for equivalent upcoming record projections. Use the shared active-calendar `shortMonth` formatter; do not shorten arbitrary strings.
+
 ## G4 pixel geometry assertions
 
 - Root dock indicator bounds equal the selected equal-width slot at all five indices: `left = i*(W/5)`, `top = 0`, `width = W/5`, `height = H`; radius is `min(W/5,H)/2` for every slot and the dock clips to its outer stadium. A single centered icon/label column uses a stable 24 dp icon slot and 6 dp gap; labels share baselines and targets do not shift on selection.

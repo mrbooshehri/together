@@ -276,6 +276,7 @@ class _TogetherAppShellState extends ConsumerState<TogetherAppShell>
       application: sessions,
       onBack: back,
       onOpenMessage: openMessageReminderOwner,
+      onOpenNotificationSettings: openNotificationSettings,
     ),
   );
 

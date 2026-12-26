@@ -110,3 +110,15 @@ Implementation status: H3 uses a shared root confirmation component/helper, the 
 | G4-DD-04 | Calendar filter dot and complete label are one centered intrinsic group inside each equal-width pill. Keep the approved balanced three-column/two-row layout where labels fit and adapt responsively otherwise. |
 | G4-DD-05 | Today compact month labels use the active calendar's localized short-month symbol, not arbitrary substring truncation, and expose the full date accessibly. |
 | G4-DD-06 | Actual Today, Calendar and navigation feature paths must be covered by geometry tests. Synthetic host comparison boards are supporting component evidence only and cannot be called installed-app pixel or owner visual acceptance. |
+# D10.6.I5.G5 — Secondary pages and shared components
+
+The following owner-approved refinements are normative for this bounded package and supersede conflicting local presentation details without reopening G1–G4 architecture:
+
+- Agenda keeps a flexible localized, active-calendar week range adjacent to the intrinsic recessed navigator at normal widths. The label may be two lines; cross-year ranges show both years; full endpoints remain accessible. Stacking is only a constrained responsive fallback.
+- Shared action variants distinguish compact inline contextual actions (32–36 dp visible), normal in-card actions (≥48 dp), and full-width standalone actions (≥48 dp with normal icon/type). A reflowed header promotes its action to the normal full-width variant.
+- Public holidays use one qualification surface and independent monthly accordion groups. Each complete existing holiday period appears once under its active-calendar start month; no dataset or coverage expansion is permitted.
+- Shared category filters use semantic sage selection in light/dark, neutral unselected surfaces and restrained color transitions, retaining each filter's existing single/multi-select behavior and meaningful dots. No traveling selector is used.
+- Reminders uses one Add reminder choice flow to dispatch to existing General/Occasion editors. Compact status separately reports Android permission and Together delivery gate. Permission settings route through Settings → Notifications; granting OS permission does not activate delivery. MessageReminder remains authored-message owned.
+- Schedule and global Settings converge on the existing Calendar settings page and source-sheet lifecycle. Opening the sheet does not itself request permission.
+- Coming-up cards use the active calendar's localized short-month formatter, one-line compact tile and grouped title/category/actual timing hierarchy. Full dates stay in accessibility semantics.
+- Shared selection-motion performance is not declared smooth without measured runtime frames. Preserve immediate preference semantics and report profile-mode limitations accurately.

@@ -217,7 +217,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
               clipBehavior: Clip.hardEdge,
               children: [
                 Positioned.fill(
-                  bottom: 8,
+                  bottom: 12,
                   child: Center(
                     child: Text(
                       '${day.day}',
@@ -236,7 +236,7 @@ class _CalendarMonthViewState extends State<CalendarMonthView> {
                 Positioned(
                   left: 1,
                   right: 1,
-                  bottom: 1,
+                  bottom: 6,
                   height: 6,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

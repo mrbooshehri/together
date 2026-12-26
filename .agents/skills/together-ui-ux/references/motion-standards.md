@@ -15,6 +15,8 @@
 - Agenda week changes use a restrained short fade within the weekly card. Selected cells may transition their sage/current-day treatment without moving the date grid. Use the same reduced-motion setting; week arrows remain immediate and never delay selection or Back navigation.
 - Calendar, Agenda and Cycle indicator placement is stable during selection and period transitions. Event dots remain inside cells; motion must not shift dates or leak pressed overlays outside rounded shapes.
 - Do not add a motion dependency for routine transitions.
+- Independent Public holidays month groups use native `AnimatedSize`/chevron motion around 240 ms, easing smoothly without collapsing another open group. Disable nonessential expansion motion when `TogetherMotion.shouldReduce` is true. Do not delay row interaction or jump scroll position to the page top.
+- Shared filter chips use only restrained selected foreground/background transitions. They are not mutually exclusive peer tabs and never use the traveling selection surface.
 
 ## G4 dock motion geometry
 

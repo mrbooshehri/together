@@ -22,16 +22,20 @@ import 'notification_permission_panel.dart';
 
 enum ReminderIndexFilter { all, general, messages }
 
+enum _ReminderCreateChoice { general, occasion }
+
 final class RemindersPage extends ConsumerStatefulWidget {
   const RemindersPage({
     super.key,
     required this.application,
     required this.onBack,
     this.onOpenMessage,
+    this.onOpenNotificationSettings,
   });
   final ApplicationSessions application;
   final VoidCallback onBack;
   final ValueChanged<UuidV4>? onOpenMessage;
+  final VoidCallback? onOpenNotificationSettings;
 
   @override
   ConsumerState<RemindersPage> createState() => _RemindersPageState();
@@ -43,6 +47,8 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
   ApplicationSessions get application => widget.application;
   VoidCallback get onBack => widget.onBack;
   ValueChanged<UuidV4>? get onOpenMessage => widget.onOpenMessage;
+  VoidCallback? get onOpenNotificationSettings =>
+      widget.onOpenNotificationSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -84,21 +90,12 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
             Text('Reminders', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: TogetherSpacing.x8),
             const Text(
-              'Keep occasion reminders and gentle, user-authored reminders together. Delivery is not scheduled yet.',
+              'Manage general and message-linked reminders in one place.',
             ),
-            const SizedBox(height: TogetherSpacing.x24),
-            const NotificationPermissionPanel(),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherButton(
-              label: 'Add a general reminder',
-              onPressed: () => unawaited(_createGeneral(context, ref)),
-            ),
-            const SizedBox(height: TogetherSpacing.x12),
-            TogetherButton(
-              label: 'Add an occasion reminder',
-              onPressed: occasions.value?.isEmpty ?? true
-                  ? null
-                  : () => unawaited(_create(context, ref, occasions.value!)),
+            const SizedBox(height: TogetherSpacing.x16),
+            NotificationPermissionPanel(
+              compact: true,
+              onOpenSettings: onOpenNotificationSettings,
             ),
             const SizedBox(height: TogetherSpacing.x16),
             Wrap(
@@ -120,11 +117,6 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
             ),
             if (_filter != ReminderIndexFilter.messages) ...[
               const SizedBox(height: TogetherSpacing.x16),
-              Text(
-                'All configured reminders',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: TogetherSpacing.x12),
               reminders.when(
                 loading: () => const TogetherCard(
                   child: TogetherLoadingState(label: 'Loading reminders'),
@@ -135,13 +127,46 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                   description: 'Try again when Scheduling is available.',
                 ),
                 data: (items) => items.isEmpty
-                    ? const TogetherEmptyState(
-                        icon: Icons.notifications_none_rounded,
-                        title: 'No reminders yet.',
-                        description: 'Add a reminder for an occasion or create a general reminder for a little thought.',
+                    ? TogetherEmptyState(
+                        icon: TogetherIconography.of(TogetherSymbol.alarmClock),
+                        title:
+                            _filter == ReminderIndexFilter.general ||
+                                (messageReminders.value?.isNotEmpty ?? false)
+                            ? 'No general reminders yet.'
+                            : 'No reminders yet.',
+                        description:
+                            'Create a general reminder or choose an occasion.',
+                        action: TogetherButton(
+                          key: const ValueKey('reminders-empty-add'),
+                          label: 'Add reminder',
+                          leadingSymbol: TogetherSymbol.plus,
+                          onPressed: () => unawaited(
+                            _chooseCreation(
+                              context,
+                              ref,
+                              occasions.value ?? const [],
+                            ),
+                          ),
+                        ),
                       )
                     : Column(
                         children: [
+                          TogetherResponsiveActionHeader(
+                            title: 'Your reminders',
+                            actionLabel: 'Add reminder',
+                            actionSymbol: TogetherSymbol.plus,
+                            actionKey: const ValueKey(
+                              'reminders-populated-add',
+                            ),
+                            onAction: () => unawaited(
+                              _chooseCreation(
+                                context,
+                                ref,
+                                occasions.value ?? const [],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: TogetherSpacing.x12),
                           for (final reminder in items)
                             Padding(
                               padding: const EdgeInsets.only(
@@ -337,6 +362,11 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                           }
                           return left.id.value.compareTo(right.id.value);
                         });
+                  if (ordered.isEmpty && _filter == ReminderIndexFilter.all) {
+                    return reminders.value?.isNotEmpty ?? false
+                        ? const Text('No message reminders yet.')
+                        : const SizedBox.shrink();
+                  }
                   if (ordered.isEmpty) {
                     return const TogetherEmptyState(
                       icon: Icons.mark_email_unread_outlined,
@@ -566,6 +596,24 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
         .saveReminder(reminder);
   }
 
+  Future<void> _chooseCreation(
+    BuildContext context,
+    WidgetRef ref,
+    List<Occasion> occasions,
+  ) async {
+    final choice = await showTogetherModal<_ReminderCreateChoice>(
+      context,
+      (_) => _ReminderCreationSheet(hasOccasions: occasions.isNotEmpty),
+    );
+    if (!context.mounted || choice == null) return;
+    switch (choice) {
+      case _ReminderCreateChoice.general:
+        await _createGeneral(context, ref);
+      case _ReminderCreateChoice.occasion:
+        if (occasions.isNotEmpty) await _create(context, ref, occasions);
+    }
+  }
+
   Future<void> _editOccasion(
     BuildContext context,
     WidgetRef ref,
@@ -657,6 +705,123 @@ final class _RemindersPageState extends ConsumerState<RemindersPage> {
                 : now,
           ),
         );
+  }
+}
+
+final class _ReminderCreationSheet extends StatelessWidget {
+  const _ReminderCreationSheet({required this.hasOccasions});
+
+  final bool hasOccasions;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Add reminder',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: TogetherSpacing.x8),
+          Text(
+            'Choose what you would like to remember.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: TogetherSpacing.x16),
+          _ReminderCreationOption(
+            title: 'General reminder',
+            description: 'A reminder you choose and manage.',
+            icon: TogetherSymbol.alarmClock,
+            onTap: () =>
+                Navigator.of(context).pop(_ReminderCreateChoice.general),
+          ),
+          const SizedBox(height: TogetherSpacing.x8),
+          _ReminderCreationOption(
+            title: 'Occasion reminder',
+            description: hasOccasions
+                ? 'Connect a reminder to an existing occasion.'
+                : 'Add an occasion in Calendar before creating an occasion reminder.',
+            icon: TogetherSymbol.partyPopper,
+            enabled: hasOccasions,
+            onTap: hasOccasions
+                ? () =>
+                      Navigator.of(context).pop(_ReminderCreateChoice.occasion)
+                : null,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+final class _ReminderCreationOption extends StatelessWidget {
+  const _ReminderCreationOption({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final String title;
+  final String description;
+  final TogetherSymbol icon;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = enabled
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(TogetherRadius.medium),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TogetherRadius.medium),
+          overlayColor: TogetherInteractionFeedback.overlay(context),
+          child: Padding(
+            padding: const EdgeInsets.all(TogetherSpacing.x16),
+            child: Row(
+              children: [
+                TogetherSymbolIcon(icon, color: color),
+                const SizedBox(width: TogetherSpacing.x12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(height: TogetherSpacing.x4),
+                      Text(
+                        description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: color),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

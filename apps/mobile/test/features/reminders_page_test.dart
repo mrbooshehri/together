@@ -140,8 +140,10 @@ void main() {
     );
     expect(find.text('No reminders yet.'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Add a general reminder'));
-    await tester.tap(find.text('Add a general reminder'));
+    await tester.ensureVisible(find.text('Add reminder'));
+    await tester.tap(find.text('Add reminder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('General reminder'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Plan a small surprise');
     await tester.tap(find.text('About every week'));
@@ -198,6 +200,41 @@ void main() {
     expect(updatedTrigger.maximumIntervalDays, 14);
   });
 
+  testWidgets(
+    'occasion reminder option stays unavailable without an occasion',
+    (tester) async {
+      final app = ApplicationSessions.create(
+        clock: () => DateTime.utc(2026, 12, 17),
+        demoSettings: const DemoSettings(),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databasePersistenceGateProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            theme: TogetherTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RemindersPage(application: app, onBack: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add reminder'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Add an occasion in Calendar'),
+        findsOneWidget,
+      );
+      final occasionOption = find.ancestor(
+        of: find.text('Occasion reminder'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.widget<InkWell>(occasionOption.first).onTap, isNull);
+      expect(await app.scheduling.watchReminderDefinitions().first, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('occasion reminder saves and can be disabled', (tester) async {
     final app = ApplicationSessions.create(
       clock: () => DateTime.utc(2026, 12, 17),
@@ -222,8 +259,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Add an occasion reminder'));
-    await tester.tap(find.text('Add an occasion reminder'));
+    await tester.ensureVisible(find.text('Add reminder'));
+    await tester.tap(find.text('Add reminder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Occasion reminder'));
     await tester.pumpAndSettle();
     expect(find.text('1 hour before'), findsNothing);
     await tester.tap(find.text('Save reminder'));

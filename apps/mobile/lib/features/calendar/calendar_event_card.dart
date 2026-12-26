@@ -23,63 +23,90 @@ class CalendarEventCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => TogetherCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(16),
-    child: Row(
-      children: [
-        Container(
-          width: 52,
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final fullDate = context.formatCalendarDate(date, locale: locale);
+    final month = context.formatCalendarDate(
+      date,
+      locale: locale,
+      style: CalendarDateFormatStyle.shortMonth,
+    );
+    final categoryColor = CalendarCategory.fromLabel(category).color;
+    return Semantics(
+      key: const ValueKey('calendar-event-card-semantics'),
+      button: true,
+      label: '$title, $category, $time, $fullDate',
+      child: TogetherCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(16),
+        child: ExcludeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                context
-                    .formatCalendarDate(
-                      date,
-                      style: CalendarDateFormatStyle.monthYear,
-                    )
-                    .split(' ')
-                    .first
-                    .toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              Text(
-                context.calendarDateSystem.dayOf(date).toString(),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              Text(time),
-              Text.rich(
-                TextSpan(
+              Container(
+                constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(TogetherRadius.medium),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    TextSpan(
-                      text: '• ',
-                      style: TextStyle(
-                        color: CalendarCategory.fromLabel(category).color,
-                      ),
+                    Text(
+                      month.toUpperCase(),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: theme.textTheme.labelSmall,
                     ),
-                    TextSpan(text: category),
+                    Text(
+                      context.calendarDateSystem.dayOf(date).toString(),
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(width: TogetherSpacing.x12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleLarge),
+                    const SizedBox(height: TogetherSpacing.x4),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: TogetherSpacing.x4,
+                      runSpacing: TogetherSpacing.x4,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: categoryColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Text(category, style: theme.textTheme.bodySmall),
+                        Text('·', style: theme.textTheme.bodySmall),
+                        Text(time, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: TogetherSpacing.x8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: TogetherIcons.button,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
-        const Icon(Icons.chevron_right_rounded),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

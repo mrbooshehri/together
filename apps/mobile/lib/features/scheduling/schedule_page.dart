@@ -68,7 +68,7 @@ final class SchedulePage extends StatelessWidget {
               ),
               TogetherGroupedRow.destination(
                 key: const ValueKey('schedule-calendar-sources'),
-                title: 'Calendar sources',
+                title: 'Calendar settings',
                 leading: const TogetherSymbolIcon(TogetherSymbol.calendarCog),
                 onTap: onCalendarSources,
               ),

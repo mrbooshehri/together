@@ -156,3 +156,10 @@ Stop at D10 acceptance. Production persistence, normal notification delivery and
 ## G4 pixel geometry correction package
 
 Scope: correct only the dock, Calendar grid/filter and Today compact badge rendering discrepancies reported after G3. Shared implementation ownership stays in the navigation dock, existing Calendar views/filter pill and active-calendar formatter. Acceptance proceeds through actual feature-path geometry tests and synthetic 393 dp boards, followed by full regression/analyzer/format/debug build and authorized managed hot restart plus safe interactions. Host-rendered boards do not substitute for installed-app pixel or owner acceptance. D10.7 remains open.
+# D10.6.I5.G5 — Bounded implementation plan
+
+This package refines only the existing secondary-page and shared-component flows named in the owner request. Implementation order: shared action/filter/date primitives; Agenda week header and compact event card; Public holidays groups; Reminders permission/creation/status; Calendar settings/source-sheet presentation; feature-path tests and host gallery. Existing repository/domain owners and permission flow remain unchanged.
+
+Dependencies: feature 014's accepted G1–G4 and H3 records, repository-owned `together-ui-ux` standards, accepted D10 architecture, and existing session-scoped synthetic providers. Do not repeat audits, reopen modal consolidation or use integration runners against the owner emulator.
+
+Acceptance boundary: full suite and checks pass, safe runtime interactions verify the current source, host goldens are inspected with test-font limits identified, and owner visual acceptance remains pending. Performance profiling is reported only when a profile-capable target can produce timing evidence.
