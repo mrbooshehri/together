@@ -683,6 +683,155 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Exact mode restores aligned vertical AM/PM selection', (
+    tester,
+  ) async {
+    TimeOfDay? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TogetherTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showTogetherTimePicker(
+                  context: context,
+                  initialTime: const TimeOfDay(hour: 9, minute: 0),
+                  formatPreference: TogetherTimeFormatPreference.twelveHour,
+                  initialPrecision: TogetherTimePrecision.exact,
+                );
+              },
+              child: const Text('Open vertical Exact picker'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open vertical Exact picker'));
+    await tester.pumpAndSettle();
+
+    final hourRect = tester.getRect(
+      find.byKey(const ValueKey('exact-time-hour')),
+    );
+    final minuteRect = tester.getRect(
+      find.byKey(const ValueKey('exact-time-minute')),
+    );
+    final colonRect = tester.getRect(
+      find.byKey(const ValueKey('exact-time-colon')),
+    );
+    final amRect = tester.getRect(
+      find.byKey(const ValueKey('exact-time-period-AM-surface')),
+    );
+    final pmRect = tester.getRect(
+      find.byKey(const ValueKey('exact-time-period-PM-surface')),
+    );
+    expect(hourRect.size.width, closeTo(minuteRect.size.width, 0.1));
+    expect(hourRect.size.height, closeTo(minuteRect.size.height, 0.1));
+    expect(colonRect.center.dy, closeTo(hourRect.center.dy, 0.1));
+    expect(amRect.size.width, closeTo(pmRect.size.width, 0.1));
+    expect(amRect.size.height, closeTo(pmRect.size.height, 0.1));
+    expect(amRect.bottom, lessThan(pmRect.top));
+    expect(find.byType(TogetherSegmentedControl<DayPeriod>), findsNothing);
+
+    final amSurface = tester.widget<Material>(
+      find.byKey(const ValueKey('exact-time-period-AM-surface')),
+    );
+    final pmSurface = tester.widget<Material>(
+      find.byKey(const ValueKey('exact-time-period-PM-surface')),
+    );
+    expect(amSurface.color, TogetherColors.sage);
+    expect(pmSurface.color, isNot(TogetherColors.sage));
+    final amText = tester.widget<Text>(find.text('AM'));
+    final pmText = tester.widget<Text>(find.text('PM'));
+    expect(amText.style?.fontWeight, FontWeight.w600);
+    expect(pmText.style?.fontWeight, FontWeight.w500);
+
+    await tester.tap(find.text('PM'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-hour')))
+          .controller!
+          .text,
+      '09',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+          .controller!
+          .text,
+      '00',
+    );
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('exact-time-period-PM-surface')),
+          )
+          .color,
+      TogetherColors.sage,
+    );
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 21, minute: 0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('vertical Exact period selector adapts without reflow rows', (
+    tester,
+  ) async {
+    for (final width in [320.0, 360.0, 393.0, 430.0, 600.0]) {
+      tester.view.physicalSize = Size(width * 2, 1600);
+      tester.view.devicePixelRatio = 2;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TogetherTheme.light(),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(width, 800),
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showTogetherTimePicker(
+                    context: context,
+                    initialTime: const TimeOfDay(hour: 9, minute: 17),
+                    formatPreference: TogetherTimeFormatPreference.twelveHour,
+                    initialPrecision: TogetherTimePrecision.exact,
+                  ),
+                  child: const Text('Open responsive Exact picker'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open responsive Exact picker'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('exact-time-period-column')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getRect(find.byKey(const ValueKey('exact-time-period-AM-surface')))
+            .bottom,
+        lessThan(
+          tester
+              .getRect(
+                find.byKey(const ValueKey('exact-time-period-PM-surface')),
+              )
+              .top,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'width $width');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
   testWidgets(
     '24-hour exact entry omits AM/PM and precision switch does not round',
     (tester) async {

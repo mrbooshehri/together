@@ -1919,9 +1919,6 @@ class _ExactTimeFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final compact =
-          constraints.maxWidth < 350 ||
-          MediaQuery.textScalerOf(context).scale(14) >= 19;
       final theme = Theme.of(context);
       Widget field(TextEditingController controller, String key) => SizedBox(
         height: 76,
@@ -1970,23 +1967,15 @@ class _ExactTimeFields extends StatelessWidget {
           SizedBox(
             width: 28,
             child: Center(
-              child: Text(':', style: theme.textTheme.headlineMedium),
+              child: Text(
+                ':',
+                key: const ValueKey('exact-time-colon'),
+                style: theme.textTheme.headlineMedium,
+              ),
             ),
           ),
           minuteField,
         ],
-      );
-      final periodControl = TogetherSegmentedControl<DayPeriod>(
-        semanticLabel: 'AM or PM',
-        segments: const [
-          TogetherSegmentOption(value: DayPeriod.am, label: 'AM'),
-          TogetherSegmentOption(value: DayPeriod.pm, label: 'PM'),
-        ],
-        selected: period,
-        onSelected: onPeriodChanged,
-        trackColor: const Color(0x33C5DECB),
-        selectedColor: TogetherColors.sage,
-        selectedForegroundColor: TogetherColors.ink,
       );
       Widget periodOption(DayPeriod value, String label) {
         final selected = period == value;
@@ -1996,6 +1985,7 @@ class _ExactTimeFields extends StatelessWidget {
           inMutuallyExclusiveGroup: true,
           label: label,
           child: Material(
+            key: ValueKey('exact-time-period-$label-surface'),
             color: selected
                 ? TogetherColors.sage
                 : theme.colorScheme.surfaceContainerLow,
@@ -2025,6 +2015,7 @@ class _ExactTimeFields extends StatelessWidget {
       }
 
       final verticalPeriod = Column(
+        key: const ValueKey('exact-time-period-column'),
         children: [
           periodOption(DayPeriod.am, 'AM'),
           const SizedBox(height: 4),
@@ -2048,24 +2039,6 @@ class _ExactTimeFields extends StatelessWidget {
           ],
         );
       }
-      if (compact) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('Hour', style: labelStyle)),
-                const SizedBox(width: 28),
-                Expanded(child: Text('Minute', style: labelStyle)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            numericFields,
-            const SizedBox(height: 8),
-            periodControl,
-          ],
-        );
-      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2075,7 +2048,7 @@ class _ExactTimeFields extends StatelessWidget {
               const SizedBox(width: 28),
               Expanded(child: Text('Minute', style: labelStyle)),
               const SizedBox(width: 12),
-              const SizedBox(width: 96, child: Text('AM / PM')),
+              const SizedBox(width: 56, child: Text('AM / PM')),
             ],
           ),
           const SizedBox(height: 6),
