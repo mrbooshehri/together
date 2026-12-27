@@ -1,6 +1,61 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:together/design_system/design_system.dart';
+
+Finder _wheelItem(String column, int index) =>
+    find.byKey(ValueKey('together-time-wheel-$column-item-$index'));
+
+TextStyle _wheelItemStyle(WidgetTester tester, String column, int index) =>
+    tester.widget<AnimatedDefaultTextStyle>(_wheelItem(column, index)).style;
+
+FixedExtentScrollController _wheelController(
+  WidgetTester tester,
+  String column,
+) =>
+    tester
+            .widget<CupertinoPicker>(
+              find.byKey(ValueKey('together-time-wheel-$column-column')),
+            )
+            .scrollController
+        as FixedExtentScrollController;
+
+void _expectWheelItemCentered(WidgetTester tester, String column, int index) {
+  final item = tester.getRect(_wheelItem(column, index));
+  final selection = tester.getRect(
+    find.byKey(const ValueKey('together-time-wheel-selection-band')),
+  );
+  expect((item.center.dy - selection.center.dy).abs(), lessThan(1));
+}
+
+Future<void> _openSharedTimePicker(
+  WidgetTester tester, {
+  required TimeOfDay initialTime,
+  required TogetherTimeFormatPreference formatPreference,
+  required ValueChanged<TimeOfDay?> onSelected,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: TogetherTheme.light(),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => onSelected(
+              await showTogetherTimePicker(
+                context: context,
+                initialTime: initialTime,
+                formatPreference: formatPreference,
+              ),
+            ),
+            child: const Text('Open shared time'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Open shared time'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('date field opens provisional picker and clear is separate', (
@@ -1153,38 +1208,235 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AM/PM wheel change preserves the centered hour and minute', (
+  testWidgets(
+    '12-hour wheel keeps centered hour styling after changing AM to PM',
+    (tester) async {
+      TimeOfDay? result;
+      await _openSharedTimePicker(
+        tester,
+        initialTime: const TimeOfDay(hour: 9, minute: 0),
+        formatPreference: TogetherTimeFormatPreference.twelveHour,
+        onSelected: (value) => result = value,
+      );
+
+      final hourWheel = _wheelController(tester, 'hour');
+      expect(hourWheel.selectedItem, 8);
+      _expectWheelItemCentered(tester, 'hour', 8);
+      expect(_wheelItemStyle(tester, 'hour', 8).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'hour', 7).fontWeight, FontWeight.w400);
+      expect(_wheelItemStyle(tester, 'minute', 0).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'period', 0).fontWeight, FontWeight.w600);
+
+      _wheelController(tester, 'period').animateToItem(
+        1,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOut,
+      );
+      await tester.pumpAndSettle();
+      expect(hourWheel.selectedItem, 8);
+      _expectWheelItemCentered(tester, 'hour', 8);
+      expect(_wheelItemStyle(tester, 'hour', 8).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'hour', 7).fontWeight, FontWeight.w400);
+      expect(_wheelItemStyle(tester, 'minute', 0).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'period', 1).fontWeight, FontWeight.w600);
+
+      await tester.tap(find.text('Select'));
+      await tester.pumpAndSettle();
+      expect(result, const TimeOfDay(hour: 21, minute: 0));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'hour and minute wheel changes keep every selected column synchronized',
+    (tester) async {
+      TimeOfDay? result;
+      await _openSharedTimePicker(
+        tester,
+        initialTime: const TimeOfDay(hour: 9, minute: 0),
+        formatPreference: TogetherTimeFormatPreference.twelveHour,
+        onSelected: (value) => result = value,
+      );
+
+      final hourWheel = _wheelController(tester, 'hour');
+      final minuteWheel = _wheelController(tester, 'minute');
+      hourWheel.animateToItem(
+        9,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOut,
+      );
+      await tester.pumpAndSettle();
+      expect(hourWheel.selectedItem, 9);
+      _expectWheelItemCentered(tester, 'hour', 9);
+      expect(_wheelItemStyle(tester, 'hour', 9).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'hour', 8).fontWeight, FontWeight.w400);
+      expect(_wheelItemStyle(tester, 'minute', 0).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'period', 0).fontWeight, FontWeight.w600);
+
+      minuteWheel.animateToItem(
+        1,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOut,
+      );
+      await tester.pumpAndSettle();
+      expect(hourWheel.selectedItem, 9);
+      _expectWheelItemCentered(tester, 'hour', 9);
+      expect(_wheelItemStyle(tester, 'hour', 9).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'hour', 8).fontWeight, FontWeight.w400);
+      expect(_wheelItemStyle(tester, 'minute', 1).fontWeight, FontWeight.w600);
+      expect(_wheelItemStyle(tester, 'period', 0).fontWeight, FontWeight.w600);
+
+      await tester.tap(find.text('Select'));
+      await tester.pumpAndSettle();
+      expect(result, const TimeOfDay(hour: 10, minute: 5));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('12-hour boundaries and 24-hour values select exact rows', (
     tester,
   ) async {
     TimeOfDay? result;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: TogetherTheme.light(),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async {
-                result = await showTogetherTimePicker(
-                  context: context,
-                  initialTime: const TimeOfDay(hour: 9, minute: 25),
-                  formatPreference: TogetherTimeFormatPreference.twelveHour,
-                );
-              },
-              child: const Text('Open synchronized wheel'),
-            ),
-          ),
-        ),
-      ),
+    await _openSharedTimePicker(
+      tester,
+      initialTime: const TimeOfDay(hour: 0, minute: 0),
+      formatPreference: TogetherTimeFormatPreference.twelveHour,
+      onSelected: (value) => result = value,
     );
-    await tester.tap(find.text('Open synchronized wheel'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.bySemanticsLabel('Hour'), const Offset(0, -110));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('PM'));
-    await tester.pumpAndSettle();
+    final midnightWheel = _wheelController(tester, 'hour');
+    expect(midnightWheel.selectedItem, 11);
+    _expectWheelItemCentered(tester, 'hour', 11);
+    expect(_wheelItemStyle(tester, 'hour', 11).fontWeight, FontWeight.w600);
+    expect(_wheelItemStyle(tester, 'period', 0).fontWeight, FontWeight.w600);
     await tester.tap(find.text('Select'));
     await tester.pumpAndSettle();
-    expect(result, const TimeOfDay(hour: 23, minute: 25));
+    expect(result, const TimeOfDay(hour: 0, minute: 0));
+
+    result = null;
+    await _openSharedTimePicker(
+      tester,
+      initialTime: const TimeOfDay(hour: 12, minute: 0),
+      formatPreference: TogetherTimeFormatPreference.twelveHour,
+      onSelected: (value) => result = value,
+    );
+    final noonWheel = _wheelController(tester, 'hour');
+    expect(noonWheel.selectedItem, 11);
+    _expectWheelItemCentered(tester, 'hour', 11);
+    expect(_wheelItemStyle(tester, 'hour', 11).fontWeight, FontWeight.w600);
+    expect(_wheelItemStyle(tester, 'period', 1).fontWeight, FontWeight.w600);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 12, minute: 0));
+
+    result = null;
+    await _openSharedTimePicker(
+      tester,
+      initialTime: const TimeOfDay(hour: 23, minute: 0),
+      formatPreference: TogetherTimeFormatPreference.twentyFourHour,
+      onSelected: (value) => result = value,
+    );
+    final twentyFourHourWheel = _wheelController(tester, 'hour');
+    expect(twentyFourHourWheel.selectedItem, 23);
+    _expectWheelItemCentered(tester, 'hour', 23);
+    expect(_wheelItemStyle(tester, 'hour', 23).fontWeight, FontWeight.w600);
+    expect(_wheelItemStyle(tester, 'hour', 22).fontWeight, FontWeight.w400);
+    expect(
+      find.byKey(const ValueKey('together-time-wheel-period-column')),
+      findsNothing,
+    );
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 23, minute: 0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rapid wheel retargeting confirms the final centered hour', (
+    tester,
+  ) async {
+    TimeOfDay? result;
+    await _openSharedTimePicker(
+      tester,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      formatPreference: TogetherTimeFormatPreference.twelveHour,
+      onSelected: (value) => result = value,
+    );
+    final hourWheel = _wheelController(tester, 'hour');
+    hourWheel.animateToItem(
+      9,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOut,
+    );
+    hourWheel.animateToItem(
+      10,
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+    );
+    await tester.pumpAndSettle();
+    expect(hourWheel.selectedItem, 10);
+    _expectWheelItemCentered(tester, 'hour', 10);
+    expect(_wheelItemStyle(tester, 'hour', 10).fontWeight, FontWeight.w600);
+    expect(_wheelItemStyle(tester, 'hour', 9).fontWeight, FontWeight.w400);
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 11, minute: 0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wheel and Exact mode stay synchronized across mode switches', (
+    tester,
+  ) async {
+    TimeOfDay? result;
+    await _openSharedTimePicker(
+      tester,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      formatPreference: TogetherTimeFormatPreference.twelveHour,
+      onSelected: (value) => result = value,
+    );
+
+    _wheelController(tester, 'hour').animateToItem(
+      9,
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+    );
+    _wheelController(tester, 'minute').animateToItem(
+      1,
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exact'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-hour')))
+          .controller!
+          .text,
+      '10',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('exact-time-minute')))
+          .controller!
+          .text,
+      '05',
+    );
+
+    await tester.enterText(find.byKey(const ValueKey('exact-time-hour')), '11');
+    await tester.pump();
+    await tester.tap(find.text('5 min'));
+    await tester.pumpAndSettle();
+    final hourWheel = _wheelController(tester, 'hour');
+    expect(hourWheel.selectedItem, 10);
+    expect(_wheelController(tester, 'minute').selectedItem, 1);
+    _expectWheelItemCentered(tester, 'hour', 10);
+    expect(_wheelItemStyle(tester, 'hour', 10).fontWeight, FontWeight.w600);
+    expect(_wheelItemStyle(tester, 'hour', 9).fontWeight, FontWeight.w400);
+    expect(_wheelItemStyle(tester, 'period', 0).fontWeight, FontWeight.w600);
+
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(result, const TimeOfDay(hour: 11, minute: 5));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('overnight interval requires the explicit enabled choice', (

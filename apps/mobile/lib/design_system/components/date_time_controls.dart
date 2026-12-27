@@ -1410,9 +1410,9 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
   late DayPeriod _period = widget.initialTime.period;
   late final TextEditingController _hourInput;
   late final TextEditingController _minuteInput;
-  late final FixedExtentScrollController _hourWheel;
-  late final FixedExtentScrollController _minuteWheel;
-  late final FixedExtentScrollController _periodWheel;
+  late FixedExtentScrollController _hourWheel;
+  late FixedExtentScrollController _minuteWheel;
+  late FixedExtentScrollController _periodWheel;
   bool _controllersInitialized = false;
   String? _precisionError;
 
@@ -1469,31 +1469,60 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
     });
   }
 
+  void _resetWheelControllers(TimeOfDay time) {
+    if (!_controllersInitialized) return;
+    assert(!_hourWheel.hasClients && !_minuteWheel.hasClients);
+    _hourWheel.dispose();
+    _minuteWheel.dispose();
+    _periodWheel.dispose();
+    _hourWheel = FixedExtentScrollController(initialItem: _hourIndex(time));
+    _minuteWheel = FixedExtentScrollController(initialItem: time.minute ~/ 5);
+    _periodWheel = FixedExtentScrollController(
+      initialItem: time.period == DayPeriod.pm ? 1 : 0,
+    );
+  }
+
   void _updateWheel({int? hourIndex, int? minuteIndex, int? periodIndex}) {
     final old = _selected;
-    final visibleHourIndex = _hourWheel.hasClients
-        ? _hourWheel.selectedItem
-        : _hourIndex(old);
+    final centeredHourIndex =
+        hourIndex ??
+        (_hourWheel.hasClients ? _hourWheel.selectedItem : _hourIndex(old));
     final visibleMinuteIndex = _minuteWheel.hasClients
         ? _minuteWheel.selectedItem
         : old.minute ~/ 5;
-    final hour = hourIndex ?? visibleHourIndex;
-    final hour24 = _use24
-        ? hour
-        : (hour % 12) +
-              ((periodIndex == null
-                          ? _period
-                          : (periodIndex == 1 ? DayPeriod.pm : DayPeriod.am)) ==
-                      DayPeriod.pm
-                  ? 12
-                  : 0);
-    final minute = (minuteIndex ?? visibleMinuteIndex) * 5;
-    _period = periodIndex == null
+    final period = periodIndex == null
         ? _period
         : periodIndex == 1
         ? DayPeriod.pm
         : DayPeriod.am;
+    final hour24 = _hourFromWheelIndex(centeredHourIndex, period);
+    final minute = (minuteIndex ?? visibleMinuteIndex) * 5;
+    _period = period;
     _setWheelTime(TimeOfDay(hour: hour24, minute: minute));
+  }
+
+  int _hourFromWheelIndex(int index, DayPeriod period) {
+    if (_use24) return index;
+    // The 12-hour wheel is zero-based (index 0 shows 1, index 11 shows 12).
+    // Convert its centered item to display-hour form before AM/PM conversion.
+    final displayHour = index + 1;
+    return (displayHour % 12) + (period == DayPeriod.pm ? 12 : 0);
+  }
+
+  TimeOfDay _settledWheelTime() {
+    final hourIndex = _hourWheel.hasClients
+        ? _hourWheel.selectedItem
+        : _hourIndex(_selected);
+    final minuteIndex = _minuteWheel.hasClients
+        ? _minuteWheel.selectedItem
+        : _selected.minute ~/ 5;
+    final period = !_use24 && _periodWheel.hasClients
+        ? (_periodWheel.selectedItem == 1 ? DayPeriod.pm : DayPeriod.am)
+        : _selected.period;
+    return TimeOfDay(
+      hour: _hourFromWheelIndex(hourIndex, period),
+      minute: minuteIndex * 5,
+    );
   }
 
   void _onExactChanged() {
@@ -1562,26 +1591,17 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
       );
       return;
     }
+    if (value == TogetherTimePrecision.fiveMinutes) {
+      // The wheel subtree was removed while Exact was visible. Recreate its
+      // controllers from the authoritative draft so each newly attached wheel
+      // starts at the same centered item without a post-layout correction.
+      _resetWheelControllers(_selected);
+    }
     setState(() {
       if (value == TogetherTimePrecision.exact) _syncInputs(_selected);
       _precision = value;
       _precisionError = null;
     });
-    if (value == TogetherTimePrecision.fiveMinutes) {
-      // The exact editor may have changed the authoritative draft while the
-      // wheel subtree was detached. Reposition all wheels from that draft
-      // after the wheel has reattached; never retain stale visual selections.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_controllersInitialized) return;
-        if (_hourWheel.hasClients) _hourWheel.jumpToItem(_hourIndex(_selected));
-        if (_minuteWheel.hasClients) {
-          _minuteWheel.jumpToItem(_selected.minute ~/ 5);
-        }
-        if (!_use24 && _periodWheel.hasClients) {
-          _periodWheel.jumpToItem(_selected.period == DayPeriod.pm ? 1 : 0);
-        }
-      });
-    }
   }
 
   @override
@@ -1668,7 +1688,12 @@ class _TogetherTimePickerSheetState extends State<_TogetherTimePickerSheet> {
                   cancelLabel: widget.cancelLabel,
                   confirmLabel: widget.confirmLabel,
                   onCancel: () => Navigator.pop(context),
-                  onConfirm: () => Navigator.pop(context, _selected),
+                  onConfirm: () => Navigator.pop(
+                    context,
+                    _precision == TogetherTimePrecision.fiveMinutes
+                        ? _settledWheelTime()
+                        : _selected,
+                  ),
                   canConfirm: minutesValid,
                 ),
               ],
@@ -1762,6 +1787,7 @@ class _TogetherTimeWheel extends StatelessWidget {
     final periodSelected = value.period == DayPeriod.pm ? 1 : 0;
     Widget picker({
       required String label,
+      required String keyPrefix,
       required FixedExtentScrollController controller,
       required int count,
       required int selectedIndex,
@@ -1770,6 +1796,7 @@ class _TogetherTimeWheel extends StatelessWidget {
     }) => Semantics(
       label: label,
       child: CupertinoPicker(
+        key: ValueKey('together-time-wheel-$keyPrefix-column'),
         scrollController: controller,
         itemExtent: 44,
         backgroundColor: Colors.transparent,
@@ -1779,6 +1806,7 @@ class _TogetherTimeWheel extends StatelessWidget {
           for (var index = 0; index < count; index++)
             Center(
               child: AnimatedDefaultTextStyle(
+                key: ValueKey('together-time-wheel-$keyPrefix-item-$index'),
                 duration: const Duration(milliseconds: 100),
                 curve: Curves.easeOut,
                 style: theme.textTheme.titleMedium!.copyWith(
@@ -1824,6 +1852,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                 Expanded(
                   child: picker(
                     label: 'Hour',
+                    keyPrefix: 'hour',
                     controller: hourController,
                     count: use24Hour ? 24 : 12,
                     selectedIndex: hourSelected,
@@ -1837,6 +1866,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                 Expanded(
                   child: picker(
                     label: 'Minute',
+                    keyPrefix: 'minute',
                     controller: minuteController,
                     count: 12,
                     selectedIndex: minuteSelected,
@@ -1848,6 +1878,7 @@ class _TogetherTimeWheel extends StatelessWidget {
                   Expanded(
                     child: picker(
                       label: 'AM/PM',
+                      keyPrefix: 'period',
                       controller: periodController,
                       count: 2,
                       selectedIndex: periodSelected,
